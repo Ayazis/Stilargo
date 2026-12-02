@@ -27,6 +27,7 @@ namespace Stilargo.UI.Hud
             }
 
             _hud.UseHillStatus(new HillStatus(_hill.Hill, _hill.Referee));
+            _hud.UseAiVsAi(_hill.AiVsAi);
         }
     }
 }

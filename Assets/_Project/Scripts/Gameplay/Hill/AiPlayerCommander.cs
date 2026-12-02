@@ -1,0 +1,94 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Stilargo.Core.Fog;
+using Stilargo.Core.Fortification;
+using Stilargo.Core.Hill;
+using Stilargo.Core.Income;
+using Stilargo.Core.Rival;
+using Stilargo.Core.Scavenging;
+using Stilargo.Gameplay.Combat;
+using Stilargo.Gameplay.Composition;
+using Stilargo.Gameplay.Fortification;
+using Stilargo.Gameplay.Garrison;
+using Stilargo.Gameplay.Rival;
+using Stilargo.Gameplay.Units;
+using Stilargo.Gameplay.World;
+
+namespace Stilargo.Gameplay.Hill
+{
+    /// <summary>
+    /// Builds the AI that commands the player's (Blue) side in AI-versus-AI mode. It is the rival's brain with the
+    /// sides swapped: it sees through the player's fog, spends the player's wallet, trains in the player's barracks
+    /// and treats the rival's houses as the ones to raid.
+    /// </summary>
+    public sealed class AiPlayerCommander
+    {
+        private readonly WorldInstaller _world;
+        private readonly CombatInstaller _combat;
+        private readonly FortificationInstaller _fortifications;
+
+        // Kept so the drop-off keeps following the player's base for the whole match.
+        private BaseDropOff _dropOff;
+        private RivalSquad _squad;
+
+        public AiPlayerCommander(WorldInstaller world, CombatInstaller combat, FortificationInstaller fortifications)
+        {
+            _world = world ?? throw new ArgumentNullException(nameof(world));
+            _combat = combat ?? throw new ArgumentNullException(nameof(combat));
+            _fortifications = fortifications ?? throw new ArgumentNullException(nameof(fortifications));
+        }
+
+        /// <param name="rivalHouses">The rival's (Red) houses, which this commander raids.</param>
+        public RivalBrain Create(GameContext context, HillControl hill, HouseClaim rivalHouses)
+        {
+            if (context == null)
+            {
+                throw new ArgumentNullException(nameof(context));
+            }
+
+            RivalSettings settings = context.Config.Rival;
+            RivalWorld world = CreateWorld(settings, hill, rivalHouses);
+            context.Recruits.PlayerUnitJoined += unit => _squad.Add(CreateUnit(unit));
+            var shop = new FortificationShop(_world.Wallet, context.Config.Fortifications.Definitions);
+            var purse = new RivalPurse(_world.Wallet, shop, new HouseRepair(context.Config.HouseIncome, _world.Wallet));
+            return new RivalBrain(world, new RivalStrategySet(), new RivalQuartermaster(purse, _fortifications.PlayerBarracks));
+        }
+
+        private RivalWorld CreateWorld(RivalSettings settings, HillControl hill, HouseClaim rivalHouses)
+        {
+            List<IRivalUnit> units = _combat.PlayerUnits.Select(unit => CreateUnit(unit.GetComponent<SelectableUnit>())).ToList();
+            System.Numerics.Vector3 start = WorldVectorConversion.ToNumerics(_world.PlayerEntry);
+            var dropOff = new DropOff(new WorldPoint(start.X, start.Z), _world.Wallet);
+            _dropOff = new BaseDropOff(_fortifications.Claim, dropOff);
+            var scavenging = new ScavengingArea(_world.ScavengingArea.Caches, dropOff, settings.ScavengeReachMetres);
+
+            CoverGarrisonInstaller garrisons = _fortifications.Garrisons;
+            RivalMap map = new RivalMap(hill, scavenging, garrisons.Cover).WithPlayerEntry(WorldVectorConversion.ToNumerics(_world.RivalEntry));
+            var houses = new RivalHouses(rivalHouses, _fortifications.Claim, garrisons.Garrisons.Buildings);
+            var sight = new VisibilityGridQuery(_world.VisibilityGrid);
+            var intel = new RivalIntel(_combat.LiveEnemyUnits, sight, settings.Decisions.EnemyMemorySeconds);
+            _squad = new RivalSquad(units, start);
+            return new RivalWorld(_squad, new RivalSurroundings(map, houses, intel), settings);
+        }
+
+        // The garrison occupant was set up by the cover and garrison installer, with the player's fog.
+        private static IRivalUnit CreateUnit(SelectableUnit unit)
+        {
+            if (unit == null)
+            {
+                throw new ArgumentNullException(nameof(unit));
+            }
+
+            CombatUnit combatUnit = unit.GetComponent<CombatUnit>();
+            GarrisonOccupant occupant = unit.GetComponent<GarrisonOccupant>();
+            if (combatUnit == null || occupant == null || unit.Orders == null)
+            {
+                throw new InvalidOperationException(
+                    $"{unit.name} needs a constructed {nameof(CombatUnit)} and {nameof(GarrisonOccupant)}; list {nameof(CoverGarrisonInstaller)} before {nameof(HillRivalInstaller)}.");
+            }
+
+            return new RivalUnitAdapter(combatUnit, unit.Orders, occupant);
+        }
+    }
+}

@@ -410,3 +410,11 @@ Opening the project in Unity 6000.6.10f1 (batch test/build) rewrote `GraphicsSet
 - (later, same day) House 1 window boxes use scanned Poly Haven periwinkle plants (`Tools/Art/Sources/periwinkle_plant`, red copy from `Tools/Art/make_flower_textures.py`) with double-sided `ScannedFoliage` materials. Worn looks: `HouseMaterialLook.Worn()` lays `Art/Textures/wear_detail/wear_detail.png` (from `Tools/Art/make_wear_detail_map.py`) over a scanned set as an HDRP detail map (`HdrpMaterials.SetDetail`). New sets: `brick_4`, `weathered_planks`, `worn_planks`, `green_rough_planks`; `old_planks_02` removed. Only House 1 uses these; canal-town buildings are unchanged.
 
 **@Ci: turrets now stand on the canal-town models (merge of #24 with the House 1 / canal-town work).** Houses are Blender models now, so `RoofMaker` is gone. `RoofHeights` takes any `IRoofSurface`: `HipRoofSurface` implements it, and `RoofHeightField` reads a `RoofProfile` that `RoofProfileBaker` bakes into each building prefab (a 25 cm height grid rasterised from the mesh, since the meshes aren't readable in the player). `CitySpawner` registers one per building, so turret decks rest on the real roof at the unchanged slot positions. Main scene was regenerated, so `CameraSettings` bounds follow the current city size.
+
+### 2026-12-02 · FL via Claude (AI-vs-AI mode, branch `feature/ai-vs-ai-mode`)
+
+**@Ci: new config file and a small `HillMatch` contract change**
+- New `Config/AiVsAi.json` (`enabled`, `timeScale` up to 10, `logIntervalSeconds`); off by default, so normal play is unchanged. `GameConfig.AiVsAi` holds it.
+- When it's on, `HillRivalInstaller` builds a second `RivalBrain` for Blue (`Gameplay/Hill/AiPlayerCommander`): it uses the player's fog, wallet, barracks and houses and raids Red. `HillMatch.WithPlayerCommander(...)` ticks it after the rival.
+- (later) It's now a toggle: Esc → Settings → "AI vs AI: on/off" hands Blue to the AI mid-match and back (`AiVsAiSwitch`, `IAiVsAiToggle`, `GameOptions.WithAiVsAi`, passed through `HillHudLink`). `enabled` in the JSON only sets whether it starts on. `timeScale` applies while it's on (`AiVsAiTimeScale`).
+- `MatchChronicle` writes `[Match]` lines (status, plan changes, wipe-outs, result) to the player log through `MatchChronicleTicker`. No scene or prefab changes.

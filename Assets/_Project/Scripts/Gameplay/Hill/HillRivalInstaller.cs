@@ -31,6 +31,9 @@ namespace Stilargo.Gameplay.Hill
     /// </summary>
     public sealed class HillRivalInstaller : Installer
     {
+        private const string PlayerSideName = "Blue";
+        private const string RivalSideName = "Red";
+
         [SerializeField] private WorldInstaller _world;
         [SerializeField] private CombatInstaller _combat;
         [SerializeField] private FortificationInstaller _fortifications;
@@ -53,6 +56,9 @@ namespace Stilargo.Gameplay.Hill
 
         /// <summary>Null until <see cref="Install"/>. Its current strategy says what the rival is doing.</summary>
         public RivalBrain Rival { get; private set; }
+
+        /// <summary>Hands the player's side to the AI and back; null until <see cref="Install"/>.</summary>
+        public AiVsAiSwitch AiVsAi { get; private set; }
 
         /// <summary>The rival's (Red) houses; null until <see cref="Install"/>.</summary>
         public HouseClaim RivalClaim { get; private set; }
@@ -85,10 +91,33 @@ namespace Stilargo.Gameplay.Hill
             context.Recruits.EnemyUnitJoined += enemy => _squad.Add(CreateRivalUnit(enemy));
             Rival.Start();
 
-            _matchLoop.Construct(new HillMatch(Hill, Rival, Referee), _combat.LivePlayerUnits, _combat.LiveEnemyUnits);
+            var match = new HillMatch(Hill, Rival, Referee);
+            InstallAiVsAi(context, match);
+            _matchLoop.Construct(match, _combat.LivePlayerUnits, _combat.LiveEnemyUnits);
             _zoneView.Construct(Hill);
             _hudView.Construct(Hill, Rival, Referee);
             _endPause.Construct(Referee);
+        }
+
+        // A second copy of the rival's AI can command the player's side; the settings page switches it on and off.
+        // While it is on, the match runs at the configured speed and the match log goes to the player log.
+        private void InstallAiVsAi(GameContext context, HillMatch match)
+        {
+            AiVsAiSettings settings = context.Config.AiVsAi;
+            RivalBrain playerCommander = new AiPlayerCommander(_world, _combat, _fortifications).Create(context, Hill, RivalClaim);
+            AiVsAi = new AiVsAiSwitch(playerCommander);
+            var player = new SideStatus(PlayerSideName, playerCommander, _fortifications.Claim)
+                .WithUnits(_combat.LivePlayerUnits).WithWallet(_world.Wallet);
+            var rival = new SideStatus(RivalSideName, Rival, RivalClaim).WithUnits(_combat.LiveEnemyUnits).WithWallet(RivalWallet);
+            MatchChronicle chronicle = new MatchChronicle(Hill, player, rival).WritingTo(Debug.Log).Every(settings.LogIntervalSeconds);
+            gameObject.AddComponent<MatchChronicleTicker>().Construct(chronicle, Referee, AiVsAi);
+            gameObject.AddComponent<AiVsAiTimeScale>().Construct(AiVsAi, settings.TimeScale);
+
+            match.WithPlayerCommander(AiVsAi);
+            if (settings.IsEnabled)
+            {
+                AiVsAi.TurnOn();
+            }
         }
 
         // Each house is a target for both sides; a target only counts while the other team owns the house.

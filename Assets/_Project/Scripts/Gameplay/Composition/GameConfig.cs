@@ -7,6 +7,7 @@ using AudioSettings = Stilargo.Core.Audio.AudioSettings;
 using Stilargo.Core.Fortification;
 using Stilargo.Core.Hill;
 using Stilargo.Core.Income;
+using Stilargo.Core.Match;
 using Stilargo.Core.Recruitment;
 using Stilargo.Core.Rival;
 
@@ -68,6 +69,15 @@ namespace Stilargo.Gameplay.Composition
 
         /// <summary>From <c>Recruit.json</c>; defaults until <see cref="WithRecruit"/> is called. Both sides use it.</summary>
         public RecruitSettings Recruit { get; private set; } = new RecruitSettings();
+
+        /// <summary>From <c>AiVsAi.json</c>; off until <see cref="WithAiVsAi"/> is called.</summary>
+        public AiVsAiSettings AiVsAi { get; private set; } = new AiVsAiSettings();
+
+        public GameConfig WithAiVsAi(AiVsAiSettings aiVsAi)
+        {
+            AiVsAi = aiVsAi ?? throw new ArgumentNullException(nameof(aiVsAi));
+            return this;
+        }
 
         public GameConfig WithRecruit(RecruitSettings recruit)
         {

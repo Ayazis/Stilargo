@@ -21,6 +21,7 @@ namespace Stilargo.UI.Hud
         private readonly VisualElement _cameraHints = new VisualElement();
         private Button _cameraPresetButton;
         private Button _fogButton;
+        private Button _aiVsAiButton;
         private readonly VisualElement _mainPage = new VisualElement();
         private readonly VisualElement _settingsPage = new VisualElement();
         private readonly TextField _moneyField = new TextField(PauseMenu.MoneyFieldLabel);
@@ -78,6 +79,7 @@ namespace Stilargo.UI.Hud
             _settingsPage.Add(_settingsMessage);
             _fogButton = HudStyle.CreateButton(_options.FogLabel, ToggleFog);
             _settingsPage.Add(_fogButton);
+            AddAiVsAiButton();
             AddCameraControls();
             _settingsPage.Add(HudStyle.CreateButton(PauseMenu.BackLabel, _menu.ShowMain));
         }
@@ -105,6 +107,23 @@ namespace Stilargo.UI.Hud
             {
                 _cameraHints.Add(HudStyle.CreateLabel($"{hint.Action}: {hint.Keys}"));
             }
+        }
+
+        private void AddAiVsAiButton()
+        {
+            if (!_options.HasAiVsAi)
+            {
+                return;
+            }
+
+            _aiVsAiButton = HudStyle.CreateButton(_options.AiVsAiLabel, ToggleAiVsAi);
+            _settingsPage.Add(_aiVsAiButton);
+        }
+
+        private void ToggleAiVsAi()
+        {
+            _options.ToggleAiVsAi();
+            _aiVsAiButton.text = _options.AiVsAiLabel;
         }
 
         private void ToggleFog()

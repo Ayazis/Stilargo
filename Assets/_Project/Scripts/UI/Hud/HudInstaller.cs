@@ -21,10 +21,17 @@ namespace Stilargo.UI.Hud
         [SerializeField] private AudioInstaller _audio;
 
         private IHillStatus _hillStatus = new NoHillStatus();
+        private IAiVsAiToggle _aiVsAi;
 
         public void UseHillStatus(IHillStatus hillStatus)
         {
             _hillStatus = hillStatus ?? throw new ArgumentNullException(nameof(hillStatus));
+        }
+
+        /// <summary>Puts the AI-versus-AI switch on the settings page; without it the page has no such button.</summary>
+        public void UseAiVsAi(IAiVsAiToggle aiVsAi)
+        {
+            _aiVsAi = aiVsAi ?? throw new ArgumentNullException(nameof(aiVsAi));
         }
 
         public override void Install(GameContext context)
@@ -39,12 +46,18 @@ namespace Stilargo.UI.Hud
             HudContent content = new HudContent(_world.Wallet, stanceMenu, _fortification.FortifyMenu)
                 .WithHillStatus(_hillStatus)
                 .WithRecruitMenu(new RecruitMenu(_fortification.PlayerBarracks))
-                .WithOptions(new GameOptions(context.CameraControls, _world.VisibilityGrid));
+                .WithOptions(CreateOptions(context));
             var pauseMenu = new PauseMenu(_world.Wallet, new ApplicationQuitter());
             _view.Construct(content, context.PlayerInput, pauseMenu);
             _view.ShowHealthBars(_combat.HealthBars, _combat.Camera);
             _view.UseClickSound(_audio.Sounds);
             _combat.SelectionController.UseUiPointerBlocker(_view);
+        }
+
+        private GameOptions CreateOptions(GameContext context)
+        {
+            var options = new GameOptions(context.CameraControls, _world.VisibilityGrid);
+            return _aiVsAi == null ? options : options.WithAiVsAi(_aiVsAi);
         }
 
         private void ValidateReferences()

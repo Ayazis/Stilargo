@@ -6,7 +6,10 @@ using Stilargo.Core.Rival;
 
 namespace Stilargo.Core.Match
 {
-    /// <summary>One frame of the phase-1 match: the hill, the referee, then the rival. Both stop once the referee has decided.</summary>
+    /// <summary>
+    /// One frame of the phase-1 match: the hill, the referee, then the rival and, in AI-versus-AI mode, the AI that
+    /// commands the player's side. All stop once the referee has decided.
+    /// </summary>
     public sealed class HillMatch
     {
         private readonly RivalBrain _rival;
@@ -21,6 +24,26 @@ namespace Stilargo.Core.Match
         public HillControl Hill { get; }
 
         public MatchReferee Referee { get; }
+
+        /// <summary>Hands the player's side to an AI while on; null when the match has no AI for that side.</summary>
+        public AiVsAiSwitch PlayerCommander { get; private set; }
+
+        /// <summary>Lets an AI command the player's side while the switch is on; it is ticked right after the rival.</summary>
+        public HillMatch WithPlayerCommander(AiVsAiSwitch commander)
+        {
+            if (commander == null)
+            {
+                throw new ArgumentNullException(nameof(commander));
+            }
+
+            if (commander.Commander == _rival)
+            {
+                throw new ArgumentException("The player's side needs its own commander, not the rival's.", nameof(commander));
+            }
+
+            PlayerCommander = commander;
+            return this;
+        }
 
         public void Tick(float deltaSeconds, IReadOnlyList<ICombatTarget> playerUnits, IReadOnlyList<ICombatTarget> rivalUnits)
         {
@@ -37,6 +60,10 @@ namespace Stilargo.Core.Match
             }
 
             _rival.Tick(deltaSeconds);
+            if (PlayerCommander != null)
+            {
+                PlayerCommander.Tick(deltaSeconds);
+            }
         }
     }
 }
