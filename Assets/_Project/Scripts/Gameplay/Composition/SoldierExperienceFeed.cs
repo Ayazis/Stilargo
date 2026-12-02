@@ -15,9 +15,8 @@ namespace Stilargo.Gameplay.Composition
     /// </summary>
     internal sealed class SoldierExperienceFeed
     {
-        // Dead units stay in here: a killing shot reports its hit after the target's death has already been announced.
+        // Downed and dead units stay in here: a downing shot reports its hit after the target has already left the lists.
         private readonly Dictionary<ICombatTarget, Soldier> _soldierByUnit = new Dictionary<ICombatTarget, Soldier>();
-        private readonly ExperienceAwards _awards;
         private readonly SoldierCombatSync _sync;
 
         public SoldierExperienceFeed(SoldierSettings soldiers, ExperienceSettings experience)
@@ -28,11 +27,24 @@ namespace Stilargo.Gameplay.Composition
             }
 
             Progression = new SkillProgression(experience, soldiers.MaxLevel);
-            _awards = new ExperienceAwards(experience, Progression);
+            Awards = new ExperienceAwards(experience, Progression);
             _sync = new SoldierCombatSync(new SoldierCombatModifiers(soldiers), Progression);
         }
 
         public SkillProgression Progression { get; }
+
+        public ExperienceAwards Awards { get; }
+
+        /// <summary>The soldier behind a watched unit; throws for anything else, since that is a caller bug.</summary>
+        public Soldier SoldierOf(ICombatTarget unit)
+        {
+            if (!_soldierByUnit.TryGetValue(unit, out Soldier soldier))
+            {
+                throw new ArgumentException("This unit has no soldier.", nameof(unit));
+            }
+
+            return soldier;
+        }
 
         /// <param name="baseHitChance">The unit's weapon hit chance before skills.</param>
         public void Watch(Soldier soldier, CombatUnit unit, float baseHitChance)
@@ -63,8 +75,8 @@ namespace Stilargo.Gameplay.Composition
 
         private void WatchHouse(ClaimedHouse house)
         {
-            house.FortificationBuilt += slot => _awards.Fortification(CrewOf(house));
-            house.Restored += repaired => _awards.Repair(CrewOf(repaired));
+            house.FortificationBuilt += slot => Awards.Fortification(CrewOf(house));
+            house.Restored += repaired => Awards.Repair(CrewOf(repaired));
         }
 
         private void OnHit(Soldier shooter, ICombatTarget target)
@@ -74,10 +86,10 @@ namespace Stilargo.Gameplay.Composition
                 return;
             }
 
-            _awards.Hit(shooter);
+            Awards.Hit(shooter);
             if (!target.IsAlive)
             {
-                _awards.Kill(shooter);
+                Awards.Kill(shooter);
             }
         }
 
@@ -85,7 +97,7 @@ namespace Stilargo.Gameplay.Composition
         {
             if (_soldierByUnit.ContainsKey(target))
             {
-                _awards.Sighting(spotter);
+                Awards.Sighting(spotter);
             }
         }
 

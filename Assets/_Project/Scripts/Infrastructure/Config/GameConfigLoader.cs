@@ -15,7 +15,8 @@ namespace Stilargo.Infrastructure.Config
                 .WithAudio(AudioConfig.Load())
                 .WithRecruit(RecruitConfig.Load())
                 .WithSoldiers(SoldiersConfig.Load())
-                .WithExperience(ExperienceConfig.Load());
+                .WithExperience(ExperienceConfig.Load())
+                .WithInjuries(InjuriesConfig.Load());
         }
     }
 }

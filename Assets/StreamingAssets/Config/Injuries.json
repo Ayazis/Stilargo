@@ -1,0 +1,16 @@
+{
+    "lightlyInjuredBelowHealthFraction": 0.75,
+    "injuredBelowHealthFraction": 0.4,
+    "bleedOutSeconds": 30,
+    "rescuedHealthFraction": 0.25,
+    "armInjuryHitChanceMultiplier": 0.85,
+    "legInjuryMoveSpeedMultiplier": 0.7,
+    "lightInjuryHealingHealthPerSecond": 1,
+    "firstAidRangeMetres": 2.5,
+    "firstAidBleedMultiplier": 0.5,
+    "firstAidBleedReductionPerMedicalLevel": 0.03,
+    "minFirstAidBleedMultiplier": 0.2,
+    "carryPickUpRangeMetres": 2.5,
+    "carrierMoveSpeedMultiplier": 0.6,
+    "rescueRadiusMetres": 4
+}

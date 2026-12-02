@@ -62,6 +62,12 @@ namespace Stilargo.Core.Combat
             _awareness.SetSkillSightBonus(bonus.SightMetres);
         }
 
+        /// <summary>What impairments (injury, suppression) do to this unit's aim; 1 means no effect.</summary>
+        public void SetHitChanceMultiplier(float multiplier)
+        {
+            _weapon.SetHitChanceMultiplier(multiplier);
+        }
+
         public void SetStance(IStance stance)
         {
             Stance = stance ?? throw new ArgumentNullException(nameof(stance));

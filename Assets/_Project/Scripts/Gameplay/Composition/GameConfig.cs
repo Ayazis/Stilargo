@@ -9,6 +9,7 @@ using Stilargo.Core.Hill;
 using Stilargo.Core.Income;
 using Stilargo.Core.Recruitment;
 using Stilargo.Core.Rival;
+using Stilargo.Core.Injuries;
 using Stilargo.Core.Soldiers;
 
 namespace Stilargo.Gameplay.Composition
@@ -76,6 +77,15 @@ namespace Stilargo.Gameplay.Composition
         public GameConfig WithSoldiers(SoldierSettings soldiers)
         {
             Soldiers = soldiers ?? throw new ArgumentNullException(nameof(soldiers));
+            return this;
+        }
+
+        /// <summary>From <c>Injuries.json</c>; defaults until <see cref="WithInjuries"/> is called. Both sides use it.</summary>
+        public InjurySettings Injuries { get; private set; } = new InjurySettings();
+
+        public GameConfig WithInjuries(InjurySettings injuries)
+        {
+            Injuries = injuries ?? throw new ArgumentNullException(nameof(injuries));
             return this;
         }
 

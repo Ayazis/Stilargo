@@ -14,6 +14,16 @@ Scratchpad for Ci and FL: heads-ups, shared-file changes, questions and handover
 
 ---
 
+### 2026-12-02 · Ci via Claude (injuries and downed state, phase 2 step 3, branch `feature/soldier-injuries`, stacked on `feature/soldier-experience`)
+
+**@FL: units no longer die at 0 HP; `CombatUnit`, `CombatUnitSetup`, `CombatInstaller`, `SoldierCard` and the HUD changed. No scene or prefab change.**
+- **Core/Injuries:** `InjuryState`, `InjurySite` (arm/leg), `SoldierVitals` (replaces `Health` for units: lightly injured / injured / down / dead, bleed-out, light healing, `Rescue`), `FirstAidRule`, `TeamShelters`, `ICasualtyCarrier`. `Core/Combat/IImpairment` multiplies hit chance and move speed (injury, carrying; suppression next). `Weapon.SetHitChanceMultiplier`, `UnitCombat.SetHitChanceMultiplier`.
+- **Downed units:** `CombatUnit.IsAlive` now means "can fight". At 0 HP a unit raises `Downed`, leaves the target, live-unit and selection lists, drops out of its garrison and lies down (`DownedPose`). `Died` comes only after bleed-out; `FallenBody` now only sinks the already-lying body. `CombatUnit.Rescued` puts a saved unit back in the lists. Kills (Assault XP) count at downing.
+- **First aid and rescue:** the nearest standing teammate within reach slows bleeding (better with Medical, and gives Medical XP once per patient), both teams. Player soldiers get a `CasualtyCarrier`: the HUD "Carry wounded" button picks up a nearby downed teammate, and walking to the door of one of your claimed houses saves them. The rival doesn't carry yet (step 14).
+- **CombatInstaller:** `AwardHouseWork` is renamed `ConnectHouses` (also sets the player's shelters). New `VitalsByUnit` and `CarrierByUnit`.
+- **Config:** new `Injuries.json` → `GameConfig.Injuries` (`WithInjuries`). **HUD:** the soldier panel shows the condition; `HudContent.WithCarryMenu` / `CarryPanel`. `SoldierCard` takes a third argument (vitals by unit).
+- `Core/Combat/Health` is now used only by test fakes.
+
 ### 2026-12-02 · Ci via Claude (experience from actions, phase 2 step 2, branch `feature/soldier-experience`)
 
 **@FL: soldiers now level up during a match; combat, house, config and HUD contracts gained members. No scene or prefab change.**

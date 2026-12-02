@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using Stilargo.Core.Fortification;
 using Stilargo.Core.Hud;
+using Stilargo.Core.Injuries;
 using Stilargo.Core.Selection;
 using Stilargo.Core.Soldiers;
 using Stilargo.Tests.EditMode.Selection;
@@ -29,7 +30,7 @@ namespace Stilargo.Tests.EditMode.Hud
                 { _second, new Soldier("Bruno", Team.Blue, new SkillSet(SoldierSettings.DefaultMaxLevel)) },
             };
             _selection = new UnitSelection();
-            _card = new SoldierCard(_selection, _soldierByUnit);
+            _card = new SoldierCard(_selection, _soldierByUnit, new Dictionary<ISelectable, SoldierVitals>());
         }
 
         [Test]

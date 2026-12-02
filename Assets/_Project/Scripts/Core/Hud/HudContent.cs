@@ -34,6 +34,16 @@ namespace Stilargo.Core.Hud
         /// <summary>The player's level-up lines; null until <see cref="WithLevelUpNotices"/> is called, and then not shown.</summary>
         public LevelUpNotices LevelUpNotices { get; private set; }
 
+        /// <summary>The carry button; null until <see cref="WithCarryMenu"/> is called, and then not shown.</summary>
+        public CarryMenu CarryMenu { get; private set; }
+
+        public HudContent WithCarryMenu(CarryMenu carryMenu)
+        {
+            HudContent copy = (HudContent)MemberwiseClone();
+            copy.CarryMenu = carryMenu ?? throw new ArgumentNullException(nameof(carryMenu));
+            return copy;
+        }
+
         public HudContent WithLevelUpNotices(LevelUpNotices notices)
         {
             HudContent copy = (HudContent)MemberwiseClone();

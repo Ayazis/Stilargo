@@ -1,0 +1,189 @@
+using System;
+using Stilargo.Core.Combat;
+
+namespace Stilargo.Core.Injuries
+{
+    /// <summary>
+    /// A soldier's health and injury state. At 0 HP a soldier goes down instead of dying, then bleeds out unless
+    /// rescued. Falling below the injured threshold wounds an arm or a leg, which lowers hit chance or move speed.
+    /// Light injuries heal over time. <see cref="IsAlive"/> means "can still fight": downed soldiers are out of it.
+    /// </summary>
+    public sealed class SoldierVitals : IDamageable, IImpairment
+    {
+        private const float NoEffect = 1f;
+        private const float CoinFlip = 0.5f;
+
+        private readonly InjurySettings _settings;
+        private readonly IRandomSource _random;
+
+        public SoldierVitals(float maxHealth, InjurySettings settings, IRandomSource random)
+        {
+            if (!(maxHealth > 0f) || float.IsInfinity(maxHealth))
+            {
+                throw new ArgumentOutOfRangeException(nameof(maxHealth), maxHealth, "Max health must be positive and finite.");
+            }
+
+            _settings = settings ?? throw new ArgumentNullException(nameof(settings));
+            _random = random ?? throw new ArgumentNullException(nameof(random));
+            Max = maxHealth;
+            Current = maxHealth;
+        }
+
+        /// <summary>Raised when the soldier bled out; this is final.</summary>
+        public event Action Died;
+
+        public event Action Downed;
+
+        public event Action Rescued;
+
+        /// <summary>Raised whenever <see cref="State"/> or <see cref="Site"/> changes.</summary>
+        public event Action Changed;
+
+        public float Max { get; }
+
+        public float Current { get; private set; }
+
+        public float Fraction => Current / Max;
+
+        public InjuryState State { get; private set; } = InjuryState.Healthy;
+
+        public InjurySite Site { get; private set; } = InjurySite.None;
+
+        /// <summary>Seconds of bleeding left at the normal rate; only meaningful while down.</summary>
+        public float BleedOutRemainingSeconds { get; private set; }
+
+        public bool IsAlive => State < InjuryState.Down;
+
+        public bool IsDown => State == InjuryState.Down;
+
+        public float HitChanceMultiplier => Site == InjurySite.Arm ? _settings.ArmInjuryHitChanceMultiplier : NoEffect;
+
+        public float MoveSpeedMultiplier => Site == InjurySite.Leg ? _settings.LegInjuryMoveSpeedMultiplier : NoEffect;
+
+        public void TakeDamage(float amount)
+        {
+            if (float.IsNaN(amount) || amount < 0f)
+            {
+                throw new ArgumentOutOfRangeException(nameof(amount), amount, "Damage must be a non-negative number.");
+            }
+
+            if (!IsAlive)
+            {
+                return;
+            }
+
+            Current = Math.Max(0f, Current - amount);
+            if (Current <= 0f)
+            {
+                GoDown();
+                return;
+            }
+
+            UpdateStateFromHealth();
+        }
+
+        /// <param name="bleedMultiplier">1 while nobody helps; lower under first aid.</param>
+        public void Tick(float deltaSeconds, float bleedMultiplier)
+        {
+            if (!(deltaSeconds >= 0f))
+            {
+                throw new ArgumentOutOfRangeException(nameof(deltaSeconds), deltaSeconds, "Delta time must be a non-negative number.");
+            }
+
+            if (!(bleedMultiplier >= 0f && bleedMultiplier <= NoEffect))
+            {
+                throw new ArgumentOutOfRangeException(nameof(bleedMultiplier), bleedMultiplier, "Bleed multiplier must be in [0, 1].");
+            }
+
+            if (IsDown)
+            {
+                Bleed(deltaSeconds * bleedMultiplier);
+                return;
+            }
+
+            if (State == InjuryState.Healthy || State == InjuryState.LightlyInjured)
+            {
+                Heal(deltaSeconds * _settings.LightInjuryHealingHealthPerSecond);
+            }
+        }
+
+        /// <summary>Brings a downed soldier back, injured, after it reached safety.</summary>
+        public void Rescue()
+        {
+            if (!IsDown)
+            {
+                throw new InvalidOperationException($"Only a downed soldier can be rescued, not one that is {State}.");
+            }
+
+            Current = Max * _settings.RescuedHealthFraction;
+            UpdateStateFromHealth();
+            Rescued?.Invoke();
+        }
+
+        private void GoDown()
+        {
+            WoundIfUnhurt();
+            BleedOutRemainingSeconds = _settings.BleedOutSeconds;
+            SetState(InjuryState.Down);
+            Downed?.Invoke();
+        }
+
+        private void Bleed(float seconds)
+        {
+            BleedOutRemainingSeconds = Math.Max(0f, BleedOutRemainingSeconds - seconds);
+            if (BleedOutRemainingSeconds > 0f)
+            {
+                return;
+            }
+
+            SetState(InjuryState.Dead);
+            Died?.Invoke();
+        }
+
+        private void Heal(float amount)
+        {
+            if (Current >= Max)
+            {
+                return;
+            }
+
+            Current = Math.Min(Max, Current + amount);
+            UpdateStateFromHealth();
+        }
+
+        private void UpdateStateFromHealth()
+        {
+            float fraction = Fraction;
+            if (fraction < _settings.InjuredBelowHealthFraction)
+            {
+                WoundIfUnhurt();
+                SetState(InjuryState.Injured);
+                return;
+            }
+
+            SetState(fraction < _settings.LightlyInjuredBelowHealthFraction ? InjuryState.LightlyInjured : InjuryState.Healthy);
+        }
+
+        private void WoundIfUnhurt()
+        {
+            if (Site != InjurySite.None)
+            {
+                return;
+            }
+
+            Site = _random.NextFloat() < CoinFlip ? InjurySite.Arm : InjurySite.Leg;
+            Changed?.Invoke();
+        }
+
+        private void SetState(InjuryState state)
+        {
+            if (state == State)
+            {
+                return;
+            }
+
+            State = state;
+            Changed?.Invoke();
+        }
+    }
+}
