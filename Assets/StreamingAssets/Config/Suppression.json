@@ -1,0 +1,14 @@
+{
+    "levelPerNearMiss": 0.1,
+    "levelPerHit": 0.2,
+    "decayPerSecond": 0.15,
+    "suppressedAtLevel": 0.3,
+    "maxHitChancePenalty": 0.5,
+    "maxMoveSpeedPenalty": 0.3,
+    "coverSearchRadiusMetres": 12,
+    "coverSearchRadiusMetresPerAssaultLevel": 1,
+    "coverSearchSeconds": 2,
+    "coverSearchSecondsReductionPerAssaultLevel": 0.15,
+    "minCoverSearchSeconds": 0.4,
+    "flankAngleDegrees": 70
+}

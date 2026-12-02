@@ -175,7 +175,8 @@ namespace Stilargo.Gameplay.Composition
             CombatRosterSettings rosterSettings = new CombatRosterSettings(stances, combat.Player, combat.Enemy)
                 .WithEnlistment(new SoldierEnlistment(context.Config.Soldiers, new SystemRandomSource()))
                 .WithExperience(_experience)
-                .WithInjuries(_injuries);
+                .WithInjuries(_injuries)
+                .WithSuppression(context.Config.Suppression);
             var roster = new CombatRoster(rosterSettings, playerVisibility, rivalVisibility);
             _corpseSeconds = combat.CorpseSeconds;
             _playerMoveSpeed = combat.PlayerMoveSpeedMetresPerSecond;

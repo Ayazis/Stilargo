@@ -14,6 +14,13 @@ Scratchpad for Ci and FL: heads-ups, shared-file changes, questions and handover
 
 ---
 
+### 2026-12-02 · Ci via Claude (suppression and automatic cover, phase 2 step 4, branch `feature/suppression-cover`, stacked on `feature/soldier-injuries`)
+
+**@FL: `CombatUnit`/`CombatUnitSetup`, `GameConfig` and `CoverGarrisonInstaller` changed. No scene or prefab change.**
+- **Core:** `Combat/Suppression` (an `IImpairment`: every shot at a soldier raises it, hits more than misses, and it fades; it lowers hit chance and move speed and remembers where the fire came from) and `SuppressionSettings`. `Cover/CoverChoice` (search radius and time by Assault level; flanked = shooter more than `flankAngleDegrees` off the cover's facing; picks the best-protected free point facing the threat, nearest first) and `Cover/CoverClaims` (one unit per point).
+- **Gameplay:** `CombatUnitSetup.WithSoldier` / `WithSuppression`; `CombatUnit` gained `Soldier`, `Suppression`, `Orders`, `CanWalk`. `CoverGarrisonInstaller` adds a `CoverSeeker` to every unit, both sides, recruits included. It acts only while the unit is idle (no move order, not garrisoned, not downed): suppressed → after the search time it walks to cover; flanked in cover → it moves on. Retreat stays manual.
+- **Config:** new `Suppression.json` → `GameConfig.Suppression` (`WithSuppression`).
+
 ### 2026-12-02 · Ci via Claude (injuries and downed state, phase 2 step 3, branch `feature/soldier-injuries`, stacked on `feature/soldier-experience`)
 
 **@FL: units no longer die at 0 HP; `CombatUnit`, `CombatUnitSetup`, `CombatInstaller`, `SoldierCard` and the HUD changed. No scene or prefab change.**

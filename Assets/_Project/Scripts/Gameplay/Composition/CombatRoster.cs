@@ -109,8 +109,9 @@ namespace Stilargo.Gameplay.Composition
             UnitSideSettings side = _settings.PlayerSide;
             UnitCombat combat = CreateCombat(side, _playerVisibility, _playerPriority);
             SoldierVitals vitals = CreateVitals(side);
-            var setup = new CombatUnitSetup(combat, vitals, _enemyTargets).WithOrders(unit.Orders);
+            CombatUnitSetup setup = Setup(combat, vitals, _enemyTargets).WithOrders(unit.Orders).WithSoldier(soldier);
             Construct(combatUnit, setup, hitEffect);
+            SuppressTargetsOf(combatUnit);
             _settings.Experience.Watch(soldier, combatUnit, side.Weapon.HitChance);
 
             _combatByUnit.Add(unit, combat);
@@ -129,8 +130,9 @@ namespace Stilargo.Gameplay.Composition
             Soldier soldier = _settings.Enlistment.Enlist(_enemySoldiers);
             UnitSideSettings side = _settings.EnemySide;
             UnitCombat combat = CreateCombat(side, _enemyVisibility, _enemyPriority);
-            var setup = new CombatUnitSetup(combat, CreateVitals(side), _playerTargets).WithOrders(orders);
+            CombatUnitSetup setup = Setup(combat, CreateVitals(side), _playerTargets).WithOrders(orders).WithSoldier(soldier);
             Construct(combatUnit, setup, hitEffect);
+            SuppressTargetsOf(combatUnit);
             _settings.Experience.Watch(soldier, combatUnit, side.Weapon.HitChance);
 
             StandEnemyUnit(combatUnit);
@@ -186,6 +188,30 @@ namespace Stilargo.Gameplay.Composition
         private SoldierVitals CreateVitals(UnitSideSettings side)
         {
             return new SoldierVitals(side.MaxHealth, _settings.Injuries, _random);
+        }
+
+        private CombatUnitSetup Setup(UnitCombat combat, SoldierVitals vitals, IReadOnlyList<ICombatTarget> enemies)
+        {
+            return new CombatUnitSetup(combat, vitals, enemies).WithSuppression(new Suppression(_settings.Suppression));
+        }
+
+        // Every shot at a soldier pins them down a little, hit or miss; shots at houses don't.
+        private static void SuppressTargetsOf(CombatUnit shooter)
+        {
+            shooter.Combat.Fired += target =>
+            {
+                if (target is CombatUnit unit)
+                {
+                    unit.Suppression.TakeHit(shooter.Position);
+                }
+            };
+            shooter.Combat.Missed += target =>
+            {
+                if (target is CombatUnit unit)
+                {
+                    unit.Suppression.TakeNearMiss(shooter.Position);
+                }
+            };
         }
 
         private void StandPlayerUnit(SelectableUnit unit, CombatUnit combatUnit)

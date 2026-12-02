@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Stilargo.Core.Combat;
 using Stilargo.Core.Injuries;
 using Stilargo.Core.Orders;
+using Stilargo.Core.Soldiers;
 using Stilargo.Gameplay.Units;
 using UnityEngine;
 using UnityEngine.AI;
@@ -50,6 +51,17 @@ namespace Stilargo.Gameplay.Combat
         public UnitCombat Combat => _combat;
 
         public SoldierVitals Vitals => _vitals;
+
+        /// <summary>The soldier behind this unit; null when the setup named none.</summary>
+        public Soldier Soldier { get; private set; }
+
+        public Suppression Suppression { get; private set; }
+
+        /// <summary>The unit's move orders: the player's or the AI's.</summary>
+        public IUnitOrders Orders => _orders;
+
+        /// <summary>False while the agent is off: garrisoned, downed or not yet constructed.</summary>
+        public bool CanWalk => _agent != null && _agent.enabled;
 
         public System.Numerics.Vector3 Position => transform.position.ToNumerics();
 
@@ -106,7 +118,10 @@ namespace Stilargo.Gameplay.Combat
             _enemies = setup.Enemies;
             _anchor = Position;
             _wereOrdersBusy = AreOrdersBusy;
+            Soldier = setup.Soldier;
+            Suppression = setup.Suppression;
             _impairments.Add(_vitals);
+            _impairments.Add(Suppression);
             Subscribe();
         }
 
@@ -178,6 +193,7 @@ namespace Stilargo.Gameplay.Combat
             }
 
             _vitals.Tick(Time.deltaTime, NoEffect);
+            Suppression.Tick(Time.deltaTime);
             ApplyImpairments();
             UpdateAnchorWhenOrdersFinish();
             _combat.SetPositionBonus(CurrentBonus());

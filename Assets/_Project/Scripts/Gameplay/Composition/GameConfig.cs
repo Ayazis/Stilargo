@@ -80,6 +80,15 @@ namespace Stilargo.Gameplay.Composition
             return this;
         }
 
+        /// <summary>From <c>Suppression.json</c>; defaults until <see cref="WithSuppression"/> is called. Both sides use it.</summary>
+        public SuppressionSettings Suppression { get; private set; } = new SuppressionSettings();
+
+        public GameConfig WithSuppression(SuppressionSettings suppression)
+        {
+            Suppression = suppression ?? throw new ArgumentNullException(nameof(suppression));
+            return this;
+        }
+
         /// <summary>From <c>Injuries.json</c>; defaults until <see cref="WithInjuries"/> is called. Both sides use it.</summary>
         public InjurySettings Injuries { get; private set; } = new InjurySettings();
 
