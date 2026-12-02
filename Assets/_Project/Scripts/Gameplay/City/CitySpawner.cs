@@ -208,7 +208,8 @@ namespace Stilargo.Gameplay.City
             return dressing;
         }
 
-        // The box stays as the building's collider, selection volume and NavMesh obstacle; the model is only seen.
+        // The box stays as the building's collider and selection volume; the model is only seen. The NavMesh bake
+        // skips disabled renderers, so the hidden box no longer blocks it: a not-walkable volume over the plot does.
         private void SpawnBuilding(PlotFrame frame)
         {
             float height = frame.BuildingHeight;
@@ -216,6 +217,7 @@ namespace Stilargo.Gameplay.City
             GameObject building = Instantiate(_buildingPrefab, position, Quaternion.identity, transform);
             building.transform.localScale = new Vector3(frame.Width, height, frame.Depth);
             building.GetComponent<Renderer>().enabled = false;
+            _props.Obstacle(frame.GroundCentre, new Vector3(frame.Width, height, frame.Depth));
             GameObject model = Instantiate(_buildingModels.For(frame.Plot), frame.GroundCentre, FacingRotation.Of(frame.Plot.Front), transform);
             PropFactory.IgnoredByNavigation(model);
             _roofs.Add(RoofOf(model).PlacedAt(frame.GroundCentre, frame.Plot.Front));
