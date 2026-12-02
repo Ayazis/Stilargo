@@ -12,7 +12,8 @@ namespace Stilargo.Core.Match
     /// <summary>One side as the match log describes it: what its commander is doing, its soldiers, houses and money.</summary>
     public sealed class SideStatus
     {
-        private const string Format = "{0}: {1}, {2} soldiers ({6} wounded at home), {3} houses, {4} turrets, ${5}";
+        private const string Format =
+            "{0}: {1}, {2} soldiers ({6} wounded at home, {7} downed, {8} being rescued), {3} houses, {4} turrets, ${5}";
         private const string ProfileFormat = "{0} ({1}/{2})";
 
         private readonly RivalBrain _commander;
@@ -64,7 +65,8 @@ namespace Stilargo.Core.Match
             int soldiers = _units.Count(unit => unit.IsAlive);
             int houses = _houses.Houses.Count(house => house.IsAlive);
             int turrets = _houses.Houses.Sum(house => house.Slots.Count(slot => slot.IsFilled && slot.Fortification.IsTurret));
-            return string.Format(Format, name, doing, soldiers, houses, turrets, _wallet.Balance, _commander.WithdrawnCount);
+            return string.Format(Format, name, doing, soldiers, houses, turrets, _wallet.Balance, _commander.WithdrawnCount,
+                _commander.DownedCount, _commander.RescueCount);
         }
     }
 }

@@ -11,6 +11,7 @@ namespace Stilargo.Infrastructure.Config
         // JsonUtility maps field names to JSON keys, so these fields are named like the keys instead of _camelCase.
         [SerializeField] private float retreatBelowHealthFraction = RivalTacticsSettings.DefaultRetreatBelowHealthFraction;
         [SerializeField] private float coverSearchRadiusMetres = RivalTacticsSettings.DefaultCoverSearchRadiusMetres;
+        [SerializeField] private float rescueSearchRadiusMetres = RivalTacticsSettings.DefaultRescueSearchRadiusMetres;
         [SerializeField] private float rejoinAboveHealthFraction = RivalTacticsSettings.DefaultRejoinAboveHealthFraction;
         [SerializeField] private float lastStandHillProgress = RivalTacticsSettings.DefaultLastStandHillProgress;
 
@@ -22,7 +23,8 @@ namespace Stilargo.Infrastructure.Config
                     .WithRetreat(retreatBelowHealthFraction)
                     .WithCoverSearch(coverSearchRadiusMetres)
                     .WithLastStand(lastStandHillProgress)
-                    .WithRejoin(rejoinAboveHealthFraction);
+                    .WithRejoin(rejoinAboveHealthFraction)
+                    .WithRescueSearch(rescueSearchRadiusMetres);
             }
             catch (ArgumentException exception)
             {

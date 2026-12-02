@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Stilargo.Core.Rival
 {
     /// <summary>
-    /// Takes badly hurt units out of the fight: they are withdrawn from the strategies and fall back home, into the
+    /// Takes badly hurt units (seriously injured, or below the retreat health) out of the fight: they are withdrawn from the strategies and fall back home, into the
     /// base house when there is one, where they still shoot at anyone who comes close and slowly heal. Once healed
     /// they rejoin. When the hill is about to decide the match they all rejoin at once for a last stand.
     /// </summary>
@@ -30,15 +30,19 @@ namespace Stilargo.Core.Rival
                     continue;
                 }
 
-                if (!world.Squad.IsWithdrawn(unit) && unit.HealthFraction < threshold)
+                bool isHurt = unit.IsSeriouslyInjured || unit.HealthFraction < threshold;
+                if (!world.Squad.IsWithdrawn(unit) && isHurt)
                 {
+                    // A hurt rescuer gives up its task; another teammate takes over.
+                    world.Squad.EndDuty(unit);
                     world.Squad.Withdraw(unit);
 
                     // Drop whatever the strategy asked for, so the unit turns round now instead of after arriving.
                     unit.Orders.Stop();
                 }
 
-                if (world.Squad.IsWithdrawn(unit) && unit.HealthFraction >= world.Settings.Tactics.RejoinAboveHealthFraction)
+                bool hasHealed = !unit.IsSeriouslyInjured && unit.HealthFraction >= world.Settings.Tactics.RejoinAboveHealthFraction;
+                if (world.Squad.IsWithdrawn(unit) && hasHealed)
                 {
                     Rejoin(world, unit);
                     continue;

@@ -34,6 +34,7 @@
         "retreatBelowHealthFraction": 0.3,
         "coverSearchRadiusMetres": 10,
         "lastStandHillProgress": 0.6,
-        "rejoinAboveHealthFraction": 0.9
+        "rejoinAboveHealthFraction": 0.9,
+        "rescueSearchRadiusMetres": 30
     }
 }

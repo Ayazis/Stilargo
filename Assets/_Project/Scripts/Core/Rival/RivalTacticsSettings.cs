@@ -7,6 +7,7 @@ namespace Stilargo.Core.Rival
         public const float DefaultCoverSearchRadiusMetres = 10f;
         public const float DefaultLastStandHillProgress = 0.6f;
         public const float DefaultRejoinAboveHealthFraction = 0.9f;
+        public const float DefaultRescueSearchRadiusMetres = 30f;
 
         /// <summary>A unit this badly hurt falls back home and guards it instead of joining the next attack.</summary>
         public float RetreatBelowHealthFraction { get; private set; } = DefaultRetreatBelowHealthFraction;
@@ -38,6 +39,15 @@ namespace Stilargo.Core.Rival
         public RivalTacticsSettings WithRejoin(float aboveHealthFraction)
         {
             RejoinAboveHealthFraction = RivalSettingGuard.Fraction(aboveHealthFraction, nameof(aboveHealthFraction));
+            return this;
+        }
+
+        /// <summary>A free soldier this close to a downed teammate goes to save them.</summary>
+        public float RescueSearchRadiusMetres { get; private set; } = DefaultRescueSearchRadiusMetres;
+
+        public RivalTacticsSettings WithRescueSearch(float radiusMetres)
+        {
+            RescueSearchRadiusMetres = RivalSettingGuard.Positive(radiusMetres, nameof(radiusMetres));
             return this;
         }
 

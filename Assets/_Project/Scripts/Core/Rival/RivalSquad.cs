@@ -14,6 +14,7 @@ namespace Stilargo.Core.Rival
     {
         private readonly List<IRivalUnit> _units;
         private readonly HashSet<IRivalUnit> _withdrawn = new HashSet<IRivalUnit>();
+        private readonly HashSet<IRivalUnit> _onDuty = new HashSet<IRivalUnit>();
 
         public RivalSquad(IReadOnlyList<IRivalUnit> units, Vector3 startPosition)
         {
@@ -68,7 +69,29 @@ namespace Stilargo.Core.Rival
 
         public bool IsAvailable(IRivalUnit unit)
         {
-            return unit.IsAlive && !_withdrawn.Contains(unit);
+            return unit.IsAlive && !_withdrawn.Contains(unit) && !_onDuty.Contains(unit);
+        }
+
+        /// <summary>True while the unit is busy with a task of its own, e.g. carrying a downed teammate home.</summary>
+        public bool IsOnDuty(IRivalUnit unit)
+        {
+            return _onDuty.Contains(unit);
+        }
+
+        /// <summary>Takes the unit off the strategies' hands for a task of its own until <see cref="EndDuty"/>.</summary>
+        public void AssignDuty(IRivalUnit unit)
+        {
+            if (!_units.Contains(unit))
+            {
+                throw new ArgumentException("The unit is not in the squad.", nameof(unit));
+            }
+
+            _onDuty.Add(unit);
+        }
+
+        public void EndDuty(IRivalUnit unit)
+        {
+            _onDuty.Remove(unit);
         }
 
         public bool IsWithdrawn(IRivalUnit unit)

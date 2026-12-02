@@ -59,6 +59,7 @@ namespace Stilargo.Gameplay.Composition
         private SoldierExperienceFeed _experience;
         private InjurySettings _injuries;
         private TeamShelters _playerShelters;
+        private TeamShelters _enemyShelters;
         private readonly Dictionary<ISelectable, ICasualtyCarrier> _carrierByUnit = new Dictionary<ISelectable, ICasualtyCarrier>();
 
         public SelectionController SelectionController => _selectionController;
@@ -106,13 +107,14 @@ namespace Stilargo.Gameplay.Composition
 
         /// <summary>
         /// Connects the claimed houses: garrisoned soldiers earn Engineering when a house is repaired or fortified,
-        /// and the player's houses become places where carried soldiers are saved. Call after <see cref="Install"/>.
+        /// and each team's houses become places where its carried soldiers are saved. Call after <see cref="Install"/>.
         /// </summary>
         public void ConnectHouses(HouseLedger ledger)
         {
             RequireInstalled();
             _experience.WatchHouses(ledger);
             _playerShelters.Use(ledger);
+            _enemyShelters.Use(ledger);
         }
 
         /// <summary>Sets and reads the selected units' stance; null until <see cref="Install"/> has run.</summary>
@@ -172,6 +174,7 @@ namespace Stilargo.Gameplay.Composition
             _experience = new SoldierExperienceFeed(context.Config.Soldiers, context.Config.Experience);
             _injuries = context.Config.Injuries;
             _playerShelters = new TeamShelters(Team.Blue, _injuries.RescueRadiusMetres);
+            _enemyShelters = new TeamShelters(Team.Red, _injuries.RescueRadiusMetres);
             CombatRosterSettings rosterSettings = new CombatRosterSettings(stances, combat.Player, combat.Enemy)
                 .WithEnlistment(new SoldierEnlistment(context.Config.Soldiers, new SystemRandomSource()))
                 .WithExperience(_experience)
@@ -260,6 +263,9 @@ namespace Stilargo.Gameplay.Composition
             }
 
             vision.Construct(_world.RivalVisibilityGrid, _vision);
+
+            // The rival carries its downed soldiers home by the same rules as the player.
+            enemy.gameObject.AddComponent<CasualtyCarrier>().Construct(_injuries, roster.EnemyDowned, _enemyShelters);
         }
 
         // The avatar outlives the unit for a few seconds as a fallen body.

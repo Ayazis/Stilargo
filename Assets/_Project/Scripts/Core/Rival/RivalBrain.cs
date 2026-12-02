@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Stilargo.Core.Fog;
 
 namespace Stilargo.Core.Rival
@@ -14,6 +15,7 @@ namespace Stilargo.Core.Rival
         private readonly RivalStrategySet _strategies;
         private readonly IRivalSpender _spender;
         private readonly RivalWoundedRetreat _woundedRetreat = new RivalWoundedRetreat();
+        private readonly RivalRescue _rescue = new RivalRescue();
         private float _secondsSinceSwitch;
         private float _secondsUntilReconsider;
 
@@ -28,6 +30,12 @@ namespace Stilargo.Core.Rival
 
         /// <summary>Living soldiers held back from the strategies, e.g. too hurt to fight.</summary>
         public int WithdrawnCount => _world.Squad.WithdrawnCount;
+
+        /// <summary>Soldiers lying downed right now.</summary>
+        public int DownedCount => _world.Squad.Units.Count(unit => unit.IsDown);
+
+        /// <summary>Downed soldiers a teammate is on the way to or carrying.</summary>
+        public int RescueCount => _rescue.ActiveCount;
 
         /// <summary>Null until <see cref="Start"/>.</summary>
         public IRivalStrategy Current { get; private set; }
@@ -68,6 +76,7 @@ namespace Stilargo.Core.Rival
             _world.AddTime(deltaSeconds);
             Observe(deltaSeconds);
             Scavenge();
+            _rescue.Tick(_world);
             _woundedRetreat.Tick(_world);
             _secondsSinceSwitch += deltaSeconds;
             _secondsUntilReconsider -= deltaSeconds;
