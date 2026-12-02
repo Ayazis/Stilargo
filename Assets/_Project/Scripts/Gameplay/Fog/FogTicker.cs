@@ -1,36 +1,40 @@
 using System;
+using System.Linq;
 using Stilargo.Core.Fog;
 using UnityEngine;
 
 namespace Stilargo.Gameplay.Fog
 {
-    /// <summary>Refreshes the visibility grid at a fixed interval rather than every frame.</summary>
+    /// <summary>
+    /// Refreshes the visibility grids at a fixed interval rather than every frame: the player's fog of war and the
+    /// rival's, which only its own units fill.
+    /// </summary>
     public sealed class FogTicker : MonoBehaviour
     {
         [SerializeField] private float _refreshInterval = 0.2f;
 
-        private VisibilityGrid _grid;
+        private VisibilityGrid[] _grids;
         private float _secondsUntilRefresh;
 
-        public void Construct(VisibilityGrid grid)
+        public void Construct(params VisibilityGrid[] grids)
         {
-            if (grid == null)
+            if (grids == null || grids.Length == 0 || grids.Any(grid => grid == null))
             {
-                throw new ArgumentNullException(nameof(grid));
+                throw new ArgumentException("Pass at least one grid and no null entries.", nameof(grids));
             }
 
-            if (_grid != null)
+            if (_grids != null)
             {
                 throw new InvalidOperationException($"{nameof(FogTicker)} is already constructed.");
             }
 
-            _grid = grid;
+            _grids = grids.ToArray();
             _secondsUntilRefresh = 0f;
         }
 
         private void Update()
         {
-            if (_grid == null)
+            if (_grids == null)
             {
                 return;
             }
@@ -42,7 +46,10 @@ namespace Stilargo.Gameplay.Fog
             }
 
             _secondsUntilRefresh = _refreshInterval;
-            _grid.Refresh();
+            foreach (VisibilityGrid grid in _grids)
+            {
+                grid.Refresh();
+            }
         }
     }
 }

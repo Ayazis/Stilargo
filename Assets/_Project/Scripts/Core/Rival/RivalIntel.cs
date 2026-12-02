@@ -1,0 +1,142 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using Stilargo.Core.Combat;
+using Stilargo.Core.Fortification;
+
+namespace Stilargo.Core.Rival
+{
+    /// <summary>
+    /// What the rival knows about the player, from its own fog of war only. A player unit is remembered where it
+    /// was last seen for a while, and forgotten sooner when the rival looks at that spot and it is gone. A house is
+    /// known once the rival has seen its door; who owns a known house is read off it, like a flag on the roof.
+    /// </summary>
+    public sealed class RivalIntel
+    {
+        private readonly IReadOnlyList<ICombatTarget> _playerUnits;
+        private readonly IVisibilityQuery _sight;
+        private readonly float _memorySeconds;
+        private readonly Dictionary<ICombatTarget, Sighting> _sightings = new Dictionary<ICombatTarget, Sighting>();
+        private readonly HashSet<ClaimedHouse> _seenHouses = new HashSet<ClaimedHouse>();
+        private readonly List<ICombatTarget> _forgotten = new List<ICombatTarget>();
+
+        /// <param name="playerUnits">Live list of the player's units.</param>
+        /// <param name="sight">The rival's fog of war.</param>
+        /// <param name="memorySeconds">How long a unit that went out of sight is still believed to be where it was.</param>
+        public RivalIntel(IReadOnlyList<ICombatTarget> playerUnits, IVisibilityQuery sight, float memorySeconds)
+        {
+            _playerUnits = playerUnits ?? throw new ArgumentNullException(nameof(playerUnits));
+            _sight = sight ?? throw new ArgumentNullException(nameof(sight));
+            if (!(memorySeconds > 0f) || float.IsInfinity(memorySeconds))
+            {
+                throw new ArgumentOutOfRangeException(nameof(memorySeconds), memorySeconds, "Memory must be positive and finite.");
+            }
+
+            _memorySeconds = memorySeconds;
+        }
+
+        /// <summary>How many player units the rival believes are alive somewhere it has seen them.</summary>
+        public int KnownUnitCount => _sightings.Count;
+
+        /// <summary>Where each remembered player unit was last seen.</summary>
+        public IEnumerable<Vector3> KnownUnitPositions => _sightings.Values.Select(sighting => sighting.Position);
+
+        public void Observe(float deltaSeconds, IReadOnlyList<ClaimedHouse> houses)
+        {
+            if (!(deltaSeconds >= 0f) || float.IsInfinity(deltaSeconds))
+            {
+                throw new ArgumentOutOfRangeException(nameof(deltaSeconds), deltaSeconds, "Delta time must be zero or more and finite.");
+            }
+
+            if (houses == null)
+            {
+                throw new ArgumentNullException(nameof(houses));
+            }
+
+            AgeSightings(deltaSeconds);
+            SpotUnits();
+            ForgetStaleSightings();
+            SpotHouses(houses);
+        }
+
+        /// <summary>Remembered player units within <paramref name="radiusMetres"/> of the point.</summary>
+        public int CountNear(Vector3 point, float radiusMetres)
+        {
+            return _sightings.Values.Count(sighting => GroundDistance.Between(sighting.Position, point) <= radiusMetres);
+        }
+
+        public bool HasSeen(ClaimedHouse house)
+        {
+            return _seenHouses.Contains(house);
+        }
+
+        /// <summary>Houses the rival has seen that the player owns and that still stand.</summary>
+        public IEnumerable<ClaimedHouse> KnownHousesOf(Team team)
+        {
+            return _seenHouses.Where(house => house.IsAlive && house.IsOwnedBy(team));
+        }
+
+        private void AgeSightings(float deltaSeconds)
+        {
+            foreach (Sighting sighting in _sightings.Values)
+            {
+                sighting.AgeSeconds += deltaSeconds;
+            }
+        }
+
+        private void SpotUnits()
+        {
+            foreach (ICombatTarget unit in _playerUnits)
+            {
+                if (unit != null && unit.IsAlive && _sight.IsVisible(unit.Position))
+                {
+                    _sightings[unit] = new Sighting(unit.Position);
+                }
+            }
+        }
+
+        // A sighting goes when the unit died, when it is old, or when the rival sees the spot and the unit is not there.
+        private void ForgetStaleSightings()
+        {
+            _forgotten.Clear();
+            foreach (KeyValuePair<ICombatTarget, Sighting> pair in _sightings)
+            {
+                Sighting sighting = pair.Value;
+                bool isGoneFromView = sighting.AgeSeconds > 0f && _sight.IsVisible(sighting.Position);
+                if (!pair.Key.IsAlive || sighting.AgeSeconds > _memorySeconds || isGoneFromView)
+                {
+                    _forgotten.Add(pair.Key);
+                }
+            }
+
+            foreach (ICombatTarget unit in _forgotten)
+            {
+                _sightings.Remove(unit);
+            }
+        }
+
+        private void SpotHouses(IReadOnlyList<ClaimedHouse> houses)
+        {
+            foreach (ClaimedHouse house in houses)
+            {
+                if (!_seenHouses.Contains(house) && _sight.IsVisible(house.Position))
+                {
+                    _seenHouses.Add(house);
+                }
+            }
+        }
+
+        private sealed class Sighting
+        {
+            public Sighting(Vector3 position)
+            {
+                Position = position;
+            }
+
+            public Vector3 Position { get; }
+
+            public float AgeSeconds { get; set; }
+        }
+    }
+}

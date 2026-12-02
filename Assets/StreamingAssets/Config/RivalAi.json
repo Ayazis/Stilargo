@@ -1,0 +1,34 @@
+{
+    "decisions": {
+        "reconsiderSeconds": 1,
+        "minCommitSeconds": 8,
+        "switchMargin": 0.1,
+        "enemyMemorySeconds": 30,
+        "threatRadiusMetres": 25,
+        "attackRatio": 1.2,
+        "regroupRatio": 0.5
+    },
+    "scores": {
+        "scavenge": 0.4,
+        "contestHill": 0.35,
+        "contestHillUrgency": 0.6,
+        "raid": 0.6,
+        "confiscate": 0.55,
+        "claimHouse": 0.7,
+        "defendHouse": 0.9,
+        "regroup": 0.8,
+        "scout": 0.4
+    },
+    "economy": {
+        "targetSquadSize": 8,
+        "targetHouseCount": 2,
+        "claimRadiusMetres": 60,
+        "comfortMoney": 150,
+        "reserveMoney": 20,
+        "repairBelowMaintenance": 0.6
+    },
+    "tactics": {
+        "retreatBelowHealthFraction": 0.3,
+        "coverSearchRadiusMetres": 10
+    }
+}

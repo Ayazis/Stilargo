@@ -1,7 +1,10 @@
 using System;
+using Stilargo.Core.Fog;
+using Stilargo.Gameplay.Combat;
 using Stilargo.Gameplay.Composition;
 using Stilargo.Gameplay.Fog;
 using Stilargo.Gameplay.Scavenging;
+using Stilargo.Gameplay.Units;
 using UnityEngine;
 
 namespace Stilargo.Gameplay.World
@@ -18,6 +21,8 @@ namespace Stilargo.Gameplay.World
         [SerializeField] private ScavengerComponent[] _scavengers;
         [SerializeField] private FogHideable[] _fogHideables;
 
+        private VisionSettings _vision;
+
         public override void Install(GameContext context)
         {
             if (context == null)
@@ -26,9 +31,10 @@ namespace Stilargo.Gameplay.World
             }
 
             ValidateReferences();
+            _vision = context.Config.Vision;
             foreach (VisionSourceComponent visionSource in _visionSources)
             {
-                visionSource.Construct(_world.VisibilityGrid, context.Config.Vision);
+                visionSource.Construct(_world.VisibilityGrid, _vision);
             }
 
             foreach (ScavengerComponent scavenger in _scavengers)
@@ -40,6 +46,32 @@ namespace Stilargo.Gameplay.World
             {
                 hideable.Construct(_world.VisibilityGrid);
             }
+
+            context.Recruits.PlayerUnitJoined += SetUpPlayerRecruit;
+            context.Recruits.EnemyUnitJoined += SetUpEnemyRecruit;
+        }
+
+        // A recruit is a copy of a scene unit, so it carries the same components; they only need constructing.
+        private void SetUpPlayerRecruit(SelectableUnit unit)
+        {
+            RequireComponent<VisionSourceComponent>(unit).Construct(_world.VisibilityGrid, _vision);
+            RequireComponent<ScavengerComponent>(unit).Construct(_world.ScavengingArea);
+        }
+
+        private void SetUpEnemyRecruit(CombatUnit enemy)
+        {
+            RequireComponent<FogHideable>(enemy).Construct(_world.VisibilityGrid);
+        }
+
+        private static T RequireComponent<T>(Component unit) where T : Component
+        {
+            T component = unit.GetComponent<T>();
+            if (component == null)
+            {
+                throw new InvalidOperationException($"Recruit {unit.name} has no {typeof(T).Name}.");
+            }
+
+            return component;
         }
 
         private void ValidateReferences()

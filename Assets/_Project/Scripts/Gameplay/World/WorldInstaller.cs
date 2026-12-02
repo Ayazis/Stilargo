@@ -39,7 +39,14 @@ namespace Stilargo.Gameplay.World
         /// <summary>Ground point on the east map edge where the rival's soldiers enter.</summary>
         public Vector3 RivalEntry { get; private set; }
 
+        /// <summary>The player's fog of war.</summary>
         public VisibilityGrid VisibilityGrid { get; private set; }
+
+        /// <summary>
+        /// The rival's fog of war: only its own units and turrets fill it, so the AI sees no more than the player
+        /// would in its place. It is never drawn.
+        /// </summary>
+        public VisibilityGrid RivalVisibilityGrid { get; private set; }
 
         public Wallet Wallet { get; private set; }
 
@@ -86,12 +93,18 @@ namespace Stilargo.Gameplay.World
         // while each fog cell still lines up inside one street or plot. Buildings block its view.
         private void InstallFog(VisionSettings vision)
         {
-            int split = vision.FogCellsPerCityCell;
-            VisibilityGrid = new VisibilityGrid(CityLayout.Width * split, CityLayout.Height * split, CityLayout.CellSize / split);
-            var skyline = new CitySkyline(CityLayout, _citySpawner.StoreyHeightMetres);
-            VisibilityGrid.UseSightBlocker(new SubdividedSightBlocker(skyline, split));
+            var blocker = new SubdividedSightBlocker(new CitySkyline(CityLayout, _citySpawner.StoreyHeightMetres), vision.FogCellsPerCityCell);
+            VisibilityGrid = CreateFogGrid(vision.FogCellsPerCityCell, blocker);
+            RivalVisibilityGrid = CreateFogGrid(vision.FogCellsPerCityCell, blocker);
             _fogOverlay.Construct(VisibilityGrid);
-            _fogTicker.Construct(VisibilityGrid);
+            _fogTicker.Construct(VisibilityGrid, RivalVisibilityGrid);
+        }
+
+        private VisibilityGrid CreateFogGrid(int split, ISightBlocker blocker)
+        {
+            var grid = new VisibilityGrid(CityLayout.Width * split, CityLayout.Height * split, CityLayout.CellSize / split);
+            grid.UseSightBlocker(blocker);
+            return grid;
         }
 
         private void InstallScavenging(EconomySettings economy)

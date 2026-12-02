@@ -1,14 +1,13 @@
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using Stilargo.Core.Combat;
 using Stilargo.Core.Fortification;
 using Stilargo.Core.Hud;
 using Stilargo.Core.Income;
+using Stilargo.Core.Recruitment;
 using Stilargo.Core.Selection;
-using Stilargo.Gameplay.Combat;
 using Stilargo.Gameplay.Composition;
+using Stilargo.Gameplay.Recruitment;
 using Stilargo.Gameplay.Selection;
+using Stilargo.Gameplay.Units;
 using Stilargo.Gameplay.World;
 using UnityEngine;
 
@@ -25,7 +24,6 @@ namespace Stilargo.Gameplay.Fortification
         [SerializeField] private CoverGarrisonInstaller _garrisons;
         [SerializeField] private CombatInstaller _combat;
         [SerializeField] private Material _selectionOutlineMaterial;
-        [SerializeField] private CombatUnit[] _enemies;
         [SerializeField] private TurretBattery _turretBattery;
         [SerializeField] private TurretTracerView _tracerView;
         [SerializeField] private FortificationView _fortificationView;
@@ -48,6 +46,12 @@ namespace Stilargo.Gameplay.Fortification
         /// <summary>The player's (Blue) houses; null until <see cref="Install"/> has run. Step 10 reads the houses from it.</summary>
         public HouseClaim Claim { get; private set; }
 
+        /// <summary>The cover and garrison installer this one builds on; its buildings are what teams claim.</summary>
+        public CoverGarrisonInstaller Garrisons => _garrisons;
+
+        /// <summary>Trains the player's recruits; null until <see cref="Install"/> has run.</summary>
+        public Barracks PlayerBarracks { get; private set; }
+
         /// <summary>What the HUD shows and does for claiming and buying; null until <see cref="Install"/> has run.</summary>
         public FortifyMenu FortifyMenu { get; private set; }
 
@@ -66,8 +70,7 @@ namespace Stilargo.Gameplay.Fortification
             _baseDropOff = new BaseDropOff(Claim, _world.ScavengingArea.DropOff);
             var shop = new FortificationShop(_world.Wallet, settings.Definitions);
 
-            IReadOnlyList<ICombatTarget> enemies = _enemies.Cast<ICombatTarget>().ToList();
-            _turretBattery.Construct(Ledger, enemies, _world);
+            _turretBattery.Construct(Ledger, new TurretSides(_combat.LiveEnemyUnits, _combat.LivePlayerUnits), _world);
             _tracerView.Construct(_turretBattery);
             _fortificationView.Construct(Ledger);
 
@@ -75,6 +78,20 @@ namespace Stilargo.Gameplay.Fortification
             InstallBuildingSelection();
             var target = new ClaimTarget(Claim, new ClaimCandidatePicker(_garrisons.Garrisons.Buildings), BuildingSelection);
             FortifyMenu = new FortifyMenu(target, shop, CreateUpkeepMenu(target, context.Config.HouseIncome));
+            PlayerBarracks = CreateBarracks(context.Config.Recruit);
+        }
+
+        // Recruits report at the player's base, or where the squad entered the map while there is none.
+        private Barracks CreateBarracks(RecruitSettings settings)
+        {
+            System.Numerics.Vector3 entry = WorldVectorConversion.ToNumerics(_world.PlayerEntry);
+            var spawner = new RecruitSpawner(
+                _combat.LivePlayerUnits,
+                () => Claim.House == null ? entry : Claim.House.Position,
+                position => _combat.RecruitPlayerUnit(position));
+            var barracks = new Barracks(_world.Wallet, settings, spawner);
+            gameObject.AddComponent<BarracksTicker>().Construct(barracks);
+            return barracks;
         }
 
         private void OnDestroy()
@@ -115,11 +132,6 @@ namespace Stilargo.Gameplay.Fortification
             {
                 throw new InvalidOperationException(
                     $"List {nameof(WorldInstaller)} and {nameof(CoverGarrisonInstaller)} before {nameof(FortificationInstaller)}.");
-            }
-
-            if (_enemies == null || _enemies.Any(enemy => enemy == null))
-            {
-                throw new InvalidOperationException($"{nameof(FortificationInstaller)} on '{name}' has a missing or empty enemy slot.");
             }
         }
     }

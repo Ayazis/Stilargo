@@ -18,6 +18,19 @@ namespace Stilargo.Tests.EditMode.Cover
         private static readonly Vector3 FarPoint = new Vector3(11.5f, 0f, 10f);
 
         [Test]
+        public void PointsNear_ReturnsPointsInRadiusNearestFirst()
+        {
+            CoverMap map = CreateMap(FarPoint, NearPoint);
+
+            IReadOnlyList<CoverPoint> near = map.PointsNear(new Vector3(9f, 0f, 10f), 3f);
+
+            Assert.AreEqual(2, near.Count);
+            Assert.AreEqual(NearPoint, near[0].Position);
+            Assert.AreEqual(FarPoint, near[1].Position);
+            CollectionAssert.IsEmpty(map.PointsNear(new Vector3(9f, 0f, 10f), 0.5f));
+        }
+
+        [Test]
         public void TryFindCoverAt_InsideRadius_FindsPoint()
         {
             CoverMap map = CreateMap(NearPoint);

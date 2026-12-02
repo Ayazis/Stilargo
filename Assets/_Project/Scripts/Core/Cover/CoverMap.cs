@@ -6,7 +6,7 @@ using Stilargo.Core.Combat;
 namespace Stilargo.Core.Cover
 {
     /// <summary>Finds the cover point a unit is standing in, using a ground-plane bucket grid.</summary>
-    public sealed class CoverMap
+    public sealed class CoverMap : ICoverFinder
     {
         private const int NeighbourBucketReach = 1;
 
@@ -59,6 +59,31 @@ namespace Stilargo.Core.Cover
             }
 
             return point != null;
+        }
+
+        /// <summary>
+        /// Every point within the radius, nearest first. It scans all points, which is fine for the occasional AI
+        /// lookup but too slow to call per unit per frame.
+        /// </summary>
+        public IReadOnlyList<CoverPoint> PointsNear(Vector3 point, float radiusMetres)
+        {
+            if (!(radiusMetres >= 0f) || float.IsInfinity(radiusMetres))
+            {
+                throw new ArgumentOutOfRangeException(nameof(radiusMetres), radiusMetres, "Radius must be zero or more and finite.");
+            }
+
+            float radiusSquared = radiusMetres * radiusMetres;
+            var near = new List<CoverPoint>();
+            foreach (CoverPoint candidate in Points)
+            {
+                if (GroundDistanceSquared(point, candidate.Position) <= radiusSquared)
+                {
+                    near.Add(candidate);
+                }
+            }
+
+            near.Sort((a, b) => GroundDistanceSquared(point, a.Position).CompareTo(GroundDistanceSquared(point, b.Position)));
+            return near;
         }
 
         /// <summary>The cover bonus at a position: the point's protection, or no bonus outside cover.</summary>

@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using Stilargo.Core.Hill;
 using Stilargo.Editor.Rendering;
 using Stilargo.Editor.World;
@@ -30,9 +29,7 @@ namespace Stilargo.Editor.Hill
         private const string WorldField = "_world";
         private const string CombatField = "_combat";
         private const string FortificationsField = "_fortifications";
-        private const string PlayerUnitsField = "_playerUnits";
         private const string EnemiesField = "_enemies";
-        private const string CombatUnitsField = "_units";
         private const string ZoneViewField = "_zoneView";
         private const string HudViewField = "_hudView";
         private const string MatchLoopField = "_matchLoop";
@@ -57,7 +54,6 @@ namespace Stilargo.Editor.Hill
             SerializedFields.Assign(installer, WorldField, world);
             SerializedFields.Assign(installer, CombatField, combat);
             SerializedFields.Assign(installer, FortificationsField, fortifications);
-            SerializedFields.AssignArray(installer, PlayerUnitsField, PlayerCombatUnits(combat));
             SerializedFields.AssignArray(installer, EnemiesField, ReadArray(combat, EnemiesField));
             SerializedFields.Assign(installer, ZoneViewField, CreateZoneView(holder.transform));
             SerializedFields.Assign(installer, HudViewField, holder.AddComponent<HillHudView>());
@@ -81,12 +77,6 @@ namespace Stilargo.Editor.Hill
             enemy.gameObject.AddComponent<AutonomousUnit>();
         }
 
-        private static UnityEngine.Object[] PlayerCombatUnits(CombatInstaller combat)
-        {
-            return ReadArray(combat, CombatUnitsField)
-                .Select(unit => (UnityEngine.Object)((Component)unit).GetComponent<CombatUnit>())
-                .ToArray();
-        }
 
         private static UnityEngine.Object[] ReadArray(UnityEngine.Object owner, string field)
         {

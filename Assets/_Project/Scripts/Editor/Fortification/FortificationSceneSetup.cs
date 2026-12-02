@@ -42,7 +42,6 @@ namespace Stilargo.Editor.Fortification
         private const string GarrisonsField = "_garrisons";
         private const string CombatField = "_combat";
         private const string OutlineMaterialField = "_selectionOutlineMaterial";
-        private const string EnemiesField = "_enemies";
         private const string TurretBatteryField = "_turretBattery";
         private const string TracerViewField = "_tracerView";
         private const string TurretModelField = "_modelPrefab";
@@ -52,7 +51,7 @@ namespace Stilargo.Editor.Fortification
         private const string LookMaterialField = "_material";
         private const string LookSizeField = "_sizeMetres";
 
-        /// <summary>The enemies the turrets shoot are read from the combat installer, so both lists always match.</summary>
+        /// <summary>The turrets shoot the combat installer's live unit lists, so recruits are targets too.</summary>
         public static FortificationInstaller Create(WorldInstaller world, CombatInstaller combat, CoverGarrisonInstaller garrisons)
         {
             var holder = new GameObject(HolderName);
@@ -64,24 +63,12 @@ namespace Stilargo.Editor.Fortification
             SerializedFields.Assign(installer, GarrisonsField, garrisons);
             SerializedFields.Assign(installer, CombatField, combat);
             SerializedFields.Assign(installer, OutlineMaterialField, LoadOrCreateMaterial(OutlineMaterialPath, () => HdrpMaterials.CreateUnlit(OutlineColor)));
-            SerializedFields.AssignArray(installer, EnemiesField, EnemiesOf(combat));
             SerializedFields.Assign(installer, TurretBatteryField, CreateTurretBattery(holder));
             SerializedFields.Assign(installer, TracerViewField, CreateTracerView(holder.transform));
             SerializedFields.Assign(installer, FortificationViewField, fortificationView);
             return installer;
         }
 
-        private static UnityEngine.Object[] EnemiesOf(CombatInstaller combat)
-        {
-            SerializedProperty enemies = new SerializedObject(combat).FindProperty(EnemiesField);
-            var result = new UnityEngine.Object[enemies.arraySize];
-            for (int index = 0; index < result.Length; index++)
-            {
-                result[index] = enemies.GetArrayElementAtIndex(index).objectReferenceValue;
-            }
-
-            return result;
-        }
 
         private static TurretBattery CreateTurretBattery(GameObject holder)
         {

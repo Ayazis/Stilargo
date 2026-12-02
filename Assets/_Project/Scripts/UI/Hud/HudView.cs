@@ -10,8 +10,8 @@ using UnityEngine.UIElements;
 namespace Stilargo.UI.Hud
 {
     /// <summary>
-    /// The player's HUD, built in code with UI Toolkit: money, the hill timer, stance buttons and the
-    /// claim-and-fortify menu, plus the Esc pause menu. It only reads Core state each frame and forwards button clicks to Core menus.
+    /// The player's HUD, built in code with UI Toolkit: money, the hill timer, stance buttons, the
+    /// claim-and-fortify menu and the recruit button, plus the Esc pause menu. It only reads Core state each frame and forwards button clicks to Core menus.
     /// </summary>
     public sealed class HudView : MonoBehaviour, IUiPointerBlocker
     {
@@ -27,6 +27,7 @@ namespace Stilargo.UI.Hud
         private Label _hillLabel;
         private StanceBar _stanceBar;
         private FortifyPanel _fortifyPanel;
+        private RecruitPanel _recruitPanel;
         private PauseMenu _pauseMenu;
         private PauseMenuPanel _pauseMenuPanel;
         private HealthBarOverlay _healthBars;
@@ -125,6 +126,10 @@ namespace Stilargo.UI.Hud
             RefreshHill();
             _stanceBar.Refresh();
             _fortifyPanel.Refresh();
+            if (_recruitPanel != null)
+            {
+                _recruitPanel.Refresh();
+            }
         }
 
         private VisualElement CreateRoot()
@@ -156,6 +161,11 @@ namespace Stilargo.UI.Hud
             _hillLabel = AddPanelWith(column, HudStyle.CreateLabel(string.Empty));
             _stanceBar = AddPanelWith(column, new StanceBar(_content.StanceMenu));
             _fortifyPanel = AddPanelWith(column, new FortifyPanel(_content.FortifyMenu));
+            if (_content.RecruitMenu != null)
+            {
+                _recruitPanel = AddPanelWith(column, new RecruitPanel(_content.RecruitMenu));
+            }
+
             _root.Add(column);
             if (_content.Options == null)
             {

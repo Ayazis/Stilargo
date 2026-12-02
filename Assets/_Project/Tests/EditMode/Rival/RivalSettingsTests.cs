@@ -12,9 +12,10 @@ namespace Stilargo.Tests.EditMode.Rival
             var settings = new RivalSettings();
 
             Assert.AreEqual(RivalSettings.DefaultSquadSize, settings.SquadSize);
-            Assert.AreEqual(RivalSettings.DefaultScavengeSeconds, settings.ScavengeSeconds);
-            Assert.AreEqual(RivalSettings.DefaultContestSeconds, settings.ContestSeconds);
-            Assert.AreEqual(RivalSettings.DefaultRaidSeconds, settings.RaidSeconds);
+            Assert.AreEqual(RivalDecisionSettings.DefaultMinCommitSeconds, settings.Decisions.MinCommitSeconds);
+            Assert.AreEqual(RivalScoreSettings.DefaultDefendHouse, settings.Scores.DefendHouse);
+            Assert.AreEqual(RivalEconomySettings.DefaultTargetSquadSize, settings.Economy.TargetSquadSize);
+            Assert.AreEqual(RivalTacticsSettings.DefaultRetreatBelowHealthFraction, settings.Tactics.RetreatBelowHealthFraction);
         }
 
         [TestCase(0)]
@@ -29,14 +30,6 @@ namespace Stilargo.Tests.EditMode.Rival
         public void WithMoveSpeed_Invalid_Throws(float speed)
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => new RivalSettings().WithMoveSpeed(speed));
-        }
-
-        [Test]
-        public void WithStrategyTimes_AnyInvalid_Throws()
-        {
-            Assert.Throws<ArgumentOutOfRangeException>(() => new RivalSettings().WithStrategyTimes(0f, 1f, 1f));
-            Assert.Throws<ArgumentOutOfRangeException>(() => new RivalSettings().WithStrategyTimes(1f, -1f, 1f));
-            Assert.Throws<ArgumentOutOfRangeException>(() => new RivalSettings().WithStrategyTimes(1f, 1f, float.PositiveInfinity));
         }
 
         [Test]
@@ -58,6 +51,55 @@ namespace Stilargo.Tests.EditMode.Rival
             Assert.Throws<ArgumentOutOfRangeException>(() => new RivalSettings().WithScavengeReach(0f));
             Assert.Throws<ArgumentOutOfRangeException>(() => new RivalSettings().WithScavengeRadius(0f));
             Assert.Throws<ArgumentOutOfRangeException>(() => new RivalSettings().WithArrivalTolerance(-1f));
+        }
+
+        [Test]
+        public void WithSections_Null_Throws()
+        {
+            Assert.Throws<ArgumentNullException>(() => new RivalSettings().WithDecisions(null));
+            Assert.Throws<ArgumentNullException>(() => new RivalSettings().WithScores(null));
+            Assert.Throws<ArgumentNullException>(() => new RivalSettings().WithEconomy(null));
+            Assert.Throws<ArgumentNullException>(() => new RivalSettings().WithTactics(null));
+        }
+
+        [Test]
+        public void Decisions_Invalid_Throw()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => new RivalDecisionSettings().WithTiming(0f, 1f, 0.1f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new RivalDecisionSettings().WithTiming(1f, -1f, 0.1f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new RivalDecisionSettings().WithAwareness(0f, 10f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new RivalDecisionSettings().WithOdds(1f, float.NaN));
+        }
+
+        [Test]
+        public void Scores_Negative_Throw()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => new RivalScoreSettings().WithEconomyScores(-1f, 0f, 0f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new RivalScoreSettings().WithHillScores(0f, float.PositiveInfinity));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new RivalScoreSettings().WithAttackScores(0f, -0.1f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new RivalScoreSettings().WithDefenceScores(float.NaN, 0f));
+        }
+
+        [Test]
+        public void Scores_Zero_TurnsAStrategyOff()
+        {
+            Assert.AreEqual(0f, new RivalScoreSettings().WithAttackScores(0f, 0f).Raid);
+        }
+
+        [Test]
+        public void Economy_Invalid_Throw()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => new RivalEconomySettings().WithGrowth(0, 1, 10f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new RivalEconomySettings().WithGrowth(1, -1, 10f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new RivalEconomySettings().WithSpending(0, 0, 0.5f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new RivalEconomySettings().WithSpending(10, 0, 1.5f));
+        }
+
+        [Test]
+        public void Tactics_Invalid_Throw()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => new RivalTacticsSettings().WithRetreat(-0.1f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new RivalTacticsSettings().WithCoverSearch(-1f));
         }
     }
 }

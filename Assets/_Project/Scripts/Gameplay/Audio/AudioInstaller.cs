@@ -50,6 +50,8 @@ namespace Stilargo.Gameplay.Audio
                 ListenToUnit(unit, SoundCue.EnemyRifleShot);
             }
 
+            context.Recruits.PlayerUnitJoined += unit => ListenToUnit(unit.GetComponent<CombatUnit>(), SoundCue.RifleShot);
+            context.Recruits.EnemyUnitJoined += unit => ListenToUnit(unit, SoundCue.EnemyRifleShot);
             ListenToFortifications();
             _hill.Referee.Decided += OnMatchDecided;
         }

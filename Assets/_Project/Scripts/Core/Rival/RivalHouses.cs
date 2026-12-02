@@ -1,24 +1,35 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Stilargo.Core.Combat;
 using Stilargo.Core.Fortification;
+using Stilargo.Core.Garrison;
 
 namespace Stilargo.Core.Rival
 {
-    /// <summary>The houses the rival cares about: the player's to raid, its own, and fallen ones it can confiscate.</summary>
+    /// <summary>
+    /// The houses the rival cares about: the player's to raid, its own to hold, fallen ones to confiscate and empty
+    /// buildings to claim.
+    /// </summary>
     public sealed class RivalHouses
     {
-        private readonly HouseLedger _ledger;
+        private readonly IReadOnlyList<GarrisonBuilding> _buildings;
 
-        public RivalHouses(HouseLedger ledger, HouseClaim playerHouses, HouseClaim ownHouses)
+        /// <param name="buildings">Every building a team can enter and claim.</param>
+        public RivalHouses(HouseClaim playerHouses, HouseClaim ownHouses, IReadOnlyList<GarrisonBuilding> buildings)
         {
-            _ledger = ledger ?? throw new ArgumentNullException(nameof(ledger));
             PlayerHouses = playerHouses ?? throw new ArgumentNullException(nameof(playerHouses));
             OwnHouses = ownHouses ?? throw new ArgumentNullException(nameof(ownHouses));
+            _buildings = buildings ?? throw new ArgumentNullException(nameof(buildings));
             if (playerHouses.Team == ownHouses.Team)
             {
                 throw new ArgumentException("The rival's houses must belong to another team than the player's.", nameof(ownHouses));
+            }
+
+            if (playerHouses.Ledger != ownHouses.Ledger)
+            {
+                throw new ArgumentException("Both teams must share one house ledger.", nameof(ownHouses));
             }
         }
 
@@ -26,14 +37,11 @@ namespace Stilargo.Core.Rival
 
         public HouseClaim OwnHouses { get; }
 
-        public bool IsPlayerHouseStanding => PlayerHouses.Houses.Any(house => house.IsAlive);
+        /// <summary>Every house either team has ever claimed.</summary>
+        public IReadOnlyList<ClaimedHouse> Ledger => OwnHouses.Ledger.Houses;
 
-        /// <summary>The player's oldest standing house, base first; false when none stands.</summary>
-        public bool TryFindRaidTarget(out ClaimedHouse house)
-        {
-            house = PlayerHouses.Houses.FirstOrDefault(candidate => candidate.IsAlive);
-            return house != null;
-        }
+        /// <summary>The rival's base: its oldest standing house, or null while it owns none.</summary>
+        public ClaimedHouse OwnBase => OwnHouses.Houses.FirstOrDefault(house => house.IsAlive);
 
         /// <summary>True while the house belongs to the player and still stands, so a raid on it goes on.</summary>
         public bool IsRaidable(ClaimedHouse house)
@@ -47,17 +55,30 @@ namespace Stilargo.Core.Rival
             return house != null && house.IsClaimableBy(OwnHouses.Team);
         }
 
-        /// <summary>
-        /// The confiscatable house nearest to <paramref name="from"/>. Only houses someone has claimed before count,
-        /// so the rival takes fallen houses instead of grabbing the whole city.
-        /// </summary>
-        public bool TryFindNearestToConfiscate(Vector3 from, out ClaimedHouse house)
+        public bool CanClaim(GarrisonBuilding building)
         {
-            house = _ledger.Houses
-                .Where(IsConfiscatable)
-                .OrderBy(candidate => GroundDistance.Between(from, candidate.Position))
+            return OwnHouses.CanClaim(building);
+        }
+
+        /// <summary>Claims the building for the rival; false when it is not free to take.</summary>
+        public bool TryClaim(GarrisonBuilding building)
+        {
+            return OwnHouses.TryClaim(building);
+        }
+
+        /// <summary>
+        /// The building nobody has ever claimed that lies nearest to <paramref name="from"/> within the radius, so the
+        /// rival settles close to home instead of in the player's streets.
+        /// </summary>
+        public bool TryFindFreeBuildingNear(Vector3 from, float radiusMetres, out GarrisonBuilding building)
+        {
+            HouseLedger ledger = OwnHouses.Ledger;
+            building = _buildings
+                .Where(candidate => !ledger.TryGetHouse(candidate, out _))
+                .Where(candidate => GroundDistance.Between(from, candidate.Entrance) <= radiusMetres)
+                .OrderBy(candidate => GroundDistance.Between(from, candidate.Entrance))
                 .FirstOrDefault();
-            return house != null;
+            return building != null;
         }
     }
 }

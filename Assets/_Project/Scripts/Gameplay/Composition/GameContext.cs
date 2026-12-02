@@ -21,5 +21,8 @@ namespace Stilargo.Gameplay.Composition
 
         /// <summary>The camera preset picked in the settings menu; the player input follows it.</summary>
         public CameraControlChoice CameraControls { get; }
+
+        /// <summary>Soldiers recruited during the match; installers that set up units subscribe to finish recruits too.</summary>
+        public RecruitedUnits Recruits { get; } = new RecruitedUnits();
     }
 }

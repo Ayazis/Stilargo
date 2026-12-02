@@ -4,18 +4,24 @@ using Stilargo.Core.Fog;
 namespace Stilargo.Core.Rival
 {
     /// <summary>
-    /// The rival's state machine: runs the current strategy and switches when it names another. Loot is picked up
-    /// and delivered by proximity whatever the strategy, so a unit on its way somewhere still scavenges.
+    /// The rival's commander. Every frame it updates what it has seen, picks up and delivers loot by proximity,
+    /// pulls badly hurt units back and runs the current strategy. At a steady pace it weighs every strategy and
+    /// switches to a clearly better one, and decides what to buy.
     /// </summary>
     public sealed class RivalBrain
     {
         private readonly RivalWorld _world;
         private readonly RivalStrategySet _strategies;
+        private readonly IRivalSpender _spender;
+        private readonly RivalWoundedRetreat _woundedRetreat = new RivalWoundedRetreat();
+        private float _secondsSinceSwitch;
+        private float _secondsUntilReconsider;
 
-        public RivalBrain(RivalWorld world, RivalStrategySet strategies)
+        public RivalBrain(RivalWorld world, RivalStrategySet strategies, IRivalSpender spender)
         {
             _world = world ?? throw new ArgumentNullException(nameof(world));
             _strategies = strategies ?? throw new ArgumentNullException(nameof(strategies));
+            _spender = spender ?? throw new ArgumentNullException(nameof(spender));
         }
 
         public event Action<IRivalStrategy> StrategyChanged;
@@ -26,6 +32,7 @@ namespace Stilargo.Core.Rival
         /// <summary>True once every unit of the squad is dead; the brain then gives no more orders.</summary>
         public bool IsDefeated => !_world.Squad.HasAliveUnits;
 
+        /// <summary>Starts with whichever strategy scores best right away.</summary>
         public void Start()
         {
             if (Current != null)
@@ -33,7 +40,9 @@ namespace Stilargo.Core.Rival
                 throw new InvalidOperationException("The rival brain has already started.");
             }
 
-            SwitchTo(_strategies.Initial);
+            Observe(0f);
+            SwitchTo(Best(out _));
+            _secondsUntilReconsider = _world.Settings.Decisions.ReconsiderSeconds;
         }
 
         public void Tick(float deltaSeconds)
@@ -53,12 +62,61 @@ namespace Stilargo.Core.Rival
                 return;
             }
 
+            Observe(deltaSeconds);
             Scavenge();
-            IRivalStrategy next = Current.Tick(_world, _strategies, deltaSeconds);
-            if (next != Current)
+            _woundedRetreat.Tick(_world);
+            _secondsSinceSwitch += deltaSeconds;
+            _secondsUntilReconsider -= deltaSeconds;
+            if (_secondsUntilReconsider <= 0f)
             {
-                SwitchTo(next);
+                _secondsUntilReconsider = _world.Settings.Decisions.ReconsiderSeconds;
+                Reconsider();
+                _spender.Spend(_world);
             }
+
+            Current.Tick(_world, deltaSeconds);
+        }
+
+        private void Observe(float deltaSeconds)
+        {
+            _world.Surroundings.Intel.Observe(deltaSeconds, _world.Surroundings.Houses.Ledger);
+        }
+
+        // A strategy with nothing left to do gives way at once; otherwise the rival sticks with it for a while and
+        // only swaps for one that is clearly better, so it does not flip-flop on small changes.
+        private void Reconsider()
+        {
+            IRivalStrategy best = Best(out float bestScore);
+            if (best == Current)
+            {
+                return;
+            }
+
+            RivalDecisionSettings decisions = _world.Settings.Decisions;
+            float currentScore = Current.Score(_world);
+            bool isCurrentPointless = currentScore <= 0f;
+            bool isClearlyBetter = _secondsSinceSwitch >= decisions.MinCommitSeconds && bestScore > currentScore + decisions.SwitchMargin;
+            if ((isCurrentPointless && bestScore > 0f) || isClearlyBetter)
+            {
+                SwitchTo(best);
+            }
+        }
+
+        private IRivalStrategy Best(out float bestScore)
+        {
+            IRivalStrategy best = _strategies.All[0];
+            bestScore = best.Score(_world);
+            foreach (IRivalStrategy strategy in _strategies.All)
+            {
+                float score = strategy.Score(_world);
+                if (score > bestScore)
+                {
+                    best = strategy;
+                    bestScore = score;
+                }
+            }
+
+            return best;
         }
 
         private void Scavenge()
@@ -74,7 +132,8 @@ namespace Stilargo.Core.Rival
 
         private void SwitchTo(IRivalStrategy strategy)
         {
-            Current = strategy ?? throw new InvalidOperationException("A rival strategy returned no next strategy.");
+            Current = strategy;
+            _secondsSinceSwitch = 0f;
             Current.Enter(_world);
             StrategyChanged?.Invoke(Current);
         }

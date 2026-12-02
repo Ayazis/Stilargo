@@ -15,6 +15,7 @@ namespace Stilargo.Tests.EditMode.Match
         private static readonly IReadOnlyList<ICombatTarget> Nobody = Array.Empty<ICombatTarget>();
 
         private RivalTestWorld _test;
+        private FakeRivalSpender _spender;
         private RivalBrain _brain;
         private MatchReferee _referee;
         private HillMatch _match;
@@ -23,7 +24,8 @@ namespace Stilargo.Tests.EditMode.Match
         public void SetUp()
         {
             _test = new RivalTestWorld();
-            _brain = new RivalBrain(_test.World, _test.Strategies);
+            _spender = new FakeRivalSpender();
+            _brain = new RivalBrain(_test.World, _test.Strategies, _spender);
             _brain.Start();
             _referee = new MatchReferee(_test.Hill, _test.Claim);
             _match = new HillMatch(_test.Hill, _brain, _referee);
@@ -32,10 +34,10 @@ namespace Stilargo.Tests.EditMode.Match
         [Test]
         public void Tick_RunsTheHillAndTheRival()
         {
-            _match.Tick(RivalTestWorld.ScavengeSeconds, PlayerOnHill(), Nobody);
+            _match.Tick(RivalTestWorld.ReconsiderSeconds, PlayerOnHill(), Nobody);
 
             Assert.AreEqual(HillState.HeldByPlayer, _test.Hill.State);
-            Assert.AreSame(_test.Strategies.ContestHill, _brain.Current);
+            Assert.AreEqual(1, _spender.Calls);
         }
 
         [Test]
@@ -46,7 +48,7 @@ namespace Stilargo.Tests.EditMode.Match
             IRivalStrategy before = _brain.Current;
             float held = _test.Hill.HeldSeconds;
 
-            _match.Tick(RivalTestWorld.ScavengeSeconds, Nobody, Nobody);
+            _match.Tick(RivalTestWorld.MinCommitSeconds, Nobody, Nobody);
 
             Assert.AreSame(before, _brain.Current);
             Assert.AreEqual(held, _test.Hill.HeldSeconds);
