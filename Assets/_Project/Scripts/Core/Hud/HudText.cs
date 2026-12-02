@@ -21,6 +21,11 @@ namespace Stilargo.Core.Hud
         }
 
         /// <summary>One line per skill, in <see cref="SkillSet.All"/> order, as "Skill: level / max".</summary>
+        public static string LevelUp(string soldierName, Skill skill, int level)
+        {
+            return $"{soldierName}: {skill} {level}";
+        }
+
         public static string SoldierSkills(SkillSet skills)
         {
             if (skills == null)

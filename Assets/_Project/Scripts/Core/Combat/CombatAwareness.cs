@@ -8,6 +8,7 @@ namespace Stilargo.Core.Combat
     {
         private readonly IVisibilityQuery _visibility;
         private float _sightBonus;
+        private float _skillSightBonus;
 
         public CombatAwareness(float sightRange)
             : this(sightRange, new AlwaysVisible())
@@ -25,14 +26,20 @@ namespace Stilargo.Core.Combat
             _visibility = visibility ?? throw new ArgumentNullException(nameof(visibility));
         }
 
-        /// <summary>Base sight range, without position bonus.</summary>
+        /// <summary>Base sight range, without position or skill bonus.</summary>
         public float SightRange { get; }
 
-        public float EffectiveSightRange => SightRange + _sightBonus;
+        public float EffectiveSightRange => SightRange + _sightBonus + _skillSightBonus;
 
         public void SetSightBonus(float metres)
         {
             _sightBonus = BonusMetres.Require(metres, nameof(metres));
+        }
+
+        /// <summary>Replaces the skill bonus on sight; it changes as the soldier levels up.</summary>
+        public void SetSkillSightBonus(float metres)
+        {
+            _skillSightBonus = BonusMetres.Require(metres, nameof(metres));
         }
 
         public bool CanSee(Vector3 from, Vector3 to)

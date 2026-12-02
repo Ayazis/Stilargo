@@ -9,79 +9,73 @@ namespace Stilargo.Tests.EditMode.Soldiers
     {
         private const float Tolerance = 0.0001f;
         private const float BaseHitChance = 0.6f;
-        private const float BaseSight = 20f;
 
         private SoldierCombatModifiers _modifiers;
-        private UnitSideSettings _side;
 
         [SetUp]
         public void SetUp()
         {
             var settings = new SoldierSettings().WithMarksmanship(0.02f, 0.95f).WithSightPerReconLevel(0.5f);
             _modifiers = new SoldierCombatModifiers(settings);
-            var weapon = new WeaponSettings(10f, 14f, 1f).WithHitChance(BaseHitChance);
-            _side = new UnitSideSettings(250f, weapon, BaseSight);
         }
 
         [Test]
-        public void Apply_LevelZero_KeepsBaseNumbers()
+        public void BonusFor_LevelZero_IsNone()
         {
-            UnitSideSettings result = _modifiers.Apply(_side, SoldierWith(0, 0));
+            SkillCombatBonus bonus = _modifiers.BonusFor(BaseHitChance, SoldierWith(0, 0));
 
-            Assert.AreEqual(BaseHitChance, result.Weapon.HitChance, Tolerance);
-            Assert.AreEqual(BaseSight, result.SightRangeMetres, Tolerance);
+            Assert.AreEqual(0f, bonus.HitChance, Tolerance);
+            Assert.AreEqual(0f, bonus.SightMetres, Tolerance);
         }
 
         [Test]
-        public void Apply_Marksmanship_RaisesHitChancePerLevel()
+        public void BonusFor_Marksmanship_AddsHitChancePerLevel()
         {
-            UnitSideSettings result = _modifiers.Apply(_side, SoldierWith(5, 0));
+            SkillCombatBonus bonus = _modifiers.BonusFor(BaseHitChance, SoldierWith(5, 0));
 
-            Assert.AreEqual(0.7f, result.Weapon.HitChance, Tolerance);
+            Assert.AreEqual(0.1f, bonus.HitChance, Tolerance);
         }
 
         [Test]
-        public void Apply_Marksmanship_CapsAtMaxHitChance()
+        public void BonusFor_Marksmanship_StopsAtMaxHitChance()
         {
             var settings = new SoldierSettings().WithMarksmanship(0.1f, 0.95f);
 
-            UnitSideSettings result = new SoldierCombatModifiers(settings).Apply(_side, SoldierWith(10, 0));
+            SkillCombatBonus bonus = new SoldierCombatModifiers(settings).BonusFor(BaseHitChance, SoldierWith(10, 0));
 
-            Assert.AreEqual(0.95f, result.Weapon.HitChance, Tolerance);
+            Assert.AreEqual(0.35f, bonus.HitChance, Tolerance);
         }
 
         [Test]
-        public void Apply_BaseAboveCap_KeepsBase()
+        public void BonusFor_BaseAboveCap_AddsNothing()
         {
             var settings = new SoldierSettings().WithMarksmanship(0.02f, 0.5f);
 
-            UnitSideSettings result = new SoldierCombatModifiers(settings).Apply(_side, SoldierWith(3, 0));
+            SkillCombatBonus bonus = new SoldierCombatModifiers(settings).BonusFor(BaseHitChance, SoldierWith(3, 0));
 
-            Assert.AreEqual(BaseHitChance, result.Weapon.HitChance, Tolerance);
+            Assert.AreEqual(0f, bonus.HitChance, Tolerance);
         }
 
         [Test]
-        public void Apply_Recon_AddsSightPerLevel()
+        public void BonusFor_Recon_AddsSightPerLevel()
         {
-            UnitSideSettings result = _modifiers.Apply(_side, SoldierWith(0, 4));
+            SkillCombatBonus bonus = _modifiers.BonusFor(BaseHitChance, SoldierWith(0, 4));
 
-            Assert.AreEqual(BaseSight + 2f, result.SightRangeMetres, Tolerance);
+            Assert.AreEqual(2f, bonus.SightMetres, Tolerance);
         }
 
         [Test]
-        public void Apply_OtherSkills_ChangeNothing()
+        public void BonusFor_OtherSkills_ChangeNothing()
         {
             Soldier soldier = SoldierWith(0, 0);
             soldier.Skills.SetLevel(Skill.Assault, 10);
             soldier.Skills.SetLevel(Skill.Medical, 10);
             soldier.Skills.SetLevel(Skill.Engineering, 10);
 
-            UnitSideSettings result = _modifiers.Apply(_side, soldier);
+            SkillCombatBonus bonus = _modifiers.BonusFor(BaseHitChance, soldier);
 
-            Assert.AreEqual(BaseHitChance, result.Weapon.HitChance, Tolerance);
-            Assert.AreEqual(BaseSight, result.SightRangeMetres, Tolerance);
-            Assert.AreEqual(_side.Weapon.Damage, result.Weapon.Damage, Tolerance);
-            Assert.AreEqual(_side.MaxHealth, result.MaxHealth, Tolerance);
+            Assert.AreEqual(0f, bonus.HitChance, Tolerance);
+            Assert.AreEqual(0f, bonus.SightMetres, Tolerance);
         }
 
         private static Soldier SoldierWith(int marksmanship, int recon)

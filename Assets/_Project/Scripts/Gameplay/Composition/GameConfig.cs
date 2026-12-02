@@ -79,6 +79,15 @@ namespace Stilargo.Gameplay.Composition
             return this;
         }
 
+        /// <summary>From <c>Experience.json</c>; defaults until <see cref="WithExperience"/> is called. Both sides use it.</summary>
+        public ExperienceSettings Experience { get; private set; } = new ExperienceSettings();
+
+        public GameConfig WithExperience(ExperienceSettings experience)
+        {
+            Experience = experience ?? throw new ArgumentNullException(nameof(experience));
+            return this;
+        }
+
         public GameConfig WithRecruit(RecruitSettings recruit)
         {
             Recruit = recruit ?? throw new ArgumentNullException(nameof(recruit));

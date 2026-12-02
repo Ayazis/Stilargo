@@ -86,10 +86,11 @@ namespace Stilargo.Gameplay.Composition
         public void AddPlayerUnit(SelectableUnit unit, CombatUnit combatUnit, HitEffectView hitEffect)
         {
             Soldier soldier = _settings.Enlistment.Enlist(_playerSoldiers);
-            UnitSideSettings side = _settings.Enlistment.CombatSettingsFor(_settings.PlayerSide, soldier);
+            UnitSideSettings side = _settings.PlayerSide;
             UnitCombat combat = CreateCombat(side, _playerVisibility, _playerPriority);
             var setup = new CombatUnitSetup(combat, new Health(side.MaxHealth), _enemyTargets).WithOrders(unit.Orders);
             Construct(combatUnit, setup, hitEffect);
+            _settings.Experience.Watch(soldier, combatUnit, side.Weapon.HitChance);
 
             _playerTargets.Add(combatUnit);
             _playerUnits.Add(combatUnit);
@@ -104,10 +105,11 @@ namespace Stilargo.Gameplay.Composition
         public void AddEnemyUnit(CombatUnit combatUnit, HitEffectView hitEffect, IUnitOrders orders)
         {
             Soldier soldier = _settings.Enlistment.Enlist(_enemySoldiers);
-            UnitSideSettings side = _settings.Enlistment.CombatSettingsFor(_settings.EnemySide, soldier);
+            UnitSideSettings side = _settings.EnemySide;
             UnitCombat combat = CreateCombat(side, _enemyVisibility, _enemyPriority);
             var setup = new CombatUnitSetup(combat, new Health(side.MaxHealth), _playerTargets).WithOrders(orders);
             Construct(combatUnit, setup, hitEffect);
+            _settings.Experience.Watch(soldier, combatUnit, side.Weapon.HitChance);
 
             _enemyTargets.Add(combatUnit);
             _enemyUnits.Add(combatUnit);

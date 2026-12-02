@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Stilargo.Core.Combat;
 using Stilargo.Core.Combat.Stances;
 using Stilargo.Core.Fog;
+using Stilargo.Core.Fortification;
 using Stilargo.Core.Selection;
 using Stilargo.Core.Soldiers;
 using Stilargo.Gameplay.Animation;
@@ -53,6 +54,7 @@ namespace Stilargo.Gameplay.Composition
         private CombatUnit _enemyTemplate;
         private int _recruitCount;
         private RecruitedUnits _recruits;
+        private SoldierExperienceFeed _experience;
 
         public SelectionController SelectionController => _selectionController;
 
@@ -87,6 +89,16 @@ namespace Stilargo.Gameplay.Composition
 
         /// <summary>Every soldier the rival has had; null until <see cref="Install"/> has run.</summary>
         public Roster EnemySoldiers => _roster == null ? null : _roster.EnemySoldiers;
+
+        /// <summary>Raises every level-up, both teams; null until <see cref="Install"/> has run.</summary>
+        public SkillProgression SkillProgression => _experience == null ? null : _experience.Progression;
+
+        /// <summary>Gives Engineering experience to soldiers garrisoned in a house when it is repaired or fortified. Call after <see cref="Install"/>.</summary>
+        public void AwardHouseWork(HouseLedger ledger)
+        {
+            RequireInstalled();
+            _experience.WatchHouses(ledger);
+        }
 
         /// <summary>Sets and reads the selected units' stance; null until <see cref="Install"/> has run.</summary>
         public SelectionStance SelectionStance { get; private set; }
@@ -142,8 +154,10 @@ namespace Stilargo.Gameplay.Composition
             CombatSettings combat = context.Config.Combat;
             var playerVisibility = new VisibilityGridQuery(_world.VisibilityGrid);
             var rivalVisibility = new VisibilityGridQuery(_world.RivalVisibilityGrid);
+            _experience = new SoldierExperienceFeed(context.Config.Soldiers, context.Config.Experience);
             CombatRosterSettings rosterSettings = new CombatRosterSettings(stances, combat.Player, combat.Enemy)
-                .WithEnlistment(new SoldierEnlistment(context.Config.Soldiers, new SystemRandomSource()));
+                .WithEnlistment(new SoldierEnlistment(context.Config.Soldiers, new SystemRandomSource()))
+                .WithExperience(_experience);
             var roster = new CombatRoster(rosterSettings, playerVisibility, rivalVisibility);
             _corpseSeconds = combat.CorpseSeconds;
             _playerMoveSpeed = combat.PlayerMoveSpeedMetresPerSecond;

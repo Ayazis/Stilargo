@@ -29,6 +29,7 @@ namespace Stilargo.UI.Hud
         private FortifyPanel _fortifyPanel;
         private RecruitPanel _recruitPanel;
         private SoldierPanel _soldierPanel;
+        private LevelUpPanel _levelUpPanel;
         private PauseMenu _pauseMenu;
         private PauseMenuPanel _pauseMenuPanel;
         private HealthBarOverlay _healthBars;
@@ -136,6 +137,11 @@ namespace Stilargo.UI.Hud
             {
                 _soldierPanel.Refresh();
             }
+
+            if (_levelUpPanel != null)
+            {
+                _levelUpPanel.Refresh(Time.deltaTime);
+            }
         }
 
         private VisualElement CreateRoot()
@@ -168,6 +174,11 @@ namespace Stilargo.UI.Hud
             if (_content.SoldierCard != null)
             {
                 _soldierPanel = AddPanelWith(column, new SoldierPanel(_content.SoldierCard));
+            }
+
+            if (_content.LevelUpNotices != null)
+            {
+                _levelUpPanel = AddPanelWith(column, new LevelUpPanel(_content.LevelUpNotices));
             }
 
             _stanceBar = AddPanelWith(column, new StanceBar(_content.StanceMenu));

@@ -14,6 +14,15 @@ Scratchpad for Ci and FL: heads-ups, shared-file changes, questions and handover
 
 ---
 
+### 2026-12-02 · Ci via Claude (experience from actions, phase 2 step 2, branch `feature/soldier-experience`)
+
+**@FL: soldiers now level up during a match; combat, house, config and HUD contracts gained members. No scene or prefab change.**
+- **Core/Soldiers:** `ExperienceSettings`, `SkillProgression` (thresholds, max-level cap, `LeveledUp(Soldier, Skill, level)` event), `ExperienceAwards` (hit → Marksmanship, kill → Assault, sighting → Recon, repair/fortification → Engineering, heal → Medical, not wired yet), `SoldierCombatSync`. `SkillSet` gained `SpendExperience`, `IsMaxed`, `LevelRevision`. `SoldierCombatModifiers.Apply` became `BonusFor` (returns a `SkillCombatBonus`); `SoldierEnlistment.CombatSettingsFor` is gone.
+- **Combat:** units are now built from the side's base numbers, and skills go on top as a live bonus: `Weapon.SetHitChanceBonus` / `EffectiveHitChance`, `CombatAwareness.SetSkillSightBonus`, `UnitCombat.SetSkillBonus`. New `UnitCombat.EnemySighted` (an enemy came into view that wasn't seen on the previous tick).
+- **Houses:** new `ClaimedHouse.Restored` event (raised by `HouseRepair`). Soldiers of the owner's team garrisoned in a house get Engineering XP when it is repaired or fortified, both teams. `FortificationInstaller` calls the new `CombatInstaller.AwardHouseWork(Ledger)`; `CombatInstaller.SkillProgression` exposes level-ups.
+- **Config:** new `Experience.json` (XP per event, `totalExperiencePerLevel` list, level-up notice time and count) → `GameConfig.Experience` (`WithExperience`).
+- **HUD:** `HudContent.WithLevelUpNotices` / `Core/Hud/LevelUpNotices` and `UI/Hud/LevelUpPanel` show "Abel: Marksmanship 4" for player soldiers, selected or not. `SoldierPanel` now redraws when levels change.
+
 ### 2026-12-02 · Ci via Claude (soldier identity, phase 2 step 1, branch `feature/soldier-identity`)
 
 **@FL: every unit is now a named soldier with skills; `GameConfig`, `CombatInstaller` and the HUD gained members. No scene or prefab change.**

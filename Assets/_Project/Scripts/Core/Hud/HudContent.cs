@@ -31,6 +31,16 @@ namespace Stilargo.Core.Hud
         /// <summary>The selected soldier's name and skills; null until <see cref="WithSoldierCard"/> is called, and then not shown.</summary>
         public SoldierCard SoldierCard { get; private set; }
 
+        /// <summary>The player's level-up lines; null until <see cref="WithLevelUpNotices"/> is called, and then not shown.</summary>
+        public LevelUpNotices LevelUpNotices { get; private set; }
+
+        public HudContent WithLevelUpNotices(LevelUpNotices notices)
+        {
+            HudContent copy = (HudContent)MemberwiseClone();
+            copy.LevelUpNotices = notices ?? throw new ArgumentNullException(nameof(notices));
+            return copy;
+        }
+
         public HudContent WithSoldierCard(SoldierCard soldierCard)
         {
             HudContent copy = (HudContent)MemberwiseClone();

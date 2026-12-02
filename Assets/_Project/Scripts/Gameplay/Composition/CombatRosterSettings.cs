@@ -24,6 +24,15 @@ namespace Stilargo.Gameplay.Composition
         /// <summary>Default soldier rules until <see cref="WithEnlistment"/> is called.</summary>
         public SoldierEnlistment Enlistment { get; private set; } = new SoldierEnlistment(new SoldierSettings(), new SystemRandomSource());
 
+        /// <summary>Default experience rules until <see cref="WithExperience"/> is called.</summary>
+        public SoldierExperienceFeed Experience { get; private set; } = new SoldierExperienceFeed(new SoldierSettings(), new ExperienceSettings());
+
+        public CombatRosterSettings WithExperience(SoldierExperienceFeed experience)
+        {
+            Experience = experience ?? throw new ArgumentNullException(nameof(experience));
+            return this;
+        }
+
         public CombatRosterSettings WithEnlistment(SoldierEnlistment enlistment)
         {
             Enlistment = enlistment ?? throw new ArgumentNullException(nameof(enlistment));

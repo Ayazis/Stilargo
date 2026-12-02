@@ -12,6 +12,7 @@ namespace Stilargo.UI.Hud
         private readonly Label _name;
         private readonly Label _skills;
         private Soldier _shown;
+        private int _shownRevision;
 
         public SoldierPanel(SoldierCard card)
         {
@@ -27,13 +28,14 @@ namespace Stilargo.UI.Hud
         {
             Soldier soldier = _card.Shown;
             parent.style.display = soldier == null ? DisplayStyle.None : DisplayStyle.Flex;
-            if (soldier == null || soldier == _shown)
+            if (soldier == null || (soldier == _shown && soldier.Skills.LevelRevision == _shownRevision))
             {
                 _shown = soldier;
                 return;
             }
 
             _shown = soldier;
+            _shownRevision = soldier.Skills.LevelRevision;
             _name.text = soldier.Name;
             _skills.text = HudText.SoldierSkills(soldier.Skills);
         }

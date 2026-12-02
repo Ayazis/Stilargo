@@ -8,6 +8,7 @@ namespace Stilargo.Core.Combat
         private readonly IRandomSource _random;
         private float _remainingCooldown;
         private float _rangeBonus;
+        private float _hitChanceBonus;
 
         public Weapon(WeaponSettings settings)
             : this(settings, new SystemRandomSource())
@@ -27,6 +28,9 @@ namespace Stilargo.Core.Combat
         /// <summary>Base range plus the current position bonus, in metres.</summary>
         public float EffectiveRange => Settings.Range + _rangeBonus;
 
+        /// <summary>Base hit chance plus the shooter's skill bonus, never above 1.</summary>
+        public float EffectiveHitChance => Math.Min(1f, Settings.HitChance + _hitChanceBonus);
+
         public void Tick(float deltaSeconds)
         {
             if (!(deltaSeconds >= 0f))
@@ -40,6 +44,17 @@ namespace Stilargo.Core.Combat
         public void SetRangeBonus(float metres)
         {
             _rangeBonus = BonusMetres.Require(metres, nameof(metres));
+        }
+
+        /// <summary>Replaces the skill bonus on hit chance; it changes as the shooter levels up.</summary>
+        public void SetHitChanceBonus(float hitChance)
+        {
+            if (!(hitChance >= 0f && hitChance <= 1f))
+            {
+                throw new ArgumentOutOfRangeException(nameof(hitChance), hitChance, "Hit chance bonus must be in [0, 1].");
+            }
+
+            _hitChanceBonus = hitChance;
         }
 
         public bool IsInRange(Vector3 from, Vector3 to)
@@ -63,7 +78,7 @@ namespace Stilargo.Core.Combat
             _remainingCooldown = Settings.CooldownSeconds;
             CombatProtection protection = target.Protection;
 
-            if (_random.NextFloat() >= Settings.HitChance * protection.HitChanceMultiplier)
+            if (_random.NextFloat() >= EffectiveHitChance * protection.HitChanceMultiplier)
             {
                 return FireOutcome.Missed;
             }
