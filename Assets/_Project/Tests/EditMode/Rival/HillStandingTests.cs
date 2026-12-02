@@ -59,6 +59,17 @@ namespace Stilargo.Tests.EditMode.Rival
             Assert.AreEqual(before + _test.Settings.Scores.ContestHillHolding, strategy.Score(_test.World), Tolerance);
         }
 
+        [Test]
+        public void ContestHill_GrowsMorePressingAsTheMatchGoesOn()
+        {
+            var strategy = new ContestHillStrategy();
+            float before = strategy.Score(_test.World);
+
+            _test.World.AddTime(600f);
+
+            Assert.AreEqual(before + (10f * _test.Settings.Scores.ContestHillPerMinute), strategy.Score(_test.World), Tolerance);
+        }
+
         private float HalfHold()
         {
             return _test.Hill.Settings.HoldDurationSeconds * 0.5f;

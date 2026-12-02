@@ -34,5 +34,14 @@ namespace Stilargo.Tests.EditMode.Rival
             Assert.IsTrue(_choice.TryChoose(_test.World, out GarrisonBuilding building));
             Assert.AreSame(_test.FreeBuilding, building);
         }
+
+        [Test]
+        public void TryChoose_AtTheMaximumEvenWhenWealthy_ClaimsNoMore()
+        {
+            _test.Settings.Economy.WithMaxHouseCount(_test.Settings.Economy.TargetHouseCount);
+            _test.RivalWallet.Deposit(_test.Settings.Economy.ComfortMoney);
+
+            Assert.IsFalse(_choice.TryChoose(_test.World, out _));
+        }
     }
 }

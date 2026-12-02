@@ -225,6 +225,7 @@ namespace Stilargo.Gameplay.Hill
             }
 
             occupant.Construct(new GarrisonOccupantSetup(_fortifications.Garrisons.Bonuses, autonomous.Orders, _world.RivalVisibilityGrid));
+            occupant.RestAs(new TeamSoldier(Team.Red, enemy));
             enemy.AddBonusSource(occupant);
             return new RivalUnitAdapter(enemy, autonomous.Orders, occupant);
         }

@@ -13,6 +13,7 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private float contestHill = RivalScoreSettings.DefaultContestHill;
         [SerializeField] private float contestHillUrgency = RivalScoreSettings.DefaultContestHillUrgency;
         [SerializeField] private float contestHillHolding = RivalScoreSettings.DefaultContestHillHolding;
+        [SerializeField] private float contestHillPerMinute = RivalScoreSettings.DefaultContestHillPerMinute;
         [SerializeField] private float raid =RivalScoreSettings.DefaultRaid;
         [SerializeField] private float confiscate = RivalScoreSettings.DefaultConfiscate;
         [SerializeField] private float claimHouse = RivalScoreSettings.DefaultClaimHouse;
@@ -28,6 +29,7 @@ namespace Stilargo.Infrastructure.Config
                     .WithEconomyScores(scavenge, claimHouse, confiscate)
                     .WithHillScores(contestHill, contestHillUrgency)
                     .WithHillHolding(contestHillHolding)
+                    .WithHillPressure(contestHillPerMinute)
                     .WithAttackScores(raid, scout)
                     .WithDefenceScores(defendHouse, regroup);
             }

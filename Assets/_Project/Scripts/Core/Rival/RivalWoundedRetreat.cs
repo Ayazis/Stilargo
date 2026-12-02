@@ -5,8 +5,8 @@ namespace Stilargo.Core.Rival
 {
     /// <summary>
     /// Takes badly hurt units out of the fight: they are withdrawn from the strategies and fall back home, into the
-    /// base house when there is one, where they still shoot at anyone who comes close. Nothing heals them, so once
-    /// the hill is about to decide the match they rejoin for a last stand instead of waiting it out at home.
+    /// base house when there is one, where they still shoot at anyone who comes close and slowly heal. Once healed
+    /// they rejoin. When the hill is about to decide the match they all rejoin at once for a last stand.
     /// </summary>
     public sealed class RivalWoundedRetreat
     {
@@ -38,6 +38,12 @@ namespace Stilargo.Core.Rival
                     unit.Orders.Stop();
                 }
 
+                if (world.Squad.IsWithdrawn(unit) && unit.HealthFraction >= world.Settings.Tactics.RejoinAboveHealthFraction)
+                {
+                    Rejoin(world, unit);
+                    continue;
+                }
+
                 if (world.Squad.IsWithdrawn(unit))
                 {
                     _fallBack.Send(world, unit);
@@ -59,10 +65,15 @@ namespace Stilargo.Core.Rival
             {
                 if (unit.IsAlive && world.Squad.IsWithdrawn(unit))
                 {
-                    world.Squad.Rejoin(unit);
-                    unit.Orders.Stop();
+                    Rejoin(world, unit);
                 }
             }
+        }
+
+        private static void Rejoin(RivalWorld world, IRivalUnit unit)
+        {
+            world.Squad.Rejoin(unit);
+            unit.Orders.Stop();
         }
     }
 }

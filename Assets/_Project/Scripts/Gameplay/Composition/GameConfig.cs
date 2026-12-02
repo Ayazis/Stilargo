@@ -6,6 +6,7 @@ using Stilargo.Core.Fog;
 using AudioSettings = Stilargo.Core.Audio.AudioSettings;
 using Stilargo.Core.Fortification;
 using Stilargo.Core.Hill;
+using Stilargo.Core.Healing;
 using Stilargo.Core.Income;
 using Stilargo.Core.Match;
 using Stilargo.Core.Recruitment;
@@ -85,6 +86,15 @@ namespace Stilargo.Gameplay.Composition
         public GameConfig WithAiProfiles(AiProfiles aiProfiles)
         {
             AiProfiles = aiProfiles ?? throw new ArgumentNullException(nameof(aiProfiles));
+            return this;
+        }
+
+        /// <summary>From <c>Healing.json</c>; defaults until <see cref="WithHealing"/> is called. Both sides use it.</summary>
+        public HealingSettings Healing { get; private set; } = new HealingSettings();
+
+        public GameConfig WithHealing(HealingSettings healing)
+        {
+            Healing = healing ?? throw new ArgumentNullException(nameof(healing));
             return this;
         }
 

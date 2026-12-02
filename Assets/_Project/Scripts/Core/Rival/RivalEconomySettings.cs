@@ -8,6 +8,7 @@ namespace Stilargo.Core.Rival
     {
         public const int DefaultTargetSquadSize = 8;
         public const int DefaultTargetHouseCount = 2;
+        public const int DefaultMaxHouseCount = 5;
         public const float DefaultClaimRadiusMetres = 60f;
         public const int DefaultComfortMoney = 150;
         public const int DefaultReserveMoney = 20;
@@ -36,6 +37,18 @@ namespace Stilargo.Core.Rival
             TargetSquadSize = RivalSettingGuard.AtLeast(targetSquadSize, 1, nameof(targetSquadSize));
             TargetHouseCount = RivalSettingGuard.AtLeast(targetHouseCount, 0, nameof(targetHouseCount));
             ClaimRadiusMetres = RivalSettingGuard.Positive(claimRadiusMetres, nameof(claimRadiusMetres));
+            return this;
+        }
+
+        /// <summary>
+        /// With money to spare the rival claims houses beyond its target, but never more than this, so its income
+        /// does not snowball and it still has reason to fight for the hill.
+        /// </summary>
+        public int MaxHouseCount { get; private set; } = DefaultMaxHouseCount;
+
+        public RivalEconomySettings WithMaxHouseCount(int houses)
+        {
+            MaxHouseCount = RivalSettingGuard.AtLeast(houses, 0, nameof(houses));
             return this;
         }
 

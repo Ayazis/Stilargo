@@ -75,6 +75,7 @@ namespace Stilargo.Core.Rival
                 .WithEconomyScores(scores.Scavenge * Scavenge, scores.ClaimHouse * ClaimHouse, scores.Confiscate * Confiscate)
                 .WithHillScores(scores.ContestHill * ContestHill, scores.ContestHillUrgency * ContestHill)
                 .WithHillHolding(scores.ContestHillHolding * ContestHill)
+                .WithHillPressure(scores.ContestHillPerMinute * ContestHill)
                 .WithAttackScores(scores.Raid * Raid, scores.Scout * Scout)
                 .WithDefenceScores(scores.DefendHouse * DefendHouse, scores.Regroup * Regroup);
         }

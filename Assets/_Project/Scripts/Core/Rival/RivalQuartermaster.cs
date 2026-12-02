@@ -6,9 +6,9 @@ using Stilargo.Core.Recruitment;
 namespace Stilargo.Core.Rival
 {
     /// <summary>
-    /// Spends the rival's money by the player's prices, one purchase per decision: first it repairs a run-down
-    /// house, then it recruits until the squad has its target size, then it fortifies its houses, base first and
-    /// cheapest first, while keeping a reserve. Money left above the comfort level buys extra soldiers.
+    /// Spends the rival's money by the player's prices. Each decision it recruits if the squad is below its target
+    /// size, and also makes one other purchase: a repair of a run-down house, else a fortification (base first,
+    /// cheapest first, keeping a reserve), else, with money above the comfort level, an extra soldier.
     /// </summary>
     public sealed class RivalQuartermaster : IRivalSpender
     {
@@ -29,21 +29,20 @@ namespace Stilargo.Core.Rival
             }
 
             RivalEconomySettings economy = world.Settings.Economy;
-            if (TryRepair(world, economy) || TryRecruit(economy))
+
+            // Replacing soldiers never waits behind repairs: with many houses one always needs work, and a squad
+            // that is not replaced dwindles until it loses.
+            bool hasRecruited = TryRecruit(economy);
+            if (TryRepair(world, economy) || TryFortify(world, economy) || hasRecruited)
             {
                 return;
             }
 
-            if (TryFortify(world, economy))
-            {
-                return;
-            }
-
-            TryRecruitWithSurplus(world, economy);
+            TryRecruitWithSurplus(economy);
         }
 
         // Once every house is fortified, money above the comfort level buys more soldiers, up to the barracks' limit.
-        private bool TryRecruitWithSurplus(RivalWorld world, RivalEconomySettings economy)
+        private bool TryRecruitWithSurplus(RivalEconomySettings economy)
         {
             return _purse.Wallet.Balance >= economy.ComfortMoney && _barracks.TryRecruit() == RecruitResult.Recruited;
         }

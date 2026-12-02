@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Stilargo.Core.Cover;
+using Stilargo.Core.Fortification;
 using Stilargo.Core.Garrison;
 using Stilargo.Gameplay.Combat;
 using Stilargo.Gameplay.Cover;
@@ -117,6 +118,7 @@ namespace Stilargo.Gameplay.Composition
             }
 
             occupant.Construct(setup);
+            occupant.RestAs(new TeamSoldier(Team.Blue, combatUnit));
             registry.Add(unit, occupant);
             combatUnit.AddBonusSource(occupant);
             combatUnit.Died += () => registry.Remove(unit);

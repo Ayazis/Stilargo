@@ -28,6 +28,22 @@ namespace Stilargo.Core.Combat
 
         public bool IsAlive => Current > 0f;
 
+        /// <summary>Restores health up to the maximum; the dead stay dead.</summary>
+        public void Heal(float amount)
+        {
+            if (float.IsNaN(amount) || amount < 0f)
+            {
+                throw new ArgumentOutOfRangeException(nameof(amount), amount, "Healing must be a non-negative number.");
+            }
+
+            if (!IsAlive)
+            {
+                return;
+            }
+
+            Current = Math.Min(Max, Current + amount);
+        }
+
         public void TakeDamage(float amount)
         {
             if (float.IsNaN(amount) || amount < 0f)

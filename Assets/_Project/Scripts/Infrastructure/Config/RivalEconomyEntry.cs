@@ -11,6 +11,7 @@ namespace Stilargo.Infrastructure.Config
         // JsonUtility maps field names to JSON keys, so these fields are named like the keys instead of _camelCase.
         [SerializeField] private int targetSquadSize = RivalEconomySettings.DefaultTargetSquadSize;
         [SerializeField] private int targetHouseCount = RivalEconomySettings.DefaultTargetHouseCount;
+        [SerializeField] private int maxHouseCount = RivalEconomySettings.DefaultMaxHouseCount;
         [SerializeField] private float claimRadiusMetres = RivalEconomySettings.DefaultClaimRadiusMetres;
         [SerializeField] private int comfortMoney = RivalEconomySettings.DefaultComfortMoney;
         [SerializeField] private int reserveMoney = RivalEconomySettings.DefaultReserveMoney;
@@ -22,7 +23,8 @@ namespace Stilargo.Infrastructure.Config
             {
                 return new RivalEconomySettings()
                     .WithGrowth(targetSquadSize, targetHouseCount, claimRadiusMetres)
-                    .WithSpending(comfortMoney, reserveMoney, repairBelowMaintenance);
+                    .WithSpending(comfortMoney, reserveMoney, repairBelowMaintenance)
+                    .WithMaxHouseCount(maxHouseCount);
             }
             catch (ArgumentException exception)
             {

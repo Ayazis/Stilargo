@@ -78,8 +78,9 @@ namespace Stilargo.Tests.EditMode.Rival
         }
 
         [Test]
-        public void Spend_RunDownHouse_IsRepairedFirst()
+        public void Spend_RunDownHouse_IsRepairedBeforeFortifying()
         {
+            _spawner.LivingUnits = _test.Settings.Economy.TargetSquadSize;
             ClaimedHouse home = _test.ClaimRivalHouse();
             home.TakeDamage(home.MaxHealth * 0.8f);
             _test.RivalWallet.Deposit(100000);
@@ -87,7 +88,20 @@ namespace Stilargo.Tests.EditMode.Rival
             _quartermaster.Spend(_test.World);
 
             Assert.AreEqual(home.MaxHealth, home.CurrentHealth);
-            Assert.AreEqual(0, _spawner.Spawned);
+            Assert.AreEqual(0, home.Slots.Count(slot => slot.IsFilled));
+        }
+
+        [Test]
+        public void Spend_SquadBelowTargetAndAHouseRunDown_RecruitsAndRepairs()
+        {
+            ClaimedHouse home = _test.ClaimRivalHouse();
+            home.TakeDamage(home.MaxHealth * 0.8f);
+            _test.RivalWallet.Deposit(100000);
+
+            _quartermaster.Spend(_test.World);
+
+            Assert.AreEqual(1, _spawner.Spawned);
+            Assert.AreEqual(home.MaxHealth, home.CurrentHealth);
         }
 
         [Test]

@@ -12,9 +12,9 @@ namespace Stilargo.Core.Rival
         {
             building = null;
             RivalEconomySettings economy = world.Settings.Economy;
-            bool hasTargetHouses = world.Surroundings.Houses.OwnHouses.Houses.Count >= economy.TargetHouseCount;
+            int owned = world.Surroundings.Houses.OwnHouses.Houses.Count;
             bool isWealthy = world.Surroundings.Scavenging.DropOff.Wallet.Balance >= economy.ComfortMoney;
-            if (hasTargetHouses && !isWealthy)
+            if (owned >= economy.MaxHouseCount || (owned >= economy.TargetHouseCount && !isWealthy))
             {
                 return false;
             }

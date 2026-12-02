@@ -1,5 +1,6 @@
 using System;
 using Stilargo.Core.Fortification;
+using Stilargo.Core.Healing;
 using Stilargo.Core.Hud;
 using Stilargo.Core.Income;
 using Stilargo.Core.Recruitment;
@@ -79,6 +80,9 @@ namespace Stilargo.Gameplay.Fortification
             var target = new ClaimTarget(Claim, new ClaimCandidatePicker(_garrisons.Garrisons.Buildings), BuildingSelection);
             FortifyMenu = new FortifyMenu(target, shop, CreateUpkeepMenu(target, context.Config.HouseIncome));
             PlayerBarracks = CreateBarracks(context.Config.Recruit);
+
+            // Added here rather than in the scene, like the income ticker, so the scene needs no regenerating.
+            gameObject.AddComponent<HouseRestTicker>().Construct(new HouseRest(Ledger, context.Config.Healing));
         }
 
         // Recruits report at the player's base, or where the squad entered the map while there is none.

@@ -15,7 +15,8 @@ namespace Stilargo.Infrastructure.Config
                 .WithAudio(AudioConfig.Load())
                 .WithRecruit(RecruitConfig.Load())
                 .WithAiVsAi(AiVsAiConfig.Load())
-                .WithAiProfiles(AiProfilesConfig.Load());
+                .WithAiProfiles(AiProfilesConfig.Load())
+                .WithHealing(HealingConfig.Load());
         }
     }
 }

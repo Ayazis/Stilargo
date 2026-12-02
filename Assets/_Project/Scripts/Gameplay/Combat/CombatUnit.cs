@@ -104,6 +104,12 @@ namespace Stilargo.Gameplay.Combat
             _health.TakeDamage(amount);
         }
 
+        /// <summary>Restores this share of the unit's maximum health, capped at the maximum.</summary>
+        public void HealFraction(float fractionOfMax)
+        {
+            _health.Heal(fractionOfMax * _health.Max);
+        }
+
         private void Update()
         {
             if (!IsAlive)

@@ -65,6 +65,7 @@ namespace Stilargo.Core.Rival
                 return;
             }
 
+            _world.AddTime(deltaSeconds);
             Observe(deltaSeconds);
             Scavenge();
             _woundedRetreat.Tick(_world);

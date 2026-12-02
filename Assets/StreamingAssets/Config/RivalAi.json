@@ -13,6 +13,7 @@
         "contestHill": 0.35,
         "contestHillUrgency": 0.6,
         "contestHillHolding": 0.5,
+        "contestHillPerMinute": 0.06,
         "raid": 0.6,
         "confiscate": 0.55,
         "claimHouse": 0.7,
@@ -23,6 +24,7 @@
     "economy": {
         "targetSquadSize": 8,
         "targetHouseCount": 2,
+        "maxHouseCount": 5,
         "claimRadiusMetres": 60,
         "comfortMoney": 150,
         "reserveMoney": 20,
@@ -31,6 +33,7 @@
     "tactics": {
         "retreatBelowHealthFraction": 0.3,
         "coverSearchRadiusMetres": 10,
-        "lastStandHillProgress": 0.6
+        "lastStandHillProgress": 0.6,
+        "rejoinAboveHealthFraction": 0.9
     }
 }

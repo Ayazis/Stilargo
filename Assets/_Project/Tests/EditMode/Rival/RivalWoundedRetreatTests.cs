@@ -58,6 +58,28 @@ namespace Stilargo.Tests.EditMode.Rival
         }
 
         [Test]
+        public void Tick_OnceAWithdrawnUnitHasHealed_ItRejoins()
+        {
+            _retreat.Tick(_test.World);
+            _hurt.HealthFraction = _test.Settings.Tactics.RejoinAboveHealthFraction;
+
+            _retreat.Tick(_test.World);
+
+            Assert.IsTrue(_test.Squad.IsAvailable(_hurt));
+        }
+
+        [Test]
+        public void Tick_WhileAWithdrawnUnitIsStillHealing_ItStaysHome()
+        {
+            _retreat.Tick(_test.World);
+            _hurt.HealthFraction = _test.Settings.Tactics.RejoinAboveHealthFraction - 0.1f;
+
+            _retreat.Tick(_test.World);
+
+            Assert.IsTrue(_test.Squad.IsWithdrawn(_hurt));
+        }
+
+        [Test]
         public void Rejoin_OfAUnitThatIsNotWithdrawn_Throws()
         {
             Assert.Throws<ArgumentException>(() => _test.Squad.Rejoin(_test.Units[1]));
