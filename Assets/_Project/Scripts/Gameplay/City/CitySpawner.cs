@@ -17,6 +17,12 @@ namespace Stilargo.Gameplay.City
     public sealed class CitySpawner : MonoBehaviour
     {
         private const float Half = 0.5f;
+        private const string MapEdgeName = "Map Edge";
+
+        // Wide enough to cover anything poking past the edge, and from below the canal bed to above every roof.
+        private const float MapEdgeBandMetres = 50f;
+        private const float MapEdgeBandDepthMetres = 10f;
+        private const float MapEdgeBandHeightMetres = 80f;
 
         [SerializeField] private GameObject _groundPrefab;
         [SerializeField] private GameObject _buildingPrefab;
@@ -74,6 +80,7 @@ namespace Stilargo.Gameplay.City
             SpawnStreetProps(streetProps, layout.CellSize);
             SpawnEntryMarkers(town, layout.CellSize);
             SpawnShowcaseHouse(showcase.House, layout.CellSize);
+            FenceInMapEdges(layout);
             _navMeshSurface.BuildNavMesh();
 
             // BuildNavMesh only registers the data once the surface is enabled. The bootstrapper runs before
@@ -128,6 +135,17 @@ namespace Stilargo.Gameplay.City
             if (_navMeshSurface == null)
             {
                 _navMeshSurface = GetComponent<NavMeshSurface>();
+            }
+        }
+
+        // Soldiers never leave the map: the NavMesh stops at its edges even where a prop or pad sticks out past them.
+        private void FenceInMapEdges(CityLayout layout)
+        {
+            var map = new GroundRect(0f, 0f, layout.Width * layout.CellSize, layout.Height * layout.CellSize);
+            foreach (GroundRect band in MapEdgeBands.Around(map, MapEdgeBandMetres))
+            {
+                var foot = new Vector3(band.CentreX, -MapEdgeBandDepthMetres, band.CentreZ);
+                _props.Obstacle(foot, new Vector3(band.Width, MapEdgeBandHeightMetres, band.Depth)).name = MapEdgeName;
             }
         }
 

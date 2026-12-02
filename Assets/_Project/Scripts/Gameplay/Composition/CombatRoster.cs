@@ -83,6 +83,9 @@ namespace Stilargo.Gameplay.Composition
         /// <summary>Live list of the player's downed soldiers.</summary>
         public IReadOnlyList<CombatUnit> PlayerDowned => _playerDowned;
 
+        /// <summary>Live list of the rival's downed soldiers.</summary>
+        public IReadOnlyList<CombatUnit> EnemyDowned => _enemyDowned;
+
         /// <summary>Live list of everything the rival may shoot: the player's units and houses.</summary>
         public IReadOnlyList<ICombatTarget> PlayerTargets => _playerTargets;
 

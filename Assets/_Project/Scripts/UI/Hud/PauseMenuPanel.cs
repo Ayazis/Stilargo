@@ -21,6 +21,7 @@ namespace Stilargo.UI.Hud
         private readonly VisualElement _cameraHints = new VisualElement();
         private Button _cameraPresetButton;
         private Button _fogButton;
+        private Button _aiVsAiButton;
         private readonly VisualElement _mainPage = new VisualElement();
         private readonly VisualElement _settingsPage = new VisualElement();
         private readonly TextField _moneyField = new TextField(PauseMenu.MoneyFieldLabel);
@@ -78,6 +79,8 @@ namespace Stilargo.UI.Hud
             _settingsPage.Add(_settingsMessage);
             _fogButton = HudStyle.CreateButton(_options.FogLabel, ToggleFog);
             _settingsPage.Add(_fogButton);
+            AddAiVsAiButton();
+            AddAiProfileButtons();
             AddCameraControls();
             _settingsPage.Add(HudStyle.CreateButton(PauseMenu.BackLabel, _menu.ShowMain));
         }
@@ -105,6 +108,48 @@ namespace Stilargo.UI.Hud
             {
                 _cameraHints.Add(HudStyle.CreateLabel($"{hint.Action}: {hint.Keys}"));
             }
+        }
+
+        private void AddAiVsAiButton()
+        {
+            if (!_options.HasAiVsAi)
+            {
+                return;
+            }
+
+            _aiVsAiButton = HudStyle.CreateButton(_options.AiVsAiLabel, ToggleAiVsAi);
+            _settingsPage.Add(_aiVsAiButton);
+        }
+
+        private void AddAiProfileButtons()
+        {
+            if (!_options.HasAiProfiles)
+            {
+                return;
+            }
+
+            AddCyclingButton(() => _options.RivalStyleLabel, _options.NextRivalStyle);
+            AddCyclingButton(() => _options.RivalDifficultyLabel, _options.NextRivalDifficulty);
+            AddCyclingButton(() => _options.PlayerAiStyleLabel, _options.NextPlayerAiStyle);
+            AddCyclingButton(() => _options.PlayerAiDifficultyLabel, _options.NextPlayerAiDifficulty);
+        }
+
+        // A button that steps to the next choice on each click and shows the new one.
+        private void AddCyclingButton(Func<string> label, Action next)
+        {
+            Button button = null;
+            button = HudStyle.CreateButton(label(), () =>
+            {
+                next();
+                button.text = label();
+            });
+            _settingsPage.Add(button);
+        }
+
+        private void ToggleAiVsAi()
+        {
+            _options.ToggleAiVsAi();
+            _aiVsAiButton.text = _options.AiVsAiLabel;
         }
 
         private void ToggleFog()

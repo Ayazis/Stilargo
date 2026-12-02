@@ -1,33 +1,37 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Stilargo.Core.Hill;
 
 namespace Stilargo.Core.Rival
 {
     /// <summary>
     /// Spreads the squad over the hill and sends back anyone who leaves it, e.g. after chasing a target. Always
-    /// somewhat wanted, since holding the hill stops the player from winning; it gets more urgent the longer the
-    /// player has held it, and the rival goes even against bad odds once the player is close to winning.
+    /// somewhat wanted. It gets more urgent the closer either side is to winning by the hill: the other side must be
+    /// stopped, and this side's own hold should be finished. While its soldiers hold the hill alone it is wanted
+    /// more, so the commander stays instead of drifting off. Every minute of the match adds a little, so a stalemate
+    /// elsewhere ends at the hill. Near the end it goes even against bad odds.
     /// </summary>
     public sealed class ContestHillStrategy : IRivalStrategy
     {
         private const float FullTurnRadians = 2f * (float)Math.PI;
 
-        // The player standing on the hill right now counts as half the full urgency on top of their hold progress.
-        private const float HeldNowUrgencyShare = 0.5f;
+        // The other side standing on the hill right now counts as half the full urgency on top of the hold progress.
+        private const float EnemyThereUrgencyShare = 0.5f;
+        private const float SecondsPerMinute = 60f;
 
         public string Name => "Contesting the hill";
 
         public float Score(RivalWorld world)
         {
-            HillControl hill = world.Surroundings.Hill;
+            HillStanding standing = world.Surroundings.HillStanding;
             RivalScoreSettings scores = world.Settings.Scores;
-            float progress = hill.HeldSeconds / hill.Settings.HoldDurationSeconds;
-            bool isPlayerThere = hill.State == HillState.HeldByPlayer || hill.State == HillState.Contested;
-            float urgency = progress + (isPlayerThere ? HeldNowUrgencyShare : 0f);
-            float confidence = RivalOdds.ConfidenceAt(world, hill.Zone.Center);
-            return (scores.ContestHill + (scores.ContestHillUrgency * urgency)) * Math.Max(confidence, progress);
+            float urgency = standing.EnemyProgress + standing.OwnProgress + (standing.IsEnemyThere ? EnemyThereUrgencyShare : 0f);
+            float holding = standing.IsHolding ? scores.ContestHillHolding : 0f;
+            float pressure = scores.ContestHillPerMinute * (world.ElapsedSeconds / SecondsPerMinute);
+            float stake = Math.Max(standing.EnemyProgress, standing.OwnProgress);
+            float confidence = RivalOdds.ConfidenceAt(world, world.Surroundings.Hill.Zone.Center);
+            float wanted = scores.ContestHill + (scores.ContestHillUrgency * urgency) + holding + pressure;
+            return wanted * Math.Max(confidence, stake);
         }
 
         public void Enter(RivalWorld world)

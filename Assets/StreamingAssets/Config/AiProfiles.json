@@ -1,0 +1,40 @@
+{
+    "rivalStyle": "Balanced",
+    "rivalDifficulty": "Medium",
+    "playerStyle": "Balanced",
+    "playerDifficulty": "Medium",
+    "styles": [
+        {
+            "name": "Balanced",
+            "scavenge": 1, "claimHouse": 1, "confiscate": 1,
+            "raid": 1, "scout": 1, "contestHill": 1,
+            "defendHouse": 1, "regroup": 1, "attackRatio": 1
+        },
+        {
+            "name": "Aggressive",
+            "scavenge": 0.8, "claimHouse": 0.7, "confiscate": 1.2,
+            "raid": 1.5, "scout": 1.2, "contestHill": 1.4,
+            "defendHouse": 0.6, "regroup": 0.7, "attackRatio": 0.75
+        },
+        {
+            "name": "Defensive",
+            "scavenge": 1.1, "claimHouse": 1.2, "confiscate": 0.8,
+            "raid": 0.5, "scout": 0.8, "contestHill": 1.1,
+            "defendHouse": 1.3, "regroup": 1.2, "attackRatio": 1.4
+        }
+    ],
+    "difficulties": [
+        {
+            "name": "Easy",
+            "reconsiderSeconds": 3, "minCommitSeconds": 2, "switchMargin": 3, "enemyMemorySeconds": 0.4
+        },
+        {
+            "name": "Medium",
+            "reconsiderSeconds": 1, "minCommitSeconds": 1, "switchMargin": 1, "enemyMemorySeconds": 1
+        },
+        {
+            "name": "Hard",
+            "reconsiderSeconds": 0.5, "minCommitSeconds": 0.6, "switchMargin": 0.5, "enemyMemorySeconds": 2
+        }
+    ]
+}

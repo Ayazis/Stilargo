@@ -1,5 +1,6 @@
 using System;
 using Stilargo.Core.Garrison;
+using Stilargo.Core.Injuries;
 using Stilargo.Core.Orders;
 using Stilargo.Core.Rival;
 using Stilargo.Core.Scavenging;
@@ -29,6 +30,12 @@ namespace Stilargo.Gameplay.Rival
 
             _unit = unit;
             _occupant = occupant;
+            Rescuer = unit.GetComponent<CasualtyCarrier>();
+            if (Rescuer == null)
+            {
+                throw new InvalidOperationException($"{unit.name} needs a {nameof(CasualtyCarrier)}; list {nameof(Composition.CombatInstaller)} first.");
+            }
+
             Orders = new GarrisonLeavingOrders(orders, occupant);
         }
 
@@ -37,11 +44,27 @@ namespace Stilargo.Gameplay.Rival
         // A destroyed unit compares equal to null in Unity, so check that before asking its health.
         public bool IsAlive => _unit != null && _unit.IsAlive;
 
+        public bool IsDown => _unit != null && _unit.IsDown;
+
+        public bool IsSeriouslyInjured => IsAlive && _unit.Vitals.State == InjuryState.Injured;
+
+        public ICasualtyCarrier Rescuer { get; }
+
         public float HealthFraction => _unit.HealthFraction;
 
         public IUnitOrders Orders { get; }
 
-        public LootCarrier Carrier { get; } = new LootCarrier();
+        public LootCarrier Carrier { get; private set; } = new LootCarrier();
+
+        /// <summary>
+        /// Shares the unit's existing carrier, e.g. a player soldier's own scavenger, so the AI and the soldier's
+        /// own pickup handle the same loot instead of each carrying some.
+        /// </summary>
+        public RivalUnitAdapter WithCarrier(LootCarrier carrier)
+        {
+            Carrier = carrier ?? throw new ArgumentNullException(nameof(carrier));
+            return this;
+        }
 
         public bool IsGarrisoned => _occupant.IsGarrisoned;
 

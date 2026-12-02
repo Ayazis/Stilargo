@@ -6,9 +6,9 @@ using Stilargo.Core.Recruitment;
 namespace Stilargo.Core.Rival
 {
     /// <summary>
-    /// Spends the rival's money by the player's prices, one purchase per decision: first it repairs a run-down
-    /// house, then it recruits until the squad has its target size, then it fortifies its base, cheapest first,
-    /// while keeping a reserve.
+    /// Spends the rival's money by the player's prices. Each decision it recruits if the squad is below its target
+    /// size, and also makes one other purchase: a repair of a run-down house, else a fortification (base first,
+    /// cheapest first, keeping a reserve), else, with money above the comfort level, an extra soldier.
     /// </summary>
     public sealed class RivalQuartermaster : IRivalSpender
     {
@@ -29,12 +29,22 @@ namespace Stilargo.Core.Rival
             }
 
             RivalEconomySettings economy = world.Settings.Economy;
-            if (TryRepair(world, economy) || TryRecruit(economy))
+
+            // Replacing soldiers never waits behind repairs: with many houses one always needs work, and a squad
+            // that is not replaced dwindles until it loses.
+            bool hasRecruited = TryRecruit(economy);
+            if (TryRepair(world, economy) || TryFortify(world, economy) || hasRecruited)
             {
                 return;
             }
 
-            TryFortify(world, economy);
+            TryRecruitWithSurplus(economy);
+        }
+
+        // Once every house is fortified, money above the comfort level buys more soldiers, up to the barracks' limit.
+        private bool TryRecruitWithSurplus(RivalEconomySettings economy)
+        {
+            return _purse.Wallet.Balance >= economy.ComfortMoney && _barracks.TryRecruit() == RecruitResult.Recruited;
         }
 
         private bool TryRepair(RivalWorld world, RivalEconomySettings economy)
@@ -51,21 +61,23 @@ namespace Stilargo.Core.Rival
             return _barracks.LivingUnits < economy.TargetSquadSize && _barracks.TryRecruit() == RecruitResult.Recruited;
         }
 
+        // The base first, then the other houses in the order they were claimed.
         private bool TryFortify(RivalWorld world, RivalEconomySettings economy)
         {
-            ClaimedHouse home = world.Surroundings.Houses.OwnBase;
-            if (home == null)
-            {
-                return false;
-            }
+            return world.Surroundings.Houses.OwnHouses.Houses
+                .Where(house => house.IsAlive)
+                .Any(house => TryFortify(house, economy));
+        }
 
+        private bool TryFortify(ClaimedHouse house, RivalEconomySettings economy)
+        {
             int spendable = _purse.Wallet.Balance - economy.ReserveMoney;
             FortificationDefinition pick = _purse.Shop.Catalogue
                 .Where(definition => definition.CostMoney <= spendable)
-                .Where(definition => _purse.Shop.Check(home, definition) == PurchaseResult.Built)
+                .Where(definition => _purse.Shop.Check(house, definition) == PurchaseResult.Built)
                 .OrderBy(definition => definition.CostMoney)
                 .FirstOrDefault();
-            return pick != null && _purse.Shop.TryBuy(home, pick) == PurchaseResult.Built;
+            return pick != null && _purse.Shop.TryBuy(house, pick) == PurchaseResult.Built;
         }
     }
 }

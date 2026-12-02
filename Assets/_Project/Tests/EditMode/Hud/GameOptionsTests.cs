@@ -21,6 +21,26 @@ namespace Stilargo.Tests.EditMode.Hud
         }
 
         [Test]
+        public void AiVsAi_WithoutASwitch_IsNotOffered()
+        {
+            Assert.IsFalse(_options.HasAiVsAi);
+            Assert.Throws<System.InvalidOperationException>(() => _options.ToggleAiVsAi());
+        }
+
+        [Test]
+        public void ToggleAiVsAi_FlipsTheSwitchAndItsLabel()
+        {
+            var aiVsAi = new FakeAiVsAiToggle();
+            _options.WithAiVsAi(aiVsAi);
+            Assert.AreEqual("AI vs AI: off", _options.AiVsAiLabel);
+
+            _options.ToggleAiVsAi();
+
+            Assert.IsTrue(aiVsAi.IsOn);
+            Assert.AreEqual("AI vs AI: on", _options.AiVsAiLabel);
+        }
+
+        [Test]
         public void ToggleFog_TurnsItOffAndRevealsEveryCell()
         {
             _options.ToggleFog();

@@ -1,5 +1,6 @@
 using System.Numerics;
 using Stilargo.Core.Garrison;
+using Stilargo.Core.Injuries;
 using Stilargo.Core.Orders;
 using Stilargo.Core.Rival;
 using Stilargo.Core.Scavenging;
@@ -19,6 +20,14 @@ namespace Stilargo.Tests.EditMode.Rival
         public bool IsAlive { get; set; } = true;
 
         public float HealthFraction { get; set; } = 1f;
+
+        public bool IsDown { get; set; }
+
+        public bool IsSeriouslyInjured { get; set; }
+
+        public FakeCasualtyCarrier FakeRescuer { get; } = new FakeCasualtyCarrier();
+
+        public ICasualtyCarrier Rescuer => FakeRescuer;
 
         public FakeRivalOrders FakeOrders { get; }
 

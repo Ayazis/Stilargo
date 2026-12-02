@@ -1,6 +1,8 @@
 using System;
 using Stilargo.Core.Combat;
+using Stilargo.Core.Fortification;
 using Stilargo.Core.Garrison;
+using Stilargo.Core.Healing;
 using Stilargo.Gameplay.Combat;
 using Stilargo.Gameplay.Fog;
 using Stilargo.Gameplay.Units;
@@ -14,7 +16,7 @@ namespace Stilargo.Gameplay.Garrison
     /// While garrisoned the NavMeshAgent is off, so the unit stays put and only fires.
     /// </summary>
     [RequireComponent(typeof(NavMeshAgent))]
-    public sealed class GarrisonOccupant : MonoBehaviour, IPositionBonusSource
+    public sealed class GarrisonOccupant : MonoBehaviour, IPositionBonusSource, IHealable
     {
         private const float DefaultArrivalRadiusMetres = 1.5f;
         private const float DefaultHalfHeightMetres = 1f;
@@ -30,6 +32,7 @@ namespace Stilargo.Gameplay.Garrison
         private GarrisonBuilding _pendingBuilding;
         private GarrisonBuilding _occupiedBuilding;
         private RooftopVision _rooftopVision;
+        private IHealable _patient;
 
         public bool IsGarrisoned => CurrentSlot != null;
 
@@ -41,6 +44,25 @@ namespace Stilargo.Gameplay.Garrison
         public bool IsBoundFor(GarrisonBuilding building)
         {
             return building != null && (building == _occupiedBuilding || building == _pendingBuilding);
+        }
+
+        /// <summary>Lets the unit recover while it rests in a slot; without a patient it does not heal.</summary>
+        public void RestAs(IHealable patient)
+        {
+            _patient = patient ?? throw new ArgumentNullException(nameof(patient));
+        }
+
+        public bool IsOnTeam(Team team)
+        {
+            return _patient != null && _patient.IsOnTeam(team);
+        }
+
+        public void HealFraction(float fractionOfMax)
+        {
+            if (_patient != null)
+            {
+                _patient.HealFraction(fractionOfMax);
+            }
         }
 
         public void Construct(GarrisonOccupantSetup setup)

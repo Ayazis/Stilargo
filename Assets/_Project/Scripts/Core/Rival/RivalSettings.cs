@@ -47,6 +47,27 @@ namespace Stilargo.Core.Rival
         /// <summary>How single rival units fight.</summary>
         public RivalTacticsSettings Tactics { get; private set; } = new RivalTacticsSettings();
 
+        /// <summary>
+        /// A copy with its own decisions and scores, so one side's AI can change those without touching the other's.
+        /// Economy and tactics stay shared; nothing changes them during a match.
+        /// </summary>
+        public RivalSettings With(RivalDecisionSettings decisions, RivalScoreSettings scores)
+        {
+            return new RivalSettings
+            {
+                SquadSize = SquadSize,
+                MoveSpeedMetresPerSecond = MoveSpeedMetresPerSecond,
+                ScavengeReachMetres = ScavengeReachMetres,
+                ScavengeRadiusMetres = ScavengeRadiusMetres,
+                HillSpreadMetres = HillSpreadMetres,
+                ArrivalToleranceMetres = ArrivalToleranceMetres,
+                Economy = Economy,
+                Tactics = Tactics,
+            }
+            .WithDecisions(decisions)
+            .WithScores(scores);
+        }
+
         public RivalSettings WithSquadSize(int units)
         {
             SquadSize = RivalSettingGuard.AtLeast(units, 1, nameof(units));

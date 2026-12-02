@@ -16,7 +16,7 @@ namespace Stilargo.Core.Rival
     {
         private readonly IReadOnlyList<ICombatTarget> _playerUnits;
         private readonly IVisibilityQuery _sight;
-        private readonly float _memorySeconds;
+        private float _memorySeconds;
         private readonly Dictionary<ICombatTarget, Sighting> _sightings = new Dictionary<ICombatTarget, Sighting>();
         private readonly HashSet<ClaimedHouse> _seenHouses = new HashSet<ClaimedHouse>();
         private readonly List<ICombatTarget> _forgotten = new List<ICombatTarget>();
@@ -28,6 +28,12 @@ namespace Stilargo.Core.Rival
         {
             _playerUnits = playerUnits ?? throw new ArgumentNullException(nameof(playerUnits));
             _sight = sight ?? throw new ArgumentNullException(nameof(sight));
+            UseMemory(memorySeconds);
+        }
+
+        /// <summary>Changes how long an enemy that went out of sight is remembered, e.g. for another difficulty.</summary>
+        public void UseMemory(float memorySeconds)
+        {
             if (!(memorySeconds > 0f) || float.IsInfinity(memorySeconds))
             {
                 throw new ArgumentOutOfRangeException(nameof(memorySeconds), memorySeconds, "Memory must be positive and finite.");

@@ -17,7 +17,10 @@ namespace Stilargo.Infrastructure.Config
                 .WithSoldiers(SoldiersConfig.Load())
                 .WithExperience(ExperienceConfig.Load())
                 .WithInjuries(InjuriesConfig.Load())
-                .WithSuppression(SuppressionConfig.Load());
+                .WithSuppression(SuppressionConfig.Load())
+                .WithAiVsAi(AiVsAiConfig.Load())
+                .WithAiProfiles(AiProfilesConfig.Load())
+                .WithHealing(HealingConfig.Load());
         }
     }
 }

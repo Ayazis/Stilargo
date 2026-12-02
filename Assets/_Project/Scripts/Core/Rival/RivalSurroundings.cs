@@ -24,7 +24,7 @@ namespace Stilargo.Core.Rival
 
         public ScavengingArea Scavenging => Map.Scavenging;
 
-        /// <summary>The hill's state is shown to both sides, like the HUD shows it to the player.</summary>
-        public bool IsPlayerHoldingHill => Hill.State == HillState.HeldByPlayer;
+        /// <summary>The hill seen from this commander's side; its state is shown to both, like the HUD shows it.</summary>
+        public HillStanding HillStanding => Map.Standing;
     }
 }

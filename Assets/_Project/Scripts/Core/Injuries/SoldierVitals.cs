@@ -107,6 +107,25 @@ namespace Stilargo.Core.Injuries
             }
         }
 
+        /// <summary>
+        /// Heals a soldier resting in shelter, e.g. in one of its team's houses, whatever its injury; the wounded arm
+        /// or leg stays wounded. A downed soldier must be rescued first, and the dead stay dead.
+        /// </summary>
+        public void HealInShelter(float amount)
+        {
+            if (float.IsNaN(amount) || amount < 0f)
+            {
+                throw new ArgumentOutOfRangeException(nameof(amount), amount, "Healing must be a non-negative number.");
+            }
+
+            if (!IsAlive)
+            {
+                return;
+            }
+
+            Heal(amount);
+        }
+
         /// <summary>Brings a downed soldier back, injured, after it reached safety.</summary>
         public void Rescue()
         {

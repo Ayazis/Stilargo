@@ -34,6 +34,31 @@ namespace Stilargo.Tests.EditMode.Injuries
         }
 
         [Test]
+        public void HealInShelter_HealsEvenASeriousInjuryButKeepsTheWound()
+        {
+            SoldierVitals vitals = Vitals(ArmRoll);
+            vitals.TakeDamage(70f);
+
+            vitals.HealInShelter(70f);
+
+            Assert.AreEqual(MaxHealth, vitals.Current, Tolerance);
+            Assert.AreEqual(InjuryState.Healthy, vitals.State);
+            Assert.AreEqual(InjurySite.Arm, vitals.Site);
+        }
+
+        [Test]
+        public void HealInShelter_DoesNotHelpADownedSoldier()
+        {
+            SoldierVitals vitals = Vitals(ArmRoll);
+            vitals.TakeDamage(MaxHealth);
+
+            vitals.HealInShelter(50f);
+
+            Assert.IsTrue(vitals.IsDown);
+            Assert.AreEqual(0f, vitals.Current, Tolerance);
+        }
+
+        [Test]
         public void Damage_BelowLightThreshold_IsLightlyInjuredWithoutWound()
         {
             SoldierVitals vitals = Vitals(ArmRoll);

@@ -5,11 +5,14 @@ using Stilargo.Core.Input;
 
 namespace Stilargo.Core.Hud
 {
-    /// <summary>The play options the settings page changes: the camera preset and whether the fog of war is on.</summary>
+    /// <summary>The play options the settings page changes: the camera preset, whether the fog of war is on and whether the AI commands the player's side.</summary>
     public sealed class GameOptions
     {
         private readonly CameraControlChoice _cameraControls;
         private readonly VisibilityGrid _fog;
+        private IAiVsAiToggle _aiVsAi;
+        private IAiProfileToggle _rivalAi;
+        private IAiProfileToggle _playerAi;
 
         public GameOptions(CameraControlChoice cameraControls, VisibilityGrid fog)
         {
@@ -23,9 +26,80 @@ namespace Stilargo.Core.Hud
 
         public string FogLabel => _fog.IsFogEnabled ? "Fog of war: on" : "Fog of war: off";
 
+        /// <summary>True when the match can hand the player's side to the AI.</summary>
+        public bool HasAiVsAi => _aiVsAi != null;
+
+        public string AiVsAiLabel => _aiVsAi != null && _aiVsAi.IsOn ? "AI vs AI: on" : "AI vs AI: off";
+
+        public GameOptions WithAiVsAi(IAiVsAiToggle aiVsAi)
+        {
+            _aiVsAi = aiVsAi ?? throw new ArgumentNullException(nameof(aiVsAi));
+            return this;
+        }
+
+        public void ToggleAiVsAi()
+        {
+            if (_aiVsAi == null)
+            {
+                throw new InvalidOperationException("This match has no AI for the player's side.");
+            }
+
+            _aiVsAi.Toggle();
+        }
+
+        /// <summary>True when the match lets the player pick each AI's style and difficulty.</summary>
+        public bool HasAiProfiles => _rivalAi != null;
+
+        public string RivalStyleLabel => $"Red AI style: {RequireProfiles(_rivalAi).StyleName}";
+
+        public string RivalDifficultyLabel => $"Red AI difficulty: {RequireProfiles(_rivalAi).DifficultyName}";
+
+        public string PlayerAiStyleLabel => $"Blue AI style (AI vs AI): {RequireProfiles(_playerAi).StyleName}";
+
+        public string PlayerAiDifficultyLabel => $"Blue AI difficulty (AI vs AI): {RequireProfiles(_playerAi).DifficultyName}";
+
+        /// <param name="rivalAi">The rival's (Red) AI.</param>
+        /// <param name="playerAi">The AI that commands the player's side (Blue) in AI-versus-AI mode.</param>
+        public GameOptions WithAiProfiles(IAiProfileToggle rivalAi, IAiProfileToggle playerAi)
+        {
+            _rivalAi = rivalAi ?? throw new ArgumentNullException(nameof(rivalAi));
+            _playerAi = playerAi ?? throw new ArgumentNullException(nameof(playerAi));
+            return this;
+        }
+
+        public void NextRivalStyle()
+        {
+            RequireProfiles(_rivalAi).NextStyle();
+        }
+
+        public void NextRivalDifficulty()
+        {
+            RequireProfiles(_rivalAi).NextDifficulty();
+        }
+
+        public void NextPlayerAiStyle()
+        {
+            RequireProfiles(_playerAi).NextStyle();
+        }
+
+        public void NextPlayerAiDifficulty()
+        {
+            RequireProfiles(_playerAi).NextDifficulty();
+        }
+
         public void NextCameraPreset()
         {
             _cameraControls.Next();
+        }
+
+        private static IAiProfileToggle RequireProfiles(IAiProfileToggle profile)
+        {
+            if (profile == null)
+            {
+                throw new InvalidOperationException("This match offers no AI styles or difficulties.");
+            }
+
+            return profile;
         }
 
         public void ToggleFog()

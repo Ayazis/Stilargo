@@ -8,12 +8,13 @@ namespace Stilargo.Core.Rival
 {
     /// <summary>
     /// The rival's units and the point they first gathered at. Recruits join during the match. A unit can be
-    /// withdrawn, e.g. when badly hurt: it stays in the squad but strategies no longer give it orders.
+    /// withdrawn, e.g. when badly hurt: it stays in the squad but strategies give it no orders until it rejoins.
     /// </summary>
     public sealed class RivalSquad
     {
         private readonly List<IRivalUnit> _units;
         private readonly HashSet<IRivalUnit> _withdrawn = new HashSet<IRivalUnit>();
+        private readonly HashSet<IRivalUnit> _onDuty = new HashSet<IRivalUnit>();
 
         public RivalSquad(IReadOnlyList<IRivalUnit> units, Vector3 startPosition)
         {
@@ -68,7 +69,29 @@ namespace Stilargo.Core.Rival
 
         public bool IsAvailable(IRivalUnit unit)
         {
-            return unit.IsAlive && !_withdrawn.Contains(unit);
+            return unit.IsAlive && !_withdrawn.Contains(unit) && !_onDuty.Contains(unit);
+        }
+
+        /// <summary>True while the unit is busy with a task of its own, e.g. carrying a downed teammate home.</summary>
+        public bool IsOnDuty(IRivalUnit unit)
+        {
+            return _onDuty.Contains(unit);
+        }
+
+        /// <summary>Takes the unit off the strategies' hands for a task of its own until <see cref="EndDuty"/>.</summary>
+        public void AssignDuty(IRivalUnit unit)
+        {
+            if (!_units.Contains(unit))
+            {
+                throw new ArgumentException("The unit is not in the squad.", nameof(unit));
+            }
+
+            _onDuty.Add(unit);
+        }
+
+        public void EndDuty(IRivalUnit unit)
+        {
+            _onDuty.Remove(unit);
         }
 
         public bool IsWithdrawn(IRivalUnit unit)
@@ -76,7 +99,19 @@ namespace Stilargo.Core.Rival
             return _withdrawn.Contains(unit);
         }
 
-        /// <summary>Takes the unit off the strategies' hands for good.</summary>
+        /// <summary>The living units that were withdrawn, e.g. too hurt to fight.</summary>
+        public int WithdrawnCount => _units.Count(unit => unit.IsAlive && _withdrawn.Contains(unit));
+
+        /// <summary>Hands a withdrawn unit back to the strategies.</summary>
+        public void Rejoin(IRivalUnit unit)
+        {
+            if (!_withdrawn.Remove(unit))
+            {
+                throw new ArgumentException("The unit is not withdrawn.", nameof(unit));
+            }
+        }
+
+        /// <summary>Takes the unit off the strategies' hands until it rejoins.</summary>
         public void Withdraw(IRivalUnit unit)
         {
             if (!_units.Contains(unit))

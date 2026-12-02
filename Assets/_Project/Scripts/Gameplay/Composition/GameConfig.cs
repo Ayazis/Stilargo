@@ -6,7 +6,9 @@ using Stilargo.Core.Fog;
 using AudioSettings = Stilargo.Core.Audio.AudioSettings;
 using Stilargo.Core.Fortification;
 using Stilargo.Core.Hill;
+using Stilargo.Core.Healing;
 using Stilargo.Core.Income;
+using Stilargo.Core.Match;
 using Stilargo.Core.Recruitment;
 using Stilargo.Core.Rival;
 using Stilargo.Core.Injuries;
@@ -20,6 +22,8 @@ namespace Stilargo.Gameplay.Composition
     /// </summary>
     public sealed class GameConfig
     {
+        private const string DefaultProfileName = "Standard";
+
         public GameConfig(
             FortificationSettings fortifications,
             HillRivalSettings hillRival,
@@ -70,6 +74,37 @@ namespace Stilargo.Gameplay.Composition
 
         /// <summary>From <c>Recruit.json</c>; defaults until <see cref="WithRecruit"/> is called. Both sides use it.</summary>
         public RecruitSettings Recruit { get; private set; } = new RecruitSettings();
+
+        /// <summary>From <c>AiVsAi.json</c>; off until <see cref="WithAiVsAi"/> is called.</summary>
+        public AiVsAiSettings AiVsAi { get; private set; } = new AiVsAiSettings();
+
+        /// <summary>
+        /// From <c>AiProfiles.json</c>; until <see cref="WithAiProfiles"/> is called, one balanced, medium profile
+        /// that keeps the values of <c>RivalAi.json</c>.
+        /// </summary>
+        public AiProfiles AiProfiles { get; private set; } =
+            new AiProfiles(new[] { new AiStyle(DefaultProfileName) }, new[] { new AiDifficulty(DefaultProfileName) });
+
+        public GameConfig WithAiProfiles(AiProfiles aiProfiles)
+        {
+            AiProfiles = aiProfiles ?? throw new ArgumentNullException(nameof(aiProfiles));
+            return this;
+        }
+
+        /// <summary>From <c>Healing.json</c>; defaults until <see cref="WithHealing"/> is called. Both sides use it.</summary>
+        public HealingSettings Healing { get; private set; } = new HealingSettings();
+
+        public GameConfig WithHealing(HealingSettings healing)
+        {
+            Healing = healing ?? throw new ArgumentNullException(nameof(healing));
+            return this;
+        }
+
+        public GameConfig WithAiVsAi(AiVsAiSettings aiVsAi)
+        {
+            AiVsAi = aiVsAi ?? throw new ArgumentNullException(nameof(aiVsAi));
+            return this;
+        }
 
         /// <summary>From <c>Soldiers.json</c>; defaults until <see cref="WithSoldiers"/> is called. Both sides use it.</summary>
         public SoldierSettings Soldiers { get; private set; } = new SoldierSettings();

@@ -22,10 +22,26 @@ namespace Stilargo.UI.Hud
         [SerializeField] private AudioInstaller _audio;
 
         private IHillStatus _hillStatus = new NoHillStatus();
+        private IAiVsAiToggle _aiVsAi;
+        private IAiProfileToggle _rivalAi;
+        private IAiProfileToggle _playerAi;
 
         public void UseHillStatus(IHillStatus hillStatus)
         {
             _hillStatus = hillStatus ?? throw new ArgumentNullException(nameof(hillStatus));
+        }
+
+        /// <summary>Puts the AI-versus-AI switch on the settings page; without it the page has no such button.</summary>
+        public void UseAiVsAi(IAiVsAiToggle aiVsAi)
+        {
+            _aiVsAi = aiVsAi ?? throw new ArgumentNullException(nameof(aiVsAi));
+        }
+
+        /// <summary>Puts each AI's style and difficulty on the settings page; without them the page has no such buttons.</summary>
+        public void UseAiProfiles(IAiProfileToggle rivalAi, IAiProfileToggle playerAi)
+        {
+            _rivalAi = rivalAi ?? throw new ArgumentNullException(nameof(rivalAi));
+            _playerAi = playerAi ?? throw new ArgumentNullException(nameof(playerAi));
         }
 
         public override void Install(GameContext context)
@@ -43,12 +59,28 @@ namespace Stilargo.UI.Hud
                 .WithSoldierCard(new SoldierCard(_combat.SelectionController.Selection, _combat.SoldierByUnit, _combat.VitalsByUnit))
                 .WithCarryMenu(new CarryMenu(_combat.SelectionController.Selection, _combat.CarrierByUnit))
                 .WithLevelUpNotices(new LevelUpNotices(_combat.SkillProgression, Team.Blue, context.Config.Experience))
-                .WithOptions(new GameOptions(context.CameraControls, _world.VisibilityGrid));
+                .WithOptions(CreateOptions(context));
             var pauseMenu = new PauseMenu(_world.Wallet, new ApplicationQuitter());
             _view.Construct(content, context.PlayerInput, pauseMenu);
             _view.ShowHealthBars(_combat.HealthBars, _combat.Camera);
             _view.UseClickSound(_audio.Sounds);
             _combat.SelectionController.UseUiPointerBlocker(_view);
+        }
+
+        private GameOptions CreateOptions(GameContext context)
+        {
+            var options = new GameOptions(context.CameraControls, _world.VisibilityGrid);
+            if (_aiVsAi != null)
+            {
+                options.WithAiVsAi(_aiVsAi);
+            }
+
+            if (_rivalAi != null)
+            {
+                options.WithAiProfiles(_rivalAi, _playerAi);
+            }
+
+            return options;
         }
 
         private void ValidateReferences()

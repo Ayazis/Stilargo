@@ -31,6 +31,9 @@ namespace Stilargo.Gameplay.Hill
     /// </summary>
     public sealed class HillRivalInstaller : Installer
     {
+        private const string PlayerSideName = "Blue";
+        private const string RivalSideName = "Red";
+
         [SerializeField] private WorldInstaller _world;
         [SerializeField] private CombatInstaller _combat;
         [SerializeField] private FortificationInstaller _fortifications;
@@ -53,6 +56,15 @@ namespace Stilargo.Gameplay.Hill
 
         /// <summary>Null until <see cref="Install"/>. Its current strategy says what the rival is doing.</summary>
         public RivalBrain Rival { get; private set; }
+
+        /// <summary>The rival's style and difficulty; null until <see cref="Install"/>.</summary>
+        public AiCommanderProfile RivalProfile { get; private set; }
+
+        /// <summary>The style and difficulty of the AI for the player's side; null until <see cref="Install"/>.</summary>
+        public AiCommanderProfile PlayerAiProfile { get; private set; }
+
+        /// <summary>Hands the player's side to the AI and back; null until <see cref="Install"/>.</summary>
+        public AiVsAiSwitch AiVsAi { get; private set; }
 
         /// <summary>The rival's (Red) houses; null until <see cref="Install"/>.</summary>
         public HouseClaim RivalClaim { get; private set; }
@@ -81,14 +93,63 @@ namespace Stilargo.Gameplay.Hill
             FundRival(context.Config);
 
             RivalWorld world = CreateRivalWorld();
-            Rival = new RivalBrain(world, new RivalStrategySet(), CreateQuartermaster(context.Config, world));
+            RivalProfile = new AiCommanderProfile(world, context.Config.AiProfiles, context.Config.AiProfiles.RivalStart);
+            Rival =new RivalBrain(world, new RivalStrategySet(), CreateQuartermaster(context.Config, world));
             context.Recruits.EnemyUnitJoined += enemy => _squad.Add(CreateRivalUnit(enemy));
             Rival.Start();
 
-            _matchLoop.Construct(new HillMatch(Hill, Rival, Referee), _combat.LivePlayerUnits, _combat.LiveEnemyUnits);
+            var match = new HillMatch(Hill, Rival, Referee);
+            InstallAiVsAi(context, match);
+            _matchLoop.Construct(match, _combat.LivePlayerUnits, _combat.LiveEnemyUnits);
             _zoneView.Construct(Hill);
             _hudView.Construct(Hill, Rival, Referee);
             _endPause.Construct(Referee);
+        }
+
+        // A second copy of the rival's AI can command the player's side; the settings page switches it on and off.
+        // While it is on, the match runs at the configured speed and the match log goes to the player log.
+        private void InstallAiVsAi(GameContext context, HillMatch match)
+        {
+            AiVsAiSettings settings = context.Config.AiVsAi;
+            var commander = new AiPlayerCommander(_world, _combat, _fortifications);
+            RivalBrain playerCommander = commander.Create(context, Hill, RivalClaim);
+            PlayerAiProfile = commander.Profile;
+            AiVsAi = new AiVsAiSwitch(playerCommander);
+            var player = new SideStatus(PlayerSideName, playerCommander, _fortifications.Claim)
+                .WithUnits(_combat.LivePlayerUnits).WithWallet(_world.Wallet).WithProfile(PlayerAiProfile);
+            var rival = new SideStatus(RivalSideName, Rival, RivalClaim)
+                .WithUnits(_combat.LiveEnemyUnits).WithWallet(RivalWallet).WithProfile(RivalProfile);
+            MatchChronicle chronicle = new MatchChronicle(Hill, player, rival).WritingTo(Debug.Log).Every(settings.LogIntervalSeconds);
+            gameObject.AddComponent<MatchChronicleTicker>().Construct(chronicle, Referee, AiVsAi);
+            gameObject.AddComponent<AiVsAiTimeScale>().Construct(AiVsAi, settings.TimeScale);
+
+            match.WithPlayerCommander(AiVsAi);
+            AiVsAi.Changed += isOn => LetRivalWinByHill(isOn);
+            if (settings.IsEnabled)
+            {
+                MatchSquadSizes();
+                AiVsAi.TurnOn();
+            }
+        }
+
+        // Once two AIs have played, the rival may win by the hill just like the player, so neither side has the edge.
+        private void LetRivalWinByHill(bool isAiVsAiOn)
+        {
+            if (isAiVsAiOn)
+            {
+                Referee.LetRivalWinByHill();
+            }
+        }
+
+        // An AI-versus-AI match that starts so gives the rival as many soldiers as the player, at its start point.
+        private void MatchSquadSizes()
+        {
+            Vector3 start = _squad.StartPosition.ToUnity();
+            int missing = _combat.LivePlayerUnits.Count(unit => unit.IsAlive) - _combat.LiveEnemyUnits.Count(unit => unit.IsAlive);
+            for (int recruit = 0; recruit < missing; recruit++)
+            {
+                _combat.RecruitEnemyUnit(start);
+            }
         }
 
         // Each house is a target for both sides; a target only counts while the other team owns the house.
@@ -164,6 +225,7 @@ namespace Stilargo.Gameplay.Hill
             }
 
             occupant.Construct(new GarrisonOccupantSetup(_fortifications.Garrisons.Bonuses, autonomous.Orders, _world.RivalVisibilityGrid));
+            occupant.RestAs(new TeamSoldier(Team.Red, enemy));
             enemy.AddBonusSource(occupant);
             return new RivalUnitAdapter(enemy, autonomous.Orders, occupant);
         }
