@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
+using Stilargo.Core.Soldiers;
 
 namespace Stilargo.Core.Hud
 {
@@ -9,12 +11,30 @@ namespace Stilargo.Core.Hud
         public const string BaseName = "Base";
         public const string HouseName = "House";
 
+        private const string LineBreak = "\n";
         private const int SecondsPerMinute = 60;
         private const float PercentPerWhole = 100f;
 
         public static string Money(int balance)
         {
             return $"Money: {balance}";
+        }
+
+        /// <summary>One line per skill, in <see cref="SkillSet.All"/> order, as "Skill: level / max".</summary>
+        public static string SoldierSkills(SkillSet skills)
+        {
+            if (skills == null)
+            {
+                throw new ArgumentNullException(nameof(skills));
+            }
+
+            var lines = new List<string>();
+            foreach (Skill skill in SkillSet.All)
+            {
+                lines.Add($"{skill}: {skills.LevelOf(skill)} / {skills.MaxLevel}");
+            }
+
+            return string.Join(LineBreak, lines);
         }
 
         /// <summary>Whole seconds as mm:ss, rounded up so the timer never shows 00:00 before the hold is won.</summary>

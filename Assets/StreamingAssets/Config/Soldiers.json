@@ -1,0 +1,12 @@
+{
+    "maxSkillLevel": 10,
+    "hitChancePerMarksmanshipLevel": 0.02,
+    "maxHitChance": 0.95,
+    "sightMetresPerReconLevel": 0.5,
+    "startingSkillLevelMin": 0,
+    "startingSkillLevelMax": 3,
+    "names": [
+        "Abel", "Bruno", "Carla", "Dario", "Elena", "Fausto", "Giulia", "Hugo", "Ines", "Jonas",
+        "Klara", "Luca", "Marta", "Nico", "Olga", "Pietro", "Rosa", "Sven", "Tomas", "Vera"
+    ]
+}

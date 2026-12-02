@@ -13,7 +13,8 @@ namespace Stilargo.Infrastructure.Config
                 .WithDistrict(BuildingsConfig.Load())
                 .WithTown(TownConfig.Load())
                 .WithAudio(AudioConfig.Load())
-                .WithRecruit(RecruitConfig.Load());
+                .WithRecruit(RecruitConfig.Load())
+                .WithSoldiers(SoldiersConfig.Load());
         }
     }
 }

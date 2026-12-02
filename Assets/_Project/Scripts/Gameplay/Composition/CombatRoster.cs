@@ -3,8 +3,10 @@ using System.Collections.Generic;
 using Stilargo.Core.Combat;
 using Stilargo.Core.Combat.Stances;
 using Stilargo.Core.Combat.Targeting;
+using Stilargo.Core.Fortification;
 using Stilargo.Core.Orders;
 using Stilargo.Core.Selection;
+using Stilargo.Core.Soldiers;
 using Stilargo.Gameplay.Combat;
 using Stilargo.Gameplay.Units;
 
@@ -23,6 +25,9 @@ namespace Stilargo.Gameplay.Composition
         private readonly List<ISelectable> _selectableUnits = new List<ISelectable>();
         private readonly List<HealthBarSource> _healthBars = new List<HealthBarSource>();
         private readonly Dictionary<ISelectable, UnitCombat> _combatByUnit = new Dictionary<ISelectable, UnitCombat>();
+        private readonly Dictionary<ISelectable, Soldier> _soldierByUnit = new Dictionary<ISelectable, Soldier>();
+        private readonly Roster _playerSoldiers = new Roster(Team.Blue);
+        private readonly Roster _enemySoldiers = new Roster(Team.Red);
         private readonly CombatRosterSettings _settings;
         private readonly IVisibilityQuery _playerVisibility;
         private readonly IVisibilityQuery _enemyVisibility;
@@ -46,6 +51,15 @@ namespace Stilargo.Gameplay.Composition
         public IReadOnlyList<ISelectable> SelectableUnits => _selectableUnits;
 
         public IReadOnlyDictionary<ISelectable, UnitCombat> CombatByUnit => _combatByUnit;
+
+        /// <summary>The soldier behind each living player unit.</summary>
+        public IReadOnlyDictionary<ISelectable, Soldier> SoldierByUnit => _soldierByUnit;
+
+        /// <summary>Every soldier the player has had, the fallen included.</summary>
+        public Roster PlayerSoldiers => _playerSoldiers;
+
+        /// <summary>Every soldier the rival has had, the fallen included.</summary>
+        public Roster EnemySoldiers => _enemySoldiers;
 
         /// <summary>Live list of every unit's health bar, both sides; a unit's bar leaves when it dies.</summary>
         public IReadOnlyList<HealthBarSource> HealthBars => _healthBars;
@@ -71,14 +85,17 @@ namespace Stilargo.Gameplay.Composition
         /// <summary>Call after <see cref="SelectableUnit.Construct"/>, which places the agent and creates its orders.</summary>
         public void AddPlayerUnit(SelectableUnit unit, CombatUnit combatUnit, HitEffectView hitEffect)
         {
-            UnitCombat combat = CreateCombat(_settings.PlayerSide, _playerVisibility, _playerPriority);
-            var setup = new CombatUnitSetup(combat, new Health(_settings.PlayerSide.MaxHealth), _enemyTargets).WithOrders(unit.Orders);
+            Soldier soldier = _settings.Enlistment.Enlist(_playerSoldiers);
+            UnitSideSettings side = _settings.Enlistment.CombatSettingsFor(_settings.PlayerSide, soldier);
+            UnitCombat combat = CreateCombat(side, _playerVisibility, _playerPriority);
+            var setup = new CombatUnitSetup(combat, new Health(side.MaxHealth), _enemyTargets).WithOrders(unit.Orders);
             Construct(combatUnit, setup, hitEffect);
 
             _playerTargets.Add(combatUnit);
             _playerUnits.Add(combatUnit);
             _selectableUnits.Add(unit);
             _combatByUnit.Add(unit, combat);
+            _soldierByUnit.Add(unit, soldier);
             AddHealthBar(combatUnit, new HealthBarSource(combatUnit, _ownBarVisibility, false));
             combatUnit.Died += () => RemovePlayerUnit(unit, combatUnit);
         }
@@ -86,8 +103,10 @@ namespace Stilargo.Gameplay.Composition
         /// <param name="orders">The AI's move orders for this unit.</param>
         public void AddEnemyUnit(CombatUnit combatUnit, HitEffectView hitEffect, IUnitOrders orders)
         {
-            UnitCombat combat = CreateCombat(_settings.EnemySide, _enemyVisibility, _enemyPriority);
-            var setup = new CombatUnitSetup(combat, new Health(_settings.EnemySide.MaxHealth), _playerTargets).WithOrders(orders);
+            Soldier soldier = _settings.Enlistment.Enlist(_enemySoldiers);
+            UnitSideSettings side = _settings.Enlistment.CombatSettingsFor(_settings.EnemySide, soldier);
+            UnitCombat combat = CreateCombat(side, _enemyVisibility, _enemyPriority);
+            var setup = new CombatUnitSetup(combat, new Health(side.MaxHealth), _playerTargets).WithOrders(orders);
             Construct(combatUnit, setup, hitEffect);
 
             _enemyTargets.Add(combatUnit);
@@ -145,6 +164,7 @@ namespace Stilargo.Gameplay.Composition
             _playerUnits.Remove(combatUnit);
             _selectableUnits.Remove(unit);
             _combatByUnit.Remove(unit);
+            _soldierByUnit.Remove(unit);
 
             if (_selection != null)
             {

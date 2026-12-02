@@ -14,6 +14,14 @@ Scratchpad for Ci and FL: heads-ups, shared-file changes, questions and handover
 
 ---
 
+### 2026-12-02 · Ci via Claude (soldier identity, phase 2 step 1, branch `feature/soldier-identity`)
+
+**@FL: every unit is now a named soldier with skills; `GameConfig`, `CombatInstaller` and the HUD gained members. No scene or prefab change.**
+- **Core/Soldiers:** `Skill`, `SkillSet` (level + XP), `Soldier`, `Roster` (per team, `Added` event), `SoldierSettings`, `SoldierFactory`, `SoldierCombatModifiers`, `SoldierEnlistment`. Marksmanship adds hit chance per level (capped), Recon adds sight metres per level; Assault, Medical and Engineering are data only for now.
+- **Config:** new `Soldiers.json` (max skill level, per-level bonuses, starting level range, name pool), loaded by `SoldiersConfig` into `GameConfig.Soldiers` (`WithSoldiers`).
+- **CombatInstaller:** each unit, scene or recruit, both sides, is enlisted when it joins `CombatRoster`; its weapon hit chance and combat sight come from the soldier. New `SoldierByUnit`, `PlayerSoldiers`, `EnemySoldiers`. Fog-of-war vision (`Vision.json`) is not changed by Recon yet.
+- **HUD:** `HudContent.WithSoldierCard` / `Core/Hud/SoldierCard`; `HudView` shows the name and skill levels when exactly one unit is selected (`UI/Hud/SoldierPanel`).
+
 ### 2026-12-02 · FL via Claude (autonomous enemy AI and recruiting, branch `feature/enemy-ai`)
 
 **@Ci: the AI rival now plays by the player's rules; combat, turret and installer contracts changed. No scene or prefab change.**
