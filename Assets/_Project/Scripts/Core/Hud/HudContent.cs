@@ -28,6 +28,16 @@ namespace Stilargo.Core.Hud
         /// <summary>The recruit button; null until <see cref="WithRecruitMenu"/> is called, and then not shown.</summary>
         public RecruitMenu RecruitMenu { get; private set; }
 
+        /// <summary>The selected soldier's name and skills; null until <see cref="WithSoldierCard"/> is called, and then not shown.</summary>
+        public SoldierCard SoldierCard { get; private set; }
+
+        public HudContent WithSoldierCard(SoldierCard soldierCard)
+        {
+            HudContent copy = (HudContent)MemberwiseClone();
+            copy.SoldierCard = soldierCard ?? throw new ArgumentNullException(nameof(soldierCard));
+            return copy;
+        }
+
         public HudContent WithRecruitMenu(RecruitMenu recruitMenu)
         {
             HudContent copy = (HudContent)MemberwiseClone();

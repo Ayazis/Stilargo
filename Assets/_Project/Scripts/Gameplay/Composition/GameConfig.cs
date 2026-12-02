@@ -9,6 +9,7 @@ using Stilargo.Core.Hill;
 using Stilargo.Core.Income;
 using Stilargo.Core.Recruitment;
 using Stilargo.Core.Rival;
+using Stilargo.Core.Soldiers;
 
 namespace Stilargo.Gameplay.Composition
 {
@@ -68,6 +69,15 @@ namespace Stilargo.Gameplay.Composition
 
         /// <summary>From <c>Recruit.json</c>; defaults until <see cref="WithRecruit"/> is called. Both sides use it.</summary>
         public RecruitSettings Recruit { get; private set; } = new RecruitSettings();
+
+        /// <summary>From <c>Soldiers.json</c>; defaults until <see cref="WithSoldiers"/> is called. Both sides use it.</summary>
+        public SoldierSettings Soldiers { get; private set; } = new SoldierSettings();
+
+        public GameConfig WithSoldiers(SoldierSettings soldiers)
+        {
+            Soldiers = soldiers ?? throw new ArgumentNullException(nameof(soldiers));
+            return this;
+        }
 
         public GameConfig WithRecruit(RecruitSettings recruit)
         {

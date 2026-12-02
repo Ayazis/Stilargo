@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using Stilargo.Core.Combat;
 using Stilargo.Core.Combat.Stances;
 using Stilargo.Core.Fog;
+using Stilargo.Core.Selection;
+using Stilargo.Core.Soldiers;
 using Stilargo.Gameplay.Animation;
 using Stilargo.Gameplay.CameraControl;
 using Stilargo.Gameplay.Combat;
@@ -77,6 +79,15 @@ namespace Stilargo.Gameplay.Composition
         /// <summary>Live list of every unit's health bar; null until <see cref="Install"/> has run.</summary>
         public IReadOnlyList<HealthBarSource> HealthBars => _roster == null ? null : _roster.HealthBars;
 
+        /// <summary>The soldier behind each living player unit; null until <see cref="Install"/> has run.</summary>
+        public IReadOnlyDictionary<ISelectable, Soldier> SoldierByUnit => _roster == null ? null : _roster.SoldierByUnit;
+
+        /// <summary>Every soldier the player has had; null until <see cref="Install"/> has run.</summary>
+        public Roster PlayerSoldiers => _roster == null ? null : _roster.PlayerSoldiers;
+
+        /// <summary>Every soldier the rival has had; null until <see cref="Install"/> has run.</summary>
+        public Roster EnemySoldiers => _roster == null ? null : _roster.EnemySoldiers;
+
         /// <summary>Sets and reads the selected units' stance; null until <see cref="Install"/> has run.</summary>
         public SelectionStance SelectionStance { get; private set; }
 
@@ -131,7 +142,9 @@ namespace Stilargo.Gameplay.Composition
             CombatSettings combat = context.Config.Combat;
             var playerVisibility = new VisibilityGridQuery(_world.VisibilityGrid);
             var rivalVisibility = new VisibilityGridQuery(_world.RivalVisibilityGrid);
-            var roster = new CombatRoster(new CombatRosterSettings(stances, combat.Player, combat.Enemy), playerVisibility, rivalVisibility);
+            CombatRosterSettings rosterSettings = new CombatRosterSettings(stances, combat.Player, combat.Enemy)
+                .WithEnlistment(new SoldierEnlistment(context.Config.Soldiers, new SystemRandomSource()));
+            var roster = new CombatRoster(rosterSettings, playerVisibility, rivalVisibility);
             _corpseSeconds = combat.CorpseSeconds;
             _playerMoveSpeed = combat.PlayerMoveSpeedMetresPerSecond;
             _vision = context.Config.Vision;
