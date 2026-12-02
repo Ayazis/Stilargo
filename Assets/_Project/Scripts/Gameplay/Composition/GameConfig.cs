@@ -19,6 +19,8 @@ namespace Stilargo.Gameplay.Composition
     /// </summary>
     public sealed class GameConfig
     {
+        private const string DefaultProfileName = "Standard";
+
         public GameConfig(
             FortificationSettings fortifications,
             HillRivalSettings hillRival,
@@ -72,6 +74,19 @@ namespace Stilargo.Gameplay.Composition
 
         /// <summary>From <c>AiVsAi.json</c>; off until <see cref="WithAiVsAi"/> is called.</summary>
         public AiVsAiSettings AiVsAi { get; private set; } = new AiVsAiSettings();
+
+        /// <summary>
+        /// From <c>AiProfiles.json</c>; until <see cref="WithAiProfiles"/> is called, one balanced, medium profile
+        /// that keeps the values of <c>RivalAi.json</c>.
+        /// </summary>
+        public AiProfiles AiProfiles { get; private set; } =
+            new AiProfiles(new[] { new AiStyle(DefaultProfileName) }, new[] { new AiDifficulty(DefaultProfileName) });
+
+        public GameConfig WithAiProfiles(AiProfiles aiProfiles)
+        {
+            AiProfiles = aiProfiles ?? throw new ArgumentNullException(nameof(aiProfiles));
+            return this;
+        }
 
         public GameConfig WithAiVsAi(AiVsAiSettings aiVsAi)
         {

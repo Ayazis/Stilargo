@@ -8,7 +8,7 @@ namespace Stilargo.Core.Rival
 {
     /// <summary>
     /// The rival's units and the point they first gathered at. Recruits join during the match. A unit can be
-    /// withdrawn, e.g. when badly hurt: it stays in the squad but strategies no longer give it orders.
+    /// withdrawn, e.g. when badly hurt: it stays in the squad but strategies give it no orders until it rejoins.
     /// </summary>
     public sealed class RivalSquad
     {
@@ -76,7 +76,19 @@ namespace Stilargo.Core.Rival
             return _withdrawn.Contains(unit);
         }
 
-        /// <summary>Takes the unit off the strategies' hands for good.</summary>
+        /// <summary>The living units that were withdrawn, e.g. too hurt to fight.</summary>
+        public int WithdrawnCount => _units.Count(unit => unit.IsAlive && _withdrawn.Contains(unit));
+
+        /// <summary>Hands a withdrawn unit back to the strategies.</summary>
+        public void Rejoin(IRivalUnit unit)
+        {
+            if (!_withdrawn.Remove(unit))
+            {
+                throw new ArgumentException("The unit is not withdrawn.", nameof(unit));
+            }
+        }
+
+        /// <summary>Takes the unit off the strategies' hands until it rejoins.</summary>
         public void Withdraw(IRivalUnit unit)
         {
             if (!_units.Contains(unit))

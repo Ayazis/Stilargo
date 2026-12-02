@@ -12,6 +12,7 @@
         "scavenge": 0.4,
         "contestHill": 0.35,
         "contestHillUrgency": 0.6,
+        "contestHillHolding": 0.5,
         "raid": 0.6,
         "confiscate": 0.55,
         "claimHouse": 0.7,
@@ -29,6 +30,7 @@
     },
     "tactics": {
         "retreatBelowHealthFraction": 0.3,
-        "coverSearchRadiusMetres": 10
+        "coverSearchRadiusMetres": 10,
+        "lastStandHillProgress": 0.6
     }
 }

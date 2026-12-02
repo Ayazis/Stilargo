@@ -57,6 +57,12 @@ namespace Stilargo.Gameplay.Hill
         /// <summary>Null until <see cref="Install"/>. Its current strategy says what the rival is doing.</summary>
         public RivalBrain Rival { get; private set; }
 
+        /// <summary>The rival's style and difficulty; null until <see cref="Install"/>.</summary>
+        public AiCommanderProfile RivalProfile { get; private set; }
+
+        /// <summary>The style and difficulty of the AI for the player's side; null until <see cref="Install"/>.</summary>
+        public AiCommanderProfile PlayerAiProfile { get; private set; }
+
         /// <summary>Hands the player's side to the AI and back; null until <see cref="Install"/>.</summary>
         public AiVsAiSwitch AiVsAi { get; private set; }
 
@@ -87,7 +93,8 @@ namespace Stilargo.Gameplay.Hill
             FundRival(context.Config);
 
             RivalWorld world = CreateRivalWorld();
-            Rival = new RivalBrain(world, new RivalStrategySet(), CreateQuartermaster(context.Config, world));
+            RivalProfile = new AiCommanderProfile(world, context.Config.AiProfiles, context.Config.AiProfiles.RivalStart);
+            Rival =new RivalBrain(world, new RivalStrategySet(), CreateQuartermaster(context.Config, world));
             context.Recruits.EnemyUnitJoined += enemy => _squad.Add(CreateRivalUnit(enemy));
             Rival.Start();
 
@@ -104,19 +111,44 @@ namespace Stilargo.Gameplay.Hill
         private void InstallAiVsAi(GameContext context, HillMatch match)
         {
             AiVsAiSettings settings = context.Config.AiVsAi;
-            RivalBrain playerCommander = new AiPlayerCommander(_world, _combat, _fortifications).Create(context, Hill, RivalClaim);
+            var commander = new AiPlayerCommander(_world, _combat, _fortifications);
+            RivalBrain playerCommander = commander.Create(context, Hill, RivalClaim);
+            PlayerAiProfile = commander.Profile;
             AiVsAi = new AiVsAiSwitch(playerCommander);
             var player = new SideStatus(PlayerSideName, playerCommander, _fortifications.Claim)
-                .WithUnits(_combat.LivePlayerUnits).WithWallet(_world.Wallet);
-            var rival = new SideStatus(RivalSideName, Rival, RivalClaim).WithUnits(_combat.LiveEnemyUnits).WithWallet(RivalWallet);
+                .WithUnits(_combat.LivePlayerUnits).WithWallet(_world.Wallet).WithProfile(PlayerAiProfile);
+            var rival = new SideStatus(RivalSideName, Rival, RivalClaim)
+                .WithUnits(_combat.LiveEnemyUnits).WithWallet(RivalWallet).WithProfile(RivalProfile);
             MatchChronicle chronicle = new MatchChronicle(Hill, player, rival).WritingTo(Debug.Log).Every(settings.LogIntervalSeconds);
             gameObject.AddComponent<MatchChronicleTicker>().Construct(chronicle, Referee, AiVsAi);
             gameObject.AddComponent<AiVsAiTimeScale>().Construct(AiVsAi, settings.TimeScale);
 
             match.WithPlayerCommander(AiVsAi);
+            AiVsAi.Changed += isOn => LetRivalWinByHill(isOn);
             if (settings.IsEnabled)
             {
+                MatchSquadSizes();
                 AiVsAi.TurnOn();
+            }
+        }
+
+        // Once two AIs have played, the rival may win by the hill just like the player, so neither side has the edge.
+        private void LetRivalWinByHill(bool isAiVsAiOn)
+        {
+            if (isAiVsAiOn)
+            {
+                Referee.LetRivalWinByHill();
+            }
+        }
+
+        // An AI-versus-AI match that starts so gives the rival as many soldiers as the player, at its start point.
+        private void MatchSquadSizes()
+        {
+            Vector3 start = _squad.StartPosition.ToUnity();
+            int missing = _combat.LivePlayerUnits.Count(unit => unit.IsAlive) - _combat.LiveEnemyUnits.Count(unit => unit.IsAlive);
+            for (int recruit = 0; recruit < missing; recruit++)
+            {
+                _combat.RecruitEnemyUnit(start);
             }
         }
 

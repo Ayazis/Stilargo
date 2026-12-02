@@ -80,6 +80,7 @@ namespace Stilargo.UI.Hud
             _fogButton = HudStyle.CreateButton(_options.FogLabel, ToggleFog);
             _settingsPage.Add(_fogButton);
             AddAiVsAiButton();
+            AddAiProfileButtons();
             AddCameraControls();
             _settingsPage.Add(HudStyle.CreateButton(PauseMenu.BackLabel, _menu.ShowMain));
         }
@@ -118,6 +119,31 @@ namespace Stilargo.UI.Hud
 
             _aiVsAiButton = HudStyle.CreateButton(_options.AiVsAiLabel, ToggleAiVsAi);
             _settingsPage.Add(_aiVsAiButton);
+        }
+
+        private void AddAiProfileButtons()
+        {
+            if (!_options.HasAiProfiles)
+            {
+                return;
+            }
+
+            AddCyclingButton(() => _options.RivalStyleLabel, _options.NextRivalStyle);
+            AddCyclingButton(() => _options.RivalDifficultyLabel, _options.NextRivalDifficulty);
+            AddCyclingButton(() => _options.PlayerAiStyleLabel, _options.NextPlayerAiStyle);
+            AddCyclingButton(() => _options.PlayerAiDifficultyLabel, _options.NextPlayerAiDifficulty);
+        }
+
+        // A button that steps to the next choice on each click and shows the new one.
+        private void AddCyclingButton(Func<string> label, Action next)
+        {
+            Button button = null;
+            button = HudStyle.CreateButton(label(), () =>
+            {
+                next();
+                button.text = label();
+            });
+            _settingsPage.Add(button);
         }
 
         private void ToggleAiVsAi()

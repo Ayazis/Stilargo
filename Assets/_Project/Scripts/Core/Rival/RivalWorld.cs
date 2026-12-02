@@ -18,7 +18,15 @@ namespace Stilargo.Core.Rival
 
         public RivalSurroundings Surroundings { get; }
 
-        public RivalSettings Settings { get; }
+        /// <summary>The commander's tuning; a new style or difficulty replaces it mid-match.</summary>
+        public RivalSettings Settings { get; private set; }
+
+        /// <summary>Swaps in new tuning, e.g. after a style or difficulty change, and applies its enemy memory.</summary>
+        public void UseSettings(RivalSettings settings)
+        {
+            Settings = settings ?? throw new ArgumentNullException(nameof(settings));
+            Surroundings.Intel.UseMemory(settings.Decisions.EnemyMemorySeconds);
+        }
 
         /// <summary>Where the squad falls back to and delivers loot: its base house's door, else where it started.</summary>
         public Vector3 Home

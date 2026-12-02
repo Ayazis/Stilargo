@@ -22,6 +22,8 @@ namespace Stilargo.UI.Hud
 
         private IHillStatus _hillStatus = new NoHillStatus();
         private IAiVsAiToggle _aiVsAi;
+        private IAiProfileToggle _rivalAi;
+        private IAiProfileToggle _playerAi;
 
         public void UseHillStatus(IHillStatus hillStatus)
         {
@@ -32,6 +34,13 @@ namespace Stilargo.UI.Hud
         public void UseAiVsAi(IAiVsAiToggle aiVsAi)
         {
             _aiVsAi = aiVsAi ?? throw new ArgumentNullException(nameof(aiVsAi));
+        }
+
+        /// <summary>Puts each AI's style and difficulty on the settings page; without them the page has no such buttons.</summary>
+        public void UseAiProfiles(IAiProfileToggle rivalAi, IAiProfileToggle playerAi)
+        {
+            _rivalAi = rivalAi ?? throw new ArgumentNullException(nameof(rivalAi));
+            _playerAi = playerAi ?? throw new ArgumentNullException(nameof(playerAi));
         }
 
         public override void Install(GameContext context)
@@ -57,7 +66,17 @@ namespace Stilargo.UI.Hud
         private GameOptions CreateOptions(GameContext context)
         {
             var options = new GameOptions(context.CameraControls, _world.VisibilityGrid);
-            return _aiVsAi == null ? options : options.WithAiVsAi(_aiVsAi);
+            if (_aiVsAi != null)
+            {
+                options.WithAiVsAi(_aiVsAi);
+            }
+
+            if (_rivalAi != null)
+            {
+                options.WithAiProfiles(_rivalAi, _playerAi);
+            }
+
+            return options;
         }
 
         private void ValidateReferences()

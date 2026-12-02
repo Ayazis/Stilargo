@@ -26,6 +26,9 @@ namespace Stilargo.Core.Rival
 
         public event Action<IRivalStrategy> StrategyChanged;
 
+        /// <summary>Living soldiers held back from the strategies, e.g. too hurt to fight.</summary>
+        public int WithdrawnCount => _world.Squad.WithdrawnCount;
+
         /// <summary>Null until <see cref="Start"/>.</summary>
         public IRivalStrategy Current { get; private set; }
 

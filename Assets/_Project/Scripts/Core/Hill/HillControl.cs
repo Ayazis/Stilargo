@@ -6,7 +6,8 @@ namespace Stilargo.Core.Hill
 {
     /// <summary>
     /// King-of-the-hill rules: whoever alone has living units in the zone holds it. While the player holds it,
-    /// hold time adds up toward the win; a contested or rival-held hill counts for nobody. The hill pays no money:
+    /// hold time adds up toward the win; while the rival holds it, the rival's own hold time adds up; a contested
+    /// hill counts for nobody. The hill pays no money:
     /// income comes from claimed houses.
     /// </summary>
     public sealed class HillControl
@@ -35,6 +36,25 @@ namespace Stilargo.Core.Hill
 
         public bool IsHoldComplete => HeldSeconds >= Settings.HoldDurationSeconds;
 
+        /// <summary>Raised once, the moment the rival's total hold time reaches the hold duration.</summary>
+        public event Action RivalHoldCompleted;
+
+        /// <summary>
+        /// Total seconds the rival has held the hill, capped at the hold duration. Only AI-versus-AI matches let it
+        /// decide the match; see <see cref="Match.MatchReferee"/>.
+        /// </summary>
+        public float RivalHeldSeconds { get; private set; }
+
+        public bool IsRivalHoldComplete => RivalHeldSeconds >= Settings.HoldDurationSeconds;
+
+        /// <summary>True once the rival's hold time can win the match, so the rival has a reason to build it up.</summary>
+        public bool CountsRivalHold { get; private set; }
+
+        public void CountRivalHold()
+        {
+            CountsRivalHold = true;
+        }
+
         /// <param name="playerUnits">Live list; dead units are skipped before their position is read.</param>
         /// <param name="rivalUnits">Live list; dead units are skipped before their position is read.</param>
         public void Tick(float deltaSeconds, IReadOnlyList<ICombatTarget> playerUnits, IReadOnlyList<ICombatTarget> rivalUnits)
@@ -58,6 +78,11 @@ namespace Stilargo.Core.Hill
             if (State == HillState.HeldByPlayer)
             {
                 Hold(deltaSeconds);
+            }
+
+            if (State == HillState.HeldByRival)
+            {
+                RivalHold(deltaSeconds);
             }
         }
 
@@ -99,6 +124,20 @@ namespace Stilargo.Core.Hill
 
             State = state;
             StateChanged?.Invoke(state);
+        }
+
+        private void RivalHold(float deltaSeconds)
+        {
+            if (IsRivalHoldComplete)
+            {
+                return;
+            }
+
+            RivalHeldSeconds = Math.Min(Settings.HoldDurationSeconds, RivalHeldSeconds + deltaSeconds);
+            if (IsRivalHoldComplete)
+            {
+                RivalHoldCompleted?.Invoke();
+            }
         }
 
         private void Hold(float deltaSeconds)

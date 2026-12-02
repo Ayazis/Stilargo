@@ -41,7 +41,17 @@ namespace Stilargo.Gameplay.Rival
 
         public IUnitOrders Orders { get; }
 
-        public LootCarrier Carrier { get; } = new LootCarrier();
+        public LootCarrier Carrier { get; private set; } = new LootCarrier();
+
+        /// <summary>
+        /// Shares the unit's existing carrier, e.g. a player soldier's own scavenger, so the AI and the soldier's
+        /// own pickup handle the same loot instead of each carrying some.
+        /// </summary>
+        public RivalUnitAdapter WithCarrier(LootCarrier carrier)
+        {
+            Carrier = carrier ?? throw new ArgumentNullException(nameof(carrier));
+            return this;
+        }
 
         public bool IsGarrisoned => _occupant.IsGarrisoned;
 

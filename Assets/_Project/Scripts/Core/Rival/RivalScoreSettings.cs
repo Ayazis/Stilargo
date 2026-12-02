@@ -9,6 +9,7 @@ namespace Stilargo.Core.Rival
         public const float DefaultScavenge = 0.4f;
         public const float DefaultContestHill = 0.35f;
         public const float DefaultContestHillUrgency = 0.6f;
+        public const float DefaultContestHillHolding = 0.5f;
         public const float DefaultRaid = 0.6f;
         public const float DefaultConfiscate = 0.55f;
         public const float DefaultClaimHouse = 0.7f;
@@ -20,8 +21,11 @@ namespace Stilargo.Core.Rival
 
         public float ContestHill { get; private set; } = DefaultContestHill;
 
-        /// <summary>Added to the hill's score as the player gets closer to winning by holding it.</summary>
+        /// <summary>Added to the hill's score as either side gets closer to winning by holding it.</summary>
         public float ContestHillUrgency { get; private set; } = DefaultContestHillUrgency;
+
+        /// <summary>Added to the hill's score while this side alone holds it, so it stays to build up its hold.</summary>
+        public float ContestHillHolding { get; private set; } = DefaultContestHillHolding;
 
         public float Raid { get; private set; } = DefaultRaid;
 
@@ -47,6 +51,12 @@ namespace Stilargo.Core.Rival
         {
             ContestHill = RivalSettingGuard.NotNegative(contestHill, nameof(contestHill));
             ContestHillUrgency = RivalSettingGuard.NotNegative(contestHillUrgency, nameof(contestHillUrgency));
+            return this;
+        }
+
+        public RivalScoreSettings WithHillHolding(float contestHillHolding)
+        {
+            ContestHillHolding = RivalSettingGuard.NotNegative(contestHillHolding, nameof(contestHillHolding));
             return this;
         }
 

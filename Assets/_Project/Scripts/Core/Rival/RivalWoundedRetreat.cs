@@ -1,10 +1,12 @@
+using System;
 using System.Collections.Generic;
 
 namespace Stilargo.Core.Rival
 {
     /// <summary>
-    /// Takes badly hurt units out of the fight: they are withdrawn from the strategies for good and fall back home,
-    /// into the base house when there is one, where they still shoot at anyone who comes close.
+    /// Takes badly hurt units out of the fight: they are withdrawn from the strategies and fall back home, into the
+    /// base house when there is one, where they still shoot at anyone who comes close. Nothing heals them, so once
+    /// the hill is about to decide the match they rejoin for a last stand instead of waiting it out at home.
     /// </summary>
     public sealed class RivalWoundedRetreat
     {
@@ -12,6 +14,12 @@ namespace Stilargo.Core.Rival
 
         public void Tick(RivalWorld world)
         {
+            if (IsLastStand(world))
+            {
+                RejoinAll(world);
+                return;
+            }
+
             float threshold = world.Settings.Tactics.RetreatBelowHealthFraction;
             IReadOnlyList<IRivalUnit> units = world.Squad.Units;
             for (int index = 0; index < units.Count; index++)
@@ -33,6 +41,26 @@ namespace Stilargo.Core.Rival
                 if (world.Squad.IsWithdrawn(unit))
                 {
                     _fallBack.Send(world, unit);
+                }
+            }
+        }
+
+        private static bool IsLastStand(RivalWorld world)
+        {
+            HillStanding standing = world.Surroundings.HillStanding;
+            float stake = Math.Max(standing.OwnProgress, standing.EnemyProgress);
+            return stake >= world.Settings.Tactics.LastStandHillProgress;
+        }
+
+        // A rejoining unit drops its way home, so the current strategy sees it idle and gives it a new order.
+        private static void RejoinAll(RivalWorld world)
+        {
+            foreach (IRivalUnit unit in world.Squad.Units)
+            {
+                if (unit.IsAlive && world.Squad.IsWithdrawn(unit))
+                {
+                    world.Squad.Rejoin(unit);
+                    unit.Orders.Stop();
                 }
             }
         }

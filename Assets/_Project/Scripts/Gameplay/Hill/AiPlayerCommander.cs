@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Stilargo.Core.Fog;
 using Stilargo.Core.Fortification;
 using Stilargo.Core.Hill;
 using Stilargo.Core.Income;
@@ -12,6 +11,7 @@ using Stilargo.Gameplay.Composition;
 using Stilargo.Gameplay.Fortification;
 using Stilargo.Gameplay.Garrison;
 using Stilargo.Gameplay.Rival;
+using Stilargo.Gameplay.Scavenging;
 using Stilargo.Gameplay.Units;
 using Stilargo.Gameplay.World;
 
@@ -28,8 +28,6 @@ namespace Stilargo.Gameplay.Hill
         private readonly CombatInstaller _combat;
         private readonly FortificationInstaller _fortifications;
 
-        // Kept so the drop-off keeps following the player's base for the whole match.
-        private BaseDropOff _dropOff;
         private RivalSquad _squad;
 
         public AiPlayerCommander(WorldInstaller world, CombatInstaller combat, FortificationInstaller fortifications)
@@ -38,6 +36,9 @@ namespace Stilargo.Gameplay.Hill
             _combat = combat ?? throw new ArgumentNullException(nameof(combat));
             _fortifications = fortifications ?? throw new ArgumentNullException(nameof(fortifications));
         }
+
+        /// <summary>The style and difficulty the AI plays the player's side with; null until <see cref="Create"/>.</summary>
+        public AiCommanderProfile Profile { get; private set; }
 
         /// <param name="rivalHouses">The rival's (Red) houses, which this commander raids.</param>
         public RivalBrain Create(GameContext context, HillControl hill, HouseClaim rivalHouses)
@@ -49,6 +50,7 @@ namespace Stilargo.Gameplay.Hill
 
             RivalSettings settings = context.Config.Rival;
             RivalWorld world = CreateWorld(settings, hill, rivalHouses);
+            Profile = new AiCommanderProfile(world, context.Config.AiProfiles, context.Config.AiProfiles.PlayerStart);
             context.Recruits.PlayerUnitJoined += unit => _squad.Add(CreateUnit(unit));
             var shop = new FortificationShop(_world.Wallet, context.Config.Fortifications.Definitions);
             var purse = new RivalPurse(_world.Wallet, shop, new HouseRepair(context.Config.HouseIncome, _world.Wallet));
@@ -59,12 +61,14 @@ namespace Stilargo.Gameplay.Hill
         {
             List<IRivalUnit> units = _combat.PlayerUnits.Select(unit => CreateUnit(unit.GetComponent<SelectableUnit>())).ToList();
             System.Numerics.Vector3 start = WorldVectorConversion.ToNumerics(_world.PlayerEntry);
-            var dropOff = new DropOff(new WorldPoint(start.X, start.Z), _world.Wallet);
-            _dropOff = new BaseDropOff(_fortifications.Claim, dropOff);
-            var scavenging = new ScavengingArea(_world.ScavengingArea.Caches, dropOff, settings.ScavengeReachMetres);
+
+            // The player's own scavenging area: its drop-off already follows the player's base.
+            ScavengingArea scavenging = _world.ScavengingArea;
 
             CoverGarrisonInstaller garrisons = _fortifications.Garrisons;
-            RivalMap map = new RivalMap(hill, scavenging, garrisons.Cover).WithPlayerEntry(WorldVectorConversion.ToNumerics(_world.RivalEntry));
+            RivalMap map = new RivalMap(hill, scavenging, garrisons.Cover)
+                .WithPlayerEntry(WorldVectorConversion.ToNumerics(_world.RivalEntry))
+                .WithStanding(HillStanding.ForPlayer(hill));
             var houses = new RivalHouses(rivalHouses, _fortifications.Claim, garrisons.Garrisons.Buildings);
             var sight = new VisibilityGridQuery(_world.VisibilityGrid);
             var intel = new RivalIntel(_combat.LiveEnemyUnits, sight, settings.Decisions.EnemyMemorySeconds);
@@ -88,7 +92,9 @@ namespace Stilargo.Gameplay.Hill
                     $"{unit.name} needs a constructed {nameof(CombatUnit)} and {nameof(GarrisonOccupant)}; list {nameof(CoverGarrisonInstaller)} before {nameof(HillRivalInstaller)}.");
             }
 
-            return new RivalUnitAdapter(combatUnit, unit.Orders, occupant);
+            var adapter = new RivalUnitAdapter(combatUnit, unit.Orders, occupant);
+            ScavengerComponent scavenger = unit.GetComponent<ScavengerComponent>();
+            return scavenger == null ? adapter : adapter.WithCarrier(scavenger.Carrier);
         }
     }
 }

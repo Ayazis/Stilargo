@@ -14,7 +14,8 @@ namespace Stilargo.Infrastructure.Config
                 .WithTown(TownConfig.Load())
                 .WithAudio(AudioConfig.Load())
                 .WithRecruit(RecruitConfig.Load())
-                .WithAiVsAi(AiVsAiConfig.Load());
+                .WithAiVsAi(AiVsAiConfig.Load())
+                .WithAiProfiles(AiProfilesConfig.Load());
         }
     }
 }

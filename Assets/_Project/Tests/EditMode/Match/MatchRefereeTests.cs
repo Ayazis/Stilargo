@@ -42,6 +42,41 @@ namespace Stilargo.Tests.EditMode.Match
         }
 
         [Test]
+        public void RivalHoldingTheHillLongEnough_DecidesNothingByDefault()
+        {
+            _hill.Tick(HoldSeconds, Nobody, RivalOnHill());
+
+            Assert.IsTrue(_hill.IsRivalHoldComplete);
+            Assert.AreEqual(MatchOutcome.Undecided, _referee.Outcome);
+        }
+
+        [Test]
+        public void RivalHoldingTheHillLongEnough_LosesOnceTheRivalMayWinByHill()
+        {
+            _referee.LetRivalWinByHill();
+
+            _hill.Tick(HoldSeconds, Nobody, RivalOnHill());
+
+            CollectionAssert.AreEqual(new[] { MatchOutcome.Lost }, _decisions);
+        }
+
+        [Test]
+        public void LetRivalWinByHill_AfterTheRivalsHoldIsComplete_LosesAtOnce()
+        {
+            _hill.Tick(HoldSeconds, Nobody, RivalOnHill());
+
+            _referee.LetRivalWinByHill();
+            _referee.LetRivalWinByHill();
+
+            CollectionAssert.AreEqual(new[] { MatchOutcome.Lost }, _decisions);
+        }
+
+        private static IReadOnlyList<ICombatTarget> RivalOnHill()
+        {
+            return new ICombatTarget[] { new FakeCombatTarget(Vector3.Zero, UnitHealth) };
+        }
+
+        [Test]
         public void HoldingTheHillLongEnough_Wins()
         {
             HoldHill();

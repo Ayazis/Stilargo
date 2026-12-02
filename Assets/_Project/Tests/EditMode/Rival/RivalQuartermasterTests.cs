@@ -91,14 +91,44 @@ namespace Stilargo.Tests.EditMode.Rival
         }
 
         [Test]
-        public void Spend_NoBase_DoesNotFortify()
+        public void Spend_NothingToFortifyAndWealthy_RecruitsBeyondTheTarget()
         {
             _spawner.LivingUnits = _test.Settings.Economy.TargetSquadSize;
             _test.RivalWallet.Deposit(1000);
 
             _quartermaster.Spend(_test.World);
 
-            Assert.AreEqual(1000, _test.RivalWallet.Balance);
+            Assert.AreEqual(1, _spawner.Spawned);
+            Assert.AreEqual(950, _test.RivalWallet.Balance);
+        }
+
+        [Test]
+        public void Spend_NothingToFortifyBelowComfort_KeepsTheMoney()
+        {
+            _spawner.LivingUnits = _test.Settings.Economy.TargetSquadSize;
+            int money = _test.Settings.Economy.ComfortMoney - 1;
+            _test.RivalWallet.Deposit(money);
+
+            _quartermaster.Spend(_test.World);
+
+            Assert.AreEqual(0, _spawner.Spawned);
+            Assert.AreEqual(money, _test.RivalWallet.Balance);
+        }
+
+        [Test]
+        public void Spend_WealthyWithAFullBase_KeepsBuyingUntilEverySlotIsFilled()
+        {
+            _spawner.LivingUnits = _test.Settings.Economy.TargetSquadSize;
+            ClaimedHouse home = _test.ClaimRivalHouse();
+            _test.RivalWallet.Deposit(100000);
+
+            for (int call = 0; call < home.Slots.Count; call++)
+            {
+                _quartermaster.Spend(_test.World);
+            }
+
+            Assert.IsTrue(home.Slots.All(slot => slot.IsFilled));
+            Assert.AreEqual(0, _spawner.Spawned);
         }
     }
 }
