@@ -63,6 +63,20 @@ namespace Stilargo.Tests.EditMode.Fog
         }
 
         [Test]
+        public void GroundSource_SeesTheWholeRoofOfABuildingItFaces()
+        {
+            var block = new VisibilityGrid(Size, Size, CellSize);
+            block.UseSightBlocker(new BlockBlocker(4, 7, WallHeightMetres));
+            block.Register(new FakeVisionSource(1.5f, 5.5f, Radius));
+
+            block.Refresh();
+
+            Assert.AreEqual(VisibilityState.Visible, block.GetState(4, 5));
+            Assert.AreEqual(VisibilityState.Visible, block.GetState(7, 5));
+            Assert.AreEqual(VisibilityState.Unseen, block.GetState(9, 5));
+        }
+
+        [Test]
         public void UseSightBlocker_RejectsNull()
         {
             Assert.That(() => _grid.UseSightBlocker(null), Throws.ArgumentNullException);
@@ -82,6 +96,25 @@ namespace Stilargo.Tests.EditMode.Fog
             public float ObstacleHeightAt(int cellX, int cellY)
             {
                 return cellX == _wallX ? _height : 0f;
+            }
+        }
+
+        private sealed class BlockBlocker : ISightBlocker
+        {
+            private readonly int _fromX;
+            private readonly int _toX;
+            private readonly float _height;
+
+            public BlockBlocker(int fromX, int toX, float height)
+            {
+                _fromX = fromX;
+                _toX = toX;
+                _height = height;
+            }
+
+            public float ObstacleHeightAt(int cellX, int cellY)
+            {
+                return cellX >= _fromX && cellX <= _toX ? _height : 0f;
             }
         }
     }

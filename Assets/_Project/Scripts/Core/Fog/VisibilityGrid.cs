@@ -173,7 +173,9 @@ namespace Stilargo.Core.Fog
         }
 
         // Steps cell by cell from the source to the target, skipping both ends: the source may stand on a roof and
-        // the target may be a facade, and neither should hide itself.
+        // the target may be a facade, and neither should hide itself. Once the line enters an obstacle it may only go
+        // on through that same obstacle: seeing a building's facade shows its whole roof, as the camera looks down on
+        // it, while open ground behind the building stays hidden.
         private bool HasLineOfSight(int fromX, int fromY, int toX, int toY, float eyeHeightMetres)
         {
             if (_blocker == null)
@@ -184,17 +186,26 @@ namespace Stilargo.Core.Fog
             int deltaX = toX - fromX;
             int deltaY = toY - fromY;
             int steps = Math.Max(Math.Abs(deltaX), Math.Abs(deltaY));
+            bool isInsideObstacle = false;
             for (int step = 1; step < steps; step++)
             {
                 int x = fromX + (int)Math.Round((double)deltaX * step / steps);
                 int y = fromY + (int)Math.Round((double)deltaY * step / steps);
-                if (IsInside(x, y) && _blocker.ObstacleHeightAt(x, y) >= eyeHeightMetres)
+                bool blocks = IsBlocking(x, y, eyeHeightMetres);
+                if (isInsideObstacle && !blocks)
                 {
                     return false;
                 }
+
+                isInsideObstacle |= blocks;
             }
 
-            return true;
+            return !isInsideObstacle || IsBlocking(toX, toY, eyeHeightMetres);
+        }
+
+        private bool IsBlocking(int x, int y, float eyeHeightMetres)
+        {
+            return IsInside(x, y) && _blocker.ObstacleHeightAt(x, y) >= eyeHeightMetres;
         }
 
         private float DistanceSquaredToCellCenter(WorldPoint point, int x, int y)
