@@ -41,6 +41,19 @@ namespace Stilargo.Tests.EditMode.Income
         }
 
         [Test]
+        public void TryRepair_RaisesRestored()
+        {
+            _house.Wear(0.5f);
+            _wallet.Deposit(_repair.CostFor(_house));
+            ClaimedHouse restored = null;
+            _house.Restored += house => restored = house;
+
+            _repair.TryRepair(_house);
+
+            Assert.AreSame(_house, restored);
+        }
+
+        [Test]
         public void TryRepair_Affordable_RestoresAndSpends()
         {
             _house.Wear(0.5f);

@@ -9,6 +9,7 @@ using Stilargo.Core.Hill;
 using Stilargo.Core.Income;
 using Stilargo.Core.Recruitment;
 using Stilargo.Core.Rival;
+using Stilargo.Core.Injuries;
 using Stilargo.Core.Soldiers;
 
 namespace Stilargo.Gameplay.Composition
@@ -76,6 +77,33 @@ namespace Stilargo.Gameplay.Composition
         public GameConfig WithSoldiers(SoldierSettings soldiers)
         {
             Soldiers = soldiers ?? throw new ArgumentNullException(nameof(soldiers));
+            return this;
+        }
+
+        /// <summary>From <c>Suppression.json</c>; defaults until <see cref="WithSuppression"/> is called. Both sides use it.</summary>
+        public SuppressionSettings Suppression { get; private set; } = new SuppressionSettings();
+
+        public GameConfig WithSuppression(SuppressionSettings suppression)
+        {
+            Suppression = suppression ?? throw new ArgumentNullException(nameof(suppression));
+            return this;
+        }
+
+        /// <summary>From <c>Injuries.json</c>; defaults until <see cref="WithInjuries"/> is called. Both sides use it.</summary>
+        public InjurySettings Injuries { get; private set; } = new InjurySettings();
+
+        public GameConfig WithInjuries(InjurySettings injuries)
+        {
+            Injuries = injuries ?? throw new ArgumentNullException(nameof(injuries));
+            return this;
+        }
+
+        /// <summary>From <c>Experience.json</c>; defaults until <see cref="WithExperience"/> is called. Both sides use it.</summary>
+        public ExperienceSettings Experience { get; private set; } = new ExperienceSettings();
+
+        public GameConfig WithExperience(ExperienceSettings experience)
+        {
+            Experience = experience ?? throw new ArgumentNullException(nameof(experience));
             return this;
         }
 

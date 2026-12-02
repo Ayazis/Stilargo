@@ -4,7 +4,7 @@ using Stilargo.Core.Combat;
 namespace Stilargo.Core.Soldiers
 {
     /// <summary>
-    /// Turns a soldier's skills into their side's combat numbers: Marksmanship raises hit chance, Recon raises sight.
+    /// Turns a soldier's skills into a combat bonus: Marksmanship raises hit chance, Recon raises sight.
     /// Other skills don't change combat yet.
     /// </summary>
     public sealed class SoldierCombatModifiers
@@ -16,21 +16,16 @@ namespace Stilargo.Core.Soldiers
             _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         }
 
-        public UnitSideSettings Apply(UnitSideSettings side, Soldier soldier)
+        /// <param name="baseHitChance">The weapon's hit chance before skills.</param>
+        public SkillCombatBonus BonusFor(float baseHitChance, Soldier soldier)
         {
-            if (side == null)
-            {
-                throw new ArgumentNullException(nameof(side));
-            }
-
             if (soldier == null)
             {
                 throw new ArgumentNullException(nameof(soldier));
             }
 
-            WeaponSettings weapon = side.Weapon.WithHitChance(HitChance(side.Weapon.HitChance, soldier));
-            float sight = side.SightRangeMetres + (soldier.Skills.LevelOf(Skill.Recon) * _settings.SightMetresPerReconLevel);
-            return new UnitSideSettings(side.MaxHealth, weapon, sight);
+            float sight = soldier.Skills.LevelOf(Skill.Recon) * _settings.SightMetresPerReconLevel;
+            return new SkillCombatBonus(HitChance(baseHitChance, soldier) - baseHitChance, sight);
         }
 
         private float HitChance(float baseHitChance, Soldier soldier)

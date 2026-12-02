@@ -29,6 +29,8 @@ namespace Stilargo.Gameplay.Composition
 
         private GarrisonExitOnMove _exitOnMove;
         private GarrisonOccupantRegistry _registry;
+        private CoverChoice _coverChoice;
+        private readonly CoverClaims _coverClaims = new CoverClaims();
 
         /// <summary>The enterable buildings; null until <see cref="Install"/> has run.</summary>
         public GarrisonDirectory Garrisons { get; private set; }
@@ -47,6 +49,7 @@ namespace Stilargo.Gameplay.Composition
             }
 
             ValidateReferences();
+            _coverChoice = new CoverChoice(context.Config.Suppression);
             InstallCover();
             InstallGarrisons();
             context.Recruits.PlayerUnitJoined += SetUpRecruit;
@@ -79,9 +82,11 @@ namespace Stilargo.Gameplay.Composition
             }
         }
 
+        // Every unit, either side, gets the cover bonus and runs for cover on its own when pinned down while idle.
         private void AddCover(CombatUnit unit)
         {
             unit.AddBonusSource(new CoverBonusSource(Cover, unit.transform));
+            unit.gameObject.AddComponent<CoverSeeker>().Construct(Cover, _coverChoice, _coverClaims);
         }
 
         private void SetUpRecruit(SelectableUnit unit)

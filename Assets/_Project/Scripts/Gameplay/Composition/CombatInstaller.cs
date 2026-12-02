@@ -3,12 +3,15 @@ using System.Collections.Generic;
 using Stilargo.Core.Combat;
 using Stilargo.Core.Combat.Stances;
 using Stilargo.Core.Fog;
+using Stilargo.Core.Fortification;
+using Stilargo.Core.Injuries;
 using Stilargo.Core.Selection;
 using Stilargo.Core.Soldiers;
 using Stilargo.Gameplay.Animation;
 using Stilargo.Gameplay.CameraControl;
 using Stilargo.Gameplay.Combat;
 using Stilargo.Gameplay.Fog;
+using Stilargo.Gameplay.Garrison;
 using Stilargo.Gameplay.Orders;
 using Stilargo.Gameplay.Selection;
 using Stilargo.Gameplay.Stances;
@@ -53,6 +56,10 @@ namespace Stilargo.Gameplay.Composition
         private CombatUnit _enemyTemplate;
         private int _recruitCount;
         private RecruitedUnits _recruits;
+        private SoldierExperienceFeed _experience;
+        private InjurySettings _injuries;
+        private TeamShelters _playerShelters;
+        private readonly Dictionary<ISelectable, ICasualtyCarrier> _carrierByUnit = new Dictionary<ISelectable, ICasualtyCarrier>();
 
         public SelectionController SelectionController => _selectionController;
 
@@ -87,6 +94,26 @@ namespace Stilargo.Gameplay.Composition
 
         /// <summary>Every soldier the rival has had; null until <see cref="Install"/> has run.</summary>
         public Roster EnemySoldiers => _roster == null ? null : _roster.EnemySoldiers;
+
+        /// <summary>Raises every level-up, both teams; null until <see cref="Install"/> has run.</summary>
+        public SkillProgression SkillProgression => _experience == null ? null : _experience.Progression;
+
+        /// <summary>The health and injuries of each living player unit; null until <see cref="Install"/> has run.</summary>
+        public IReadOnlyDictionary<ISelectable, SoldierVitals> VitalsByUnit => _roster == null ? null : _roster.VitalsByUnit;
+
+        /// <summary>Each living player unit's carrier, for picking up downed teammates.</summary>
+        public IReadOnlyDictionary<ISelectable, ICasualtyCarrier> CarrierByUnit => _carrierByUnit;
+
+        /// <summary>
+        /// Connects the claimed houses: garrisoned soldiers earn Engineering when a house is repaired or fortified,
+        /// and the player's houses become places where carried soldiers are saved. Call after <see cref="Install"/>.
+        /// </summary>
+        public void ConnectHouses(HouseLedger ledger)
+        {
+            RequireInstalled();
+            _experience.WatchHouses(ledger);
+            _playerShelters.Use(ledger);
+        }
 
         /// <summary>Sets and reads the selected units' stance; null until <see cref="Install"/> has run.</summary>
         public SelectionStance SelectionStance { get; private set; }
@@ -142,8 +169,14 @@ namespace Stilargo.Gameplay.Composition
             CombatSettings combat = context.Config.Combat;
             var playerVisibility = new VisibilityGridQuery(_world.VisibilityGrid);
             var rivalVisibility = new VisibilityGridQuery(_world.RivalVisibilityGrid);
+            _experience = new SoldierExperienceFeed(context.Config.Soldiers, context.Config.Experience);
+            _injuries = context.Config.Injuries;
+            _playerShelters = new TeamShelters(Team.Blue, _injuries.RescueRadiusMetres);
             CombatRosterSettings rosterSettings = new CombatRosterSettings(stances, combat.Player, combat.Enemy)
-                .WithEnlistment(new SoldierEnlistment(context.Config.Soldiers, new SystemRandomSource()));
+                .WithEnlistment(new SoldierEnlistment(context.Config.Soldiers, new SystemRandomSource()))
+                .WithExperience(_experience)
+                .WithInjuries(_injuries)
+                .WithSuppression(context.Config.Suppression);
             var roster = new CombatRoster(rosterSettings, playerVisibility, rivalVisibility);
             _corpseSeconds = combat.CorpseSeconds;
             _playerMoveSpeed = combat.PlayerMoveSpeedMetresPerSecond;
@@ -198,7 +231,19 @@ namespace Stilargo.Gameplay.Composition
             CombatUnit combatUnit = ComponentOf<CombatUnit>(unit);
             roster.AddPlayerUnit(unit, combatUnit, ChildComponentOf<HitEffectView>(unit));
             Animate(combatUnit);
+            CasualtyCarrier carrier = combatUnit.gameObject.AddComponent<CasualtyCarrier>();
+            carrier.Construct(_injuries, roster.PlayerDowned, _playerShelters);
+            _carrierByUnit.Add(unit, carrier);
+            combatUnit.Died += () => _carrierByUnit.Remove(unit);
             return combatUnit;
+        }
+
+        private void Update()
+        {
+            if (_roster != null)
+            {
+                _roster.TickFirstAid();
+            }
         }
 
         // Each rival soldier fills the rival's fog of war, so its side only sees what its soldiers see.
@@ -222,7 +267,19 @@ namespace Stilargo.Gameplay.Composition
         {
             UnitAnimationView view = ComponentOf<UnitAnimationView>(unit);
             view.Construct(unit.Combat);
+            DownedPose.Attach(unit, view);
+            unit.Downed += () => LeaveGarrison(unit);
             unit.Died += () => FallenBody.Lay(view.Body, _corpseSeconds);
+        }
+
+        // A soldier that goes down in a building drops out of its slot onto the street by the door.
+        private static void LeaveGarrison(CombatUnit unit)
+        {
+            GarrisonOccupant occupant = unit.GetComponent<GarrisonOccupant>();
+            if (occupant != null)
+            {
+                occupant.Leave();
+            }
         }
 
         private T ComponentOf<T>(Component owner) where T : Component

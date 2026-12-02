@@ -67,6 +67,37 @@ namespace Stilargo.Tests.EditMode.Soldiers
         }
 
         [Test]
+        public void SpendExperience_TakesPointsAway()
+        {
+            var skills = new SkillSet(MaxLevel);
+            skills.AddExperience(Skill.Recon, 10);
+
+            skills.SpendExperience(Skill.Recon, 4);
+
+            Assert.AreEqual(6, skills.ExperienceOf(Skill.Recon));
+        }
+
+        [Test]
+        public void SpendExperience_MoreThanStored_Throws()
+        {
+            var skills = new SkillSet(MaxLevel);
+            skills.AddExperience(Skill.Recon, 3);
+
+            Assert.Throws<ArgumentOutOfRangeException>(() => skills.SpendExperience(Skill.Recon, 4));
+        }
+
+        [Test]
+        public void SetLevel_RaisesLevelRevision()
+        {
+            var skills = new SkillSet(MaxLevel);
+            int before = skills.LevelRevision;
+
+            skills.SetLevel(Skill.Assault, 1);
+
+            Assert.AreEqual(before + 1, skills.LevelRevision);
+        }
+
+        [Test]
         public void New_MaxLevelBelowOne_Throws()
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => new SkillSet(0));

@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using Stilargo.Core.Combat;
+using Stilargo.Core.Injuries;
 using Stilargo.Core.Orders;
+using Stilargo.Core.Soldiers;
 using Stilargo.Gameplay.Units;
 using UnityEngine;
 using UnityEngine.AI;
@@ -10,7 +12,8 @@ namespace Stilargo.Gameplay.Combat
 {
     /// <summary>
     /// Feeds a unit's world state into Core's <see cref="UnitCombat"/> each frame and carries out the
-    /// resulting command on the NavMeshAgent. Shared by player units and enemies.
+    /// resulting command on the NavMeshAgent. Shared by player units and enemies. At 0 HP the unit goes down:
+    /// it stops moving and fighting and bleeds out unless it is rescued.
     /// </summary>
     [RequireComponent(typeof(NavMeshAgent))]
     public sealed class CombatUnit : MonoBehaviour, ICombatTarget
@@ -19,30 +22,60 @@ namespace Stilargo.Gameplay.Combat
         private const float NavMeshSampleRadius = 2f;
         // A chased target moving less than this does not trigger a new path request.
         private const float RepathThresholdMetres = 0.5f;
+        private const float NoEffect = 1f;
 
         private NavMeshAgent _agent;
         private UnitCombat _combat;
-        private Health _health;
+        private SoldierVitals _vitals;
         private IUnitOrders _orders;
         private IReadOnlyList<ICombatTarget> _enemies;
         private readonly List<IPositionBonusSource> _bonusSources = new List<IPositionBonusSource>();
+        private readonly List<IImpairment> _impairments = new List<IImpairment>();
         private System.Numerics.Vector3 _anchor;
         private Vector3 _combatDestination;
         private bool _isMovingForCombat;
         private bool _wereOrdersBusy;
         private bool _isSubscribed;
+        private float _appliedSpeedMultiplier = NoEffect;
+        private float _bleedMultiplier = NoEffect;
 
+        /// <summary>Raised once, when the unit bled out; it is destroyed right after.</summary>
         public event Action Died;
+
+        /// <summary>Raised when the unit drops to 0 HP; it may still be rescued.</summary>
+        public event Action Downed;
+
+        /// <summary>Raised when a downed unit was saved and stands again.</summary>
+        public event Action Rescued;
 
         public UnitCombat Combat => _combat;
 
+        public SoldierVitals Vitals => _vitals;
+
+        /// <summary>The soldier behind this unit; null when the setup named none.</summary>
+        public Soldier Soldier { get; private set; }
+
+        public Suppression Suppression { get; private set; }
+
+        /// <summary>The unit's move orders: the player's or the AI's.</summary>
+        public IUnitOrders Orders => _orders;
+
+        /// <summary>False while the agent is off: garrisoned, downed or not yet constructed.</summary>
+        public bool CanWalk => _agent != null && _agent.enabled;
+
         public System.Numerics.Vector3 Position => transform.position.ToNumerics();
 
-        public float HealthFraction => _health.Fraction;
+        public float HealthFraction => _vitals.Fraction;
 
         public CombatProtection Protection => IsConstructed ? _combat.Protection : CombatProtection.None;
 
-        public bool IsAlive => IsConstructed && _health.IsAlive;
+        /// <summary>True while the unit can fight; false once down or dead.</summary>
+        public bool IsAlive => IsConstructed && _vitals.IsAlive;
+
+        public bool IsDown => IsConstructed && _vitals.IsDown;
+
+        /// <summary>True while a teammate carries this downed unit.</summary>
+        public bool IsCarried { get; private set; }
 
         private bool IsConstructed => _combat != null;
 
@@ -80,11 +113,15 @@ namespace Stilargo.Gameplay.Combat
             CacheComponents();
             EnsureAgentOnNavMesh();
             _combat = setup.Combat;
-            _health = setup.Health;
+            _vitals = setup.Vitals;
             _orders = setup.Orders;
             _enemies = setup.Enemies;
             _anchor = Position;
             _wereOrdersBusy = AreOrdersBusy;
+            Soldier = setup.Soldier;
+            Suppression = setup.Suppression;
+            _impairments.Add(_vitals);
+            _impairments.Add(Suppression);
             Subscribe();
         }
 
@@ -99,23 +136,91 @@ namespace Stilargo.Gameplay.Combat
             _bonusSources.Add(source);
         }
 
+        /// <summary>Adds something (injury, carrying, suppression) whose penalties are multiplied in every frame.</summary>
+        public void AddImpairment(IImpairment impairment)
+        {
+            if (impairment == null)
+            {
+                throw new ArgumentNullException(nameof(impairment));
+            }
+
+            _impairments.Add(impairment);
+        }
+
+        /// <summary>How fast this downed unit bleeds; lowered while a teammate gives first aid.</summary>
+        public void SetBleedMultiplier(float multiplier)
+        {
+            _bleedMultiplier = multiplier;
+        }
+
+        public void MarkCarried()
+        {
+            IsCarried = true;
+        }
+
+        public void MarkPutDown()
+        {
+            IsCarried = false;
+        }
+
+        /// <summary>Saves a downed unit: it stands up, injured, where it is now.</summary>
+        public void Rescue()
+        {
+            _vitals.Rescue();
+        }
+
         public void TakeDamage(float amount)
         {
-            _health.TakeDamage(amount);
+            _vitals.TakeDamage(amount);
         }
 
         private void Update()
         {
+            if (!IsConstructed)
+            {
+                return;
+            }
+
+            if (_vitals.IsDown)
+            {
+                _vitals.Tick(Time.deltaTime, _bleedMultiplier);
+                return;
+            }
+
             if (!IsAlive)
             {
                 return;
             }
 
+            _vitals.Tick(Time.deltaTime, NoEffect);
+            Suppression.Tick(Time.deltaTime);
+            ApplyImpairments();
             UpdateAnchorWhenOrdersFinish();
             _combat.SetPositionBonus(CurrentBonus());
             UnitCombatPose pose = new UnitCombatPose(Position, _anchor);
             CombatSituation situation = new CombatSituation(pose, AreOrdersBusy, _enemies);
             Execute(_combat.Tick(Time.deltaTime, situation));
+        }
+
+        private void ApplyImpairments()
+        {
+            float hitChance = NoEffect;
+            float speed = NoEffect;
+            foreach (IImpairment impairment in _impairments)
+            {
+                hitChance *= impairment.HitChanceMultiplier;
+                speed *= impairment.MoveSpeedMultiplier;
+            }
+
+            _combat.SetHitChanceMultiplier(hitChance);
+            if (Mathf.Approximately(speed, _appliedSpeedMultiplier))
+            {
+                return;
+            }
+
+            // Scales whatever speed the installers gave the agent, so the base speed stays theirs.
+            _agent.speed = _agent.speed / _appliedSpeedMultiplier * speed;
+            _appliedSpeedMultiplier = speed;
         }
 
         private PositionBonus CurrentBonus()
@@ -193,7 +298,29 @@ namespace Stilargo.Gameplay.Combat
             _anchor = Position;
         }
 
-        private void OnHealthDepleted()
+        private void OnDowned()
+        {
+            // Listeners (garrison, lists) act while the agent is still on, so a garrisoned unit can step out first.
+            Downed?.Invoke();
+            if (_orders != null)
+            {
+                _orders.Stop();
+            }
+
+            _isMovingForCombat = false;
+            _bleedMultiplier = NoEffect;
+            _agent.enabled = false;
+        }
+
+        private void OnRescued()
+        {
+            IsCarried = false;
+            EnsureAgentOnNavMesh();
+            _anchor = Position;
+            Rescued?.Invoke();
+        }
+
+        private void OnBledOut()
         {
             // Listeners (selection, enemy lists) must drop this unit before it is destroyed.
             Died?.Invoke();
@@ -232,7 +359,9 @@ namespace Stilargo.Gameplay.Combat
                 return;
             }
 
-            _health.Died += OnHealthDepleted;
+            _vitals.Died += OnBledOut;
+            _vitals.Downed += OnDowned;
+            _vitals.Rescued += OnRescued;
 
             if (_orders != null)
             {
@@ -249,7 +378,9 @@ namespace Stilargo.Gameplay.Combat
                 return;
             }
 
-            _health.Died -= OnHealthDepleted;
+            _vitals.Died -= OnBledOut;
+            _vitals.Downed -= OnDowned;
+            _vitals.Rescued -= OnRescued;
 
             if (_orders != null)
             {

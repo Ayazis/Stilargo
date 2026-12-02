@@ -54,6 +54,9 @@ namespace Stilargo.Core.Fortification
 
         public event Action<FortificationSlot> FortificationBuilt;
 
+        /// <summary>Raised when a repair brought the house back to full condition and health.</summary>
+        public event Action<ClaimedHouse> Restored;
+
         public GarrisonBuilding Building { get; }
 
         public IReadOnlyList<FortificationSlot> Slots => _slots;
@@ -155,6 +158,7 @@ namespace Stilargo.Core.Fortification
         {
             Condition = FullCondition;
             CurrentHealth = MaxHealth;
+            Restored?.Invoke(this);
         }
 
         /// <summary>Builds into the slot and adds its health bonus to both maximum and current health.</summary>

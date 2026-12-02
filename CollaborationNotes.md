@@ -14,6 +14,32 @@ Scratchpad for Ci and FL: heads-ups, shared-file changes, questions and handover
 
 ---
 
+### 2026-12-02 · Ci via Claude (suppression and automatic cover, phase 2 step 4, branch `feature/suppression-cover`, stacked on `feature/soldier-injuries`)
+
+**@FL: `CombatUnit`/`CombatUnitSetup`, `GameConfig` and `CoverGarrisonInstaller` changed. No scene or prefab change.**
+- **Core:** `Combat/Suppression` (an `IImpairment`: every shot at a soldier raises it, hits more than misses, and it fades; it lowers hit chance and move speed and remembers where the fire came from) and `SuppressionSettings`. `Cover/CoverChoice` (search radius and time by Assault level; flanked = shooter more than `flankAngleDegrees` off the cover's facing; picks the best-protected free point facing the threat, nearest first) and `Cover/CoverClaims` (one unit per point).
+- **Gameplay:** `CombatUnitSetup.WithSoldier` / `WithSuppression`; `CombatUnit` gained `Soldier`, `Suppression`, `Orders`, `CanWalk`. `CoverGarrisonInstaller` adds a `CoverSeeker` to every unit, both sides, recruits included. It acts only while the unit is idle (no move order, not garrisoned, not downed): suppressed → after the search time it walks to cover; flanked in cover → it moves on. Retreat stays manual.
+- **Config:** new `Suppression.json` → `GameConfig.Suppression` (`WithSuppression`).
+
+### 2026-12-02 · Ci via Claude (injuries and downed state, phase 2 step 3, branch `feature/soldier-injuries`, stacked on `feature/soldier-experience`)
+
+**@FL: units no longer die at 0 HP; `CombatUnit`, `CombatUnitSetup`, `CombatInstaller`, `SoldierCard` and the HUD changed. No scene or prefab change.**
+- **Core/Injuries:** `InjuryState`, `InjurySite` (arm/leg), `SoldierVitals` (replaces `Health` for units: lightly injured / injured / down / dead, bleed-out, light healing, `Rescue`), `FirstAidRule`, `TeamShelters`, `ICasualtyCarrier`. `Core/Combat/IImpairment` multiplies hit chance and move speed (injury, carrying; suppression next). `Weapon.SetHitChanceMultiplier`, `UnitCombat.SetHitChanceMultiplier`.
+- **Downed units:** `CombatUnit.IsAlive` now means "can fight". At 0 HP a unit raises `Downed`, leaves the target, live-unit and selection lists, drops out of its garrison and lies down (`DownedPose`). `Died` comes only after bleed-out; `FallenBody` now only sinks the already-lying body. `CombatUnit.Rescued` puts a saved unit back in the lists. Kills (Assault XP) count at downing.
+- **First aid and rescue:** the nearest standing teammate within reach slows bleeding (better with Medical, and gives Medical XP once per patient), both teams. Player soldiers get a `CasualtyCarrier`: the HUD "Carry wounded" button picks up a nearby downed teammate, and walking to the door of one of your claimed houses saves them. The rival doesn't carry yet (step 14).
+- **CombatInstaller:** `AwardHouseWork` is renamed `ConnectHouses` (also sets the player's shelters). New `VitalsByUnit` and `CarrierByUnit`.
+- **Config:** new `Injuries.json` → `GameConfig.Injuries` (`WithInjuries`). **HUD:** the soldier panel shows the condition; `HudContent.WithCarryMenu` / `CarryPanel`. `SoldierCard` takes a third argument (vitals by unit).
+- `Core/Combat/Health` is now used only by test fakes.
+
+### 2026-12-02 · Ci via Claude (experience from actions, phase 2 step 2, branch `feature/soldier-experience`)
+
+**@FL: soldiers now level up during a match; combat, house, config and HUD contracts gained members. No scene or prefab change.**
+- **Core/Soldiers:** `ExperienceSettings`, `SkillProgression` (thresholds, max-level cap, `LeveledUp(Soldier, Skill, level)` event), `ExperienceAwards` (hit → Marksmanship, kill → Assault, sighting → Recon, repair/fortification → Engineering, heal → Medical, not wired yet), `SoldierCombatSync`. `SkillSet` gained `SpendExperience`, `IsMaxed`, `LevelRevision`. `SoldierCombatModifiers.Apply` became `BonusFor` (returns a `SkillCombatBonus`); `SoldierEnlistment.CombatSettingsFor` is gone.
+- **Combat:** units are now built from the side's base numbers, and skills go on top as a live bonus: `Weapon.SetHitChanceBonus` / `EffectiveHitChance`, `CombatAwareness.SetSkillSightBonus`, `UnitCombat.SetSkillBonus`. New `UnitCombat.EnemySighted` (an enemy came into view that wasn't seen on the previous tick).
+- **Houses:** new `ClaimedHouse.Restored` event (raised by `HouseRepair`). Soldiers of the owner's team garrisoned in a house get Engineering XP when it is repaired or fortified, both teams. `FortificationInstaller` calls the new `CombatInstaller.AwardHouseWork(Ledger)`; `CombatInstaller.SkillProgression` exposes level-ups.
+- **Config:** new `Experience.json` (XP per event, `totalExperiencePerLevel` list, level-up notice time and count) → `GameConfig.Experience` (`WithExperience`).
+- **HUD:** `HudContent.WithLevelUpNotices` / `Core/Hud/LevelUpNotices` and `UI/Hud/LevelUpPanel` show "Abel: Marksmanship 4" for player soldiers, selected or not. `SoldierPanel` now redraws when levels change.
+
 ### 2026-12-02 · Ci via Claude (soldier identity, phase 2 step 1, branch `feature/soldier-identity`)
 
 **@FL: every unit is now a named soldier with skills; `GameConfig`, `CombatInstaller` and the HUD gained members. No scene or prefab change.**

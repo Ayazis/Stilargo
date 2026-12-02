@@ -15,6 +15,8 @@ namespace Stilargo.Core.Combat
         private readonly ITargetPriority _priority;
         private readonly CombatAwareness _awareness;
         private readonly List<ICombatTarget> _visibleEnemies = new List<ICombatTarget>();
+        private HashSet<ICombatTarget> _seenLastTick = new HashSet<ICombatTarget>();
+        private HashSet<ICombatTarget> _seenThisTick = new HashSet<ICombatTarget>();
 
         public UnitCombat(Weapon weapon, ITargetPriority priority, CombatAwareness awareness)
         {
@@ -36,6 +38,9 @@ namespace Stilargo.Core.Combat
         /// <summary>Raised when the weapon fired at a target but missed.</summary>
         public event Action<ICombatTarget> Missed;
 
+        /// <summary>Raised when an enemy comes into view that this unit did not see on its previous tick.</summary>
+        public event Action<ICombatTarget> EnemySighted;
+
         /// <summary>Null until <see cref="SetStance"/> is called.</summary>
         public IStance Stance { get; private set; }
 
@@ -49,6 +54,18 @@ namespace Stilargo.Core.Combat
             _weapon.SetRangeBonus(bonus.RangeMetres);
             _awareness.SetSightBonus(bonus.SightMetres);
             Bonus = bonus;
+        }
+
+        public void SetSkillBonus(SkillCombatBonus bonus)
+        {
+            _weapon.SetHitChanceBonus(bonus.HitChance);
+            _awareness.SetSkillSightBonus(bonus.SightMetres);
+        }
+
+        /// <summary>What impairments (injury, suppression) do to this unit's aim; 1 means no effect.</summary>
+        public void SetHitChanceMultiplier(float multiplier)
+        {
+            _weapon.SetHitChanceMultiplier(multiplier);
         }
 
         public void SetStance(IStance stance)
@@ -156,7 +173,25 @@ namespace Stilargo.Core.Combat
                 }
             }
 
+            ReportNewSightings();
             return _priority.Choose(situation.UnitPosition, _visibleEnemies);
+        }
+
+        private void ReportNewSightings()
+        {
+            _seenThisTick.Clear();
+            foreach (ICombatTarget enemy in _visibleEnemies)
+            {
+                _seenThisTick.Add(enemy);
+                if (!_seenLastTick.Contains(enemy))
+                {
+                    EnemySighted?.Invoke(enemy);
+                }
+            }
+
+            HashSet<ICombatTarget> previous = _seenLastTick;
+            _seenLastTick = _seenThisTick;
+            _seenThisTick = previous;
         }
 
         private bool IsVisibleAndAlive(Vector3 unitPosition, ICombatTarget enemy)

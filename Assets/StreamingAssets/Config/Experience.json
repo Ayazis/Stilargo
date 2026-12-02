@@ -1,0 +1,11 @@
+{
+    "experiencePerHit": 10,
+    "experiencePerKill": 30,
+    "experiencePerSighting": 5,
+    "experiencePerRepair": 20,
+    "experiencePerFortification": 25,
+    "experiencePerHeal": 15,
+    "totalExperiencePerLevel": [20, 50, 100, 170, 260, 380, 530, 720, 950, 1250],
+    "levelUpNoticeSeconds": 4,
+    "maxLevelUpNotices": 4
+}

@@ -1,4 +1,5 @@
 using System;
+using Stilargo.Core.Fortification;
 using Stilargo.Core.Hud;
 using Stilargo.Gameplay.Audio;
 using Stilargo.Gameplay.Composition;
@@ -39,7 +40,9 @@ namespace Stilargo.UI.Hud
             HudContent content = new HudContent(_world.Wallet, stanceMenu, _fortification.FortifyMenu)
                 .WithHillStatus(_hillStatus)
                 .WithRecruitMenu(new RecruitMenu(_fortification.PlayerBarracks))
-                .WithSoldierCard(new SoldierCard(_combat.SelectionController.Selection, _combat.SoldierByUnit))
+                .WithSoldierCard(new SoldierCard(_combat.SelectionController.Selection, _combat.SoldierByUnit, _combat.VitalsByUnit))
+                .WithCarryMenu(new CarryMenu(_combat.SelectionController.Selection, _combat.CarrierByUnit))
+                .WithLevelUpNotices(new LevelUpNotices(_combat.SkillProgression, Team.Blue, context.Config.Experience))
                 .WithOptions(new GameOptions(context.CameraControls, _world.VisibilityGrid));
             var pauseMenu = new PauseMenu(_world.Wallet, new ApplicationQuitter());
             _view.Construct(content, context.PlayerInput, pauseMenu);

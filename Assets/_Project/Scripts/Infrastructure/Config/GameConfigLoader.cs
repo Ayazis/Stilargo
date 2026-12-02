@@ -14,7 +14,10 @@ namespace Stilargo.Infrastructure.Config
                 .WithTown(TownConfig.Load())
                 .WithAudio(AudioConfig.Load())
                 .WithRecruit(RecruitConfig.Load())
-                .WithSoldiers(SoldiersConfig.Load());
+                .WithSoldiers(SoldiersConfig.Load())
+                .WithExperience(ExperienceConfig.Load())
+                .WithInjuries(InjuriesConfig.Load())
+                .WithSuppression(SuppressionConfig.Load());
         }
     }
 }
