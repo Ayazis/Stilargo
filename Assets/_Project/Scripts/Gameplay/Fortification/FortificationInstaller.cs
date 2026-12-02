@@ -67,6 +67,7 @@ namespace Stilargo.Gameplay.Fortification
             FortificationSettings settings = context.Config.Fortifications;
             var layout = new FortificationSlotLayout(_world.CityLayout.CellSize);
             Ledger = new HouseLedger(settings, layout);
+            _combat.ConnectHouses(Ledger);
             Claim = new HouseClaim(Team.Blue, Ledger);
             _baseDropOff = new BaseDropOff(Claim, _world.ScavengingArea.DropOff);
             var shop = new FortificationShop(_world.Wallet, settings.Definitions);

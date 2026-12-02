@@ -1,5 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
+using Stilargo.Core.Injuries;
+using Stilargo.Core.Soldiers;
 
 namespace Stilargo.Core.Hud
 {
@@ -9,12 +12,62 @@ namespace Stilargo.Core.Hud
         public const string BaseName = "Base";
         public const string HouseName = "House";
 
+        private const string LineBreak = "\n";
+        private const string HealthyText = "Healthy";
+        private const string LightlyInjuredText = "Lightly injured";
+        private const string InjuredFormat = "Injured ({0})";
+        private const string DownFormat = "Down: {0} s";
+        private const string DeadText = "Dead";
         private const int SecondsPerMinute = 60;
         private const float PercentPerWhole = 100f;
 
         public static string Money(int balance)
         {
             return $"Money: {balance}";
+        }
+
+        /// <summary>One line per skill, in <see cref="SkillSet.All"/> order, as "Skill: level / max".</summary>
+        public static string Condition(SoldierVitals vitals)
+        {
+            if (vitals == null)
+            {
+                throw new ArgumentNullException(nameof(vitals));
+            }
+
+            switch (vitals.State)
+            {
+                case InjuryState.Healthy:
+                    return HealthyText;
+                case InjuryState.LightlyInjured:
+                    return LightlyInjuredText;
+                case InjuryState.Injured:
+                    return string.Format(InjuredFormat, vitals.Site.ToString().ToLowerInvariant());
+                case InjuryState.Down:
+                    return string.Format(DownFormat, (int)Math.Ceiling(vitals.BleedOutRemainingSeconds));
+                default:
+                    return DeadText;
+            }
+        }
+
+        public static string LevelUp(string soldierName, Skill skill, int level)
+        {
+            return $"{soldierName}: {skill} {level}";
+        }
+
+        public static string SoldierSkills(SkillSet skills)
+        {
+            if (skills == null)
+            {
+                throw new ArgumentNullException(nameof(skills));
+            }
+
+            var lines = new List<string>();
+            foreach (Skill skill in SkillSet.All)
+            {
+                lines.Add($"{skill}: {skills.LevelOf(skill)} / {skills.MaxLevel}");
+            }
+
+            return string.Join(LineBreak, lines);
         }
 
         /// <summary>Whole seconds as mm:ss, rounded up so the timer never shows 00:00 before the hold is won.</summary>

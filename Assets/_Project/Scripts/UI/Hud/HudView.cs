@@ -28,6 +28,9 @@ namespace Stilargo.UI.Hud
         private StanceBar _stanceBar;
         private FortifyPanel _fortifyPanel;
         private RecruitPanel _recruitPanel;
+        private SoldierPanel _soldierPanel;
+        private LevelUpPanel _levelUpPanel;
+        private CarryPanel _carryPanel;
         private PauseMenu _pauseMenu;
         private PauseMenuPanel _pauseMenuPanel;
         private HealthBarOverlay _healthBars;
@@ -130,6 +133,21 @@ namespace Stilargo.UI.Hud
             {
                 _recruitPanel.Refresh();
             }
+
+            if (_soldierPanel != null)
+            {
+                _soldierPanel.Refresh();
+            }
+
+            if (_levelUpPanel != null)
+            {
+                _levelUpPanel.Refresh(Time.deltaTime);
+            }
+
+            if (_carryPanel != null)
+            {
+                _carryPanel.Refresh();
+            }
         }
 
         private VisualElement CreateRoot()
@@ -159,6 +177,21 @@ namespace Stilargo.UI.Hud
 
             _moneyLabel = AddPanelWith(column, HudStyle.CreateLabel(string.Empty));
             _hillLabel = AddPanelWith(column, HudStyle.CreateLabel(string.Empty));
+            if (_content.SoldierCard != null)
+            {
+                _soldierPanel = AddPanelWith(column, new SoldierPanel(_content.SoldierCard));
+            }
+
+            if (_content.LevelUpNotices != null)
+            {
+                _levelUpPanel = AddPanelWith(column, new LevelUpPanel(_content.LevelUpNotices));
+            }
+
+            if (_content.CarryMenu != null)
+            {
+                _carryPanel = AddPanelWith(column, new CarryPanel(_content.CarryMenu));
+            }
+
             _stanceBar = AddPanelWith(column, new StanceBar(_content.StanceMenu));
             _fortifyPanel = AddPanelWith(column, new FortifyPanel(_content.FortifyMenu));
             if (_content.RecruitMenu != null)
