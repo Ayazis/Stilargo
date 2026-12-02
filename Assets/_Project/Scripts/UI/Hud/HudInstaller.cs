@@ -38,6 +38,7 @@ namespace Stilargo.UI.Hud
             var stanceMenu = new StanceMenu(_combat.SelectionController.Selection, _combat.SelectionStance);
             HudContent content = new HudContent(_world.Wallet, stanceMenu, _fortification.FortifyMenu)
                 .WithHillStatus(_hillStatus)
+                .WithRecruitMenu(new RecruitMenu(_fortification.PlayerBarracks))
                 .WithOptions(new GameOptions(context.CameraControls, _world.VisibilityGrid));
             var pauseMenu = new PauseMenu(_world.Wallet, new ApplicationQuitter());
             _view.Construct(content, context.PlayerInput, pauseMenu);

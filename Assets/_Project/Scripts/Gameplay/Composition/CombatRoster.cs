@@ -18,20 +18,28 @@ namespace Stilargo.Gameplay.Composition
     {
         private readonly List<ICombatTarget> _playerTargets = new List<ICombatTarget>();
         private readonly List<ICombatTarget> _enemyTargets = new List<ICombatTarget>();
+        private readonly List<ICombatTarget> _playerUnits = new List<ICombatTarget>();
+        private readonly List<ICombatTarget> _enemyUnits = new List<ICombatTarget>();
         private readonly List<ISelectable> _selectableUnits = new List<ISelectable>();
         private readonly List<HealthBarSource> _healthBars = new List<HealthBarSource>();
         private readonly Dictionary<ISelectable, UnitCombat> _combatByUnit = new Dictionary<ISelectable, UnitCombat>();
         private readonly CombatRosterSettings _settings;
         private readonly IVisibilityQuery _playerVisibility;
-        private readonly IVisibilityQuery _enemyVisibility = new AlwaysVisible();
-        private readonly ITargetPriority _priority = new NearestTargetPriority();
+        private readonly IVisibilityQuery _enemyVisibility;
+        private readonly IVisibilityQuery _ownBarVisibility = new AlwaysVisible();
+        private readonly ITargetPriority _playerPriority = new NearestTargetPriority();
+
+        // The rival focuses its fire: each of its units picks the weakest target it sees, so they finish one off together.
+        private readonly ITargetPriority _enemyPriority = new WeakestTargetPriority();
         private UnitSelection _selection;
 
-        /// <param name="playerVisibility">The fog of war; player units only target enemies it shows. The AI side sees everything.</param>
-        public CombatRoster(CombatRosterSettings settings, IVisibilityQuery playerVisibility)
+        /// <param name="playerVisibility">The player's fog of war; player units only target enemies it shows.</param>
+        /// <param name="enemyVisibility">The rival's fog of war; its units only target player units it shows.</param>
+        public CombatRoster(CombatRosterSettings settings, IVisibilityQuery playerVisibility, IVisibilityQuery enemyVisibility)
         {
-            _playerVisibility = playerVisibility ?? throw new ArgumentNullException(nameof(playerVisibility));
             _settings = settings ?? throw new ArgumentNullException(nameof(settings));
+            _playerVisibility = playerVisibility ?? throw new ArgumentNullException(nameof(playerVisibility));
+            _enemyVisibility = enemyVisibility ?? throw new ArgumentNullException(nameof(enemyVisibility));
         }
 
         /// <summary>Live list of player units the selection can pick from; dead units leave it.</summary>
@@ -42,6 +50,18 @@ namespace Stilargo.Gameplay.Composition
         /// <summary>Live list of every unit's health bar, both sides; a unit's bar leaves when it dies.</summary>
         public IReadOnlyList<HealthBarSource> HealthBars => _healthBars;
 
+        /// <summary>Live list of the player's living soldiers, recruits included; houses are not in it.</summary>
+        public IReadOnlyList<ICombatTarget> PlayerUnits => _playerUnits;
+
+        /// <summary>Live list of the rival's living soldiers, recruits included; houses are not in it.</summary>
+        public IReadOnlyList<ICombatTarget> EnemyUnits => _enemyUnits;
+
+        /// <summary>Live list of everything the rival may shoot: the player's units and houses.</summary>
+        public IReadOnlyList<ICombatTarget> PlayerTargets => _playerTargets;
+
+        /// <summary>Live list of everything the player may shoot: the rival's units and houses.</summary>
+        public IReadOnlyList<ICombatTarget> EnemyTargets => _enemyTargets;
+
         /// <summary>Call once the selection exists, so dead units can leave it.</summary>
         public void AttachSelection(UnitSelection selection)
         {
@@ -51,27 +71,29 @@ namespace Stilargo.Gameplay.Composition
         /// <summary>Call after <see cref="SelectableUnit.Construct"/>, which places the agent and creates its orders.</summary>
         public void AddPlayerUnit(SelectableUnit unit, CombatUnit combatUnit, HitEffectView hitEffect)
         {
-            UnitCombat combat = CreateCombat(_settings.PlayerSide, _playerVisibility);
+            UnitCombat combat = CreateCombat(_settings.PlayerSide, _playerVisibility, _playerPriority);
             var setup = new CombatUnitSetup(combat, new Health(_settings.PlayerSide.MaxHealth), _enemyTargets).WithOrders(unit.Orders);
             Construct(combatUnit, setup, hitEffect);
 
             _playerTargets.Add(combatUnit);
+            _playerUnits.Add(combatUnit);
             _selectableUnits.Add(unit);
             _combatByUnit.Add(unit, combat);
-            AddHealthBar(combatUnit, new HealthBarSource(combatUnit, _enemyVisibility, false));
+            AddHealthBar(combatUnit, new HealthBarSource(combatUnit, _ownBarVisibility, false));
             combatUnit.Died += () => RemovePlayerUnit(unit, combatUnit);
         }
 
         /// <param name="orders">The AI's move orders for this unit.</param>
         public void AddEnemyUnit(CombatUnit combatUnit, HitEffectView hitEffect, IUnitOrders orders)
         {
-            UnitCombat combat = CreateCombat(_settings.EnemySide, _enemyVisibility);
+            UnitCombat combat = CreateCombat(_settings.EnemySide, _enemyVisibility, _enemyPriority);
             var setup = new CombatUnitSetup(combat, new Health(_settings.EnemySide.MaxHealth), _playerTargets).WithOrders(orders);
             Construct(combatUnit, setup, hitEffect);
 
             _enemyTargets.Add(combatUnit);
+            _enemyUnits.Add(combatUnit);
             AddHealthBar(combatUnit, new HealthBarSource(combatUnit, _playerVisibility, true));
-            combatUnit.Died += () => _enemyTargets.Remove(combatUnit);
+            combatUnit.Died += () => RemoveEnemyUnit(combatUnit);
         }
 
         /// <summary>Adds something enemies may shoot that is not a unit, such as the claimed house. It leaves when it dies.</summary>
@@ -110,9 +132,9 @@ namespace Stilargo.Gameplay.Composition
             hitEffect.Construct(combatUnit.Combat);
         }
 
-        private UnitCombat CreateCombat(UnitSideSettings side, IVisibilityQuery visibility)
+        private UnitCombat CreateCombat(UnitSideSettings side, IVisibilityQuery visibility, ITargetPriority priority)
         {
-            var combat = new UnitCombat(new Weapon(side.Weapon), _priority, new CombatAwareness(side.SightRangeMetres, visibility));
+            var combat = new UnitCombat(new Weapon(side.Weapon), priority, new CombatAwareness(side.SightRangeMetres, visibility));
             combat.SetStance(_settings.Stances.Defensive);
             return combat;
         }
@@ -120,6 +142,7 @@ namespace Stilargo.Gameplay.Composition
         private void RemovePlayerUnit(SelectableUnit unit, CombatUnit combatUnit)
         {
             _playerTargets.Remove(combatUnit);
+            _playerUnits.Remove(combatUnit);
             _selectableUnits.Remove(unit);
             _combatByUnit.Remove(unit);
 
@@ -127,6 +150,12 @@ namespace Stilargo.Gameplay.Composition
             {
                 _selection.Remove(unit);
             }
+        }
+
+        private void RemoveEnemyUnit(CombatUnit combatUnit)
+        {
+            _enemyTargets.Remove(combatUnit);
+            _enemyUnits.Remove(combatUnit);
         }
     }
 }

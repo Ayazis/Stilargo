@@ -37,6 +37,12 @@ namespace Stilargo.Gameplay.Garrison
 
         public PositionBonus CurrentBonus => IsGarrisoned ? _setup.Bonuses.For(CurrentSlot) : PositionBonus.None;
 
+        /// <summary>True while the unit holds a slot in the building or is walking to its door to take one.</summary>
+        public bool IsBoundFor(GarrisonBuilding building)
+        {
+            return building != null && (building == _occupiedBuilding || building == _pendingBuilding);
+        }
+
         public void Construct(GarrisonOccupantSetup setup)
         {
             if (setup == null)

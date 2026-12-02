@@ -2,9 +2,11 @@ using System;
 using System.Collections.Generic;
 using Stilargo.Core.Combat;
 using Stilargo.Core.Combat.Stances;
+using Stilargo.Core.Fog;
 using Stilargo.Gameplay.Animation;
 using Stilargo.Gameplay.CameraControl;
 using Stilargo.Gameplay.Combat;
+using Stilargo.Gameplay.Fog;
 using Stilargo.Gameplay.Orders;
 using Stilargo.Gameplay.Selection;
 using Stilargo.Gameplay.Stances;
@@ -17,12 +19,15 @@ namespace Stilargo.Gameplay.Composition
 {
     /// <summary>
     /// Wires Ci's side of the game: the RTS camera, the player's units, selection, move orders,
-    /// stances and combat against the enemy units.
+    /// stances and combat against the enemy units. It also recruits new soldiers for either side at runtime:
+    /// each is a copy of that side's first scene unit, taken before anything was constructed.
     /// Runs after the installer that bakes the NavMesh, because units need it to be placed.
     /// </summary>
     public sealed class CombatInstaller : Installer
     {
         private const float DefaultLeashRadiusMetres = 10f;
+        private const string TemplateHolderName = "Recruit Templates";
+        private const string RecruitNameFormat = "{0} (recruit {1})";
 
         [SerializeField] private WorldInstaller _world;
         [SerializeField] private RtsCameraRig _cameraRig;
@@ -37,6 +42,16 @@ namespace Stilargo.Gameplay.Composition
         [SerializeField] private FormationLabelView _formationLabelView;
         [SerializeField] private StanceController _stanceController;
 
+        private readonly List<CombatUnit> _playerUnits = new List<CombatUnit>();
+        private CombatRoster _roster;
+        private float _corpseSeconds;
+        private float _playerMoveSpeed;
+        private VisionSettings _vision;
+        private SelectableUnit _playerTemplate;
+        private CombatUnit _enemyTemplate;
+        private int _recruitCount;
+        private RecruitedUnits _recruits;
+
         public SelectionController SelectionController => _selectionController;
 
         public UnityEngine.Camera Camera => _camera;
@@ -47,36 +62,56 @@ namespace Stilargo.Gameplay.Composition
         /// <summary>The rival's soldiers as placed at the start, including ones that have since died.</summary>
         public IReadOnlyList<CombatUnit> EnemyUnits => _enemies;
 
+        /// <summary>Live list of the player's living soldiers, recruits included; null until <see cref="Install"/>.</summary>
+        public IReadOnlyList<ICombatTarget> LivePlayerUnits => _roster == null ? null : _roster.PlayerUnits;
+
+        /// <summary>Live list of the rival's living soldiers, recruits included; null until <see cref="Install"/>.</summary>
+        public IReadOnlyList<ICombatTarget> LiveEnemyUnits => _roster == null ? null : _roster.EnemyUnits;
+
+        /// <summary>Live list of what the player may shoot (rival units and houses); null until <see cref="Install"/>.</summary>
+        public IReadOnlyList<ICombatTarget> EnemyTargets => _roster == null ? null : _roster.EnemyTargets;
+
+        /// <summary>Live list of what the rival may shoot (player units and houses); null until <see cref="Install"/>.</summary>
+        public IReadOnlyList<ICombatTarget> PlayerTargets => _roster == null ? null : _roster.PlayerTargets;
+
         /// <summary>Live list of every unit's health bar; null until <see cref="Install"/> has run.</summary>
         public IReadOnlyList<HealthBarSource> HealthBars => _roster == null ? null : _roster.HealthBars;
 
         /// <summary>Sets and reads the selected units' stance; null until <see cref="Install"/> has run.</summary>
         public SelectionStance SelectionStance { get; private set; }
 
-        private readonly List<CombatUnit> _playerUnits = new List<CombatUnit>();
-        private CombatRoster _roster;
-        private float _corpseSeconds;
-
         /// <summary>Lets enemies shoot something that is not a unit, such as the claimed house. Call after <see cref="Install"/>.</summary>
         public void AddPlayerTarget(ICombatTarget target)
         {
-            if (_roster == null)
-            {
-                throw new InvalidOperationException($"Run {nameof(CombatInstaller)}.{nameof(Install)} before adding targets.");
-            }
-
+            RequireInstalled();
             _roster.AddPlayerTarget(target);
         }
 
         /// <summary>Lets the player's units shoot something that is not a unit, such as a rival house. Call after <see cref="Install"/>.</summary>
         public void AddEnemyTarget(ICombatTarget target)
         {
-            if (_roster == null)
-            {
-                throw new InvalidOperationException($"Run {nameof(CombatInstaller)}.{nameof(Install)} before adding targets.");
-            }
-
+            RequireInstalled();
             _roster.AddEnemyTarget(target);
+        }
+
+        /// <summary>Adds a new player soldier at <paramref name="position"/>, which must be on the NavMesh, and announces it in <see cref="GameContext.Recruits"/>.</summary>
+        public SelectableUnit RecruitPlayerUnit(Vector3 position)
+        {
+            RequireInstalled();
+            SelectableUnit unit = Spawn(_playerTemplate, position);
+            AddPlayerUnit(_roster, unit);
+            _recruits.AnnouncePlayerUnit(unit);
+            return unit;
+        }
+
+        /// <summary>Adds a new rival soldier at <paramref name="position"/>, which must be on the NavMesh, and announces it in <see cref="GameContext.Recruits"/>.</summary>
+        public CombatUnit RecruitEnemyUnit(Vector3 position)
+        {
+            RequireInstalled();
+            CombatUnit enemy = Spawn(_enemyTemplate, position);
+            AddEnemy(_roster, enemy);
+            _recruits.AnnounceEnemyUnit(enemy);
+            return enemy;
         }
 
         public override void Install(GameContext context)
@@ -87,15 +122,29 @@ namespace Stilargo.Gameplay.Composition
             }
 
             ValidateReferences();
+            _recruits = context.Recruits;
+            CreateRecruitTemplates();
 
             _cameraRig.Construct(context.PlayerInput, _cameraSettings);
 
             var stances = new StanceSet(new AggressiveStance(), new DefensiveStance(_defensiveLeashRadius), new HoldStance());
             CombatSettings combat = context.Config.Combat;
-            var roster = new CombatRoster(new CombatRosterSettings(stances, combat.Player, combat.Enemy), new VisibilityGridQuery(_world.VisibilityGrid));
+            var playerVisibility = new VisibilityGridQuery(_world.VisibilityGrid);
+            var rivalVisibility = new VisibilityGridQuery(_world.RivalVisibilityGrid);
+            var roster = new CombatRoster(new CombatRosterSettings(stances, combat.Player, combat.Enemy), playerVisibility, rivalVisibility);
             _corpseSeconds = combat.CorpseSeconds;
-            AddPlayerUnits(roster, combat.PlayerMoveSpeedMetresPerSecond);
-            AddEnemies(roster);
+            _playerMoveSpeed = combat.PlayerMoveSpeedMetresPerSecond;
+            _vision = context.Config.Vision;
+            foreach (SelectableUnit unit in _units)
+            {
+                _playerUnits.Add(AddPlayerUnit(roster, unit));
+            }
+
+            foreach (CombatUnit enemy in _enemies)
+            {
+                AddEnemy(roster, enemy);
+            }
+
             _roster = roster;
 
             _selectionController.Construct(context.PlayerInput, _camera, roster.SelectableUnits);
@@ -108,28 +157,51 @@ namespace Stilargo.Gameplay.Composition
             _stanceController.Construct(context.PlayerInput, _selectionController.Selection, SelectionStance);
         }
 
-        private void AddPlayerUnits(CombatRoster roster, float moveSpeedMetresPerSecond)
+        // Copies the first unit of each side under an inactive holder, so the copies never wake up and stay as
+        // unconstructed as the scene units were.
+        private void CreateRecruitTemplates()
         {
-            foreach (SelectableUnit unit in _units)
-            {
-                ComponentOf<NavMeshAgent>(unit).speed = moveSpeedMetresPerSecond;
-                unit.Construct();
-                CombatUnit combatUnit = ComponentOf<CombatUnit>(unit);
-                roster.AddPlayerUnit(unit, combatUnit, ChildComponentOf<HitEffectView>(unit));
-                Animate(combatUnit);
-                _playerUnits.Add(combatUnit);
-            }
+            var holder = new GameObject(TemplateHolderName);
+            holder.SetActive(false);
+            holder.transform.SetParent(transform, false);
+            _playerTemplate = Instantiate(_units[0], holder.transform);
+            _playerTemplate.name = _units[0].name;
+            _enemyTemplate = Instantiate(_enemies[0], holder.transform);
+            _enemyTemplate.name = _enemies[0].name;
         }
 
-        private void AddEnemies(CombatRoster roster)
+        private T Spawn<T>(T template, Vector3 position) where T : Component
         {
-            foreach (CombatUnit enemy in _enemies)
+            _recruitCount++;
+            T unit = Instantiate(template, position, Quaternion.identity);
+            unit.name = string.Format(RecruitNameFormat, template.name, _recruitCount);
+            return unit;
+        }
+
+        private CombatUnit AddPlayerUnit(CombatRoster roster, SelectableUnit unit)
+        {
+            ComponentOf<NavMeshAgent>(unit).speed = _playerMoveSpeed;
+            unit.Construct();
+            CombatUnit combatUnit = ComponentOf<CombatUnit>(unit);
+            roster.AddPlayerUnit(unit, combatUnit, ChildComponentOf<HitEffectView>(unit));
+            Animate(combatUnit);
+            return combatUnit;
+        }
+
+        // Each rival soldier fills the rival's fog of war, so its side only sees what its soldiers see.
+        private void AddEnemy(CombatRoster roster, CombatUnit enemy)
+        {
+            AutonomousUnit autonomous = ComponentOf<AutonomousUnit>(enemy);
+            autonomous.Construct();
+            roster.AddEnemyUnit(enemy, ChildComponentOf<HitEffectView>(enemy), autonomous.Orders);
+            Animate(enemy);
+            VisionSourceComponent vision = enemy.GetComponent<VisionSourceComponent>();
+            if (vision == null)
             {
-                AutonomousUnit autonomous = ComponentOf<AutonomousUnit>(enemy);
-                autonomous.Construct();
-                roster.AddEnemyUnit(enemy, ChildComponentOf<HitEffectView>(enemy), autonomous.Orders);
-                Animate(enemy);
+                vision = enemy.gameObject.AddComponent<VisionSourceComponent>();
             }
+
+            vision.Construct(_world.RivalVisibilityGrid, _vision);
         }
 
         // The avatar outlives the unit for a few seconds as a fallen body.
@@ -162,6 +234,14 @@ namespace Stilargo.Gameplay.Composition
             return component;
         }
 
+        private void RequireInstalled()
+        {
+            if (_roster == null)
+            {
+                throw new InvalidOperationException($"Run {nameof(CombatInstaller)}.{nameof(Install)} first.");
+            }
+        }
+
         private void ValidateReferences()
         {
             RequireAssigned(_world, nameof(WorldInstaller));
@@ -175,6 +255,15 @@ namespace Stilargo.Gameplay.Composition
             RequireAssigned(_stanceController, nameof(StanceController));
             RequireNoEmptySlots(_units, "unit");
             RequireNoEmptySlots(_enemies, "enemy");
+            if (_units.Length == 0 || _enemies.Length == 0)
+            {
+                throw new InvalidOperationException($"{nameof(CombatInstaller)} on '{name}' needs at least one unit per side to recruit from.");
+            }
+
+            if (_world.RivalVisibilityGrid == null)
+            {
+                throw new InvalidOperationException($"List {nameof(WorldInstaller)} before {nameof(CombatInstaller)}.");
+            }
         }
 
         private void RequireNoEmptySlots(UnityEngine.Object[] slots, string slotName)

@@ -28,9 +28,16 @@ namespace Stilargo.Gameplay.Composition
         [SerializeField] private GarrisonSlotMarkerView _slotMarkerView;
 
         private GarrisonExitOnMove _exitOnMove;
+        private GarrisonOccupantRegistry _registry;
 
         /// <summary>The enterable buildings; null until <see cref="Install"/> has run.</summary>
         public GarrisonDirectory Garrisons { get; private set; }
+
+        /// <summary>Every cover point along the streets; null until <see cref="Install"/> has run.</summary>
+        public CoverMap Cover { get; private set; }
+
+        /// <summary>What a garrison slot gives its occupant; the same for both sides.</summary>
+        public GarrisonBonuses Bonuses { get; } = new GarrisonBonuses();
 
         public override void Install(GameContext context)
         {
@@ -42,6 +49,8 @@ namespace Stilargo.Gameplay.Composition
             ValidateReferences();
             InstallCover();
             InstallGarrisons();
+            context.Recruits.PlayerUnitJoined += SetUpRecruit;
+            context.Recruits.EnemyUnitJoined += AddCover;
         }
 
         private void OnDestroy()
@@ -56,19 +65,29 @@ namespace Stilargo.Gameplay.Composition
         {
             CoverSettings settings = CoverSettings.Default;
             IReadOnlyList<CoverPoint> points = new CoverPointGenerator(settings).Generate(_world.CityLayout);
-            var map = new CoverMap(points, settings);
+            Cover = new CoverMap(points, settings);
             _coverPointView.Construct(points);
 
             foreach (SelectableUnit unit in _units)
             {
-                CombatUnit combatUnit = unit.GetComponent<CombatUnit>();
-                combatUnit.AddBonusSource(new CoverBonusSource(map, combatUnit.transform));
+                AddCover(unit.GetComponent<CombatUnit>());
             }
 
             foreach (CombatUnit enemy in _enemies)
             {
-                enemy.AddBonusSource(new CoverBonusSource(map, enemy.transform));
+                AddCover(enemy);
             }
+        }
+
+        private void AddCover(CombatUnit unit)
+        {
+            unit.AddBonusSource(new CoverBonusSource(Cover, unit.transform));
+        }
+
+        private void SetUpRecruit(SelectableUnit unit)
+        {
+            AddCover(unit.GetComponent<CombatUnit>());
+            AddOccupant(unit, new GarrisonOccupantSetup(Bonuses, unit.Orders, _world.VisibilityGrid), _registry);
         }
 
         private void InstallGarrisons()
@@ -76,16 +95,15 @@ namespace Stilargo.Gameplay.Composition
             IReadOnlyList<GarrisonBuilding> buildings = new GarrisonSlotGenerator(new GarrisonLayoutSettings()).Generate(_world.CityLayout);
             var directory = new GarrisonDirectory(buildings, _world.CityLayout.CellSize);
             Garrisons = directory;
-            var bonuses = new GarrisonBonuses();
-            var registry = new GarrisonOccupantRegistry();
+            _registry = new GarrisonOccupantRegistry();
 
             foreach (SelectableUnit unit in _units)
             {
-                AddOccupant(unit, new GarrisonOccupantSetup(bonuses, unit.Orders, _world.VisibilityGrid), registry);
+                AddOccupant(unit, new GarrisonOccupantSetup(Bonuses, unit.Orders, _world.VisibilityGrid), _registry);
             }
 
-            _moveOrderController.AddHandler(new GarrisonCommandHandler(directory, registry));
-            _exitOnMove = new GarrisonExitOnMove(_moveOrderController, registry);
+            _moveOrderController.AddHandler(new GarrisonCommandHandler(directory, _registry));
+            _exitOnMove = new GarrisonExitOnMove(_moveOrderController, _registry);
             _slotMarkerView.Construct(buildings);
         }
 

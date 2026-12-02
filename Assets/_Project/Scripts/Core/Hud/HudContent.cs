@@ -25,6 +25,16 @@ namespace Stilargo.Core.Hud
         /// <summary>The settings page's play options; null until <see cref="WithOptions"/> is called.</summary>
         public GameOptions Options { get; private set; }
 
+        /// <summary>The recruit button; null until <see cref="WithRecruitMenu"/> is called, and then not shown.</summary>
+        public RecruitMenu RecruitMenu { get; private set; }
+
+        public HudContent WithRecruitMenu(RecruitMenu recruitMenu)
+        {
+            HudContent copy = (HudContent)MemberwiseClone();
+            copy.RecruitMenu = recruitMenu ?? throw new ArgumentNullException(nameof(recruitMenu));
+            return copy;
+        }
+
         public HudContent WithOptions(GameOptions options)
         {
             HudContent copy = (HudContent)MemberwiseClone();

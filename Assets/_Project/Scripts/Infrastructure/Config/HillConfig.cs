@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Stilargo.Infrastructure.Config
 {
-    /// <summary>The shape of <c>Hill.json</c>: the hill zone and the AI rival that contests it.</summary>
+    /// <summary>The shape of <c>Hill.json</c>: the hill zone and the AI rival that contests it. Loading also reads the rival's <c>RivalAi.json</c>.</summary>
     [Serializable]
     public sealed class HillConfig
     {
@@ -16,7 +16,9 @@ namespace Stilargo.Infrastructure.Config
 
         public static HillRivalSettings Load()
         {
-            return ConfigFile.Read<HillConfig>(FileName).ToSettings();
+            HillRivalSettings settings = ConfigFile.Read<HillConfig>(FileName).ToSettings();
+            RivalAiConfig.Load().ApplyTo(settings.Rival);
+            return settings;
         }
 
         public HillRivalSettings ToSettings()

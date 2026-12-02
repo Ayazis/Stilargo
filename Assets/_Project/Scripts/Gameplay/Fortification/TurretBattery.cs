@@ -13,9 +13,10 @@ using UnityEngine;
 namespace Stilargo.Gameplay.Fortification
 {
     /// <summary>
-    /// Runs every turret built on a claimed house. Turrets only fire while their house stands and belongs to the
-    /// player, so a fallen or confiscated house's guns go quiet. Each turret also reveals the fog within its range,
-    /// because a gun on the roof should see what it can hit.
+    /// Runs every turret built on a claimed house, for either team. A turret is crewed by the team that built it and
+    /// only fires while its house stands and still belongs to that team, so a fallen or confiscated house's guns go
+    /// quiet. Each turret also reveals its team's fog within its range, because a gun on the roof should see what it
+    /// can hit, and it only shoots what its team can see.
     /// </summary>
     public sealed class TurretBattery : MonoBehaviour
     {
@@ -25,16 +26,18 @@ namespace Stilargo.Gameplay.Fortification
 
         private readonly Dictionary<MountedTurret, TurretRigView> _turrets = new Dictionary<MountedTurret, TurretRigView>();
         private HouseLedger _ledger;
-        private IReadOnlyList<ICombatTarget> _enemies;
-        private VisibilityGrid _grid;
+        private readonly Dictionary<MountedTurret, IReadOnlyList<ICombatTarget>> _targetsByTurret = new Dictionary<MountedTurret, IReadOnlyList<ICombatTarget>>();
+        private TurretSides _sides;
+        private VisibilityGrid _playerGrid;
+        private VisibilityGrid _rivalGrid;
         private RoofHeights _roofs;
         private TurretDeck _deck;
 
         /// <summary>Raised after a turret fires, hit or miss, with its muzzle position and what it aimed at.</summary>
         public event Action<Vector3, ICombatTarget> Fired;
 
-        /// <summary>The world supplies the fog grid each turret reveals and the roofs its deck stands on.</summary>
-        public void Construct(HouseLedger ledger, IReadOnlyList<ICombatTarget> enemies, WorldInstaller world)
+        /// <summary>The world supplies each team's fog grid and the roofs a turret deck stands on.</summary>
+        public void Construct(HouseLedger ledger, TurretSides sides, WorldInstaller world)
         {
             if (_ledger != null)
             {
@@ -47,13 +50,14 @@ namespace Stilargo.Gameplay.Fortification
             }
 
             _ledger = ledger ?? throw new ArgumentNullException(nameof(ledger));
-            _enemies = enemies ?? throw new ArgumentNullException(nameof(enemies));
+            _sides = sides ?? throw new ArgumentNullException(nameof(sides));
             if (world == null)
             {
                 throw new ArgumentNullException(nameof(world));
             }
 
-            _grid = world.VisibilityGrid ?? throw new InvalidOperationException("The world must be installed before the turrets.");
+            _playerGrid = world.VisibilityGrid ?? throw new InvalidOperationException("The world must be installed before the turrets.");
+            _rivalGrid = world.RivalVisibilityGrid;
             _roofs = world.Roofs;
             _deck = _modelPrefab.GetComponent<TurretDeck>();
             if (_deck == null)
@@ -91,13 +95,22 @@ namespace Stilargo.Gameplay.Fortification
             }
 
             ClaimedHouse house = _ledger.Houses.First(candidate => candidate.Slots.Contains(slot));
+            if (house.Owner == null)
+            {
+                throw new InvalidOperationException("A turret was built on a house nobody owns.");
+            }
 
+            Team crew = house.Owner.Value;
+            VisibilityGrid grid = crew == Team.Blue ? _playerGrid : _rivalGrid;
             WeaponSettings weapon = slot.Fortification.TurretWeapon;
-            var turret = new Turret(new Weapon(weapon), slot.Position, new VisibilityGridQuery(_grid));
-            _turrets.Add(new MountedTurret(house, turret, Team.Blue), CreateModel(slot, turret));
+            var turret = new Turret(new Weapon(weapon), slot.Position, new VisibilityGridQuery(grid));
+            var mounted = new MountedTurret(house, turret, crew);
+            _turrets.Add(mounted, CreateModel(slot, turret));
+            _targetsByTurret.Add(mounted, _sides.TargetsOf(crew));
+
             // The gun sits on the roof, so it looks over the lower buildings around it.
             float eyeHeight = slot.Position.Y + VisionSettings.DefaultEyeHeightMetres;
-            _grid.Register(new StaticVisionSource(new WorldPoint(slot.Position.X, slot.Position.Z), weapon.Range, eyeHeight));
+            grid.Register(new StaticVisionSource(new WorldPoint(slot.Position.X, slot.Position.Z), weapon.Range, eyeHeight));
         }
 
         private TurretRigView CreateModel(FortificationSlot slot, Turret turret)
@@ -123,7 +136,7 @@ namespace Stilargo.Gameplay.Fortification
                 }
 
                 Turret turret = mounted.Turret;
-                if (turret.Tick(Time.deltaTime, _enemies) != FireOutcome.NotFired)
+                if (turret.Tick(Time.deltaTime, _targetsByTurret[mounted]) != FireOutcome.NotFired)
                 {
                     pair.Value.ShotEffects.Play();
                     Fired?.Invoke(pair.Value.MuzzlePosition, turret.LastTarget);

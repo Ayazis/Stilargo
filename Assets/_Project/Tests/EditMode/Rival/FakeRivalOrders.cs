@@ -5,7 +5,10 @@ using Stilargo.Core.Orders;
 
 namespace Stilargo.Tests.EditMode.Rival
 {
-    /// <summary>Records move orders; a unit stays busy after an order until the test calls <see cref="Arrive"/>.</summary>
+    /// <summary>
+    /// Records move orders; a unit stays busy after an order until the test calls <see cref="Arrive"/>. A move order
+    /// takes the unit out of its garrison, like the game's rival orders do.
+    /// </summary>
     public sealed class FakeRivalOrders : IUnitOrders
     {
         private readonly FakeRivalUnit _unit;
@@ -21,10 +24,13 @@ namespace Stilargo.Tests.EditMode.Rival
 
         public List<Vector3> MoveTargets { get; } = new List<Vector3>();
 
+        public int StopCount { get; private set; }
+
         public Vector3 LastTarget => MoveTargets[MoveTargets.Count - 1];
 
         public void MoveTo(Vector3 destination)
         {
+            _unit.BoundFor = null;
             MoveTargets.Add(destination);
             IsIdle = false;
         }
@@ -36,6 +42,7 @@ namespace Stilargo.Tests.EditMode.Rival
 
         public void Stop()
         {
+            StopCount++;
             IsIdle = true;
         }
 

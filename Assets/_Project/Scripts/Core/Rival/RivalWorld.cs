@@ -1,4 +1,6 @@
 using System;
+using System.Numerics;
+using Stilargo.Core.Fortification;
 
 namespace Stilargo.Core.Rival
 {
@@ -17,5 +19,15 @@ namespace Stilargo.Core.Rival
         public RivalSurroundings Surroundings { get; }
 
         public RivalSettings Settings { get; }
+
+        /// <summary>Where the squad falls back to and delivers loot: its base house's door, else where it started.</summary>
+        public Vector3 Home
+        {
+            get
+            {
+                ClaimedHouse home = Surroundings.Houses.OwnBase;
+                return home == null ? Squad.StartPosition : home.Position;
+            }
+        }
     }
 }

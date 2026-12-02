@@ -1,4 +1,5 @@
 using System.Numerics;
+using Stilargo.Core.Garrison;
 using Stilargo.Core.Orders;
 using Stilargo.Core.Rival;
 using Stilargo.Core.Scavenging;
@@ -17,10 +18,27 @@ namespace Stilargo.Tests.EditMode.Rival
 
         public bool IsAlive { get; set; } = true;
 
+        public float HealthFraction { get; set; } = 1f;
+
         public FakeRivalOrders FakeOrders { get; }
 
         public IUnitOrders Orders => FakeOrders;
 
         public LootCarrier Carrier { get; } = new LootCarrier();
+
+        /// <summary>The building the unit was last told to garrison; a move order clears it, like leaving.</summary>
+        public GarrisonBuilding BoundFor { get; set; }
+
+        public bool IsGarrisoned => BoundFor != null;
+
+        public bool IsBoundFor(GarrisonBuilding building)
+        {
+            return building != null && BoundFor == building;
+        }
+
+        public void Garrison(GarrisonBuilding building)
+        {
+            BoundFor = building;
+        }
     }
 }

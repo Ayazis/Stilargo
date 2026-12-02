@@ -7,56 +7,46 @@ using Stilargo.Core.Scavenging;
 namespace Stilargo.Core.Rival
 {
     /// <summary>
-    /// Sends every idle unit to the loot cache nearest the rival's base, within its scavenge radius, or home when it
-    /// carries loot. Heads for the hill when the run is over, nothing is left to fetch, or the player alone holds it.
+    /// Sends every idle unit to the loot cache nearest the rival's home, within its scavenge radius, or home when it
+    /// carries loot. Wanted while there is loot to fetch, and less the more money the rival already has.
     /// </summary>
     public sealed class ScavengeStrategy : IRivalStrategy
     {
-        private float _elapsedSeconds;
-
         public string Name => "Scavenging";
+
+        public float Score(RivalWorld world)
+        {
+            if (!HasWorkLeft(world))
+            {
+                return 0f;
+            }
+
+            float wealth = world.Surroundings.Scavenging.DropOff.Wallet.Balance / (float)world.Settings.Economy.ComfortMoney;
+            return world.Settings.Scores.Scavenge * RivalOdds.Clamp01(1f - wealth);
+        }
 
         public void Enter(RivalWorld world)
         {
-            _elapsedSeconds = 0f;
-
-            // With nothing to fetch, the next tick heads straight back to the hill, so don't pull units off it.
-            if (!HasWorkLeft(world))
+            foreach (IRivalUnit unit in world.Squad.Available)
             {
-                return;
-            }
-
-            foreach (IRivalUnit unit in world.Squad.Units)
-            {
-                if (unit.IsAlive)
-                {
-                    Direct(world, unit);
-                }
+                Direct(world, unit);
             }
         }
 
-        public IRivalStrategy Tick(RivalWorld world, RivalStrategySet strategies, float deltaSeconds)
+        public void Tick(RivalWorld world, float deltaSeconds)
         {
-            _elapsedSeconds += deltaSeconds;
-            if (_elapsedSeconds >= world.Settings.ScavengeSeconds || world.Surroundings.IsPlayerHoldingHill || !HasWorkLeft(world))
+            foreach (IRivalUnit unit in world.Squad.Available)
             {
-                return strategies.ContestHill;
-            }
-
-            foreach (IRivalUnit unit in world.Squad.Units)
-            {
-                if (unit.IsAlive && unit.Orders.IsIdle)
+                if (unit.Orders.IsIdle)
                 {
                     Direct(world, unit);
                 }
             }
-
-            return this;
         }
 
         private static bool HasWorkLeft(RivalWorld world)
         {
-            return NearestCacheInRange(world) != null || world.Squad.Units.Any(unit => unit.IsAlive && unit.Carrier.IsCarrying);
+            return NearestCacheInRange(world) != null || world.Squad.Available.Any(unit => unit.Carrier.IsCarrying);
         }
 
         private static void Direct(RivalWorld world, IRivalUnit unit)
@@ -70,7 +60,7 @@ namespace Stilargo.Core.Rival
             LootCache cache = NearestCacheInRange(world);
             if (unit.Carrier.IsCarrying || cache == null)
             {
-                return world.Squad.BasePosition;
+                return world.Home;
             }
 
             return ToGround(cache.Position);
@@ -78,7 +68,7 @@ namespace Stilargo.Core.Rival
 
         private static LootCache NearestCacheInRange(RivalWorld world)
         {
-            Vector3 home = world.Squad.BasePosition;
+            Vector3 home = world.Home;
             LootCache cache = world.Surroundings.Scavenging.FindNearestAvailable(new WorldPoint(home.X, home.Z));
             if (cache == null || GroundDistance.Between(home, ToGround(cache.Position)) > world.Settings.ScavengeRadiusMetres)
             {

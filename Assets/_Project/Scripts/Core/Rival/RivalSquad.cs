@@ -6,10 +6,16 @@ using Stilargo.Core.Combat;
 
 namespace Stilargo.Core.Rival
 {
-    /// <summary>The rival's units and the base they start from and bring loot back to.</summary>
+    /// <summary>
+    /// The rival's units and the point they first gathered at. Recruits join during the match. A unit can be
+    /// withdrawn, e.g. when badly hurt: it stays in the squad but strategies no longer give it orders.
+    /// </summary>
     public sealed class RivalSquad
     {
-        public RivalSquad(IReadOnlyList<IRivalUnit> units, Vector3 basePosition)
+        private readonly List<IRivalUnit> _units;
+        private readonly HashSet<IRivalUnit> _withdrawn = new HashSet<IRivalUnit>();
+
+        public RivalSquad(IReadOnlyList<IRivalUnit> units, Vector3 startPosition)
         {
             if (units == null)
             {
@@ -21,16 +27,65 @@ namespace Stilargo.Core.Rival
                 throw new ArgumentException("A squad needs at least one unit and no null entries.", nameof(units));
             }
 
-            Units = units.ToList();
-            BasePosition = basePosition;
+            _units = units.ToList();
+            StartPosition = startPosition;
         }
 
-        /// <summary>All units, dead ones included, so each keeps its index for spreading out.</summary>
-        public IReadOnlyList<IRivalUnit> Units { get; }
+        /// <summary>Raised when a recruit joins.</summary>
+        public event Action<IRivalUnit> Joined;
 
-        public Vector3 BasePosition { get; }
+        /// <summary>All units, dead and withdrawn ones included, so each keeps its index for spreading out.</summary>
+        public IReadOnlyList<IRivalUnit> Units => _units;
 
-        public bool HasAliveUnits => Units.Any(unit => unit.IsAlive);
+        /// <summary>Where the squad first gathered; its home until the rival owns a house.</summary>
+        public Vector3 StartPosition { get; }
+
+        public bool HasAliveUnits => _units.Any(unit => unit.IsAlive);
+
+        public int LivingCount => _units.Count(unit => unit.IsAlive);
+
+        /// <summary>Living units that take orders from the strategies, in squad order.</summary>
+        public IEnumerable<IRivalUnit> Available => _units.Where(IsAvailable);
+
+        /// <summary>The combined health of the available units, so two half-dead soldiers count as one.</summary>
+        public float AvailableStrength => Available.Sum(unit => unit.HealthFraction);
+
+        public void Add(IRivalUnit unit)
+        {
+            if (unit == null)
+            {
+                throw new ArgumentNullException(nameof(unit));
+            }
+
+            if (_units.Contains(unit))
+            {
+                throw new InvalidOperationException("The unit is already in the squad.");
+            }
+
+            _units.Add(unit);
+            Joined?.Invoke(unit);
+        }
+
+        public bool IsAvailable(IRivalUnit unit)
+        {
+            return unit.IsAlive && !_withdrawn.Contains(unit);
+        }
+
+        public bool IsWithdrawn(IRivalUnit unit)
+        {
+            return _withdrawn.Contains(unit);
+        }
+
+        /// <summary>Takes the unit off the strategies' hands for good.</summary>
+        public void Withdraw(IRivalUnit unit)
+        {
+            if (!_units.Contains(unit))
+            {
+                throw new ArgumentException("The unit is not in the squad.", nameof(unit));
+            }
+
+            _withdrawn.Add(unit);
+        }
 
         /// <summary>Orders the unit to the destination unless it is already within the tolerance of it.</summary>
         public static void SendUnlessNear(IRivalUnit unit, Vector3 destination, float toleranceMetres)

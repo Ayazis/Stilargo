@@ -14,6 +14,17 @@ Scratchpad for Ci and FL: heads-ups, shared-file changes, questions and handover
 
 ---
 
+### 2026-12-02 · FL via Claude (autonomous enemy AI and recruiting, branch `feature/enemy-ai`)
+
+**@Ci: the AI rival now plays by the player's rules; combat, turret and installer contracts changed. No scene or prefab change.**
+- **Fog for the rival:** `WorldInstaller.RivalVisibilityGrid` is a second fog grid (never drawn) filled by the rival's soldiers, its garrisoned roof slots and its turrets. `FogTicker.Construct` takes several grids. `CombatRoster` now takes both visibilities, so enemies only target what the rival can see. Enemies use `WeakestTargetPriority` (focus fire).
+- **Brain:** `IRivalStrategy` is now `Score / Enter / Tick` instead of timer transitions. `RivalBrain` re-weighs every strategy each `reconsiderSeconds` and switches only when the current one has nothing to do, or when another is better by `switchMargin` after `minCommitSeconds`. Strategies: defend house, regroup, contest hill, claim house, confiscate, raid, scavenge, scout. `RivalIntel` remembers player units and houses the rival has actually seen.
+- **Economy:** the rival gets the player's starting money and house income (`HouseIncome` on its Red claim). `RivalQuartermaster` repairs, then recruits up to its target squad size, then fortifies its base, cheapest first, through the same `FortificationShop` / `HouseRepair`. Its drop-off follows its base (`BaseDropOff`).
+- **Tactics:** badly hurt units are withdrawn and fall back into the base house. Attackers take free cover near the objective (`ICoverFinder`, implemented by `CoverMap.PointsNear`). Rival units can garrison: `HillRivalInstaller` adds a `GarrisonOccupant` at runtime, and `GarrisonLeavingOrders` leaves the building on a new move.
+- **Recruiting, both sides:** `Core/Recruitment/Barracks` (cost, cooldown, cap from the new `Recruit.json`). `CombatInstaller.RecruitPlayerUnit/RecruitEnemyUnit` clone the first scene unit of each side (copied before construction) and announce it on `GameContext.Recruits`. `CoverGarrisonInstaller`, `UnitWorldInstaller`, `AudioInstaller` and `HillRivalInstaller` finish recruits there. The HUD has a Recruit button (`RecruitMenu` / `RecruitPanel`). Player recruits appear at the player's base, or at the map entry while there is none.
+- **Turrets:** `TurretBattery` serves both teams: the crew is the house owner when it was built, and each team fires at the other's live units with its own fog (`TurretSides`). `FortificationInstaller._enemies` and `HillRivalInstaller._playerUnits` are gone (the editor setup scripts were updated). `MatchLoop` gets the live unit lists, so recruits count for the hill and the referee.
+- **Config:** new `RivalAi.json` (decisions, scores, economy, tactics) and `Recruit.json`. In `Hill.json` the rival's `scavengeSeconds` / `contestSeconds` / `raidSeconds` / `confiscateSeconds` keys are removed, since the timers are replaced by scores.
+
 ### 2026-11-27 · Ci (real turret model, branch `feature/turret-model`)
 
 **@FL: `Main` scene regenerated (regenerate, don't merge YAML); turret contracts changed.**
