@@ -464,3 +464,9 @@ Opening the project in Unity 6000.6.10f1 (batch test/build) rewrote `GraphicsSet
 - Fully owned block: houses take `fullBlockDamageMultiplier` of the damage (`HouseTarget.WithProtection`) and garrisoned soldiers get `fullBlockSightBonusMetres` combat sight (`GarrisonOccupantSetup.WithBuildingBonus`, via `CoverGarrisonInstaller.BuildingBonus`, a `BuildingBonusLink`). Fog reveal is unchanged.
 - Isolated house: earns `isolatedIncomeMultiplier` (`HouseIncomeRate.WithModifier`) and cannot be fortified (`FortificationShop.WithPermit`, new `PurchaseResult.NotConnected`). Applies to both sides.
 - New config `Config/Territory.json`. No scene or prefab changes.
+
+### 2026-12-03 · Ci via Claude (phase 2 step 11: territory economy, branch `feature/territory-blocks`)
+
+**@FL: income now depends on location and landmarks; new hooks on Barracks and SkillProgression**
+- `TerritoryEffects.IncomeMultiplierFor` = connection (isolated `isolatedIncomeMultiplier`) × fully owned block (1 + `fullBlockIncomeBonusFraction`, 0.15) × corner building (`cornerIncomeMultiplier`, 1.25; `TerritoryBlocks.IsOnCorner`) × landmark bonus. A lone building outside every block no longer counts as a full block (`TerritoryBlocks.IsTownBlock`).
+- Landmarks (`LandmarkHoldings`, `LandmarkPerks`, `Territory.json` → `landmarks`): every owned church/school/tavern adds a fraction to all the team's house income; holding one also gives a perk: church → +sight for all the team's garrisons, school → ×XP for the team (`SkillProgression.WithModifier`), tavern → cheaper recruits (`Barracks.WithCostModifier`, `Barracks.CostMoney`; `RecruitMenu` shows it). Plot `incomeMultiplier` from `Buildings.json` still applies on top.

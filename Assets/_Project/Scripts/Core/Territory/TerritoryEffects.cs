@@ -7,21 +7,23 @@ using Stilargo.Core.Income;
 namespace Stilargo.Core.Territory
 {
     /// <summary>
-    /// What territory does in play: houses in a fully owned block take less damage and let their garrison see
-    /// farther; a house cut off from its base earns less and cannot be fortified.
+    /// What territory does in play. Houses in a fully owned block take less damage, earn more and let their garrison
+    /// see farther; corner buildings earn more; held landmarks raise all the team's income and its garrisons' sight
+    /// (church). A house cut off from its base earns less and cannot be fortified.
     /// </summary>
     public sealed class TerritoryEffects : IHouseProtection, IBuildingBonus, IUpgradePermit, IHouseIncomeModifier
     {
-        private const float NoHitChanceReduction = 1f;
-        private const float FullIncome = 1f;
+        private const float NoChange = 1f;
 
         private readonly TerritoryMap _map;
         private readonly TerritorySettings _settings;
+        private readonly LandmarkPerks _perks;
 
-        public TerritoryEffects(TerritoryMap map, TerritorySettings settings)
+        public TerritoryEffects(TerritoryMap map, TerritorySettings settings, LandmarkPerks perks)
         {
             _map = map ?? throw new ArgumentNullException(nameof(map));
             _settings = settings ?? throw new ArgumentNullException(nameof(settings));
+            _perks = perks ?? throw new ArgumentNullException(nameof(perks));
         }
 
         public CombatProtection ProtectionFor(ClaimedHouse house)
@@ -32,7 +34,7 @@ namespace Stilargo.Core.Territory
             }
 
             return _map.IsInOwnersFullBlock(house.Building)
-                ? new CombatProtection(NoHitChanceReduction, _settings.FullBlockDamageMultiplier)
+                ? new CombatProtection(NoChange, _settings.FullBlockDamageMultiplier)
                 : CombatProtection.None;
         }
 
@@ -43,9 +45,14 @@ namespace Stilargo.Core.Territory
                 throw new ArgumentNullException(nameof(building));
             }
 
-            return _map.IsInOwnersFullBlock(building)
-                ? new PositionBonus(0f, _settings.FullBlockSightBonusMetres, CombatProtection.None)
-                : PositionBonus.None;
+            Team? owner = _map.OwnerOf(building);
+            if (owner == null)
+            {
+                return PositionBonus.None;
+            }
+
+            float blockSight = _map.IsInOwnersFullBlock(building) ? _settings.FullBlockSightBonusMetres : 0f;
+            return new PositionBonus(0f, blockSight + _perks.SightBonusMetresFor(owner.Value), CombatProtection.None);
         }
 
         public bool CanUpgrade(ClaimedHouse house)
@@ -55,7 +62,29 @@ namespace Stilargo.Core.Territory
 
         public float IncomeMultiplierFor(ClaimedHouse house)
         {
-            return _map.IsConnected(house) ? FullIncome : _settings.IsolatedIncomeMultiplier;
+            if (house == null)
+            {
+                throw new ArgumentNullException(nameof(house));
+            }
+
+            if (house.Owner == null)
+            {
+                return NoChange;
+            }
+
+            return ConnectionMultiplier(house) * LocationMultiplier(house.Building) * _perks.IncomeMultiplierFor(house.Owner.Value);
+        }
+
+        private float ConnectionMultiplier(ClaimedHouse house)
+        {
+            return _map.IsConnected(house) ? NoChange : _settings.IsolatedIncomeMultiplier;
+        }
+
+        private float LocationMultiplier(GarrisonBuilding building)
+        {
+            float block = _map.IsInOwnersFullBlock(building) ? NoChange + _settings.FullBlockIncomeBonusFraction : NoChange;
+            float corner = _map.Blocks.IsOnCorner(building) ? _settings.CornerIncomeMultiplier : NoChange;
+            return block * corner;
         }
     }
 }

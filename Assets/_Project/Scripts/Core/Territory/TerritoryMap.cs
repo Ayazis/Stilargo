@@ -113,8 +113,9 @@ namespace Stilargo.Core.Territory
 
         private Team? FindFullOwner(int block)
         {
+            // A lone building is not a block worth a bonus.
             IReadOnlyList<GarrisonBuilding> buildings = _blocks.BuildingsIn(block);
-            if (buildings.Count == 0)
+            if (!_blocks.IsTownBlock(block) || buildings.Count == 0)
             {
                 return null;
             }
@@ -168,8 +169,14 @@ namespace Stilargo.Core.Territory
             return claim.House;
         }
 
-        private Team? OwnerOf(GarrisonBuilding building)
+        /// <summary>The team that owns the building while it stands, or null.</summary>
+        public Team? OwnerOf(GarrisonBuilding building)
         {
+            if (building == null)
+            {
+                throw new ArgumentNullException(nameof(building));
+            }
+
             return _ledger.TryGetHouse(building, out ClaimedHouse house) ? house.Owner : null;
         }
     }

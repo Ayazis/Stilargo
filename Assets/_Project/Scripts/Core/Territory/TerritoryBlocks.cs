@@ -16,6 +16,7 @@ namespace Stilargo.Core.Territory
         private readonly List<List<GarrisonBuilding>> _buildings = new List<List<GarrisonBuilding>>();
         private readonly List<List<int>> _neighbours = new List<List<int>>();
         private readonly Dictionary<GarrisonBuilding, int> _blockOfBuilding = new Dictionary<GarrisonBuilding, int>();
+        private readonly int _townBlockCount;
 
         /// <param name="linkGapCells">Blocks link when at most this many cells of street lie between them.</param>
         public TerritoryBlocks(IReadOnlyList<GridRect> blocks, IReadOnlyList<GarrisonBuilding> buildings, int linkGapCells)
@@ -36,7 +37,8 @@ namespace Stilargo.Core.Territory
             }
 
             _areas = blocks.ToList();
-            foreach (GridRect _ in _areas)
+            _townBlockCount = _areas.Count;
+            for (int block = 0; block < _townBlockCount; block++)
             {
                 _buildings.Add(new List<GarrisonBuilding>());
             }
@@ -69,6 +71,31 @@ namespace Stilargo.Core.Territory
             }
 
             return block;
+        }
+
+        /// <summary>False for the block of its own that a building outside every town block gets.</summary>
+        public bool IsTownBlock(int block)
+        {
+            return block < _townBlockCount;
+        }
+
+        /// <summary>
+        /// True when the building fills a corner of its town block, so it faces a crossing. A building outside every
+        /// block stands alone and has no corner.
+        /// </summary>
+        public bool IsOnCorner(GarrisonBuilding building)
+        {
+            int block = BlockOf(building);
+            if (!IsTownBlock(block))
+            {
+                return false;
+            }
+
+            GridRect area = _areas[block];
+            GridRect plot = building.Plot.Area;
+            bool touchesWestOrEast = plot.Min.X == area.Min.X || plot.XMax == area.XMax;
+            bool touchesSouthOrNorth = plot.Min.Y == area.Min.Y || plot.YMax == area.YMax;
+            return touchesWestOrEast && touchesSouthOrNorth;
         }
 
         public IReadOnlyList<GarrisonBuilding> BuildingsIn(int block)

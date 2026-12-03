@@ -15,6 +15,9 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private float fullBlockDamageMultiplier = TerritorySettings.DefaultFullBlockDamageMultiplier;
         [SerializeField] private float fullBlockSightBonusMetres = TerritorySettings.DefaultFullBlockSightBonusMetres;
         [SerializeField] private float isolatedIncomeMultiplier = TerritorySettings.DefaultIsolatedIncomeMultiplier;
+        [SerializeField] private float fullBlockIncomeBonusFraction = TerritorySettings.DefaultFullBlockIncomeBonusFraction;
+        [SerializeField] private float cornerIncomeMultiplier = TerritorySettings.DefaultCornerIncomeMultiplier;
+        [SerializeField] private LandmarksEntry landmarks = new LandmarksEntry();
 
         public static TerritorySettings Load()
         {
@@ -28,7 +31,9 @@ namespace Stilargo.Infrastructure.Config
                 return new TerritorySettings()
                     .WithBlockLinkGap(blockLinkGapMetres)
                     .WithFullBlockBonus(fullBlockDamageMultiplier, fullBlockSightBonusMetres)
-                    .WithIsolatedIncome(isolatedIncomeMultiplier);
+                    .WithIsolatedIncome(isolatedIncomeMultiplier)
+                    .WithLocationIncome(fullBlockIncomeBonusFraction, cornerIncomeMultiplier)
+                    .WithLandmarks(landmarks.ToSettings());
             }
             catch (ArgumentException exception)
             {

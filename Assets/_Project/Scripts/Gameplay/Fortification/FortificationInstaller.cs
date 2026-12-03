@@ -54,6 +54,9 @@ namespace Stilargo.Gameplay.Fortification
         /// <summary>Block bonuses and isolation penalties for both sides; null until <see cref="Install"/> has run.</summary>
         public TerritoryEffects TerritoryEffects { get; private set; }
 
+        /// <summary>What held churches, schools and taverns give each side; null until <see cref="Install"/> has run.</summary>
+        public LandmarkPerks LandmarkPerks { get; private set; }
+
         /// <summary>The cover and garrison installer this one builds on; its buildings are what teams claim.</summary>
         public CoverGarrisonInstaller Garrisons => _garrisons;
 
@@ -101,8 +104,10 @@ namespace Stilargo.Gameplay.Fortification
             var blocks = new TerritoryBlocks(_world.CityLayout.Blocks, _garrisons.Garrisons.Buildings, linkGapCells);
             Territory = new TerritoryMap(blocks, Ledger);
             Territory.TrackBase(Claim);
-            TerritoryEffects = new TerritoryEffects(Territory, settings);
+            LandmarkPerks = new LandmarkPerks(new LandmarkHoldings(Ledger), settings.Landmarks);
+            TerritoryEffects = new TerritoryEffects(Territory, settings, LandmarkPerks);
             _garrisons.BuildingBonus.Use(TerritoryEffects);
+            _combat.SkillProgression.WithModifier(LandmarkPerks);
         }
 
         // Recruits report at the player's base, or where the squad entered the map while there is none.
@@ -113,7 +118,7 @@ namespace Stilargo.Gameplay.Fortification
                 _combat.LivePlayerUnits,
                 () => Claim.House == null ? entry : Claim.House.Position,
                 position => _combat.RecruitPlayerUnit(position));
-            var barracks = new Barracks(_world.Wallet, settings, spawner);
+            Barracks barracks = new Barracks(_world.Wallet, settings, spawner).WithCostModifier(new TeamRecruitCost(LandmarkPerks, Team.Blue));
             gameObject.AddComponent<BarracksTicker>().Construct(barracks);
             return barracks;
         }

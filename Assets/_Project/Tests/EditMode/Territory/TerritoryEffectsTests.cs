@@ -26,8 +26,10 @@ namespace Stilargo.Tests.EditMode.Territory
             _town = new TerritoryTestTown();
             TerritorySettings settings = new TerritorySettings()
                 .WithFullBlockBonus(DamageMultiplier, SightMetres)
-                .WithIsolatedIncome(IsolatedIncome);
-            _effects = new TerritoryEffects(_town.Map, settings);
+                .WithIsolatedIncome(IsolatedIncome)
+                .WithLocationIncome(0f, 1f);
+            var perks = new LandmarkPerks(new LandmarkHoldings(_town.Ledger), settings.Landmarks);
+            _effects = new TerritoryEffects(_town.Map, settings, perks);
         }
 
         [Test]

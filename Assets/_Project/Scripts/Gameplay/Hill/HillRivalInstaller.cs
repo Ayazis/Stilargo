@@ -10,6 +10,7 @@ using Stilargo.Core.Match;
 using Stilargo.Core.Recruitment;
 using Stilargo.Core.Rival;
 using Stilargo.Core.Scavenging;
+using Stilargo.Core.Territory;
 using Stilargo.Gameplay.Combat;
 using Stilargo.Gameplay.Composition;
 using Stilargo.Gameplay.Fortification;
@@ -203,7 +204,8 @@ namespace Stilargo.Gameplay.Hill
         private RivalQuartermaster CreateQuartermaster(GameConfig config, RivalWorld world)
         {
             var spawner = new RecruitSpawner(_combat.LiveEnemyUnits, () => world.Home, position => _combat.RecruitEnemyUnit(position));
-            var barracks = new Barracks(RivalWallet, config.Recruit, spawner);
+            Barracks barracks = new Barracks(RivalWallet, config.Recruit, spawner)
+                .WithCostModifier(new TeamRecruitCost(_fortifications.LandmarkPerks, Team.Red));
             gameObject.AddComponent<BarracksTicker>().Construct(barracks);
             FortificationShop shop = new FortificationShop(RivalWallet, config.Fortifications.Definitions).WithPermit(_fortifications.TerritoryEffects);
             var purse = new RivalPurse(RivalWallet, shop, new HouseRepair(config.HouseIncome, RivalWallet));

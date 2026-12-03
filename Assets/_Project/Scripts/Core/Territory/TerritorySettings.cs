@@ -12,6 +12,17 @@ namespace Stilargo.Core.Territory
         public const float DefaultFullBlockDamageMultiplier = 0.75f;
         public const float DefaultFullBlockSightBonusMetres = 6f;
         public const float DefaultIsolatedIncomeMultiplier = 0.5f;
+        public const float DefaultFullBlockIncomeBonusFraction = 0.15f;
+        public const float DefaultCornerIncomeMultiplier = 1.25f;
+
+        /// <summary>Extra income for a house in a fully owned block, as a fraction.</summary>
+        public float FullBlockIncomeBonusFraction { get; private set; } = DefaultFullBlockIncomeBonusFraction;
+
+        /// <summary>Income multiplier for a building on a block corner, where it faces a crossing (1 or more).</summary>
+        public float CornerIncomeMultiplier { get; private set; } = DefaultCornerIncomeMultiplier;
+
+        /// <summary>What churches, schools and taverns give the team that owns them.</summary>
+        public LandmarkSettings Landmarks { get; private set; } = new LandmarkSettings();
 
         /// <summary>Two blocks link when no more than this lies between them (one street is 8 m).</summary>
         public float BlockLinkGapMetres { get; private set; } = DefaultBlockLinkGapMetres;
@@ -41,6 +52,24 @@ namespace Stilargo.Core.Territory
         public TerritorySettings WithIsolatedIncome(float multiplier)
         {
             IsolatedIncomeMultiplier = RequireFraction(multiplier, nameof(multiplier));
+            return this;
+        }
+
+        public TerritorySettings WithLocationIncome(float fullBlockBonusFraction, float cornerMultiplier)
+        {
+            FullBlockIncomeBonusFraction = RequireNonNegative(fullBlockBonusFraction, nameof(fullBlockBonusFraction));
+            if (!(cornerMultiplier >= 1f) || float.IsInfinity(cornerMultiplier))
+            {
+                throw new ArgumentOutOfRangeException(nameof(cornerMultiplier), cornerMultiplier, "Must be 1 or more and finite.");
+            }
+
+            CornerIncomeMultiplier = cornerMultiplier;
+            return this;
+        }
+
+        public TerritorySettings WithLandmarks(LandmarkSettings landmarks)
+        {
+            Landmarks = landmarks ?? throw new ArgumentNullException(nameof(landmarks));
             return this;
         }
 

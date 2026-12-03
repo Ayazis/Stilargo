@@ -2,5 +2,15 @@
     "blockLinkGapMetres": 10,
     "fullBlockDamageMultiplier": 0.75,
     "fullBlockSightBonusMetres": 6,
-    "isolatedIncomeMultiplier": 0.5
+    "fullBlockIncomeBonusFraction": 0.15,
+    "cornerIncomeMultiplier": 1.25,
+    "isolatedIncomeMultiplier": 0.5,
+    "landmarks": {
+        "churchIncomeBonusFraction": 0.05,
+        "schoolIncomeBonusFraction": 0.05,
+        "tavernIncomeBonusFraction": 0.08,
+        "churchSightBonusMetres": 4,
+        "schoolExperienceMultiplier": 1.25,
+        "tavernRecruitCostMultiplier": 0.8
+    }
 }

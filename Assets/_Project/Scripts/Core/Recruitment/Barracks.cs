@@ -11,6 +11,7 @@ namespace Stilargo.Core.Recruitment
     {
         private readonly Wallet _wallet;
         private readonly IRecruitSpawner _spawner;
+        private IRecruitCostModifier _costModifier;
 
         public Barracks(Wallet wallet, RecruitSettings settings, IRecruitSpawner spawner)
         {
@@ -23,6 +24,18 @@ namespace Stilargo.Core.Recruitment
         public event Action Recruited;
 
         public RecruitSettings Settings { get; }
+
+        /// <summary>What the next recruit costs: the configured price, scaled by the modifier if there is one.</summary>
+        public int CostMoney => _costModifier == null
+            ? Settings.CostMoney
+            : (int)Math.Ceiling(Settings.CostMoney * _costModifier.CostMultiplier);
+
+        /// <summary>Scales the recruit price, e.g. cheaper while the side holds a tavern.</summary>
+        public Barracks WithCostModifier(IRecruitCostModifier modifier)
+        {
+            _costModifier = modifier ?? throw new ArgumentNullException(nameof(modifier));
+            return this;
+        }
 
         public float CooldownRemainingSeconds { get; private set; }
 
@@ -51,7 +64,7 @@ namespace Stilargo.Core.Recruitment
                 return RecruitResult.CoolingDown;
             }
 
-            return _wallet.CanAfford(Settings.CostMoney) ? RecruitResult.Recruited : RecruitResult.CannotAfford;
+            return _wallet.CanAfford(CostMoney) ?RecruitResult.Recruited : RecruitResult.CannotAfford;
         }
 
         public RecruitResult TryRecruit()
@@ -62,7 +75,7 @@ namespace Stilargo.Core.Recruitment
                 return result;
             }
 
-            _wallet.TrySpend(Settings.CostMoney);
+            _wallet.TrySpend(CostMoney);
             _spawner.Spawn();
             CooldownRemainingSeconds = Settings.CooldownSeconds;
             Recruited?.Invoke();
