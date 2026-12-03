@@ -2,6 +2,64 @@
     "masterVolume": 0.8,
     "effectsVolume": 0.8,
     "interfaceVolume": 0.6,
-    "fullVolumeDistanceMetres": 25,
-    "silentDistanceMetres": 110
+    "fullVolumeDistanceMetres": 20,
+    "silentDistanceMetres": 400,
+    "distantBlendStartMetres": 70,
+    "distantBlendEndMetres": 160,
+    "pitchVariation": 0.05,
+    "recordings": [
+        {
+            "cue": "RifleShot",
+            "volume": 0.9,
+            "closeFiles": ["Guns/rifle_close_01.ogg", "Guns/rifle_close_02.ogg", "Guns/rifle_close_03.ogg", "Guns/rifle_close_04.ogg", "Guns/rifle_close_05.ogg"],
+            "distantFiles": ["Guns/rifle_distant_01.ogg", "Guns/rifle_distant_02.ogg", "Guns/rifle_distant_03.ogg"]
+        },
+        {
+            "cue": "EnemyRifleShot",
+            "volume": 0.85,
+            "closeFiles": ["Guns/rifle_close_01.ogg", "Guns/rifle_close_02.ogg", "Guns/rifle_close_03.ogg", "Guns/rifle_close_04.ogg", "Guns/rifle_close_05.ogg"],
+            "distantFiles": ["Guns/rifle_distant_01.ogg", "Guns/rifle_distant_02.ogg", "Guns/rifle_distant_03.ogg"]
+        },
+        {
+            "cue": "TurretShot",
+            "volume": 1.0,
+            "closeFiles": ["Guns/turret_close_01.ogg", "Guns/turret_close_02.ogg", "Guns/turret_close_03.ogg"],
+            "distantFiles": ["Guns/rifle_distant_01.ogg", "Guns/rifle_distant_02.ogg", "Guns/rifle_distant_03.ogg"]
+        },
+        {
+            "cue": "BulletHit",
+            "volume": 0.6,
+            "closeFiles": ["Impacts/bullet_hit_01.ogg", "Impacts/bullet_hit_02.ogg", "Impacts/bullet_hit_03.ogg", "Impacts/bullet_hit_04.ogg"]
+        },
+        {
+            "cue": "Ricochet",
+            "volume": 0.5,
+            "closeFiles": ["Impacts/ricochet_01.ogg", "Impacts/ricochet_02.ogg", "Impacts/ricochet_03.ogg", "Impacts/ricochet_04.ogg", "Impacts/ricochet_05.ogg"]
+        },
+        {
+            "cue": "Death",
+            "volume": 0.8,
+            "closeFiles": ["Voices/death_01.ogg", "Voices/death_02.ogg", "Voices/death_03.ogg", "Voices/death_04.ogg"]
+        },
+        {
+            "cue": "Build",
+            "volume": 0.7,
+            "closeFiles": ["Building/hammer_01.ogg", "Building/hammer_02.ogg", "Building/hammer_03.ogg"]
+        },
+        {
+            "cue": "UiClick",
+            "volume": 0.6,
+            "closeFiles": ["Interface/click_01.ogg", "Interface/click_02.ogg", "Interface/click_03.ogg"]
+        },
+        {
+            "cue": "MutantGrowl",
+            "volume": 0.8,
+            "closeFiles": ["Mutants/growl_01.ogg", "Mutants/growl_02.ogg", "Mutants/growl_03.ogg", "Mutants/growl_04.ogg", "Mutants/growl_05.ogg"]
+        },
+        {
+            "cue": "MutantAttack",
+            "volume": 0.9,
+            "closeFiles": ["Mutants/attack_01.ogg", "Mutants/attack_02.ogg", "Mutants/attack_03.ogg", "Mutants/attack_04.ogg"]
+        }
+    ]
 }

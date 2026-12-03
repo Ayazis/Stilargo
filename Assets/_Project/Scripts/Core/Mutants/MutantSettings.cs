@@ -1,0 +1,172 @@
+using System;
+using Stilargo.Core.Combat;
+
+namespace Stilargo.Core.Mutants
+{
+    /// <summary>Tunable numbers for the street mutants: group sizes, body, melee attack, population and wandering.</summary>
+    public sealed class MutantSettings
+    {
+        public const int DefaultMinGroupSize = 2;
+        public const int DefaultMaxGroupSize = 4;
+        public const float DefaultMaxHealth = 60f;
+        public const float DefaultMoveSpeedMetresPerSecond = 3.2f;
+        public const float DefaultSightRangeMetres = 25f;
+        public const float DefaultAttackRangeMetres = 1.8f;
+        public const float DefaultDamagePerHit = 12f;
+        public const float DefaultSecondsBetweenAttacks = 1.2f;
+        public const float DefaultHitChance = 0.8f;
+        public const int DefaultStartGroupCount = 5;
+        public const int DefaultEndGroupCount = 1;
+        public const float DefaultThinOutMinutes = 12f;
+        public const float DefaultSpawnIntervalSeconds = 20f;
+        public const float DefaultMinSpawnDistanceFromSoldiersMetres = 45f;
+        public const float DefaultWanderRadiusMetres = 30f;
+        public const float DefaultWanderPauseSeconds = 4f;
+
+        private const float SecondsPerMinute = 60f;
+
+        public int MinGroupSize { get; private set; } = DefaultMinGroupSize;
+        public int MaxGroupSize { get; private set; } = DefaultMaxGroupSize;
+        public float MaxHealth { get; private set; } = DefaultMaxHealth;
+        public float MoveSpeedMetresPerSecond { get; private set; } = DefaultMoveSpeedMetresPerSecond;
+        public float SightRangeMetres { get; private set; } = DefaultSightRangeMetres;
+        public float AttackRangeMetres { get; private set; } = DefaultAttackRangeMetres;
+        public float DamagePerHit { get; private set; } = DefaultDamagePerHit;
+        public float SecondsBetweenAttacks { get; private set; } = DefaultSecondsBetweenAttacks;
+        public float HitChance { get; private set; } = DefaultHitChance;
+        public int StartGroupCount { get; private set; } = DefaultStartGroupCount;
+        public int EndGroupCount { get; private set; } = DefaultEndGroupCount;
+        public float ThinOutMinutes { get; private set; } = DefaultThinOutMinutes;
+        public float SpawnIntervalSeconds { get; private set; } = DefaultSpawnIntervalSeconds;
+        public float MinSpawnDistanceFromSoldiersMetres { get; private set; } = DefaultMinSpawnDistanceFromSoldiersMetres;
+        public float WanderRadiusMetres { get; private set; } = DefaultWanderRadiusMetres;
+        public float WanderPauseSeconds { get; private set; } = DefaultWanderPauseSeconds;
+
+        public float ThinOutSeconds => ThinOutMinutes * SecondsPerMinute;
+
+        public MutantSettings WithGroupSize(int min, int max)
+        {
+            RequirePositive(min, nameof(min));
+            if (max < min)
+            {
+                throw new ArgumentOutOfRangeException(nameof(max), max, "Max group size must be at least the min group size.");
+            }
+
+            MinGroupSize = min;
+            MaxGroupSize = max;
+            return this;
+        }
+
+        public MutantSettings WithBody(float maxHealth, float moveSpeedMetresPerSecond, float sightRangeMetres)
+        {
+            RequirePositive(maxHealth, nameof(maxHealth));
+            RequirePositive(moveSpeedMetresPerSecond, nameof(moveSpeedMetresPerSecond));
+            RequirePositive(sightRangeMetres, nameof(sightRangeMetres));
+            if (sightRangeMetres < AttackRangeMetres)
+            {
+                throw new ArgumentOutOfRangeException(nameof(sightRangeMetres), sightRangeMetres, "Sight range must be at least the attack range.");
+            }
+
+            MaxHealth = maxHealth;
+            MoveSpeedMetresPerSecond = moveSpeedMetresPerSecond;
+            SightRangeMetres = sightRangeMetres;
+            return this;
+        }
+
+        public MutantSettings WithAttack(float rangeMetres, float damagePerHit, float secondsBetweenAttacks)
+        {
+            RequirePositive(rangeMetres, nameof(rangeMetres));
+            RequirePositive(damagePerHit, nameof(damagePerHit));
+            RequireNonNegative(secondsBetweenAttacks, nameof(secondsBetweenAttacks));
+            if (rangeMetres > SightRangeMetres)
+            {
+                throw new ArgumentOutOfRangeException(nameof(rangeMetres), rangeMetres, "Attack range must not exceed the sight range.");
+            }
+
+            AttackRangeMetres = rangeMetres;
+            DamagePerHit = damagePerHit;
+            SecondsBetweenAttacks = secondsBetweenAttacks;
+            return this;
+        }
+
+        public MutantSettings WithHitChance(float hitChance)
+        {
+            if (!(hitChance >= 0f && hitChance <= 1f))
+            {
+                throw new ArgumentOutOfRangeException(nameof(hitChance), hitChance, "Hit chance must be in [0, 1].");
+            }
+
+            HitChance = hitChance;
+            return this;
+        }
+
+        public MutantSettings WithPopulation(int startGroupCount, int endGroupCount, float thinOutMinutes)
+        {
+            RequireNonNegative(startGroupCount, nameof(startGroupCount));
+            RequireNonNegative(endGroupCount, nameof(endGroupCount));
+            RequirePositive(thinOutMinutes, nameof(thinOutMinutes));
+            StartGroupCount = startGroupCount;
+            EndGroupCount = endGroupCount;
+            ThinOutMinutes = thinOutMinutes;
+            return this;
+        }
+
+        public MutantSettings WithSpawning(float spawnIntervalSeconds, float minSpawnDistanceFromSoldiersMetres)
+        {
+            RequireNonNegative(spawnIntervalSeconds, nameof(spawnIntervalSeconds));
+            RequireNonNegative(minSpawnDistanceFromSoldiersMetres, nameof(minSpawnDistanceFromSoldiersMetres));
+            SpawnIntervalSeconds = spawnIntervalSeconds;
+            MinSpawnDistanceFromSoldiersMetres = minSpawnDistanceFromSoldiersMetres;
+            return this;
+        }
+
+        public MutantSettings WithWander(float radiusMetres, float pauseSeconds)
+        {
+            RequirePositive(radiusMetres, nameof(radiusMetres));
+            RequireNonNegative(pauseSeconds, nameof(pauseSeconds));
+            WanderRadiusMetres = radiusMetres;
+            WanderPauseSeconds = pauseSeconds;
+            return this;
+        }
+
+        public const float DefaultHomeDriftMetres = 10f;
+
+        /// <summary>How far a group's home moves towards the nearest soldier at each wander stop, so groups roam the town.</summary>
+        public float HomeDriftMetres { get; private set; } = DefaultHomeDriftMetres;
+
+        public MutantSettings WithHomeDrift(float metres)
+        {
+            RequireNonNegative(metres, nameof(metres));
+            HomeDriftMetres = metres;
+            return this;
+        }
+
+        /// <summary>The melee "weapon" the combat code swings for a mutant.</summary>
+        public WeaponSettings ToWeaponSettings()
+        {
+            return new WeaponSettings(DamagePerHit, AttackRangeMetres, SecondsBetweenAttacks).WithHitChance(HitChance);
+        }
+
+        /// <summary>Health, attack and sight in the shape the combat code uses for soldiers.</summary>
+        public UnitSideSettings ToUnitSideSettings()
+        {
+            return new UnitSideSettings(MaxHealth, ToWeaponSettings(), SightRangeMetres);
+        }
+
+        private static void RequirePositive(float value, string name)
+        {
+            if (!(value > 0f) || float.IsInfinity(value))
+            {
+                throw new ArgumentOutOfRangeException(name, value, "Must be a positive number.");
+            }
+        }
+
+        private static void RequireNonNegative(float value, string name)
+        {
+            if (!(value >= 0f) || float.IsInfinity(value))
+            {
+                throw new ArgumentOutOfRangeException(name, value, "Must not be negative.");
+            }
+        }
+    }
+}

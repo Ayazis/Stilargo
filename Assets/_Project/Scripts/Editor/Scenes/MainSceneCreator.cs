@@ -77,6 +77,7 @@ namespace Stilargo.Editor.Scenes
 
         private const string EnemiesField = "_enemies";
         private const string StanceControllerField = "_stanceController";
+        private const string MutantAvatarField = "_mutantAvatar";
         private const string LineRendererField = "_lineRenderer";
 
         // Enemies stand in a row along the east high road, where the rival enters the map.
@@ -501,6 +502,7 @@ namespace Stilargo.Editor.Scenes
             fields.FindProperty(MoveOrderControllerField).objectReferenceValue = controls.AddComponent<MoveOrderController>();
             fields.FindProperty(FormationLabelViewField).objectReferenceValue = controls.AddComponent<FormationLabelView>();
             fields.FindProperty(StanceControllerField).objectReferenceValue = controls.AddComponent<StanceController>();
+            fields.FindProperty(MutantAvatarField).objectReferenceValue = UnitAvatars.LoadOrCreateMutant();
 
             SerializedProperty unitList = fields.FindProperty(UnitsField);
             unitList.arraySize = units.Length;

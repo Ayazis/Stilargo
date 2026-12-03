@@ -62,6 +62,22 @@ namespace Stilargo.Gameplay.Animation
             Unsubscribe();
         }
 
+        /// <summary>Plays poses on a different avatar, such as the mutant model replacing a cloned soldier's.</summary>
+        public void UseAvatar(Animator animator)
+        {
+            if (IsConstructed)
+            {
+                throw new InvalidOperationException($"{name} is already constructed; swap the avatar before Construct.");
+            }
+
+            if (animator == null)
+            {
+                throw new ArgumentNullException(nameof(animator));
+            }
+
+            _animator = animator;
+        }
+
         public void Construct(UnitCombat combat)
         {
             if (IsConstructed)

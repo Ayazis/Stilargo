@@ -1,0 +1,19 @@
+{
+    "minGroupSize": 2,
+    "maxGroupSize": 4,
+    "maxHealth": 60,
+    "moveSpeedMetresPerSecond": 3.2,
+    "sightRangeMetres": 25,
+    "attackRangeMetres": 1.8,
+    "damagePerHit": 12,
+    "secondsBetweenAttacks": 1.2,
+    "hitChance": 0.8,
+    "startGroupCount": 5,
+    "endGroupCount": 1,
+    "thinOutMinutes": 12,
+    "spawnIntervalSeconds": 20,
+    "minSpawnDistanceFromSoldiersMetres": 45,
+    "wanderRadiusMetres": 30,
+    "wanderPauseSeconds": 4,
+    "homeDriftMetres": 10
+}

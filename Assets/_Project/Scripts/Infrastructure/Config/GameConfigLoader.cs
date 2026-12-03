@@ -22,6 +22,8 @@ namespace Stilargo.Infrastructure.Config
                 .WithAiVsAi(AiVsAiConfig.Load())
                 .WithAiProfiles(AiProfilesConfig.Load())
                 .WithHealing(HealingConfig.Load())
+                .WithSound(SoundConfig.Load())
+                .WithMutants(MutantsConfig.Load())
                 .WithTerritory(TerritoryConfig.Load())
                 .WithMatch(MatchConfig.Load())
                 .WithTraining(TrainingConfig.Load());

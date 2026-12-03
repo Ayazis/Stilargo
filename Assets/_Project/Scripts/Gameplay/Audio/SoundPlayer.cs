@@ -9,28 +9,29 @@ namespace Stilargo.Gameplay.Audio
 {
     /// <summary>
     /// Plays the game's sounds: world sounds from a pool of 3D sources so they fade with distance from the camera,
-    /// and interface sounds flat. Each world sound gets a slightly different pitch,
-    /// so a firefight never sounds like one sample on repeat.
+    /// and interface sounds flat. Every play picks one of the cue's takes and a slightly different pitch, so a
+    /// firefight never sounds like one sample on repeat. A cue with distant takes plays a close and a distant layer
+    /// together; their rolloff curves hand over from one to the other with distance.
     /// </summary>
     public sealed class SoundPlayer : MonoBehaviour, ISoundPlayer
     {
-        private const int DefaultWorldVoices = 24;
-        private const float DefaultPitchSpread = 0.06f;
+        private const int DefaultWorldVoices = 32;
         private const float FlatBlend = 0f;
         private const float WorldBlend = 1f;
+        private const float FlatPitch = 1f;
         private const string WorldVoiceName = "World Voice";
 
         [SerializeField, Min(1)] private int _worldVoices = DefaultWorldVoices;
-        [SerializeField, Range(0f, 0.5f)] private float _pitchSpread = DefaultPitchSpread;
 
         private readonly List<AudioSource> _voices = new List<AudioSource>();
-        private readonly System.Random _random = new System.Random();
         private SoundBank _bank;
         private GameAudioSettings _settings;
+        private VariationPicker _pitch;
+        private RolloffCurves _curves;
         private AudioSource _flat;
         private int _nextVoice;
 
-        public void Construct(SoundBank bank, GameAudioSettings settings)
+        public void Construct(SoundBank bank, GameAudioSettings settings, VariationPicker pitch)
         {
             if (_bank != null)
             {
@@ -39,6 +40,8 @@ namespace Stilargo.Gameplay.Audio
 
             _bank = bank ?? throw new ArgumentNullException(nameof(bank));
             _settings = settings ?? throw new ArgumentNullException(nameof(settings));
+            _pitch = pitch ?? throw new ArgumentNullException(nameof(pitch));
+            _curves = new RolloffCurves(new DistanceRolloff(settings));
             _flat = CreateSource(gameObject, FlatBlend);
             for (int index = 0; index < _worldVoices; index++)
             {
@@ -50,17 +53,39 @@ namespace Stilargo.Gameplay.Audio
 
         public void Play(SoundCue cue)
         {
-            _flat.PlayOneShot(_bank.ClipFor(cue), _settings.VolumeOf(_bank.ChannelOf(cue)));
+            CueSounds sounds = _bank.SoundsFor(cue);
+            _flat.pitch = FlatPitch;
+            _flat.PlayOneShot(sounds.PickClose(), VolumeOf(sounds));
         }
 
         public void PlayAt(SoundCue cue, System.Numerics.Vector3 position)
         {
+            CueSounds sounds = _bank.SoundsFor(cue);
+            float pitch = _pitch.PickPitch();
+            if (!sounds.HasDistantTakes)
+            {
+                PlayVoice(sounds.PickClose(), _curves.SingleLayer, VolumeOf(sounds), pitch, position);
+                return;
+            }
+
+            PlayVoice(sounds.PickClose(), _curves.CloseLayer, VolumeOf(sounds), pitch, position);
+            PlayVoice(sounds.PickDistant(), _curves.DistantLayer, VolumeOf(sounds), pitch, position);
+        }
+
+        private float VolumeOf(CueSounds sounds)
+        {
+            return _settings.VolumeOf(sounds.Channel) * sounds.Volume;
+        }
+
+        private void PlayVoice(AudioClip clip, AnimationCurve rolloff, float volume, float pitch, System.Numerics.Vector3 position)
+        {
             AudioSource voice = _voices[_nextVoice];
             _nextVoice = (_nextVoice + 1) % _voices.Count;
             voice.transform.position = position.ToUnity();
-            voice.clip = _bank.ClipFor(cue);
-            voice.volume = _settings.VolumeOf(_bank.ChannelOf(cue));
-            voice.pitch = 1f + (((float)_random.NextDouble() - 0.5f) * 2f * _pitchSpread);
+            voice.SetCustomCurve(AudioSourceCurveType.CustomRolloff, rolloff);
+            voice.clip = clip;
+            voice.volume = volume;
+            voice.pitch = pitch;
             voice.Play();
         }
 
@@ -77,9 +102,10 @@ namespace Stilargo.Gameplay.Audio
             var source = owner.AddComponent<AudioSource>();
             source.playOnAwake = false;
             source.spatialBlend = spatialBlend;
-            source.rolloffMode = AudioRolloffMode.Linear;
+            source.rolloffMode = AudioRolloffMode.Custom;
+            source.SetCustomCurve(AudioSourceCurveType.CustomRolloff, _curves.SingleLayer);
             source.minDistance = _settings.FullVolumeDistanceMetres;
-            source.maxDistance = _settings.SilentDistanceMetres;
+            source.maxDistance = _curves.MaxDistanceMetres;
             source.dopplerLevel = 0f;
             return source;
         }

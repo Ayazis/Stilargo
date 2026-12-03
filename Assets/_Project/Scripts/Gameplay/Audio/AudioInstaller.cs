@@ -9,12 +9,14 @@ using Stilargo.Gameplay.Fortification;
 using Stilargo.Gameplay.Hill;
 using Stilargo.Gameplay.Units;
 using UnityEngine;
+using GameAudioSettings = Stilargo.Core.Audio.AudioSettings;
 
 namespace Stilargo.Gameplay.Audio
 {
     /// <summary>
     /// Gives the game its sound: every shot, hit and death, turret fire, claims, new fortifications, the end of the
-    /// match. Volumes come from <c>Audio.json</c>. List it after the combat, fortification and
+    /// match. Volumes and the recorded takes per cue come from <c>Audio.json</c>; recordings load in the background
+    /// and replace the synthesised sounds as they arrive. List it after the combat, fortification and
     /// hill installers, and before the HUD, which plays button clicks through <see cref="Sounds"/>.
     /// </summary>
     public sealed class AudioInstaller : Installer
@@ -36,9 +38,12 @@ namespace Stilargo.Gameplay.Audio
             }
 
             ValidateReferences();
-            var bank = new SoundBank(new SoundLibrary(), UnityEngine.AudioSettings.outputSampleRate);
+            GameAudioSettings settings = context.Config.Audio;
+            var random = new System.Random();
+            var bank = new SoundBank(new SoundLibrary(), UnityEngine.AudioSettings.outputSampleRate, () => new VariationPicker(random, settings.PitchVariation));
             _player = gameObject.AddComponent<SoundPlayer>();
-            _player.Construct(bank, context.Config.Audio);
+            _player.Construct(bank, settings, new VariationPicker(random, settings.PitchVariation));
+            gameObject.AddComponent<RecordingLoader>().Load(settings.Recordings, bank);
 
             foreach (CombatUnit unit in _combat.PlayerUnits)
             {
@@ -60,7 +65,7 @@ namespace Stilargo.Gameplay.Audio
         {
             UnitCombat combat = unit.Combat;
             combat.Fired += target => OnShotHit(unit, shot, target);
-            combat.Missed += target => _player.PlayAt(shot, unit.Position);
+            combat.Missed += target => OnShotMissed(unit, shot, target);
             unit.Died += () => _player.PlayAt(SoundCue.Death, unit.Position);
         }
 
@@ -68,6 +73,12 @@ namespace Stilargo.Gameplay.Audio
         {
             _player.PlayAt(shot, shooter.Position);
             _player.PlayAt(SoundCue.BulletHit, target.Position);
+        }
+
+        private void OnShotMissed(CombatUnit shooter, SoundCue shot, ICombatTarget target)
+        {
+            _player.PlayAt(shot, shooter.Position);
+            _player.PlayAt(SoundCue.Ricochet, target.Position);
         }
 
         private void ListenToFortifications()
