@@ -38,7 +38,7 @@ namespace Stilargo.Gameplay.Garrison
 
         public GarrisonSlot CurrentSlot { get; private set; }
 
-        public PositionBonus CurrentBonus => IsGarrisoned ? _setup.Bonuses.For(CurrentSlot) : PositionBonus.None;
+        public PositionBonus CurrentBonus => IsGarrisoned ? _setup.Bonuses.For(CurrentSlot).Combine(BuildingBonus()) : PositionBonus.None;
 
         /// <summary>True while the unit holds a slot in the building or is walking to its door to take one.</summary>
         public bool IsBoundFor(GarrisonBuilding building)
@@ -207,6 +207,11 @@ namespace Stilargo.Gameplay.Garrison
 
             _setup.VisibilityGrid.Unregister(_rooftopVision);
             _rooftopVision = null;
+        }
+
+        private PositionBonus BuildingBonus()
+        {
+            return _setup.BuildingBonus == null ? PositionBonus.None : _setup.BuildingBonus.BonusFor(_occupiedBuilding);
         }
 
         private Vector3 StandingPivot(Vector3 feet)

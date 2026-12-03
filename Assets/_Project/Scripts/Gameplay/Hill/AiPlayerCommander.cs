@@ -52,7 +52,8 @@ namespace Stilargo.Gameplay.Hill
             RivalWorld world = CreateWorld(settings, hill, rivalHouses);
             Profile = new AiCommanderProfile(world, context.Config.AiProfiles, context.Config.AiProfiles.PlayerStart);
             context.Recruits.PlayerUnitJoined += unit => _squad.Add(CreateUnit(unit));
-            var shop = new FortificationShop(_world.Wallet, context.Config.Fortifications.Definitions);
+            FortificationShop shop = new FortificationShop(_world.Wallet, context.Config.Fortifications.Definitions)
+                .WithPermit(_fortifications.TerritoryEffects);
             var purse = new RivalPurse(_world.Wallet, shop, new HouseRepair(context.Config.HouseIncome, _world.Wallet));
             return new RivalBrain(world, new RivalStrategySet(), new RivalQuartermaster(purse, _fortifications.PlayerBarracks));
         }

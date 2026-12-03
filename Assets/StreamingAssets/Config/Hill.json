@@ -3,7 +3,9 @@
         "centerXMetres": 143,
         "centerZMetres": 137,
         "radiusMetres": 6,
-        "holdDurationSeconds": 180
+        "holdDurationSeconds": 180,
+        "holderMoneyPerSecond": 1,
+        "sightBonusMetres": 15
     },
     "rival": {
         "squadSize": 4,

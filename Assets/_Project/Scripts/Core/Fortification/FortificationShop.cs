@@ -11,6 +11,7 @@ namespace Stilargo.Core.Fortification
     public sealed class FortificationShop
     {
         private readonly Wallet _wallet;
+        private IUpgradePermit _permit;
 
         public FortificationShop(Wallet wallet, IReadOnlyList<FortificationDefinition> catalogue)
         {
@@ -19,6 +20,13 @@ namespace Stilargo.Core.Fortification
         }
 
         public IReadOnlyList<FortificationDefinition> Catalogue { get; }
+
+        /// <summary>Sells only for houses the permit allows, e.g. only for houses connected to the base.</summary>
+        public FortificationShop WithPermit(IUpgradePermit permit)
+        {
+            _permit = permit ?? throw new ArgumentNullException(nameof(permit));
+            return this;
+        }
 
         /// <summary>What <see cref="TryBuy"/> would return, without buying.</summary>
         /// <param name="house">The house to build on, or null when none is claimed.</param>
@@ -57,6 +65,11 @@ namespace Stilargo.Core.Fortification
             if (!house.IsAlive)
             {
                 return PurchaseResult.HouseDestroyed;
+            }
+
+            if (_permit != null && !_permit.CanUpgrade(house))
+            {
+                return PurchaseResult.NotConnected;
             }
 
             if (!house.TryFindFreeSlot(fortification.SlotKind, out slot))

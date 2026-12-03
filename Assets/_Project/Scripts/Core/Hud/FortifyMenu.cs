@@ -22,6 +22,7 @@ namespace Stilargo.Core.Hud
             { PurchaseResult.HouseDestroyed, "The house is destroyed." },
             { PurchaseResult.NoFreeSlot, "No free spot for that." },
             { PurchaseResult.CannotAfford, "Not enough money." },
+            { PurchaseResult.NotConnected, "Cut off from your base: link it through owned blocks first." },
         };
 
         private readonly ClaimTarget _target;

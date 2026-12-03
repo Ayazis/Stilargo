@@ -35,11 +35,11 @@ namespace Stilargo.Core.Hud
                     case RecruitResult.CoolingDown:
                         return string.Format(TrainingFormat, (int)Math.Ceiling(_barracks.CooldownRemainingSeconds));
                     case RecruitResult.CannotAfford:
-                        return string.Format(CannotAffordFormat, _barracks.Settings.CostMoney);
+                        return string.Format(CannotAffordFormat, _barracks.CostMoney);
                     case RecruitResult.AtCapacity:
                         return AtCapacityText;
                     default:
-                        return string.Format(ReadyFormat, _barracks.Settings.CostMoney);
+                        return string.Format(ReadyFormat, _barracks.CostMoney);
                 }
             }
         }

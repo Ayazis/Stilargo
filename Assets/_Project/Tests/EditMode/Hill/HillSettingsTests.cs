@@ -6,6 +6,23 @@ namespace Stilargo.Tests.EditMode.Hill
 {
     public sealed class HillSettingsTests
     {
+        [TestCase(-1f, 1f)]
+        [TestCase(1f, -1f)]
+        [TestCase(float.NaN, 1f)]
+        public void WithReward_Invalid_Throws(float moneyPerSecond, float sightMetres)
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => new HillSettings(0f, 0f, 1f).WithReward(moneyPerSecond, sightMetres));
+        }
+
+        [Test]
+        public void WithReward_StoresTheValues()
+        {
+            HillSettings settings = new HillSettings(0f, 0f, 1f).WithReward(2f, 9f);
+
+            Assert.AreEqual(2f, settings.HolderMoneyPerSecond);
+            Assert.AreEqual(9f, settings.SightBonusMetres);
+        }
+
         [Test]
         public void Default_UsesTheDefaultConstants()
         {

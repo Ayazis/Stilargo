@@ -10,6 +10,7 @@ using Stilargo.Core.Match;
 using Stilargo.Core.Recruitment;
 using Stilargo.Core.Rival;
 using Stilargo.Core.Scavenging;
+using Stilargo.Core.Territory;
 using Stilargo.Gameplay.Combat;
 using Stilargo.Gameplay.Composition;
 using Stilargo.Gameplay.Fortification;
@@ -88,8 +89,11 @@ namespace Stilargo.Gameplay.Hill
             Hill = new HillControl(new HillZone(CenterOf(hillSettings), hillSettings.RadiusMetres), hillSettings);
             HouseLedger ledger = _fortifications.Ledger;
             LetBothTeamsTargetHouses(ledger);
-            Referee = new MatchReferee(Hill, _fortifications.Claim);
+            var territory = new TerritoryShare(ledger, _fortifications.Garrisons.Garrisons.Buildings.Count);
+            Referee = new MatchReferee(territory, new MatchClock(context.Config.Match), _fortifications.Claim);
+            GiveEveryUnitHillSight(context);
             RivalClaim = new HouseClaim(Team.Red, ledger);
+            _fortifications.Territory.TrackBase(RivalClaim);
             FundRival(context.Config);
 
             RivalWorld world = CreateRivalWorld();
@@ -98,7 +102,7 @@ namespace Stilargo.Gameplay.Hill
             context.Recruits.EnemyUnitJoined += enemy => _squad.Add(CreateRivalUnit(enemy));
             Rival.Start();
 
-            var match = new HillMatch(Hill, Rival, Referee);
+            HillMatch match = new HillMatch(Hill, Rival, Referee).WithHillReward(new HillReward(Hill, _world.Wallet, RivalWallet));
             InstallAiVsAi(context, match);
             _matchLoop.Construct(match, _combat.LivePlayerUnits, _combat.LiveEnemyUnits);
             _zoneView.Construct(Hill);
@@ -124,7 +128,6 @@ namespace Stilargo.Gameplay.Hill
             gameObject.AddComponent<AiVsAiTimeScale>().Construct(AiVsAi, settings.TimeScale);
 
             match.WithPlayerCommander(AiVsAi);
-            AiVsAi.Changed += isOn => LetRivalWinByHill(isOn);
             if (settings.IsEnabled)
             {
                 MatchSquadSizes();
@@ -132,13 +135,21 @@ namespace Stilargo.Gameplay.Hill
             }
         }
 
-        // Once two AIs have played, the rival may win by the hill just like the player, so neither side has the edge.
-        private void LetRivalWinByHill(bool isAiVsAiOn)
+        // Any soldier standing on the hill sees farther, recruits of either side included.
+        private void GiveEveryUnitHillSight(GameContext context)
         {
-            if (isAiVsAiOn)
+            foreach (CombatUnit unit in _combat.PlayerUnits.Concat(_combat.EnemyUnits))
             {
-                Referee.LetRivalWinByHill();
+                AddHillSight(unit);
             }
+
+            context.Recruits.PlayerUnitJoined += unit => AddHillSight(unit.GetComponent<CombatUnit>());
+            context.Recruits.EnemyUnitJoined += AddHillSight;
+        }
+
+        private void AddHillSight(CombatUnit unit)
+        {
+            unit.AddBonusSource(new HillSightBonus(Hill, unit.transform));
         }
 
         // An AI-versus-AI match that starts so gives the rival as many soldiers as the player, at its start point.
@@ -164,8 +175,8 @@ namespace Stilargo.Gameplay.Hill
 
         private void AddHouseTargets(ClaimedHouse house)
         {
-            _combat.AddPlayerTarget(new HouseTarget(house, Team.Blue));
-            _combat.AddEnemyTarget(new HouseTarget(house, Team.Red));
+            _combat.AddPlayerTarget(new HouseTarget(house, Team.Blue).WithProtection(_fortifications.TerritoryEffects));
+            _combat.AddEnemyTarget(new HouseTarget(house, Team.Red).WithProtection(_fortifications.TerritoryEffects));
         }
 
         // The same starting money as the player, and income from its houses by the player's rates.
@@ -177,6 +188,7 @@ namespace Stilargo.Gameplay.Hill
             }
 
             var income = new HouseIncome(RivalClaim, config.HouseIncome, RivalWallet);
+            income.Rate.WithModifier(_fortifications.TerritoryEffects);
             gameObject.AddComponent<HouseIncomeTicker>().Construct(income);
         }
 
@@ -201,9 +213,10 @@ namespace Stilargo.Gameplay.Hill
         private RivalQuartermaster CreateQuartermaster(GameConfig config, RivalWorld world)
         {
             var spawner = new RecruitSpawner(_combat.LiveEnemyUnits, () => world.Home, position => _combat.RecruitEnemyUnit(position));
-            var barracks = new Barracks(RivalWallet, config.Recruit, spawner);
+            Barracks barracks = new Barracks(RivalWallet, config.Recruit, spawner)
+                .WithCostModifier(new TeamRecruitCost(_fortifications.LandmarkPerks, Team.Red));
             gameObject.AddComponent<BarracksTicker>().Construct(barracks);
-            var shop = new FortificationShop(RivalWallet, config.Fortifications.Definitions);
+            FortificationShop shop = new FortificationShop(RivalWallet, config.Fortifications.Definitions).WithPermit(_fortifications.TerritoryEffects);
             var purse = new RivalPurse(RivalWallet, shop, new HouseRepair(config.HouseIncome, RivalWallet));
             return new RivalQuartermaster(purse, barracks);
         }
@@ -224,7 +237,8 @@ namespace Stilargo.Gameplay.Hill
                 occupant = enemy.gameObject.AddComponent<GarrisonOccupant>();
             }
 
-            occupant.Construct(new GarrisonOccupantSetup(_fortifications.Garrisons.Bonuses, autonomous.Orders, _world.RivalVisibilityGrid));
+            occupant.Construct(new GarrisonOccupantSetup(_fortifications.Garrisons.Bonuses, autonomous.Orders, _world.RivalVisibilityGrid)
+                .WithBuildingBonus(_fortifications.Garrisons.BuildingBonus));
             occupant.RestAs(new TeamSoldier(Team.Red, enemy));
             enemy.AddBonusSource(occupant);
             return new RivalUnitAdapter(enemy, autonomous.Orders, occupant);

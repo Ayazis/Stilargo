@@ -22,7 +22,9 @@ namespace Stilargo.Infrastructure.Config
                 .WithAiProfiles(AiProfilesConfig.Load())
                 .WithHealing(HealingConfig.Load())
                 .WithSound(SoundConfig.Load())
-                .WithMutants(MutantsConfig.Load());
+                .WithMutants(MutantsConfig.Load())
+                .WithTerritory(TerritoryConfig.Load())
+                .WithMatch(MatchConfig.Load());
         }
     }
 }
