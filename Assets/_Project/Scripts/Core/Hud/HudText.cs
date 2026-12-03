@@ -70,8 +70,8 @@ namespace Stilargo.Core.Hud
             return string.Join(LineBreak, lines);
         }
 
-        /// <summary>Whole seconds as mm:ss, rounded up so the timer never shows 00:00 before the hold is won.</summary>
-        public static string HillTimer(float secondsRemaining)
+        /// <summary>Whole seconds as mm:ss, rounded up so the timer never shows 00:00 before time is up.</summary>
+        public static string MatchTimer(float secondsRemaining)
         {
             if (float.IsNaN(secondsRemaining) || secondsRemaining < 0f)
             {
@@ -79,7 +79,7 @@ namespace Stilargo.Core.Hud
             }
 
             int wholeSeconds = (int)Math.Ceiling(secondsRemaining);
-            return $"Hold the hill: {wholeSeconds / SecondsPerMinute:00}:{wholeSeconds % SecondsPerMinute:00}";
+            return $"Time left: {wholeSeconds / SecondsPerMinute:00}:{wholeSeconds % SecondsPerMinute:00}";
         }
 
         public static string HouseHealth(string houseName, float currentHealth, float maxHealth)

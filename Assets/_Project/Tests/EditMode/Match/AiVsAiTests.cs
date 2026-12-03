@@ -160,7 +160,7 @@ namespace Stilargo.Tests.EditMode.Match
         private HillMatch CreateMatch()
         {
             _rival.Start();
-            return new HillMatch(_rivalSide.Hill, _rival, new MatchReferee(_rivalSide.Hill, _rivalSide.Claim));
+            return new HillMatch(_rivalSide.Hill, _rival, _rivalSide.CreateReferee());
         }
 
         private MatchChronicle CreateChronicle()

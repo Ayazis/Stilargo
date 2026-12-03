@@ -39,6 +39,9 @@ namespace Stilargo.Gameplay.Composition
         /// <summary>Every cover point along the streets; null until <see cref="Install"/> has run.</summary>
         public CoverMap Cover { get; private set; }
 
+        /// <summary>What the building adds for its garrison (the block bonus); passes on nothing until territory is set up.</summary>
+        public BuildingBonusLink BuildingBonus { get; } = new BuildingBonusLink();
+
         /// <summary>What a garrison slot gives its occupant; the same for both sides.</summary>
         public GarrisonBonuses Bonuses { get; } = new GarrisonBonuses();
 
@@ -93,7 +96,7 @@ namespace Stilargo.Gameplay.Composition
         private void SetUpRecruit(SelectableUnit unit)
         {
             AddCover(unit.GetComponent<CombatUnit>());
-            AddOccupant(unit, new GarrisonOccupantSetup(Bonuses, unit.Orders, _world.VisibilityGrid), _registry);
+            AddOccupant(unit, new GarrisonOccupantSetup(Bonuses, unit.Orders, _world.VisibilityGrid).WithBuildingBonus(BuildingBonus), _registry);
         }
 
         private void InstallGarrisons()
@@ -105,7 +108,7 @@ namespace Stilargo.Gameplay.Composition
 
             foreach (SelectableUnit unit in _units)
             {
-                AddOccupant(unit, new GarrisonOccupantSetup(Bonuses, unit.Orders, _world.VisibilityGrid), _registry);
+                AddOccupant(unit, new GarrisonOccupantSetup(Bonuses, unit.Orders, _world.VisibilityGrid).WithBuildingBonus(BuildingBonus), _registry);
             }
 
             _moveOrderController.AddHandler(new GarrisonCommandHandler(directory, _registry));

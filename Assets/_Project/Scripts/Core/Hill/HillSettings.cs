@@ -30,13 +30,42 @@ namespace Stilargo.Core.Hill
 
         public float RadiusMetres { get; }
 
-        /// <summary>Total time the player must hold the hill to win; separate holds add up.</summary>
+        public const float DefaultHolderMoneyPerSecond = 1f;
+        public const float DefaultSightBonusMetres = 15f;
+
+        /// <summary>
+        /// A full hold of the hill; the hill no longer wins the match, but the AI still measures how firmly a side
+        /// holds it against this time.
+        /// </summary>
         public float HoldDurationSeconds { get; private set; } = DefaultHoldDurationSeconds;
+
+        /// <summary>Money the side that alone holds the hill earns per second.</summary>
+        public float HolderMoneyPerSecond { get; private set; } = DefaultHolderMoneyPerSecond;
+
+        /// <summary>Extra sight for every soldier standing on the hill.</summary>
+        public float SightBonusMetres { get; private set; } = DefaultSightBonusMetres;
 
         public HillSettings WithHoldDuration(float seconds)
         {
             HoldDurationSeconds = RequirePositive(seconds, nameof(seconds));
             return this;
+        }
+
+        public HillSettings WithReward(float holderMoneyPerSecond, float sightBonusMetres)
+        {
+            HolderMoneyPerSecond = RequireNonNegative(holderMoneyPerSecond, nameof(holderMoneyPerSecond));
+            SightBonusMetres = RequireNonNegative(sightBonusMetres, nameof(sightBonusMetres));
+            return this;
+        }
+
+        private static float RequireNonNegative(float value, string name)
+        {
+            if (!(value >= 0f) || float.IsInfinity(value))
+            {
+                throw new ArgumentOutOfRangeException(name, value, "Must be zero or more and finite.");
+            }
+
+            return value;
         }
 
         private static float RequireFinite(float value, string name)

@@ -12,20 +12,20 @@ namespace Stilargo.Tests.EditMode.Hud
             Assert.AreEqual("Money: 125", HudText.Money(125));
         }
 
-        [TestCase(0f, "Hold the hill: 00:00")]
-        [TestCase(59.2f, "Hold the hill: 01:00")]
-        [TestCase(60f, "Hold the hill: 01:00")]
-        [TestCase(61f, "Hold the hill: 01:01")]
-        [TestCase(600f, "Hold the hill: 10:00")]
-        public void HillTimer_RoundsUpToWholeSeconds(float seconds, string expected)
+        [TestCase(0f, "Time left: 00:00")]
+        [TestCase(59.2f, "Time left: 01:00")]
+        [TestCase(60f, "Time left: 01:00")]
+        [TestCase(61f, "Time left: 01:01")]
+        [TestCase(600f, "Time left: 10:00")]
+        public void MatchTimer_RoundsUpToWholeSeconds(float seconds, string expected)
         {
-            Assert.AreEqual(expected, HudText.HillTimer(seconds));
+            Assert.AreEqual(expected, HudText.MatchTimer(seconds));
         }
 
         [Test]
-        public void HillTimer_Negative_Throws()
+        public void MatchTimer_Negative_Throws()
         {
-            Assert.Throws<ArgumentOutOfRangeException>(() => HudText.HillTimer(-1f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => HudText.MatchTimer(-1f));
         }
 
         [Test]

@@ -456,3 +456,25 @@ Opening the project in Unity 6000.6.10f1 (batch test/build) rewrote `GraphicsSet
 - AI behaviour changes that also affect the normal game's rival: both AIs treat the hill as a goal and stay while holding it (`HillStanding`); they fortify every house, claim up to `maxHouseCount` and recruit beyond the target with surplus money; refilling the squad no longer waits behind repairs; wounded soldiers rejoin for a last stand once either side has 60% of the hold. Red can only win by the hill once AI vs AI has been on (`MatchReferee.LetRivalWinByHill`).
 - (later) Healing (a game rule for both sides): soldiers garrisoned in a standing house their team owns regain `houseHealFractionPerSecond` of their max health per second (new `Config/Healing.json`, `Core/Healing/HouseRest`, ticked by `HouseRestTicker` that `FortificationInstaller` adds). `GarrisonOccupant` now implements `IHealable` via `RestAs(new TeamSoldier(team, unit))`. AI soldiers that withdrew wounded rejoin at `tactics.rejoinAboveHealthFraction` (0.9). AI refills its squad before repairs; `economy.maxHouseCount` caps claiming.
 - (later, after merging main) AI and injuries: Red soldiers now get a `CasualtyCarrier` and their own `TeamShelters` (`CombatInstaller`, `CombatRoster.EnemyDowned`). `RivalRescue` sends the nearest free, unhurt soldier within `tactics.rescueSearchRadiusMetres` to a downed teammate: it carries them to the base house, or without a house stays next to them for first aid. `IRivalUnit` gained `IsDown`, `IsSeriouslyInjured` and `Rescuer`; the wounded retreat also triggers on `InjuryState.Injured`. House healing goes through the new `SoldierVitals.HealInShelter`.
+
+### 2026-12-03 · Ci via Claude (phase 2 step 8: blocks and connectivity, branch `feature/territory-blocks`)
+
+**@FL: Ci is doing steps 8, 11 and 13 (agreed with you); contracts changed**
+- New `Core/Territory`: `TerritoryBlocks` (buildings per `CityLayout.Blocks` entry; a building outside every block is its own block; blocks link when they face each other across at most `blockLinkGapMetres` of street, never diagonally), `TerritoryMap` (full block owner per block, connectivity from each team's base by BFS through blocks the team holds a building in), `TerritoryEffects` (the rules below). Built in `FortificationInstaller` (`Territory`, `TerritoryEffects`); `HillRivalInstaller` tracks Red's base on it.
+- Fully owned block: houses take `fullBlockDamageMultiplier` of the damage (`HouseTarget.WithProtection`) and garrisoned soldiers get `fullBlockSightBonusMetres` combat sight (`GarrisonOccupantSetup.WithBuildingBonus`, via `CoverGarrisonInstaller.BuildingBonus`, a `BuildingBonusLink`). Fog reveal is unchanged.
+- Isolated house: earns `isolatedIncomeMultiplier` (`HouseIncomeRate.WithModifier`) and cannot be fortified (`FortificationShop.WithPermit`, new `PurchaseResult.NotConnected`). Applies to both sides.
+- New config `Config/Territory.json`. No scene or prefab changes.
+
+### 2026-12-03 · Ci via Claude (phase 2 step 11: territory economy, branch `feature/territory-blocks`)
+
+**@FL: income now depends on location and landmarks; new hooks on Barracks and SkillProgression**
+- `TerritoryEffects.IncomeMultiplierFor` = connection (isolated `isolatedIncomeMultiplier`) × fully owned block (1 + `fullBlockIncomeBonusFraction`, 0.15) × corner building (`cornerIncomeMultiplier`, 1.25; `TerritoryBlocks.IsOnCorner`) × landmark bonus. A lone building outside every block no longer counts as a full block (`TerritoryBlocks.IsTownBlock`).
+- Landmarks (`LandmarkHoldings`, `LandmarkPerks`, `Territory.json` → `landmarks`): every owned church/school/tavern adds a fraction to all the team's house income; holding one also gives a perk: church → +sight for all the team's garrisons, school → ×XP for the team (`SkillProgression.WithModifier`), tavern → cheaper recruits (`Barracks.WithCostModifier`, `Barracks.CostMoney`; `RecruitMenu` shows it). Plot `incomeMultiplier` from `Buildings.json` still applies on top.
+
+### 2026-12-03 · Ci via Claude (phase 2 step 13: territory victory, branch `feature/territory-blocks`)
+
+**@FL: the hill no longer wins; the match is decided by territory**
+- `MatchReferee(TerritoryShare, MatchClock, HouseClaim)`: owning every building wins (either side, so Red owning everything = you lose); when `Match.json` → `timeLimitSeconds` (1500) runs out, the player wins only with more buildings than Red (a tie loses); no building and no soldier still loses. `MatchReferee.Ending` says why (`MatchEnding`). `LetRivalWinByHill` is gone.
+- `TerritoryShare` counts standing owned buildings out of every garrison building.
+- The hill stays as a bonus spot (Hill.json `holderMoneyPerSecond`, `sightBonusMetres`): `HillReward` pays the side that alone holds it, `HillSightBonus` gives every soldier standing on it extra combat sight. `HillControl` hold times remain only for the AI's hill logic (step 14 should revisit).
+- HUD: `IHillStatus` now feeds the match timer (`HudText.MatchTimer`, "Time left: mm:ss"); the top-right placeholder shows each side's territory and the reason for the result. No scene or prefab changes.

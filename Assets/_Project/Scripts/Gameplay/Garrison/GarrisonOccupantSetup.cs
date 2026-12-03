@@ -20,5 +20,14 @@ namespace Stilargo.Gameplay.Garrison
         public IUnitOrders Orders { get; }
 
         public VisibilityGrid VisibilityGrid { get; }
+
+        /// <summary>What the building itself adds to the slot's bonus; none until <see cref="WithBuildingBonus"/>.</summary>
+        public IBuildingBonus BuildingBonus { get; private set; }
+
+        public GarrisonOccupantSetup WithBuildingBonus(IBuildingBonus bonus)
+        {
+            BuildingBonus = bonus ?? throw new ArgumentNullException(nameof(bonus));
+            return this;
+        }
     }
 }
