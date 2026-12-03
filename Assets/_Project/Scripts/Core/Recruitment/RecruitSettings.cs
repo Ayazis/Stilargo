@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Stilargo.Core.Recruitment
 {
@@ -8,26 +9,55 @@ namespace Stilargo.Core.Recruitment
     /// </summary>
     public sealed class RecruitSettings
     {
-        public const int DefaultCostMoney = 60;
         public const float DefaultCooldownSeconds = 8f;
         public const int DefaultMaxLivingUnits = 16;
 
-        public int CostMoney { get; private set; } = DefaultCostMoney;
+        public static readonly RecruitTierSettings DefaultRaw = RecruitTierSettings.Uniform(35, new LevelRange(0, 1));
+        public static readonly RecruitTierSettings DefaultTrained = RecruitTierSettings.Uniform(60, new LevelRange(2, 4));
+        public static readonly RecruitTierSettings DefaultSpecialist = new RecruitTierSettings(120, new LevelRange(1, 3), new LevelRange(6, 7));
 
-        /// <summary>Seconds after a recruit before the next one can be trained.</summary>
+        private readonly Dictionary<RecruitTier, RecruitTierSettings> _tiers = new Dictionary<RecruitTier, RecruitTierSettings>
+        {
+            { RecruitTier.Raw, DefaultRaw },
+            { RecruitTier.Trained, DefaultTrained },
+            { RecruitTier.Specialist, DefaultSpecialist },
+        };
+
+        /// <summary>Seconds after a recruit of any tier before the next one can be trained.</summary>
         public float CooldownSeconds { get; private set; } = DefaultCooldownSeconds;
 
         /// <summary>No side can have more soldiers alive than this.</summary>
         public int MaxLivingUnits { get; private set; } = DefaultMaxLivingUnits;
 
-        public RecruitSettings WithCost(int costMoney)
+        /// <summary>The highest starting level any tier can roll, to check against the soldiers' max level.</summary>
+        public int HighestStartingLevel
         {
-            if (costMoney <= 0)
+            get
             {
-                throw new ArgumentOutOfRangeException(nameof(costMoney), costMoney, "Cost must be positive.");
+                int highest = 0;
+                foreach (RecruitTierSettings tier in _tiers.Values)
+                {
+                    highest = Math.Max(highest, tier.HighestLevel);
+                }
+
+                return highest;
+            }
+        }
+
+        public RecruitTierSettings Tier(RecruitTier tier)
+        {
+            if (!_tiers.TryGetValue(tier, out RecruitTierSettings settings))
+            {
+                throw new ArgumentOutOfRangeException(nameof(tier), tier, "Unknown recruit tier.");
             }
 
-            CostMoney = costMoney;
+            return settings;
+        }
+
+        public RecruitSettings WithTier(RecruitTier tier, RecruitTierSettings settings)
+        {
+            Tier(tier);
+            _tiers[tier] = settings ?? throw new ArgumentNullException(nameof(settings));
             return this;
         }
 

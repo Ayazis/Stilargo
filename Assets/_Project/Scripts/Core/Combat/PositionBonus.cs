@@ -30,6 +30,12 @@ namespace Stilargo.Core.Combat
             return new PositionBonus(RangeMetres + other.RangeMetres, SightMetres + other.SightMetres, Protection.Combine(other.Protection));
         }
 
+        /// <summary>The bonus reduced to a share of itself: 1 keeps it, 0 leaves no range, sight or protection.</summary>
+        public PositionBonus Scaled(float share)
+        {
+            return new PositionBonus(RangeMetres * share, SightMetres * share, Protection.Scaled(share));
+        }
+
         private static void RequireNonNegative(float value, string name)
         {
             if (!(value >= 0f) || float.IsInfinity(value))

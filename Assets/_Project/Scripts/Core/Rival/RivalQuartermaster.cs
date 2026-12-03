@@ -13,12 +13,12 @@ namespace Stilargo.Core.Rival
     public sealed class RivalQuartermaster : IRivalSpender
     {
         private readonly RivalPurse _purse;
-        private readonly Barracks _barracks;
+        private readonly RivalRecruitChoice _recruits;
 
         public RivalQuartermaster(RivalPurse purse, Barracks barracks)
         {
             _purse = purse ?? throw new ArgumentNullException(nameof(purse));
-            _barracks = barracks ?? throw new ArgumentNullException(nameof(barracks));
+            _recruits = new RivalRecruitChoice(barracks ?? throw new ArgumentNullException(nameof(barracks)));
         }
 
         public void Spend(RivalWorld world)
@@ -44,7 +44,7 @@ namespace Stilargo.Core.Rival
         // Once every house is fortified, money above the comfort level buys more soldiers, up to the barracks' limit.
         private bool TryRecruitWithSurplus(RivalEconomySettings economy)
         {
-            return _purse.Wallet.Balance >= economy.ComfortMoney && _barracks.TryRecruit() == RecruitResult.Recruited;
+            return _purse.Wallet.Balance >= economy.ComfortMoney && _recruits.TryRecruit() == RecruitResult.Recruited;
         }
 
         private bool TryRepair(RivalWorld world, RivalEconomySettings economy)
@@ -58,7 +58,7 @@ namespace Stilargo.Core.Rival
 
         private bool TryRecruit(RivalEconomySettings economy)
         {
-            return _barracks.LivingUnits < economy.TargetSquadSize && _barracks.TryRecruit() == RecruitResult.Recruited;
+            return _recruits.Barracks.LivingUnits < economy.TargetSquadSize && _recruits.TryRecruit() == RecruitResult.Recruited;
         }
 
         // The base first, then the other houses in the order they were claimed.

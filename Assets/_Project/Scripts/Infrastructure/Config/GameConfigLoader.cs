@@ -1,3 +1,4 @@
+using System;
 using Stilargo.Gameplay.Composition;
 
 namespace Stilargo.Infrastructure.Config
@@ -7,7 +8,7 @@ namespace Stilargo.Infrastructure.Config
     {
         public static GameConfig Load()
         {
-            return new GameConfig(FortificationConfig.Load(), HillConfig.Load(), EconomyConfig.Load(), IncomeConfig.Load())
+            GameConfig config = new GameConfig(FortificationConfig.Load(), HillConfig.Load(), EconomyConfig.Load(), IncomeConfig.Load())
                 .WithCombat(CombatConfig.Load())
                 .WithVision(VisionConfig.Load())
                 .WithDistrict(BuildingsConfig.Load())
@@ -24,7 +25,27 @@ namespace Stilargo.Infrastructure.Config
                 .WithSound(SoundConfig.Load())
                 .WithMutants(MutantsConfig.Load())
                 .WithTerritory(TerritoryConfig.Load())
-                .WithMatch(MatchConfig.Load());
+                .WithMatch(MatchConfig.Load())
+                .WithTraining(TrainingConfig.Load());
+            RequireLevelsWithinSkillCap(config);
+            return config;
+        }
+
+        // Recruit tiers and training are set in their own files but must stay below the max level from Soldiers.json.
+        private static void RequireLevelsWithinSkillCap(GameConfig config)
+        {
+            int maxLevel = config.Soldiers.MaxLevel;
+            if (config.Recruit.HighestStartingLevel > maxLevel)
+            {
+                throw new InvalidOperationException(
+                    $"{RecruitConfig.FileName} is invalid: a tier starts at level {config.Recruit.HighestStartingLevel}, above maxSkillLevel {maxLevel} in {SoldiersConfig.FileName}.");
+            }
+
+            if (config.Training.MaxTrainingLevel > maxLevel)
+            {
+                throw new InvalidOperationException(
+                    $"{TrainingConfig.FileName} is invalid: maxTrainingLevel {config.Training.MaxTrainingLevel} is above maxSkillLevel {maxLevel} in {SoldiersConfig.FileName}.");
+            }
         }
     }
 }

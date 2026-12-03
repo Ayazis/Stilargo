@@ -24,6 +24,15 @@ namespace Stilargo.Gameplay.Garrison
         /// <summary>What the building itself adds to the slot's bonus; none until <see cref="WithBuildingBonus"/>.</summary>
         public IBuildingBonus BuildingBonus { get; private set; }
 
+        /// <summary>How much of the slot bonus the building lets the unit keep; the full bonus until <see cref="WithSlotBonusScale"/>.</summary>
+        public ISlotBonusScale SlotBonusScale { get; private set; }
+
+        public GarrisonOccupantSetup WithSlotBonusScale(ISlotBonusScale scale)
+        {
+            SlotBonusScale = scale ?? throw new ArgumentNullException(nameof(scale));
+            return this;
+        }
+
         public GarrisonOccupantSetup WithBuildingBonus(IBuildingBonus bonus)
         {
             BuildingBonus = bonus ?? throw new ArgumentNullException(nameof(bonus));

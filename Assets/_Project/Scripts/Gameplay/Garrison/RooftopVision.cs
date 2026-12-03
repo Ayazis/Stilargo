@@ -7,17 +7,18 @@ namespace Stilargo.Gameplay.Garrison
     public sealed class RooftopVision : IVisionSource
     {
         private readonly IVisionSource _ownSight;
-        private readonly float _bonusMetres;
+        private readonly Func<float> _bonusMetres;
 
-        public RooftopVision(IVisionSource ownSight, float bonusMetres)
+        /// <param name="bonusMetres">The roof's sight bonus, read every time the fog asks, since it can change.</param>
+        public RooftopVision(IVisionSource ownSight, Func<float> bonusMetres)
         {
             _ownSight = ownSight ?? throw new ArgumentNullException(nameof(ownSight));
-            _bonusMetres = bonusMetres;
+            _bonusMetres = bonusMetres ?? throw new ArgumentNullException(nameof(bonusMetres));
         }
 
         public WorldPoint Position => _ownSight.Position;
 
-        public float VisionRadius => _ownSight.VisionRadius + _bonusMetres;
+        public float VisionRadius => _ownSight.VisionRadius + _bonusMetres();
 
         public float EyeHeightMetres => _ownSight.EyeHeightMetres;
     }

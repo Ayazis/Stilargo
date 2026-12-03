@@ -21,7 +21,7 @@ namespace Stilargo.Tests.EditMode.Rival
         {
             _test = new RivalTestWorld();
             _spawner = new FakeRecruitSpawner { LivingUnits = 2 };
-            _barracks = new Barracks(_test.RivalWallet, new RecruitSettings().WithCost(50).WithCooldown(0f), _spawner);
+            _barracks = TestBarracks.Create(_test.RivalWallet, TestBarracks.SettingsWithCost(50).WithCooldown(0f), _spawner);
             var shop = new FortificationShop(_test.RivalWallet, FortificationTestHouse.Settings.Definitions);
             var purse = new RivalPurse(_test.RivalWallet, shop, new HouseRepair(new HouseIncomeSettings(), _test.RivalWallet));
             _quartermaster = new RivalQuartermaster(purse, _barracks);
