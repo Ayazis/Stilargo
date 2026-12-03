@@ -498,3 +498,12 @@ Opening the project in Unity 6000.6.10f1 (batch test/build) rewrote `GraphicsSet
 - Garrison: `GarrisonOccupantSetup.WithSlotBonusScale(ISlotBonusScale)`, `CoverGarrisonInstaller.SlotBonusScale` link; `RooftopVision` now reads its bonus live (`Func<float>`). `PositionBonus.Scaled` / `CombatProtection.Scaled` added.
 - HUD (your files): `RecruitPanel` shows Raw / Trained buttons plus a row of specialist skill buttons; new `TrainingPanel` ("Training: off ▸ Assault ▸ …") under the fortify panel while a player house is selected; `HudContent.WithTrainingMenu`, three small additions in `HudView`. Step 15 will tidy the layout.
 - Rival: `RivalRecruitChoice` buys a specialist when affordable (Marksmanship → Medical → Assault), else trained, else raw. It does not use training yet (step 14). No scene or prefab changes.
+
+### 2026-12-03 · Ci via Claude (phase 2 step 6: capture process, branch `feature/capture-process`)
+
+**@FL: claiming now needs a finished search; please read before step 5 (interiors)**
+- New `Core/Capture`: `BuildingCapture` runs for both teams. Units garrisoned in a building search it room by room (`Capture.json`: 8 s per room, +50% speed per extra searcher up to 3) while no enemy is garrisoned inside. Each room has a 30% chance of $10–40, paid straight into that team's wallet. `BuildingStatus` per team: Unknown, Explored (seen or partly searched), Occupied (own units inside), Claimed. When a house falls, every team must search it again.
+- `HouseClaim.WithClaimPermit(IClaimPermit)`: `CanClaim` now also needs the permit (searched, own unit inside, no enemy inside); `CanTake` is the old ledger-only check. Both teams' claims use `FortificationInstaller.Capture` as permit. The claim button stays and the hint shows status and search progress (`CaptureReport`, `FortifyMenu.WithCaptureReport`).
+- **Step 5 contract:** `IBuildingInteriors.RoomCountOf(building)`. `PlaceholderInteriors` derives rooms from the plot (one per `floorCellsPerRoom` = 2 floor cells per storey). Your `BuildingInterior` can implement it and replace the placeholder in `FortificationInstaller.CreateCapture`.
+- `WorldInstaller.InstallScavenging` now places only `streetLootCacheShare` (0.5) of the street caches from `LootConfigAsset`.
+- Rival: `TakeHouseStrategy` garrisons the squad in the target and claims once the search allows it (no more door claims). AI-vs-AI uses the same path. No scene or prefab changes.

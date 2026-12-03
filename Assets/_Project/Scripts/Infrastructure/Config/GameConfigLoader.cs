@@ -26,7 +26,8 @@ namespace Stilargo.Infrastructure.Config
                 .WithMutants(MutantsConfig.Load())
                 .WithTerritory(TerritoryConfig.Load())
                 .WithMatch(MatchConfig.Load())
-                .WithTraining(TrainingConfig.Load());
+                .WithTraining(TrainingConfig.Load())
+                .WithCapture(CaptureConfig.Load());
             RequireLevelsWithinSkillCap(config);
             return config;
         }

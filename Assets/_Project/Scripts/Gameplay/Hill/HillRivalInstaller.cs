@@ -93,7 +93,10 @@ namespace Stilargo.Gameplay.Hill
             var territory = new TerritoryShare(ledger, _fortifications.Garrisons.Garrisons.Buildings.Count);
             Referee = new MatchReferee(territory, new MatchClock(context.Config.Match), _fortifications.Claim);
             GiveEveryUnitHillSight(context);
-            RivalClaim = new HouseClaim(Team.Red, ledger);
+            RivalClaim = new HouseClaim(Team.Red, ledger).WithClaimPermit(_fortifications.Capture);
+            _fortifications.Capture
+                .WithSight(Team.Red, new VisibilityGridQuery(_world.RivalVisibilityGrid))
+                .WithLootWallet(Team.Red, RivalWallet);
             _fortifications.Territory.TrackBase(RivalClaim);
             FundRival(context.Config);
 

@@ -1,4 +1,5 @@
 using System;
+using Stilargo.Core.Capture;
 using Stilargo.Core.Combat;
 using Stilargo.Core.Fortification;
 using Stilargo.Core.Healing;
@@ -8,6 +9,8 @@ using Stilargo.Core.Recruitment;
 using Stilargo.Core.Selection;
 using Stilargo.Core.Territory;
 using Stilargo.Core.Training;
+using Stilargo.Gameplay.Capture;
+using Stilargo.Gameplay.Combat;
 using Stilargo.Gameplay.Composition;
 using Stilargo.Gameplay.Recruitment;
 using Stilargo.Gameplay.Training;
@@ -66,6 +69,9 @@ namespace Stilargo.Gameplay.Fortification
         /// <summary>Trains the player's recruits; null until <see cref="Install"/> has run.</summary>
         public Barracks PlayerBarracks { get; private set; }
 
+        /// <summary>Searching and claim rules for both teams; null until <see cref="Install"/> has run.</summary>
+        public BuildingCapture Capture { get; private set; }
+
         /// <summary>What the HUD shows and does for claiming and buying; null until <see cref="Install"/> has run.</summary>
         public FortifyMenu FortifyMenu { get; private set; }
 
@@ -87,7 +93,8 @@ namespace Stilargo.Gameplay.Fortification
             var layout = new FortificationSlotLayout(_world.CityLayout.CellSize);
             Ledger = new HouseLedger(settings, layout);
             _combat.ConnectHouses(Ledger);
-            Claim = new HouseClaim(Team.Blue, Ledger);
+            Capture = CreateCapture(context.Config.Capture);
+            Claim = new HouseClaim(Team.Blue, Ledger).WithClaimPermit(Capture);
             _baseDropOff = new BaseDropOff(Claim, _world.ScavengingArea.DropOff);
             InstallTerritory(context.Config.Territory);
             FortificationShop shop = new FortificationShop(_world.Wallet, settings.Definitions).WithPermit(TerritoryEffects);
@@ -99,12 +106,25 @@ namespace Stilargo.Gameplay.Fortification
             BuildingSelection = new BuildingSelection();
             InstallBuildingSelection();
             var target = new ClaimTarget(Claim, new ClaimCandidatePicker(_garrisons.Garrisons.Buildings), BuildingSelection);
-            FortifyMenu = new FortifyMenu(target, shop, CreateUpkeepMenu(target, context.Config.HouseIncome));
+            FortifyMenu = new FortifyMenu(target, shop, CreateUpkeepMenu(target, context.Config.HouseIncome))
+                .WithCaptureReport(new CaptureReport(Capture));
             PlayerBarracks = CreateBarracks(context.Config.Recruit);
             InstallTraining(context.Config.Training, target);
 
             // Added here rather than in the scene, like the income ticker, so the scene needs no regenerating.
             gameObject.AddComponent<HouseRestTicker>().Construct(new HouseRest(Ledger, context.Config.Healing));
+        }
+
+        // Both teams search and claim by the same rules; the rival installer adds its sight and wallet.
+        private BuildingCapture CreateCapture(CaptureSettings settings)
+        {
+            BuildingCapture capture = new BuildingCapture(settings, new PlaceholderInteriors(settings), new GarrisonOccupantTeams())
+                .Track(_garrisons.Garrisons.Buildings)
+                .WatchLedger(Ledger)
+                .WithSight(Team.Blue, new VisibilityGridQuery(_world.VisibilityGrid))
+                .WithLootWallet(Team.Blue, _world.Wallet);
+            gameObject.AddComponent<CaptureTicker>().Construct(capture);
+            return capture;
         }
 
         private void InstallTraining(TrainingSettings settings, ClaimTarget target)

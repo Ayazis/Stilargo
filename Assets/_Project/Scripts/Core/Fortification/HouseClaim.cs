@@ -14,6 +14,7 @@ namespace Stilargo.Core.Fortification
     {
         private readonly HouseLedger _ledger;
         private readonly List<ClaimedHouse> _houses = new List<ClaimedHouse>();
+        private IClaimPermit _permit;
 
         public HouseClaim(Team team, HouseLedger ledger)
         {
@@ -51,13 +52,26 @@ namespace Stilargo.Core.Fortification
             return house != null;
         }
 
-        /// <summary>True when the building is not this team's and is free, or a ruin, to take.</summary>
-        public bool CanClaim(GarrisonBuilding building)
+        /// <summary>Adds a rule claims must pass, such as a finished search; without one, any free building can be claimed.</summary>
+        public HouseClaim WithClaimPermit(IClaimPermit permit)
+        {
+            _permit = permit ?? throw new ArgumentNullException(nameof(permit));
+            return this;
+        }
+
+        /// <summary>True when the building is not this team's and is free, or a ruin, to take, whether or not the permit allows it yet.</summary>
+        public bool CanTake(GarrisonBuilding building)
         {
             return _ledger.CanClaim(building, Team);
         }
 
-        /// <summary>Claims the building; false when this team owns it already or the other team holds it standing.</summary>
+        /// <summary>True when the building can be taken and the permit (e.g. a finished search) allows the claim now.</summary>
+        public bool CanClaim(GarrisonBuilding building)
+        {
+            return CanTake(building) && (_permit == null || _permit.AllowsClaim(building, Team));
+        }
+
+        /// <summary>Claims the building; false when it cannot be taken or the permit does not allow it yet.</summary>
         public bool TryClaim(GarrisonBuilding building)
         {
             if (!CanClaim(building))

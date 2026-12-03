@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Stilargo.Core.Fortification;
+using Stilargo.Core.Garrison;
 
 namespace Stilargo.Core.Hud
 {
@@ -11,8 +12,8 @@ namespace Stilargo.Core.Hud
     /// </summary>
     public sealed class FortifyMenu
     {
-        public const string ClaimHint = "Click a building, or garrison units in one, to claim it.";
-        public const string SelectedClaimHint = "Garrison units in this building to claim it.";
+        public const string ClaimHint = "Click a building, or garrison units in one, to search and claim it.";
+        public const string SelectedClaimHint = "Garrison units in this building to search and claim it.";
         public const string ClaimLabel = "Claim this building";
 
         private static readonly IReadOnlyDictionary<PurchaseResult, string> ResultMessages = new Dictionary<PurchaseResult, string>
@@ -27,6 +28,7 @@ namespace Stilargo.Core.Hud
 
         private readonly ClaimTarget _target;
         private readonly FortificationShop _shop;
+        private CaptureReport _captureReport;
 
         public FortifyMenu(ClaimTarget target, FortificationShop shop, UpkeepMenu upkeep)
         {
@@ -65,7 +67,20 @@ namespace Stilargo.Core.Hud
                 return BuildingInfo.RivalHint;
             }
 
+            GarrisonBuilding building = _target.FocusedBuilding;
+            if (_captureReport != null && building != null)
+            {
+                return _captureReport.Describe(building, _target.Team);
+            }
+
             return _target.IsBuildingSelected ? SelectedClaimHint : ClaimHint;
+        }
+
+        /// <summary>Lets the claim hint show the focused building's status and search progress.</summary>
+        public FortifyMenu WithCaptureReport(CaptureReport report)
+        {
+            _captureReport = report ?? throw new ArgumentNullException(nameof(report));
+            return this;
         }
 
         public string HouseHealthText()
