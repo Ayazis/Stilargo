@@ -9,6 +9,7 @@ namespace Stilargo.Editor.Units
 {
     /// <summary>
     /// Turns the Rocketbox military avatars under <c>Art/Models/Units/&lt;name&gt;/</c> into HDRP prefabs.
+    /// New avatars are armed with a rifle by <see cref="RifleAssets"/>.
     /// Each FBX material <c>&lt;m&gt;</c> is remapped to an HDRP/Lit material built from
     /// <c>Textures/&lt;m&gt;_albedo.png</c>, <c>_normal.png</c> and <c>_mask.png</c>.
     /// </summary>
@@ -18,6 +19,8 @@ namespace Stilargo.Editor.Units
         public const string PlayerAvatarB = "Military_Male_03";
         public const string PlayerAvatarC = "Military_Female_01";
         public const string EnemyAvatar = "Military_Male_02";
+
+        public static readonly string[] AllAvatars = { PlayerAvatarA, PlayerAvatarB, PlayerAvatarC, EnemyAvatar };
 
         private const string ArtRoot = "Assets/_Project/Art/Models/Units";
         private const string PrefabFolder = "Assets/_Project/Units";
@@ -44,6 +47,7 @@ namespace Stilargo.Editor.Units
                 var modelInstance = (GameObject)PrefabUtility.InstantiatePrefab(model, root.transform);
                 FitToStandingHeight(modelInstance);
                 AttachAnimator(modelInstance);
+                RifleAssets.Arm(root);
                 return PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
             }
             finally

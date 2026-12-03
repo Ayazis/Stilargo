@@ -1,0 +1,166 @@
+using System;
+using Stilargo.Core.Animation;
+using Stilargo.Core.Combat;
+using UnityEngine;
+
+namespace Stilargo.Gameplay.Animation
+{
+    /// <summary>
+    /// Keeps the rifle in the soldier's hands: the grip at the right hand, the barrel towards the left (support)
+    /// hand on the handguard. Each shot kicks the rifle back and up and shows a brief muzzle flash.
+    /// Sits on the avatar root; runs after <see cref="AimFacing"/> so it follows the twisted upper body.
+    /// </summary>
+    [DefaultExecutionOrder(ExecutionOrder)]
+    public sealed class WeaponHold : MonoBehaviour
+    {
+        private const int ExecutionOrder = 100;
+        private const float DefaultRecoilMetres = 0.04f;
+        private const float DefaultRecoilPitchDegrees = 4f;
+        private const float DefaultRecoverySeconds = 0.12f;
+        private const float DefaultFlashSeconds = 0.05f;
+        private const float FullTurnDegrees = 360f;
+
+        // The hand bone sits at the wrist; the palm, and so the grip, is a few centimetres further along the barrel.
+        private static readonly Vector3 DefaultGripOffsetMetres = new Vector3(0f, 0f, 0.05f);
+
+        // Hands closer than this give no usable barrel direction, so the body's facing is used instead.
+        private const float MinHandSpanMetres = 0.05f;
+
+        [SerializeField] private Transform _rifle;
+        [SerializeField] private Transform _muzzle;
+        [SerializeField] private GameObject _flash;
+        [Tooltip("Where the right hand holds the rifle, in the rifle's own space (metres).")]
+        [SerializeField] private Vector3 _gripOffsetMetres = DefaultGripOffsetMetres;
+        [Tooltip("Extra turn of the rifle in the hands (pitch, yaw, roll in degrees) to line it up with the clips.")]
+        [SerializeField] private Vector3 _holdRotationDegrees = Vector3.zero;
+        [SerializeField, Min(0f)] private float _recoilMetres = DefaultRecoilMetres;
+        [SerializeField, Min(0f)] private float _recoilPitchDegrees = DefaultRecoilPitchDegrees;
+        [SerializeField, Min(0.01f)] private float _recoverySeconds = DefaultRecoverySeconds;
+        [SerializeField, Min(0.01f)] private float _flashSeconds = DefaultFlashSeconds;
+
+        private Transform _rightHand;
+        private Transform _leftHand;
+        private RecoilKick _recoil;
+        private UnitCombat _combat;
+        private float _flashRemaining;
+        private bool _isSubscribed;
+
+        /// <summary>The barrel tip, where tracers start.</summary>
+        public Transform Muzzle => _muzzle;
+
+        private bool IsConstructed => _combat != null;
+
+        private void Awake()
+        {
+            if (_rifle == null || _muzzle == null || _flash == null)
+            {
+                throw new InvalidOperationException($"{nameof(WeaponHold)} on '{name}' needs its rifle, muzzle and flash.");
+            }
+
+            Animator animator = GetComponentInChildren<Animator>();
+            if (animator == null)
+            {
+                throw new InvalidOperationException($"{nameof(WeaponHold)} on '{name}' needs an Animator below it.");
+            }
+
+            _rightHand = animator.GetBoneTransform(HumanBodyBones.RightHand);
+            _leftHand = animator.GetBoneTransform(HumanBodyBones.LeftHand);
+            if (_rightHand == null || _leftHand == null)
+            {
+                throw new InvalidOperationException($"{nameof(WeaponHold)} on '{name}' needs a humanoid avatar with hands.");
+            }
+
+            _recoil = new RecoilKick(_recoverySeconds);
+            _flash.SetActive(false);
+        }
+
+        private void OnEnable()
+        {
+            Subscribe();
+        }
+
+        private void OnDisable()
+        {
+            Unsubscribe();
+            _flash.SetActive(false);
+        }
+
+        public void Construct(UnitCombat combat)
+        {
+            if (IsConstructed)
+            {
+                throw new InvalidOperationException($"{name} is already constructed.");
+            }
+
+            _combat = combat ?? throw new ArgumentNullException(nameof(combat));
+            Subscribe();
+        }
+
+        private void LateUpdate()
+        {
+            _recoil.Tick(Time.deltaTime);
+            HoldInHands();
+            UpdateFlash();
+        }
+
+        private void HoldInHands()
+        {
+            Vector3 barrel = BarrelDirection();
+            Quaternion hold = Quaternion.LookRotation(barrel, transform.up) * Quaternion.Euler(_holdRotationDegrees);
+            float kick = _recoil.Amount;
+            Quaternion recoilPitch = Quaternion.Euler(-_recoilPitchDegrees * kick, 0f, 0f);
+            _rifle.rotation = hold * recoilPitch;
+            _rifle.position = _rightHand.position + (hold * _gripOffsetMetres) - (barrel * (_recoilMetres * kick));
+        }
+
+        private Vector3 BarrelDirection()
+        {
+            Vector3 span = _leftHand.position - _rightHand.position;
+            return span.magnitude < MinHandSpanMetres ? transform.forward : span.normalized;
+        }
+
+        private void UpdateFlash()
+        {
+            if (_flashRemaining <= 0f)
+            {
+                return;
+            }
+
+            _flashRemaining -= Time.deltaTime;
+            _flash.SetActive(_flashRemaining > 0f);
+        }
+
+        private void OnShot(ICombatTarget target)
+        {
+            _recoil.Kick();
+            _flashRemaining = _flashSeconds;
+            // A random roll keeps consecutive flashes from looking stamped.
+            _flash.transform.Rotate(Vector3.forward, UnityEngine.Random.Range(0f, FullTurnDegrees), Space.Self);
+            _flash.SetActive(true);
+        }
+
+        private void Subscribe()
+        {
+            if (!IsConstructed || _isSubscribed)
+            {
+                return;
+            }
+
+            _combat.Fired += OnShot;
+            _combat.Missed += OnShot;
+            _isSubscribed = true;
+        }
+
+        private void Unsubscribe()
+        {
+            if (!_isSubscribed)
+            {
+                return;
+            }
+
+            _combat.Fired -= OnShot;
+            _combat.Missed -= OnShot;
+            _isSubscribed = false;
+        }
+    }
+}

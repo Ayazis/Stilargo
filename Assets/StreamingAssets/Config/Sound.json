@@ -1,0 +1,7 @@
+{
+    "hearingRadiusMetres": 150,
+    "minErrorMetres": 3,
+    "errorFractionOfDistance": 0.15,
+    "pulseSeconds": 4,
+    "mergeRadiusMetres": 12
+}

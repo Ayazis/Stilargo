@@ -5,6 +5,8 @@ using Stilargo.Core.Combat.Stances;
 using Stilargo.Core.Fog;
 using Stilargo.Core.Fortification;
 using Stilargo.Core.Injuries;
+using Stilargo.Core.Mutants;
+using Stilargo.Core.City;
 using Stilargo.Core.Selection;
 using Stilargo.Core.Soldiers;
 using Stilargo.Gameplay.Animation;
@@ -12,8 +14,10 @@ using Stilargo.Gameplay.CameraControl;
 using Stilargo.Gameplay.Combat;
 using Stilargo.Gameplay.Fog;
 using Stilargo.Gameplay.Garrison;
+using Stilargo.Gameplay.Mutants;
 using Stilargo.Gameplay.Orders;
 using Stilargo.Gameplay.Selection;
+using Stilargo.Gameplay.Sound;
 using Stilargo.Gameplay.Stances;
 using Stilargo.Gameplay.Units;
 using Stilargo.Gameplay.World;
@@ -60,6 +64,7 @@ namespace Stilargo.Gameplay.Composition
         private InjurySettings _injuries;
         private TeamShelters _playerShelters;
         private TeamShelters _enemyShelters;
+        private GunfireHearing _hearing;
         private readonly Dictionary<ISelectable, ICasualtyCarrier> _carrierByUnit = new Dictionary<ISelectable, ICasualtyCarrier>();
 
         public SelectionController SelectionController => _selectionController;
@@ -189,6 +194,8 @@ namespace Stilargo.Gameplay.Composition
                 _playerUnits.Add(AddPlayerUnit(roster, unit));
             }
 
+            HearRivalGunfire(context.Config, roster, playerVisibility);
+
             foreach (CombatUnit enemy in _enemies)
             {
                 AddEnemy(roster, enemy);
@@ -204,6 +211,38 @@ namespace Stilargo.Gameplay.Composition
 
             SelectionStance = new SelectionStance(stances, roster.CombatByUnit);
             _stanceController.Construct(context.PlayerInput, _selectionController.Selection, SelectionStance);
+            ReleaseMutants(context);
+        }
+
+        /// <summary>A fresh, unconstructed copy of the rival's soldier at <paramref name="position"/>, for a mutant body.</summary>
+        public CombatUnit CreateMutantBody(Vector3 position)
+        {
+            RequireInstalled();
+            CombatUnit body = Instantiate(_enemyTemplate, position, Quaternion.identity);
+            ComponentOf<FogHideable>(body).Construct(_world.VisibilityGrid);
+            return body;
+        }
+
+        // Mutants roam the streets and attack both sides; added here so the scene needs no regenerating.
+        private void ReleaseMutants(GameContext context)
+        {
+            var humans = new CombinedTargets(_roster.PlayerUnits, _roster.EnemyUnits);
+            MutantSettings mutants = context.Config.Mutants;
+            CityLayout city = _world.CityLayout;
+            var mapSize = new Vector3(city.Width * city.CellSize, 0f, city.Height * city.CellSize);
+            var mapBounds = new Bounds(mapSize * 0.5f, mapSize);
+            var area = new NavMeshSpawnArea(mapBounds, humans, mutants.MinSpawnDistanceFromSoldiersMetres);
+            var registry = new BothTeamsTargetRegistry(AddPlayerTarget, AddEnemyTarget);
+            var world = new MutantWorld(new MutantBodySource(CreateMutantBody), area, registry);
+            gameObject.AddComponent<MutantDirector>().Construct(new MutantSpawnSetup(mutants, _injuries, humans), world);
+        }
+
+        // Rival shots the player can't see show as a pulse on the map. Added here so the scene needs no regenerating.
+        private void HearRivalGunfire(GameConfig config, CombatRoster roster, IVisibilityQuery playerVisibility)
+        {
+            _hearing = gameObject.AddComponent<GunfireHearing>();
+            _hearing.Construct(config.Sound, roster.PlayerUnits, playerVisibility, new SystemRandomSource());
+            gameObject.AddComponent<NoisePulseView>().Construct(_hearing.Map);
         }
 
         // Copies the first unit of each side under an inactive holder, so the copies never wake up and stay as
@@ -255,6 +294,8 @@ namespace Stilargo.Gameplay.Composition
             AutonomousUnit autonomous = ComponentOf<AutonomousUnit>(enemy);
             autonomous.Construct();
             roster.AddEnemyUnit(enemy, ChildComponentOf<HitEffectView>(enemy), autonomous.Orders);
+            enemy.Combat.Fired += _ => _hearing.HearShot(enemy.Position);
+            enemy.Combat.Missed += _ => _hearing.HearShot(enemy.Position);
             Animate(enemy);
             VisionSourceComponent vision = enemy.GetComponent<VisionSourceComponent>();
             if (vision == null)
@@ -273,9 +314,19 @@ namespace Stilargo.Gameplay.Composition
         {
             UnitAnimationView view = ComponentOf<UnitAnimationView>(unit);
             view.Construct(unit.Combat);
+            ArmWithRifle(unit);
             DownedPose.Attach(unit, view);
             unit.Downed += () => LeaveGarrison(unit);
             unit.Died += () => FallenBody.Lay(view.Body, _corpseSeconds);
+        }
+
+        // The rifle sits in the hands and kicks on each shot; the body turns and twists to aim it at the target.
+        private void ArmWithRifle(CombatUnit unit)
+        {
+            WeaponHold hold = ChildComponentOf<WeaponHold>(unit);
+            hold.Construct(unit.Combat);
+            unit.gameObject.AddComponent<AimFacing>().Construct(unit.Combat);
+            ChildComponentOf<HitEffectView>(unit).UseMuzzle(hold.Muzzle);
         }
 
         // A soldier that goes down in a building drops out of its slot onto the street by the door.

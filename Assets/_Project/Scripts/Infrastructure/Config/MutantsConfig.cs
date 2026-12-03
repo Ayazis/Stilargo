@@ -1,0 +1,57 @@
+using System;
+using Stilargo.Core.Mutants;
+using UnityEngine;
+
+namespace Stilargo.Infrastructure.Config
+{
+    [Serializable]
+    public sealed class MutantsConfig
+    {
+        public const string FileName = "Mutants.json";
+
+        // JsonUtility maps field names to JSON keys, so these fields are named like the keys instead of _camelCase.
+        [SerializeField] private int minGroupSize = MutantSettings.DefaultMinGroupSize;
+        [SerializeField] private int maxGroupSize = MutantSettings.DefaultMaxGroupSize;
+        [SerializeField] private float maxHealth = MutantSettings.DefaultMaxHealth;
+        [SerializeField] private float moveSpeedMetresPerSecond = MutantSettings.DefaultMoveSpeedMetresPerSecond;
+        [SerializeField] private float sightRangeMetres = MutantSettings.DefaultSightRangeMetres;
+        [SerializeField] private float attackRangeMetres = MutantSettings.DefaultAttackRangeMetres;
+        [SerializeField] private float damagePerHit = MutantSettings.DefaultDamagePerHit;
+        [SerializeField] private float secondsBetweenAttacks = MutantSettings.DefaultSecondsBetweenAttacks;
+        [SerializeField] private float hitChance = MutantSettings.DefaultHitChance;
+        [SerializeField] private int startGroupCount = MutantSettings.DefaultStartGroupCount;
+        [SerializeField] private int endGroupCount = MutantSettings.DefaultEndGroupCount;
+        [SerializeField] private float thinOutMinutes = MutantSettings.DefaultThinOutMinutes;
+        [SerializeField] private float spawnIntervalSeconds = MutantSettings.DefaultSpawnIntervalSeconds;
+        [SerializeField] private float minSpawnDistanceFromSoldiersMetres = MutantSettings.DefaultMinSpawnDistanceFromSoldiersMetres;
+        [SerializeField] private float wanderRadiusMetres = MutantSettings.DefaultWanderRadiusMetres;
+        [SerializeField] private float wanderPauseSeconds = MutantSettings.DefaultWanderPauseSeconds;
+        [SerializeField] private float homeDriftMetres = MutantSettings.DefaultHomeDriftMetres;
+
+        public static MutantSettings Load()
+        {
+            return ConfigFile.Read<MutantsConfig>(FileName).ToSettings();
+        }
+
+        public MutantSettings ToSettings()
+        {
+            try
+            {
+                // Body before attack: the attack range is checked against the sight range.
+                return new MutantSettings()
+                    .WithGroupSize(minGroupSize, maxGroupSize)
+                    .WithBody(maxHealth, moveSpeedMetresPerSecond, sightRangeMetres)
+                    .WithAttack(attackRangeMetres, damagePerHit, secondsBetweenAttacks)
+                    .WithHitChance(hitChance)
+                    .WithPopulation(startGroupCount, endGroupCount, thinOutMinutes)
+                    .WithSpawning(spawnIntervalSeconds, minSpawnDistanceFromSoldiersMetres)
+                    .WithWander(wanderRadiusMetres, wanderPauseSeconds)
+                    .WithHomeDrift(homeDriftMetres);
+            }
+            catch (ArgumentException exception)
+            {
+                throw new InvalidOperationException($"{FileName} is invalid: {exception.Message}", exception);
+            }
+        }
+    }
+}
