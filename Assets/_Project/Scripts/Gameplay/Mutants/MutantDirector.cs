@@ -14,7 +14,7 @@ namespace Stilargo.Gameplay.Mutants
 {
     /// <summary>
     /// Spawns mutant groups on the streets as <see cref="MutantPopulation"/> asks, builds each mutant from a
-    /// cloned soldier body and counts the groups still alive.
+    /// mutant body (already dressed by the body source) and counts the groups still alive.
     /// </summary>
     public sealed class MutantDirector : MonoBehaviour
     {
@@ -91,7 +91,6 @@ namespace Stilargo.Gameplay.Mutants
         private CombatUnit SpawnMutant(Vector3 home, Vector3 offset)
         {
             CombatUnit body = _world.Bodies.Create(home + offset);
-            MutantLook.Apply(body.gameObject);
             HideHitEffect(body);
             body.GetComponent<NavMeshAgent>().speed = Settings.MoveSpeedMetresPerSecond;
 

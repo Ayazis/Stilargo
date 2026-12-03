@@ -37,6 +37,7 @@ namespace Stilargo.Gameplay.Composition
         private const float DefaultLeashRadiusMetres = 10f;
         private const string TemplateHolderName = "Recruit Templates";
         private const string RecruitNameFormat = "{0} (recruit {1})";
+        private const string MutantTemplateName = "Mutant";
 
         [SerializeField] private WorldInstaller _world;
         [SerializeField] private RtsCameraRig _cameraRig;
@@ -51,6 +52,9 @@ namespace Stilargo.Gameplay.Composition
         [SerializeField] private FormationLabelView _formationLabelView;
         [SerializeField] private StanceController _stanceController;
 
+        // The mutant model (Units/Mutant_01.prefab); left empty, mutants fall back to tinted soldier clones.
+        [SerializeField] private GameObject _mutantAvatar;
+
         private readonly List<CombatUnit> _playerUnits = new List<CombatUnit>();
         private CombatRoster _roster;
         private float _corpseSeconds;
@@ -58,6 +62,7 @@ namespace Stilargo.Gameplay.Composition
         private VisionSettings _vision;
         private SelectableUnit _playerTemplate;
         private CombatUnit _enemyTemplate;
+        private CombatUnit _mutantTemplate;
         private int _recruitCount;
         private RecruitedUnits _recruits;
         private SoldierExperienceFeed _experience;
@@ -214,11 +219,11 @@ namespace Stilargo.Gameplay.Composition
             ReleaseMutants(context);
         }
 
-        /// <summary>A fresh, unconstructed copy of the rival's soldier at <paramref name="position"/>, for a mutant body.</summary>
+        /// <summary>A fresh, unconstructed mutant body (a rival soldier copy wearing the mutant look) at <paramref name="position"/>.</summary>
         public CombatUnit CreateMutantBody(Vector3 position)
         {
             RequireInstalled();
-            CombatUnit body = Instantiate(_enemyTemplate, position, Quaternion.identity);
+            CombatUnit body = Instantiate(_mutantTemplate, position, Quaternion.identity);
             ComponentOf<FogHideable>(body).Construct(_world.VisibilityGrid);
             return body;
         }
@@ -256,6 +261,23 @@ namespace Stilargo.Gameplay.Composition
             _playerTemplate.name = _units[0].name;
             _enemyTemplate = Instantiate(_enemies[0], holder.transform);
             _enemyTemplate.name = _enemies[0].name;
+            _mutantTemplate = CreateMutantTemplate(holder.transform);
+        }
+
+        // A rival soldier copy dressed as a mutant once, while still inactive, so each mutant body is a plain copy.
+        private CombatUnit CreateMutantTemplate(Transform holder)
+        {
+            CombatUnit template = Instantiate(_enemies[0], holder);
+            template.name = MutantTemplateName;
+            if (_mutantAvatar == null)
+            {
+                MutantLook.Apply(template.gameObject);
+                return template;
+            }
+
+            MutantAvatar.Wear(template.gameObject, _mutantAvatar);
+            MutantLook.DarkenGroundRing(template.gameObject);
+            return template;
         }
 
         private T Spawn<T>(T template, Vector3 position) where T : Component

@@ -12,6 +12,9 @@ namespace Stilargo.Core.Audio
         Claim,
         Build,
         Victory,
-        Defeat
+        Defeat,
+        Ricochet,
+        MutantGrowl,
+        MutantAttack
     }
 }

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using UnityEngine;
 using GameAudioSettings = Stilargo.Core.Audio.AudioSettings;
 
@@ -16,6 +17,10 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private float interfaceVolume = GameAudioSettings.DefaultInterfaceVolume;
         [SerializeField] private float fullVolumeDistanceMetres = GameAudioSettings.DefaultFullVolumeDistanceMetres;
         [SerializeField] private float silentDistanceMetres = GameAudioSettings.DefaultSilentDistanceMetres;
+        [SerializeField] private float distantBlendStartMetres = GameAudioSettings.DefaultDistantBlendStartMetres;
+        [SerializeField] private float distantBlendEndMetres = GameAudioSettings.DefaultDistantBlendEndMetres;
+        [SerializeField] private float pitchVariation = GameAudioSettings.DefaultPitchVariation;
+        [SerializeField] private CueRecordingEntry[] recordings = Array.Empty<CueRecordingEntry>();
 
         public static GameAudioSettings Load()
         {
@@ -28,7 +33,10 @@ namespace Stilargo.Infrastructure.Config
             {
                 return new GameAudioSettings()
                     .WithVolumes(masterVolume, effectsVolume, interfaceVolume)
-                    .WithFalloff(fullVolumeDistanceMetres, silentDistanceMetres);
+                    .WithFalloff(fullVolumeDistanceMetres, silentDistanceMetres)
+                    .WithDistantBlend(distantBlendStartMetres, distantBlendEndMetres)
+                    .WithPitchVariation(pitchVariation)
+                    .WithRecordings((recordings ?? Array.Empty<CueRecordingEntry>()).Select(entry => entry.ToRecording()).ToList());
             }
             catch (ArgumentException exception)
             {

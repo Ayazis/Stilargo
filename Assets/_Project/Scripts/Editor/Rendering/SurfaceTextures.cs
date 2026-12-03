@@ -69,6 +69,25 @@ namespace Stilargo.Editor.Rendering
             return new SurfaceTextures(albedo, normal, mask);
         }
 
+        /// <summary>
+        /// Like <see cref="LoadPng"/>, but only the albedo is required; a missing normal or mask map is left null,
+        /// for stylised models that ship with a colour atlas only.
+        /// </summary>
+        public static SurfaceTextures LoadPngWithOptionalMaps(string folder, string name)
+        {
+            Texture2D albedo = LoadColour($"{folder}/{name}_albedo.png");
+            string normalPath = $"{folder}/{name}_normal.png";
+            string maskPath = $"{folder}/{name}_mask.png";
+            Texture2D normal = Exists(normalPath) ? LoadNormal(normalPath) : null;
+            Texture2D mask = Exists(maskPath) ? LoadLinear(maskPath) : null;
+            return new SurfaceTextures(albedo, normal, mask);
+        }
+
+        private static bool Exists(string path)
+        {
+            return AssetImporter.GetAtPath(path) != null;
+        }
+
         private static Texture2D LoadColour(string path)
         {
             TextureImporter importer = RequireImporter(path);

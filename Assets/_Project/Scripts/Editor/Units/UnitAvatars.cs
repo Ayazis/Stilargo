@@ -8,10 +8,10 @@ using UnityEngine;
 namespace Stilargo.Editor.Units
 {
     /// <summary>
-    /// Turns the Rocketbox military avatars under <c>Art/Models/Units/&lt;name&gt;/</c> into HDRP prefabs.
-    /// New avatars are armed with a rifle by <see cref="RifleAssets"/>.
+    /// Turns the avatars under <c>Art/Models/Units/&lt;name&gt;/</c> into HDRP prefabs: the Rocketbox soldiers
+    /// (Humanoid, armed with a rifle by <see cref="RifleAssets"/>) and the unarmed mutant (see <see cref="MutantAnimatorAsset"/>).
     /// Each FBX material <c>&lt;m&gt;</c> is remapped to an HDRP/Lit material built from
-    /// <c>Textures/&lt;m&gt;_albedo.png</c>, <c>_normal.png</c> and <c>_mask.png</c>.
+    /// <c>Textures/&lt;m&gt;_albedo.png</c> and, when present, <c>_normal.png</c> and <c>_mask.png</c>.
     /// </summary>
     public static class UnitAvatars
     {
@@ -19,6 +19,8 @@ namespace Stilargo.Editor.Units
         public const string PlayerAvatarB = "Military_Male_03";
         public const string PlayerAvatarC = "Military_Female_01";
         public const string EnemyAvatar = "Military_Male_02";
+
+        public const string MutantAvatar = "Mutant_01";
 
         public static readonly string[] AllAvatars = { PlayerAvatarA, PlayerAvatarB, PlayerAvatarC, EnemyAvatar };
 
@@ -28,8 +30,19 @@ namespace Stilargo.Editor.Units
         // Average soldier height; the model is scaled to it so its source units don't matter.
         private const float StandingHeightMetres = 1.8f;
 
-        /// <summary>Loads the avatar prefab, building it from the imported FBX when missing.</summary>
+        /// <summary>Loads the soldier avatar prefab, building it (armed, Humanoid) from the imported FBX when missing.</summary>
         public static GameObject LoadOrCreate(string avatarName)
+        {
+            return LoadOrCreatePrefab(avatarName, () => BuildSoldier(avatarName));
+        }
+
+        /// <summary>Loads the unarmed mutant avatar prefab, building it from its own rig and clips when missing.</summary>
+        public static GameObject LoadOrCreateMutant()
+        {
+            return LoadOrCreatePrefab(MutantAvatar, BuildMutant);
+        }
+
+        private static GameObject LoadOrCreatePrefab(string avatarName, Func<GameObject> build)
         {
             string prefabPath = $"{PrefabFolder}/{avatarName}.prefab";
             var existing = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
@@ -38,16 +51,10 @@ namespace Stilargo.Editor.Units
                 return existing;
             }
 
-            GameObject model = ImportModel(avatarName);
             Directory.CreateDirectory(PrefabFolder);
-            // The model sits under a plain root, so its scale and feet offset survive placing the prefab anywhere.
-            var root = new GameObject(avatarName);
+            GameObject root = build();
             try
             {
-                var modelInstance = (GameObject)PrefabUtility.InstantiatePrefab(model, root.transform);
-                FitToStandingHeight(modelInstance);
-                AttachAnimator(modelInstance);
-                RifleAssets.Arm(root);
                 return PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
             }
             finally
@@ -56,7 +63,38 @@ namespace Stilargo.Editor.Units
             }
         }
 
-        private static GameObject ImportModel(string avatarName)
+        private static GameObject BuildSoldier(string avatarName)
+        {
+            // Humanoid, so the Mixamo rifle clips retarget onto the Rocketbox skeleton.
+            GameObject model = ImportModel(avatarName, ConfigureHumanoid);
+            GameObject root = CreateRoot(avatarName, model, UnitAnimatorAsset.LoadOrCreate());
+            RifleAssets.Arm(root);
+            return root;
+        }
+
+        private static GameObject BuildMutant()
+        {
+            GameObject model = ImportModel(MutantAvatar, MutantAnimatorAsset.ConfigureRig);
+            return CreateRoot(MutantAvatar, model, MutantAnimatorAsset.LoadOrCreate());
+        }
+
+        // The model sits under a plain root, so its scale and feet offset survive placing the prefab anywhere.
+        private static GameObject CreateRoot(string avatarName, GameObject model, RuntimeAnimatorController controller)
+        {
+            var root = new GameObject(avatarName);
+            var modelInstance = (GameObject)PrefabUtility.InstantiatePrefab(model, root.transform);
+            FitToStandingHeight(modelInstance);
+            AttachAnimator(modelInstance, controller);
+            return root;
+        }
+
+        private static void ConfigureHumanoid(ModelImporter importer)
+        {
+            importer.animationType = ModelImporterAnimationType.Human;
+            importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+        }
+
+        private static GameObject ImportModel(string avatarName, Action<ModelImporter> configureRig)
         {
             string folder = $"{ArtRoot}/{avatarName}";
             string modelPath = $"{folder}/{avatarName}.fbx";
@@ -71,22 +109,20 @@ namespace Stilargo.Editor.Units
                 importer.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), materialName), material);
             }
 
-            // Humanoid, so the Mixamo rifle clips retarget onto the Rocketbox skeleton.
-            importer.animationType = ModelImporterAnimationType.Human;
-            importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+            configureRig(importer);
             importer.SaveAndReimport();
             return AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
         }
 
-        private static void AttachAnimator(GameObject model)
+        private static void AttachAnimator(GameObject model, RuntimeAnimatorController controller)
         {
             Animator animator = model.GetComponent<Animator>();
             if (animator == null)
             {
-                throw new InvalidOperationException($"{model.name} imported without an Animator; is it a Humanoid model?");
+                throw new InvalidOperationException($"{model.name} imported without an Animator; is its rig set to Humanoid or Generic?");
             }
 
-            animator.runtimeAnimatorController = UnitAnimatorAsset.LoadOrCreate();
+            animator.runtimeAnimatorController = controller;
             // The NavMeshAgent moves the unit; root motion from the clips would fight it.
             animator.applyRootMotion = false;
             animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
@@ -115,7 +151,7 @@ namespace Stilargo.Editor.Units
 
             Directory.CreateDirectory(materialFolder);
             Material material = HdrpMaterials.CreateLit(Color.white);
-            HdrpMaterials.ApplyUvTextures(material, SurfaceTextures.LoadPng($"{folder}/Textures", materialName));
+            HdrpMaterials.ApplyUvTextures(material, SurfaceTextures.LoadPngWithOptionalMaps($"{folder}/Textures", materialName));
             AssetDatabase.CreateAsset(material, path);
             return material;
         }

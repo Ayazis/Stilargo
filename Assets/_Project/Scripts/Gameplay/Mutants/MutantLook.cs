@@ -6,7 +6,7 @@ namespace Stilargo.Gameplay.Mutants
 {
     /// <summary>
     /// Turns a cloned soldier body into a sickly mutant: greenish-grey skin and clothes, and no rifle.
-    /// Placeholder look until an authored mutant model exists.
+    /// Fallback look for when no mutant model is assigned; <see cref="DarkenGroundRing"/> also suits mutant-model bodies.
     /// </summary>
     public static class MutantLook
     {
@@ -34,14 +34,20 @@ namespace Stilargo.Gameplay.Mutants
             }
 
             TintRenderers(body);
-            DarkenGroundRing(body.transform);
+            DarkenGroundRing(body);
             HideRifles(body.transform);
             StopHoldingWeapons(body);
         }
 
         // The rival's red ring would mark a mutant as a soldier; a near-black one sets it apart from both teams.
-        private static void DarkenGroundRing(Transform root)
+        public static void DarkenGroundRing(GameObject body)
         {
+            if (body == null)
+            {
+                throw new ArgumentNullException(nameof(body));
+            }
+
+            Transform root = body.transform;
             Transform ring = root.Find(GroundRingName);
             if (ring == null)
             {
