@@ -1,4 +1,5 @@
 using System;
+using Stilargo.Core.Combat;
 using Stilargo.Core.Fortification;
 using Stilargo.Core.Healing;
 using Stilargo.Core.Hud;
@@ -6,8 +7,10 @@ using Stilargo.Core.Income;
 using Stilargo.Core.Recruitment;
 using Stilargo.Core.Selection;
 using Stilargo.Core.Territory;
+using Stilargo.Core.Training;
 using Stilargo.Gameplay.Composition;
 using Stilargo.Gameplay.Recruitment;
+using Stilargo.Gameplay.Training;
 using Stilargo.Gameplay.Selection;
 using Stilargo.Gameplay.Units;
 using Stilargo.Gameplay.World;
@@ -66,6 +69,12 @@ namespace Stilargo.Gameplay.Fortification
         /// <summary>What the HUD shows and does for claiming and buying; null until <see cref="Install"/> has run.</summary>
         public FortifyMenu FortifyMenu { get; private set; }
 
+        /// <summary>Houses set up as training buildings, for both teams; null until <see cref="Install"/> has run.</summary>
+        public TrainingGrounds TrainingGrounds { get; private set; }
+
+        /// <summary>The training toggle for the player's selected house; null until <see cref="Install"/> has run.</summary>
+        public TrainingMenu TrainingMenu { get; private set; }
+
         public override void Install(GameContext context)
         {
             if (context == null)
@@ -92,9 +101,18 @@ namespace Stilargo.Gameplay.Fortification
             var target = new ClaimTarget(Claim, new ClaimCandidatePicker(_garrisons.Garrisons.Buildings), BuildingSelection);
             FortifyMenu = new FortifyMenu(target, shop, CreateUpkeepMenu(target, context.Config.HouseIncome));
             PlayerBarracks = CreateBarracks(context.Config.Recruit);
+            InstallTraining(context.Config.Training, target);
 
             // Added here rather than in the scene, like the income ticker, so the scene needs no regenerating.
             gameObject.AddComponent<HouseRestTicker>().Construct(new HouseRest(Ledger, context.Config.Healing));
+        }
+
+        private void InstallTraining(TrainingSettings settings, ClaimTarget target)
+        {
+            TrainingGrounds = new TrainingGrounds(settings, _combat.SkillProgression, new GarrisonedSoldiers());
+            _garrisons.SlotBonusScale.Use(TrainingGrounds);
+            TrainingMenu = new TrainingMenu(target, TrainingGrounds);
+            gameObject.AddComponent<TrainingTicker>().Construct(TrainingGrounds);
         }
 
         // The rival installer tracks its own base on the same map.
@@ -117,8 +135,9 @@ namespace Stilargo.Gameplay.Fortification
             var spawner = new RecruitSpawner(
                 _combat.LivePlayerUnits,
                 () => Claim.House == null ? entry : Claim.House.Position,
-                position => _combat.RecruitPlayerUnit(position));
-            Barracks barracks = new Barracks(_world.Wallet, settings, spawner).WithCostModifier(new TeamRecruitCost(LandmarkPerks, Team.Blue));
+                position => _combat.SoldierByUnit[_combat.RecruitPlayerUnit(position)]);
+            var outfitter = new RecruitOutfitter(settings, new SystemRandomSource());
+            Barracks barracks = new Barracks(_world.Wallet, spawner, outfitter, settings).WithCostModifier(new TeamRecruitCost(LandmarkPerks, Team.Blue));
             gameObject.AddComponent<BarracksTicker>().Construct(barracks);
             return barracks;
         }

@@ -1,5 +1,7 @@
 {
-    "costMoney": 60,
     "cooldownSeconds": 8,
-    "maxLivingUnits": 16
+    "maxLivingUnits": 16,
+    "raw": { "costMoney": 35, "skillLevelMin": 0, "skillLevelMax": 1, "specialtyLevelMin": 0, "specialtyLevelMax": 1 },
+    "trained": { "costMoney": 60, "skillLevelMin": 2, "skillLevelMax": 4, "specialtyLevelMin": 2, "specialtyLevelMax": 4 },
+    "specialist": { "costMoney": 120, "skillLevelMin": 1, "skillLevelMax": 3, "specialtyLevelMin": 6, "specialtyLevelMax": 7 }
 }

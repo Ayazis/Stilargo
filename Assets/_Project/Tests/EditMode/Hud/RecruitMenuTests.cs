@@ -2,6 +2,7 @@ using NUnit.Framework;
 using Stilargo.Core.Economy;
 using Stilargo.Core.Hud;
 using Stilargo.Core.Recruitment;
+using Stilargo.Core.Soldiers;
 using Stilargo.Tests.EditMode.Recruitment;
 
 namespace Stilargo.Tests.EditMode.Hud
@@ -17,38 +18,43 @@ namespace Stilargo.Tests.EditMode.Hud
         {
             _wallet = new Wallet();
             _spawner = new FakeRecruitSpawner { LivingUnits = 4 };
-            var settings = new RecruitSettings().WithCost(60).WithCooldown(3f).WithMaxLivingUnits(5);
-            _menu = new RecruitMenu(new Barracks(_wallet, settings, _spawner));
+            var settings = new RecruitSettings().WithCooldown(3f).WithMaxLivingUnits(5);
+            _menu = new RecruitMenu(TestBarracks.Create(_wallet, settings, _spawner));
         }
 
         [Test]
-        public void Ready_ShowsThePrice()
+        public void Offers_ShowEachTiersPrice()
         {
-            _wallet.Deposit(60);
-
-            Assert.IsTrue(_menu.CanRecruit);
-            StringAssert.Contains("60", _menu.ButtonText);
+            StringAssert.Contains("35", _menu.OfferLabel(RecruitOrder.Raw));
+            StringAssert.Contains("60", _menu.OfferLabel(RecruitOrder.Trained));
+            StringAssert.Contains("120", _menu.SpecialistHeader);
+            Assert.AreEqual(SkillSet.All.Count, _menu.SpecialistOffers.Count);
+            Assert.AreEqual("Medical", _menu.OfferLabel(RecruitOrder.Specialist(Skill.Medical)));
             Assert.AreEqual("Soldiers: 4 / 5", _menu.StrengthText);
         }
 
         [Test]
-        public void TooPoor_IsDisabled()
+        public void SomeMoney_EnablesOnlyAffordableTiers()
         {
-            Assert.IsFalse(_menu.CanRecruit);
-            StringAssert.StartsWith("Need", _menu.ButtonText);
+            _wallet.Deposit(60);
+
+            Assert.IsTrue(_menu.CanRecruit(RecruitOrder.Raw));
+            Assert.IsTrue(_menu.CanRecruit(RecruitOrder.Trained));
+            Assert.IsFalse(_menu.CanRecruit(RecruitOrder.Specialist(Skill.Recon)));
+            Assert.AreEqual("Ready", _menu.StatusText);
         }
 
         [Test]
         public void AfterRecruiting_ShowsTheCapThenTraining()
         {
-            _wallet.Deposit(120);
+            _wallet.Deposit(200);
 
-            _menu.Recruit();
+            _menu.Recruit(RecruitOrder.Specialist(Skill.Recon));
 
             Assert.AreEqual(1, _spawner.Spawned);
-            Assert.AreEqual("Barracks full", _menu.ButtonText);
+            Assert.AreEqual("Barracks full", _menu.StatusText);
             _spawner.LivingUnits = 1;
-            StringAssert.StartsWith("Training", _menu.ButtonText);
+            StringAssert.StartsWith("Training", _menu.StatusText);
         }
     }
 }

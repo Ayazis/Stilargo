@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Stilargo.Core.Combat;
 using Stilargo.Core.Recruitment;
+using Stilargo.Core.Soldiers;
 using Stilargo.Gameplay.Units;
 using UnityEngine;
 
@@ -12,12 +13,12 @@ namespace Stilargo.Gameplay.Recruitment
     {
         private readonly IReadOnlyList<ICombatTarget> _livingUnits;
         private readonly Func<System.Numerics.Vector3> _home;
-        private readonly Action<Vector3> _spawn;
+        private readonly Func<Vector3, Soldier> _spawn;
 
         /// <param name="livingUnits">Live list of the side's living soldiers.</param>
         /// <param name="home">Where a recruit appears, on the ground; read at each spawn.</param>
-        /// <param name="spawn">Puts a soldier of this side at a point on the NavMesh.</param>
-        public RecruitSpawner(IReadOnlyList<ICombatTarget> livingUnits, Func<System.Numerics.Vector3> home, Action<Vector3> spawn)
+        /// <param name="spawn">Puts a soldier of this side at a point on the NavMesh and returns them.</param>
+        public RecruitSpawner(IReadOnlyList<ICombatTarget> livingUnits, Func<System.Numerics.Vector3> home, Func<Vector3, Soldier> spawn)
         {
             _livingUnits = livingUnits ?? throw new ArgumentNullException(nameof(livingUnits));
             _home = home ?? throw new ArgumentNullException(nameof(home));
@@ -26,9 +27,9 @@ namespace Stilargo.Gameplay.Recruitment
 
         public int LivingUnits => _livingUnits.Count;
 
-        public void Spawn()
+        public Soldier Spawn()
         {
-            _spawn(_home().ToUnity());
+            return _spawn(_home().ToUnity());
         }
     }
 }

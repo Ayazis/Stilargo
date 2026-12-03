@@ -38,7 +38,7 @@ namespace Stilargo.Gameplay.Garrison
 
         public GarrisonSlot CurrentSlot { get; private set; }
 
-        public PositionBonus CurrentBonus => IsGarrisoned ? _setup.Bonuses.For(CurrentSlot).Combine(BuildingBonus()) : PositionBonus.None;
+        public PositionBonus CurrentBonus => IsGarrisoned ? SlotBonus(CurrentSlot).Combine(BuildingBonus()) : PositionBonus.None;
 
         /// <summary>True while the unit holds a slot in the building or is walking to its door to take one.</summary>
         public bool IsBoundFor(GarrisonBuilding building)
@@ -193,8 +193,8 @@ namespace Stilargo.Gameplay.Garrison
                 return;
             }
 
-            float bonus = _setup.Bonuses.For(slot).SightMetres;
-            _rooftopVision = new RooftopVision(_visionSource, bonus);
+            // Read live, so the roof sight bonus follows training being switched on or off.
+            _rooftopVision = new RooftopVision(_visionSource, () => SlotBonus(slot).SightMetres);
             _setup.VisibilityGrid.Register(_rooftopVision);
         }
 
@@ -207,6 +207,15 @@ namespace Stilargo.Gameplay.Garrison
 
             _setup.VisibilityGrid.Unregister(_rooftopVision);
             _rooftopVision = null;
+        }
+
+        // The slot's own bonus, cut down while the building is used for training.
+        private PositionBonus SlotBonus(GarrisonSlot slot)
+        {
+            PositionBonus bonus = _setup.Bonuses.For(slot);
+            return _setup.SlotBonusScale == null || _occupiedBuilding == null
+                ? bonus
+                : bonus.Scaled(_setup.SlotBonusScale.SlotBonusShareFor(_occupiedBuilding));
         }
 
         private PositionBonus BuildingBonus()

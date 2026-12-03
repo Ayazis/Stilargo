@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Stilargo.Core.Combat;
 using Stilargo.Core.Economy;
 using Stilargo.Core.Fog;
 using Stilargo.Core.Fortification;
@@ -212,8 +213,9 @@ namespace Stilargo.Gameplay.Hill
         // Recruits report at the rival's home, which moves to its base house once it has one.
         private RivalQuartermaster CreateQuartermaster(GameConfig config, RivalWorld world)
         {
-            var spawner = new RecruitSpawner(_combat.LiveEnemyUnits, () => world.Home, position => _combat.RecruitEnemyUnit(position));
-            Barracks barracks = new Barracks(RivalWallet, config.Recruit, spawner)
+            var spawner = new RecruitSpawner(_combat.LiveEnemyUnits, () => world.Home, position => _combat.RecruitEnemyUnit(position).Soldier);
+            var outfitter = new RecruitOutfitter(config.Recruit, new SystemRandomSource());
+            Barracks barracks = new Barracks(RivalWallet, spawner, outfitter, config.Recruit)
                 .WithCostModifier(new TeamRecruitCost(_fortifications.LandmarkPerks, Team.Red));
             gameObject.AddComponent<BarracksTicker>().Construct(barracks);
             FortificationShop shop = new FortificationShop(RivalWallet, config.Fortifications.Definitions).WithPermit(_fortifications.TerritoryEffects);
@@ -238,7 +240,8 @@ namespace Stilargo.Gameplay.Hill
             }
 
             occupant.Construct(new GarrisonOccupantSetup(_fortifications.Garrisons.Bonuses, autonomous.Orders, _world.RivalVisibilityGrid)
-                .WithBuildingBonus(_fortifications.Garrisons.BuildingBonus));
+                .WithBuildingBonus(_fortifications.Garrisons.BuildingBonus)
+                .WithSlotBonusScale(_fortifications.Garrisons.SlotBonusScale));
             occupant.RestAs(new TeamSoldier(Team.Red, enemy));
             enemy.AddBonusSource(occupant);
             return new RivalUnitAdapter(enemy, autonomous.Orders, occupant);
