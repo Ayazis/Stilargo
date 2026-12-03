@@ -10,10 +10,18 @@ namespace Stilargo.Core.Income
     public sealed class HouseIncomeRate
     {
         private readonly HouseIncomeSettings _settings;
+        private IHouseIncomeModifier _modifier;
 
         public HouseIncomeRate(HouseIncomeSettings settings)
         {
             _settings = settings ?? throw new ArgumentNullException(nameof(settings));
+        }
+
+        /// <summary>Scales every house's earnings by the modifier, e.g. less for houses cut off from the base.</summary>
+        public HouseIncomeRate WithModifier(IHouseIncomeModifier modifier)
+        {
+            _modifier = modifier ?? throw new ArgumentNullException(nameof(modifier));
+            return this;
         }
 
         public float MoneyPerSecond(ClaimedHouse house)
@@ -29,7 +37,12 @@ namespace Stilargo.Core.Income
             }
 
             // Landmarks earn more than houses of the same size: a tavern serves the whole quarter.
-            return SizeRate(house) * (1f + Bonus(house)) * house.Building.Plot.IncomeMultiplier;
+            return SizeRate(house) * (1f + Bonus(house)) * house.Building.Plot.IncomeMultiplier * ModifierFor(house);
+        }
+
+        private float ModifierFor(ClaimedHouse house)
+        {
+            return _modifier == null ? 1f : _modifier.IncomeMultiplierFor(house);
         }
 
         private float SizeRate(ClaimedHouse house)

@@ -11,6 +11,7 @@ namespace Stilargo.Core.Fortification
     public sealed class HouseTarget : ICombatTarget
     {
         private readonly ClaimedHouse _house;
+        private IHouseProtection _protection;
 
         public HouseTarget(ClaimedHouse house, Team owner)
         {
@@ -25,6 +26,13 @@ namespace Stilargo.Core.Fortification
             remove { }
         }
 
+        /// <summary>Adds protection from outside the house, such as a fully owned block, to what shooters face.</summary>
+        public HouseTarget WithProtection(IHouseProtection protection)
+        {
+            _protection = protection ?? throw new ArgumentNullException(nameof(protection));
+            return this;
+        }
+
         /// <summary>The team that must own the house for it to be a target.</summary>
         public Team Owner { get; }
 
@@ -34,7 +42,8 @@ namespace Stilargo.Core.Fortification
 
         public float HealthFraction => _house.HealthFraction;
 
-        public CombatProtection Protection => _house.Protection;
+        public CombatProtection Protection =>
+            _protection == null ? _house.Protection : _house.Protection.Combine(_protection.ProtectionFor(_house));
 
         public void TakeDamage(float amount)
         {

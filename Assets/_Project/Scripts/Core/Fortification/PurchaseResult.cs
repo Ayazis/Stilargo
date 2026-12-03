@@ -7,6 +7,7 @@ namespace Stilargo.Core.Fortification
         NoClaimedHouse,
         HouseDestroyed,
         NoFreeSlot,
-        CannotAfford
+        CannotAfford,
+        NotConnected
     }
 }

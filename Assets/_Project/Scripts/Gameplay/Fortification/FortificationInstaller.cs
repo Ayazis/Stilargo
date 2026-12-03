@@ -5,6 +5,7 @@ using Stilargo.Core.Hud;
 using Stilargo.Core.Income;
 using Stilargo.Core.Recruitment;
 using Stilargo.Core.Selection;
+using Stilargo.Core.Territory;
 using Stilargo.Gameplay.Composition;
 using Stilargo.Gameplay.Recruitment;
 using Stilargo.Gameplay.Selection;
@@ -47,6 +48,12 @@ namespace Stilargo.Gameplay.Fortification
         /// <summary>The player's (Blue) houses; null until <see cref="Install"/> has run. Step 10 reads the houses from it.</summary>
         public HouseClaim Claim { get; private set; }
 
+        /// <summary>Who holds which block and which houses are connected; null until <see cref="Install"/> has run.</summary>
+        public TerritoryMap Territory { get; private set; }
+
+        /// <summary>Block bonuses and isolation penalties for both sides; null until <see cref="Install"/> has run.</summary>
+        public TerritoryEffects TerritoryEffects { get; private set; }
+
         /// <summary>The cover and garrison installer this one builds on; its buildings are what teams claim.</summary>
         public CoverGarrisonInstaller Garrisons => _garrisons;
 
@@ -70,7 +77,8 @@ namespace Stilargo.Gameplay.Fortification
             _combat.ConnectHouses(Ledger);
             Claim = new HouseClaim(Team.Blue, Ledger);
             _baseDropOff = new BaseDropOff(Claim, _world.ScavengingArea.DropOff);
-            var shop = new FortificationShop(_world.Wallet, settings.Definitions);
+            InstallTerritory(context.Config.Territory);
+            FortificationShop shop = new FortificationShop(_world.Wallet, settings.Definitions).WithPermit(TerritoryEffects);
 
             _turretBattery.Construct(Ledger, new TurretSides(_combat.LiveEnemyUnits, _combat.LivePlayerUnits), _world);
             _tracerView.Construct(_turretBattery);
@@ -84,6 +92,17 @@ namespace Stilargo.Gameplay.Fortification
 
             // Added here rather than in the scene, like the income ticker, so the scene needs no regenerating.
             gameObject.AddComponent<HouseRestTicker>().Construct(new HouseRest(Ledger, context.Config.Healing));
+        }
+
+        // The rival installer tracks its own base on the same map.
+        private void InstallTerritory(TerritorySettings settings)
+        {
+            int linkGapCells = (int)Math.Floor(settings.BlockLinkGapMetres / _world.CityLayout.CellSize);
+            var blocks = new TerritoryBlocks(_world.CityLayout.Blocks, _garrisons.Garrisons.Buildings, linkGapCells);
+            Territory = new TerritoryMap(blocks, Ledger);
+            Territory.TrackBase(Claim);
+            TerritoryEffects = new TerritoryEffects(Territory, settings);
+            _garrisons.BuildingBonus.Use(TerritoryEffects);
         }
 
         // Recruits report at the player's base, or where the squad entered the map while there is none.
@@ -120,6 +139,7 @@ namespace Stilargo.Gameplay.Fortification
         private UpkeepMenu CreateUpkeepMenu(ClaimTarget target, HouseIncomeSettings incomeSettings)
         {
             var income = new HouseIncome(Claim, incomeSettings, _world.Wallet);
+            income.Rate.WithModifier(TerritoryEffects);
             gameObject.AddComponent<HouseIncomeTicker>().Construct(income);
             return new UpkeepMenu(target, income, new HouseRepair(incomeSettings, _world.Wallet));
         }

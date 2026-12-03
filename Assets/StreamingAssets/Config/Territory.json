@@ -1,0 +1,6 @@
+{
+    "blockLinkGapMetres": 10,
+    "fullBlockDamageMultiplier": 0.75,
+    "fullBlockSightBonusMetres": 6,
+    "isolatedIncomeMultiplier": 0.5
+}

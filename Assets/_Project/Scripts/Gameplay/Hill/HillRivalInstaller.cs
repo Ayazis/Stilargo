@@ -90,6 +90,7 @@ namespace Stilargo.Gameplay.Hill
             LetBothTeamsTargetHouses(ledger);
             Referee = new MatchReferee(Hill, _fortifications.Claim);
             RivalClaim = new HouseClaim(Team.Red, ledger);
+            _fortifications.Territory.TrackBase(RivalClaim);
             FundRival(context.Config);
 
             RivalWorld world = CreateRivalWorld();
@@ -164,8 +165,8 @@ namespace Stilargo.Gameplay.Hill
 
         private void AddHouseTargets(ClaimedHouse house)
         {
-            _combat.AddPlayerTarget(new HouseTarget(house, Team.Blue));
-            _combat.AddEnemyTarget(new HouseTarget(house, Team.Red));
+            _combat.AddPlayerTarget(new HouseTarget(house, Team.Blue).WithProtection(_fortifications.TerritoryEffects));
+            _combat.AddEnemyTarget(new HouseTarget(house, Team.Red).WithProtection(_fortifications.TerritoryEffects));
         }
 
         // The same starting money as the player, and income from its houses by the player's rates.
@@ -177,6 +178,7 @@ namespace Stilargo.Gameplay.Hill
             }
 
             var income = new HouseIncome(RivalClaim, config.HouseIncome, RivalWallet);
+            income.Rate.WithModifier(_fortifications.TerritoryEffects);
             gameObject.AddComponent<HouseIncomeTicker>().Construct(income);
         }
 
@@ -203,7 +205,7 @@ namespace Stilargo.Gameplay.Hill
             var spawner = new RecruitSpawner(_combat.LiveEnemyUnits, () => world.Home, position => _combat.RecruitEnemyUnit(position));
             var barracks = new Barracks(RivalWallet, config.Recruit, spawner);
             gameObject.AddComponent<BarracksTicker>().Construct(barracks);
-            var shop = new FortificationShop(RivalWallet, config.Fortifications.Definitions);
+            FortificationShop shop = new FortificationShop(RivalWallet, config.Fortifications.Definitions).WithPermit(_fortifications.TerritoryEffects);
             var purse = new RivalPurse(RivalWallet, shop, new HouseRepair(config.HouseIncome, RivalWallet));
             return new RivalQuartermaster(purse, barracks);
         }
@@ -224,7 +226,8 @@ namespace Stilargo.Gameplay.Hill
                 occupant = enemy.gameObject.AddComponent<GarrisonOccupant>();
             }
 
-            occupant.Construct(new GarrisonOccupantSetup(_fortifications.Garrisons.Bonuses, autonomous.Orders, _world.RivalVisibilityGrid));
+            occupant.Construct(new GarrisonOccupantSetup(_fortifications.Garrisons.Bonuses, autonomous.Orders, _world.RivalVisibilityGrid)
+                .WithBuildingBonus(_fortifications.Garrisons.BuildingBonus));
             occupant.RestAs(new TeamSoldier(Team.Red, enemy));
             enemy.AddBonusSource(occupant);
             return new RivalUnitAdapter(enemy, autonomous.Orders, occupant);

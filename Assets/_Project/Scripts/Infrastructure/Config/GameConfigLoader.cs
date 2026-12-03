@@ -20,7 +20,8 @@ namespace Stilargo.Infrastructure.Config
                 .WithSuppression(SuppressionConfig.Load())
                 .WithAiVsAi(AiVsAiConfig.Load())
                 .WithAiProfiles(AiProfilesConfig.Load())
-                .WithHealing(HealingConfig.Load());
+                .WithHealing(HealingConfig.Load())
+                .WithTerritory(TerritoryConfig.Load());
         }
     }
 }
