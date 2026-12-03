@@ -4,6 +4,7 @@ using System.Linq;
 using System.Numerics;
 using Stilargo.Core.Combat;
 using Stilargo.Core.Fortification;
+using Stilargo.Core.Intel;
 
 namespace Stilargo.Core.Rival
 {
@@ -20,6 +21,8 @@ namespace Stilargo.Core.Rival
         private readonly Dictionary<ICombatTarget, Sighting> _sightings = new Dictionary<ICombatTarget, Sighting>();
         private readonly HashSet<ClaimedHouse> _seenHouses = new HashSet<ClaimedHouse>();
         private readonly List<ICombatTarget> _forgotten = new List<ICombatTarget>();
+        private readonly List<ClaimedHouse> _observedHouses = new List<ClaimedHouse>();
+        private OwnershipIntel _ownership;
 
         /// <param name="playerUnits">Live list of the player's units.</param>
         /// <param name="sight">The rival's fog of war.</param>
@@ -29,6 +32,16 @@ namespace Stilargo.Core.Rival
             _playerUnits = playerUnits ?? throw new ArgumentNullException(nameof(playerUnits));
             _sight = sight ?? throw new ArgumentNullException(nameof(sight));
             UseMemory(memorySeconds);
+        }
+
+        /// <summary>
+        /// Makes house knowledge follow the ownership rules: a house counts as known once the rival made out its owner
+        /// (close look or scout), and that owner is believed until it looks again.
+        /// </summary>
+        public RivalIntel UseOwnership(OwnershipIntel ownership)
+        {
+            _ownership = ownership ?? throw new ArgumentNullException(nameof(ownership));
+            return this;
         }
 
         /// <summary>Changes how long an enemy that went out of sight is remembered, e.g. for another difficulty.</summary>
@@ -60,6 +73,8 @@ namespace Stilargo.Core.Rival
                 throw new ArgumentNullException(nameof(houses));
             }
 
+            _observedHouses.Clear();
+            _observedHouses.AddRange(houses);
             AgeSightings(deltaSeconds);
             SpotUnits();
             ForgetStaleSightings();
@@ -74,12 +89,22 @@ namespace Stilargo.Core.Rival
 
         public bool HasSeen(ClaimedHouse house)
         {
+            if (_ownership != null)
+            {
+                return house != null && _ownership.TryGetKnownOwner(house.Building, out _);
+            }
+
             return _seenHouses.Contains(house);
         }
 
-        /// <summary>Houses the rival has seen that the player owns and that still stand.</summary>
+        /// <summary>Houses the rival believes the team owns standing: seen, or with ownership rules, made out.</summary>
         public IEnumerable<ClaimedHouse> KnownHousesOf(Team team)
         {
+            if (_ownership != null)
+            {
+                return _observedHouses.Where(house => _ownership.TryGetKnownOwner(house.Building, out KnownOwner owner) && owner.IsOwnedBy(team));
+            }
+
             return _seenHouses.Where(house => house.IsAlive && house.IsOwnedBy(team));
         }
 

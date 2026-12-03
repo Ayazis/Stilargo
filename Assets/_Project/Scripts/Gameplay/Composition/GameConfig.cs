@@ -12,6 +12,7 @@ using Stilargo.Core.Income;
 using Stilargo.Core.Match;
 using Stilargo.Core.Recruitment;
 using Stilargo.Core.Rival;
+using Stilargo.Core.Intel;
 using Stilargo.Core.Injuries;
 using Stilargo.Core.Soldiers;
 using Stilargo.Core.Sound;
@@ -180,6 +181,15 @@ namespace Stilargo.Gameplay.Composition
         public GameConfig WithExperience(ExperienceSettings experience)
         {
             Experience = experience ?? throw new ArgumentNullException(nameof(experience));
+            return this;
+        }
+
+        /// <summary>From <c>Ownership.json</c>; defaults until <see cref="WithIntel"/> is called. Both sides use it.</summary>
+        public IntelSettings Intel { get; private set; } = new IntelSettings();
+
+        public GameConfig WithIntel(IntelSettings intel)
+        {
+            Intel = intel ?? throw new ArgumentNullException(nameof(intel));
             return this;
         }
 

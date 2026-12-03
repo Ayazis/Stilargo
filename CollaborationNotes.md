@@ -507,3 +507,13 @@ Opening the project in Unity 6000.6.10f1 (batch test/build) rewrote `GraphicsSet
 - **Step 5 contract:** `IBuildingInteriors.RoomCountOf(building)`. `PlaceholderInteriors` derives rooms from the plot (one per `floorCellsPerRoom` = 2 floor cells per storey). Your `BuildingInterior` can implement it and replace the placeholder in `FortificationInstaller.CreateCapture`.
 - `WorldInstaller.InstallScavenging` now places only `streetLootCacheShare` (0.5) of the street caches from `LootConfigAsset`.
 - Rival: `TakeHouseStrategy` garrisons the squad in the target and claims once the search allows it (no more door claims). AI-vs-AI uses the same path. No scene or prefab changes.
+
+### 2026-12-03 · Ci via Claude (phase 2 step 7: ownership is information, branch `feature/ownership-intel`)
+
+**@FL: owners are now per-team knowledge; small additions to your HUD/rival files**
+- New `Core/Intel`: `OwnershipIntel` per team. A team learns a building's owner when one of its units sees the door from within `Ownership.json` → `closeLookMetres` (15), or a soldier with Recon ≥ `scoutReconLevel` (4) sees it within their sight. The knowledge stays as it was until someone looks again (can be stale). Own standing houses are always known.
+- `LastKnownSightings`: the player's enemies (rival soldiers and mutants) that leave sight leave a grey ring for `lastKnownMarkerSeconds` (60), or until the spot is seen again or the enemy is seen elsewhere.
+- Views (runtime-added, no scene change): `LastKnownMarkerView` (grey rings) and `OwnerMarkerView` (blue/red ring at the door of buildings whose owner the player knows), both on a shared `GroundRings` pool. `NoisePulseView` could move onto `GroundRings` too.
+- HUD: the building line shows "Owner unknown" (and no HP) until known (`OwnerReport`, `FortifyMenu.WithOwnerReport`). `HillHudView.UseOwnershipIntel`: during the match the territory line shows only the rival buildings you know ("rival N+ known"); the exact counts return when the match is decided.
+- Rival: `RivalIntel.UseOwnership` — raid, confiscate and scout now only use houses whose owner the rival has made out by the same rule. AI-vs-AI's Blue commander does the same with the player's knowledge.
+- Claim rules (step 6) still use the real owner.

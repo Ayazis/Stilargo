@@ -1,9 +1,12 @@
 using System;
+using System.Collections.Generic;
 using Stilargo.Core.Capture;
 using Stilargo.Core.Combat;
 using Stilargo.Core.Fortification;
+using Stilargo.Core.Garrison;
 using Stilargo.Core.Healing;
 using Stilargo.Core.Hud;
+using Stilargo.Core.Intel;
 using Stilargo.Core.Income;
 using Stilargo.Core.Recruitment;
 using Stilargo.Core.Selection;
@@ -12,6 +15,7 @@ using Stilargo.Core.Training;
 using Stilargo.Gameplay.Capture;
 using Stilargo.Gameplay.Combat;
 using Stilargo.Gameplay.Composition;
+using Stilargo.Gameplay.Intel;
 using Stilargo.Gameplay.Recruitment;
 using Stilargo.Gameplay.Training;
 using Stilargo.Gameplay.Selection;
@@ -69,6 +73,12 @@ namespace Stilargo.Gameplay.Fortification
         /// <summary>Trains the player's recruits; null until <see cref="Install"/> has run.</summary>
         public Barracks PlayerBarracks { get; private set; }
 
+        /// <summary>What the player's team knows about building owners; null until <see cref="Install"/> has run.</summary>
+        public OwnershipIntel PlayerOwnership { get; private set; }
+
+        /// <summary>What the rival's team knows about building owners; null until <see cref="Install"/> has run.</summary>
+        public OwnershipIntel RivalOwnership { get; private set; }
+
         /// <summary>Searching and claim rules for both teams; null until <see cref="Install"/> has run.</summary>
         public BuildingCapture Capture { get; private set; }
 
@@ -108,11 +118,30 @@ namespace Stilargo.Gameplay.Fortification
             var target = new ClaimTarget(Claim, new ClaimCandidatePicker(_garrisons.Garrisons.Buildings), BuildingSelection);
             FortifyMenu = new FortifyMenu(target, shop, CreateUpkeepMenu(target, context.Config.HouseIncome))
                 .WithCaptureReport(new CaptureReport(Capture));
+            InstallIntel(context.Config.Intel);
+            FortifyMenu.WithOwnerReport(new OwnerReport(PlayerOwnership));
             PlayerBarracks = CreateBarracks(context.Config.Recruit);
             InstallTraining(context.Config.Training, target);
 
             // Added here rather than in the scene, like the income ticker, so the scene needs no regenerating.
             gameObject.AddComponent<HouseRestTicker>().Construct(new HouseRest(Ledger, context.Config.Healing));
+        }
+
+        // Owners are information: each team learns them by looking; the player also keeps last-known enemy markers.
+        // The views and ticker are added here rather than in the scene, so the scene needs no regenerating.
+        private void InstallIntel(IntelSettings settings)
+        {
+            IReadOnlyList<GarrisonBuilding> buildings = _garrisons.Garrisons.Buildings;
+            PlayerOwnership = new OwnershipIntel(Team.Blue, settings, new VisibilityGridQuery(_world.VisibilityGrid)).Track(Ledger, buildings);
+            RivalOwnership = new OwnershipIntel(Team.Red, settings, new VisibilityGridQuery(_world.RivalVisibilityGrid)).Track(Ledger, buildings);
+            var sightings = new LastKnownSightings(settings, new VisibilityGridQuery(_world.VisibilityGrid), new EnemyUnitSources(_combat.EnemyTargets));
+
+            IntelTicker ticker = gameObject.AddComponent<IntelTicker>();
+            ticker.Construct(sightings);
+            ticker.Watch(PlayerOwnership, new TeamObservers(_combat.LivePlayerUnits));
+            ticker.Watch(RivalOwnership, new TeamObservers(_combat.LiveEnemyUnits));
+            gameObject.AddComponent<LastKnownMarkerView>().Construct(sightings);
+            gameObject.AddComponent<OwnerMarkerView>().Construct(PlayerOwnership, buildings);
         }
 
         // Both teams search and claim by the same rules; the rival installer adds its sight and wallet.

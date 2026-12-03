@@ -72,7 +72,8 @@ namespace Stilargo.Gameplay.Hill
                 .WithStanding(HillStanding.ForPlayer(hill));
             var houses = new RivalHouses(rivalHouses, _fortifications.Claim, garrisons.Garrisons.Buildings);
             var sight = new VisibilityGridQuery(_world.VisibilityGrid);
-            var intel = new RivalIntel(_combat.LiveEnemyUnits, sight, settings.Decisions.EnemyMemorySeconds);
+            var intel = new RivalIntel(_combat.LiveEnemyUnits, sight, settings.Decisions.EnemyMemorySeconds)
+                .UseOwnership(_fortifications.PlayerOwnership);
             _squad = new RivalSquad(units, start);
             return new RivalWorld(_squad, new RivalSurroundings(map, houses, intel), settings);
         }
