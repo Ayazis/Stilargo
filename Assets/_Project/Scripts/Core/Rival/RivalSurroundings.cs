@@ -16,6 +16,15 @@ namespace Stilargo.Core.Rival
 
         public RivalMap Map { get; }
 
+        /// <summary>The territory match; null until <see cref="WithTerritory"/> is called, then strategies value buildings and play the timer.</summary>
+        public RivalTerritory Territory { get; private set; }
+
+        public RivalSurroundings WithTerritory(RivalTerritory territory)
+        {
+            Territory = territory ?? throw new ArgumentNullException(nameof(territory));
+            return this;
+        }
+
         public RivalHouses Houses { get; }
 
         public RivalIntel Intel { get; }
@@ -23,8 +32,5 @@ namespace Stilargo.Core.Rival
         public HillControl Hill => Map.Hill;
 
         public ScavengingArea Scavenging => Map.Scavenging;
-
-        /// <summary>The hill seen from this commander's side; its state is shown to both, like the HUD shows it.</summary>
-        public HillStanding HillStanding => Map.Standing;
     }
 }

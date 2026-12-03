@@ -86,6 +86,9 @@ namespace Stilargo.Gameplay.Composition
         public IReadOnlyList<ICombatTarget> LivePlayerUnits => _roster == null ? null : _roster.PlayerUnits;
 
         /// <summary>Live list of the rival's living soldiers, recruits included; null until <see cref="Install"/>.</summary>
+        /// <summary>Mutants that joined the match; readers skip dead ones. Empty until <see cref="Install"/> has run.</summary>
+        public IReadOnlyList<ICombatTarget> LiveMutants { get; private set; } = Array.Empty<ICombatTarget>();
+
         public IReadOnlyList<ICombatTarget> LiveEnemyUnits => _roster == null ? null : _roster.EnemyUnits;
 
         /// <summary>Live list of what the player may shoot (rival units and houses); null until <see cref="Install"/>.</summary>
@@ -237,7 +240,8 @@ namespace Stilargo.Gameplay.Composition
             var mapSize = new Vector3(city.Width * city.CellSize, 0f, city.Height * city.CellSize);
             var mapBounds = new Bounds(mapSize * 0.5f, mapSize);
             var area = new NavMeshSpawnArea(mapBounds, humans, mutants.MinSpawnDistanceFromSoldiersMetres);
-            var registry = new BothTeamsTargetRegistry(AddPlayerTarget, AddEnemyTarget);
+            var registry = new LiveMutantList(new BothTeamsTargetRegistry(AddPlayerTarget, AddEnemyTarget));
+            LiveMutants = registry.Mutants;
             var world = new MutantWorld(new MutantBodySource(CreateMutantBody), area, registry);
             gameObject.AddComponent<MutantDirector>().Construct(new MutantSpawnSetup(mutants, _injuries, humans), world);
         }

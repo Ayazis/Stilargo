@@ -7,6 +7,7 @@ using Stilargo.Core.Fog;
 using Stilargo.Core.Fortification;
 using Stilargo.Core.Hill;
 using Stilargo.Core.Income;
+using Stilargo.Core.Intel;
 using Stilargo.Core.Match;
 using Stilargo.Core.Recruitment;
 using Stilargo.Core.Rival;
@@ -120,7 +121,8 @@ namespace Stilargo.Gameplay.Hill
         private void InstallAiVsAi(GameContext context, HillMatch match)
         {
             AiVsAiSettings settings = context.Config.AiVsAi;
-            var commander = new AiPlayerCommander(_world, _combat, _fortifications);
+            var commander = new AiPlayerCommander(_world, _combat, _fortifications)
+                .UseTerritory(TerritoryFor(_fortifications.PlayerOwnership));
             RivalBrain playerCommander = commander.Create(context, Hill, RivalClaim);
             PlayerAiProfile = commander.Profile;
             AiVsAi = new AiVsAiSwitch(playerCommander);
@@ -210,9 +212,17 @@ namespace Stilargo.Gameplay.Hill
             var houses = new RivalHouses(_fortifications.Claim, RivalClaim, garrisons.Garrisons.Buildings);
             var sight = new VisibilityGridQuery(_world.RivalVisibilityGrid);
             var intel = new RivalIntel(_combat.LivePlayerUnits, sight, _settings.Decisions.EnemyMemorySeconds)
-                .UseOwnership(_fortifications.RivalOwnership);
+                .UseOwnership(_fortifications.RivalOwnership)
+                .WatchMutants(_combat.LiveMutants);
             _squad = new RivalSquad(units, start);
-            return new RivalWorld(_squad, new RivalSurroundings(map, houses, intel), _settings);
+            RivalSurroundings surroundings = new RivalSurroundings(map, houses, intel).WithTerritory(TerritoryFor(_fortifications.RivalOwnership));
+            return new RivalWorld(_squad, surroundings, _settings);
+        }
+
+        // Each AI side reads the same territory match, but knows the other side's buildings only as far as it has seen them.
+        private RivalTerritory TerritoryFor(OwnershipIntel knowledge)
+        {
+            return new RivalTerritory(_fortifications.Territory, Referee.Territory, Referee.Clock).WithKnowledge(knowledge);
         }
 
         // Recruits report at the rival's home, which moves to its base house once it has one.
@@ -225,7 +235,7 @@ namespace Stilargo.Gameplay.Hill
             gameObject.AddComponent<BarracksTicker>().Construct(barracks);
             FortificationShop shop = new FortificationShop(RivalWallet, config.Fortifications.Definitions).WithPermit(_fortifications.TerritoryEffects);
             var purse = new RivalPurse(RivalWallet, shop, new HouseRepair(config.HouseIncome, RivalWallet));
-            return new RivalQuartermaster(purse, barracks);
+            return new RivalQuartermaster(purse, barracks).WithTraining(_fortifications.TrainingGrounds);
         }
 
         // Rival units can garrison like the player's; a garrisoned unit sees through the rival's own fog.

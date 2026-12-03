@@ -73,16 +73,16 @@ namespace Stilargo.Tests.EditMode.Rival
         [Test]
         public void Tick_SlightlyBetterStrategy_WaitsForTheCommitTime()
         {
-            _test.Settings.Economy.WithGrowth(8, 0, 60f);
-            _test.Settings.Scores.WithHillScores(0.5f, 0.6f);
+            _test.Settings.Economy.WithGrowth(8, 0.1f);
+            _test.Settings.Scores.WithHillScore(0.5f);
             _test.Settings.Decisions.WithTiming(RivalTestWorld.ReconsiderSeconds, RivalTestWorld.MinCommitSeconds, 0.05f);
             _brain.Start();
-            Assert.AreSame(_test.Strategies.ContestHill, _brain.Current);
+            Assert.AreSame(_test.Strategies.HoldHill, _brain.Current);
             _test.ClaimHouse();
 
             // Raiding the now-known house scores 0.6 against the hill's 0.5: clearly better, but not yet allowed.
             _brain.Tick(RivalTestWorld.ReconsiderSeconds);
-            Assert.AreSame(_test.Strategies.ContestHill, _brain.Current);
+            Assert.AreSame(_test.Strategies.HoldHill, _brain.Current);
 
             _brain.Tick(RivalTestWorld.MinCommitSeconds);
 
@@ -170,8 +170,8 @@ namespace Stilargo.Tests.EditMode.Rival
         [Test]
         public void Recruit_JoinsTheSquadAndTakesOrders()
         {
-            _test.Settings.Economy.WithGrowth(8, 0, 60f);
-            _test.Settings.Scores.WithHillScores(0.5f, 0.6f);
+            _test.Settings.Economy.WithGrowth(8, 0.1f);
+            _test.Settings.Scores.WithHillScore(0.5f);
             _brain.Start();
             var recruit = new FakeRivalUnit(new Vector3(5f, 0f, 0f));
 

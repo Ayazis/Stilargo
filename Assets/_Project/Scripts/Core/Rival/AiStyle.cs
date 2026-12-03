@@ -22,7 +22,7 @@ namespace Stilargo.Core.Rival
 
         public float Scavenge { get; private set; } = 1f;
 
-        public float ContestHill { get; private set; } = 1f;
+        public float HoldHill { get; private set; } = 1f;
 
         public float Raid { get; private set; } = 1f;
 
@@ -47,11 +47,11 @@ namespace Stilargo.Core.Rival
             return this;
         }
 
-        public AiStyle WithAttack(float raid, float scout, float contestHill)
+        public AiStyle WithAttack(float raid, float scout, float holdHill)
         {
             Raid = RivalSettingGuard.NotNegative(raid, nameof(raid));
             Scout = RivalSettingGuard.NotNegative(scout, nameof(scout));
-            ContestHill = RivalSettingGuard.NotNegative(contestHill, nameof(contestHill));
+            HoldHill = RivalSettingGuard.NotNegative(holdHill, nameof(holdHill));
             return this;
         }
 
@@ -73,9 +73,7 @@ namespace Stilargo.Core.Rival
 
             return new RivalScoreSettings()
                 .WithEconomyScores(scores.Scavenge * Scavenge, scores.ClaimHouse * ClaimHouse, scores.Confiscate * Confiscate)
-                .WithHillScores(scores.ContestHill * ContestHill, scores.ContestHillUrgency * ContestHill)
-                .WithHillHolding(scores.ContestHillHolding * ContestHill)
-                .WithHillPressure(scores.ContestHillPerMinute * ContestHill)
+                .WithHillScore(scores.HoldHill * HoldHill)
                 .WithAttackScores(scores.Raid * Raid, scores.Scout * Scout)
                 .WithDefenceScores(scores.DefendHouse * DefendHouse, scores.Regroup * Regroup);
         }

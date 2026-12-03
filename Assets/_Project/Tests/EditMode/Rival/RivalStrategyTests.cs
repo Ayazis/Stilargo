@@ -61,9 +61,9 @@ namespace Stilargo.Tests.EditMode.Rival
         }
 
         [Test]
-        public void Contest_Enter_SpreadsUnitsAroundTheHill()
+        public void HoldHill_Enter_SpreadsUnitsAroundTheHill()
         {
-            _test.Strategies.ContestHill.Enter(_test.World);
+            _test.Strategies.HoldHill.Enter(_test.World);
 
             Vector3 first = _test.Units[0].FakeOrders.LastTarget;
             Vector3 second = _test.Units[1].FakeOrders.LastTarget;
@@ -73,9 +73,9 @@ namespace Stilargo.Tests.EditMode.Rival
         }
 
         [Test]
-        public void Contest_IdleUnitOffTheHill_IsSentBack()
+        public void HoldHill_IdleUnitOffTheHill_IsSentBack()
         {
-            IRivalStrategy contest = _test.Strategies.ContestHill;
+            IRivalStrategy contest = _test.Strategies.HoldHill;
             contest.Enter(_test.World);
             _test.ArriveAll();
             FakeRivalUnit straggler = _test.Units[0];
@@ -89,18 +89,17 @@ namespace Stilargo.Tests.EditMode.Rival
         }
 
         [Test]
-        public void Contest_PlayerOnTheHill_IsMoreUrgent()
+        public void HoldHill_FarFromHome_IsNotWanted()
         {
-            float calm = _test.Strategies.ContestHill.Score(_test.World);
-            _test.PutPlayerOnHill();
+            _test.Settings.Territory.WithHillRadius(1f);
 
-            Assert.Greater(_test.Strategies.ContestHill.Score(_test.World), calm);
+            Assert.AreEqual(0f, _test.Strategies.HoldHill.Score(_test.World));
         }
 
         [Test]
-        public void Contest_OutnumberedAtTheHill_IsLessWanted()
+        public void HoldHill_OutnumberedAtTheHill_IsLessWanted()
         {
-            float calm = _test.Strategies.ContestHill.Score(_test.World);
+            float calm = _test.Strategies.HoldHill.Score(_test.World);
             for (int index = 0; index < 6; index++)
             {
                 _test.AddPlayerUnit(RivalTestWorld.HillCenter);
@@ -108,7 +107,7 @@ namespace Stilargo.Tests.EditMode.Rival
 
             _test.Observe();
 
-            Assert.Less(_test.Strategies.ContestHill.Score(_test.World), calm);
+            Assert.Less(_test.Strategies.HoldHill.Score(_test.World), calm);
         }
 
         [Test]
@@ -160,22 +159,14 @@ namespace Stilargo.Tests.EditMode.Rival
         [Test]
         public void ClaimHouse_FreeBuildingNearHome_IsWanted()
         {
-            Assert.AreEqual(_test.Settings.Scores.ClaimHouse, _test.Strategies.ClaimHouse.Score(_test.World), 1e-4f);
-        }
-
-        [Test]
-        public void ClaimHouse_EnoughHouses_IsNotWanted()
-        {
-            _test.Settings.Economy.WithGrowth(8, 1, 60f);
-            _test.ClaimRivalHouse();
-
-            Assert.AreEqual(0f, _test.Strategies.ClaimHouse.Score(_test.World));
+            float expected = _test.Settings.Scores.ClaimHouse * BuildingValuation.ValueOf(_test.World, _test.FreeBuilding);
+            Assert.AreEqual(expected, _test.Strategies.ClaimHouse.Score(_test.World), 1e-4f);
         }
 
         [Test]
         public void ClaimHouse_FreeBuildingTooFar_IsNotWanted()
         {
-            _test.Settings.Economy.WithGrowth(8, 2, 0.1f);
+            _test.Settings.Economy.WithGrowth(8, 0.1f);
 
             Assert.AreEqual(0f, _test.Strategies.ClaimHouse.Score(_test.World));
         }
@@ -347,7 +338,7 @@ namespace Stilargo.Tests.EditMode.Rival
             _test.Squad.Add(extra);
             _test.Squad.Withdraw(extra);
 
-            _test.Strategies.ContestHill.Enter(_test.World);
+            _test.Strategies.HoldHill.Enter(_test.World);
 
             CollectionAssert.IsEmpty(_test.Units[0].FakeOrders.MoveTargets);
             CollectionAssert.IsEmpty(extra.FakeOrders.MoveTargets);

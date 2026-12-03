@@ -12,7 +12,7 @@ namespace Stilargo.Core.Rival
 
         public float Score(RivalWorld world)
         {
-            int known = world.Surroundings.Intel.KnownUnitCount;
+            int known = world.Surroundings.Intel.KnownUnitCount + world.Surroundings.Intel.KnownMutantCount;
             if (known == 0)
             {
                 return 0f;

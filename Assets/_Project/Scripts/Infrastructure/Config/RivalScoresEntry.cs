@@ -10,10 +10,7 @@ namespace Stilargo.Infrastructure.Config
     {
         // JsonUtility maps field names to JSON keys, so these fields are named like the keys instead of _camelCase.
         [SerializeField] private float scavenge = RivalScoreSettings.DefaultScavenge;
-        [SerializeField] private float contestHill = RivalScoreSettings.DefaultContestHill;
-        [SerializeField] private float contestHillUrgency = RivalScoreSettings.DefaultContestHillUrgency;
-        [SerializeField] private float contestHillHolding = RivalScoreSettings.DefaultContestHillHolding;
-        [SerializeField] private float contestHillPerMinute = RivalScoreSettings.DefaultContestHillPerMinute;
+        [SerializeField] private float holdHill = RivalScoreSettings.DefaultHoldHill;
         [SerializeField] private float raid =RivalScoreSettings.DefaultRaid;
         [SerializeField] private float confiscate = RivalScoreSettings.DefaultConfiscate;
         [SerializeField] private float claimHouse = RivalScoreSettings.DefaultClaimHouse;
@@ -27,9 +24,7 @@ namespace Stilargo.Infrastructure.Config
             {
                 return new RivalScoreSettings()
                     .WithEconomyScores(scavenge, claimHouse, confiscate)
-                    .WithHillScores(contestHill, contestHillUrgency)
-                    .WithHillHolding(contestHillHolding)
-                    .WithHillPressure(contestHillPerMinute)
+                    .WithHillScore(holdHill)
                     .WithAttackScores(raid, scout)
                     .WithDefenceScores(defendHouse, regroup);
             }

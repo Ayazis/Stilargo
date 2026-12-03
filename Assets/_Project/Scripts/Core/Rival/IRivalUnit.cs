@@ -3,6 +3,7 @@ using Stilargo.Core.Garrison;
 using Stilargo.Core.Injuries;
 using Stilargo.Core.Orders;
 using Stilargo.Core.Scavenging;
+using Stilargo.Core.Soldiers;
 
 namespace Stilargo.Core.Rival
 {
@@ -31,6 +32,9 @@ namespace Stilargo.Core.Rival
         IUnitOrders Orders { get; }
 
         LootCarrier Carrier { get; }
+
+        /// <summary>The soldier's skill levels; null for a unit without a soldier record.</summary>
+        SkillSet Skills { get; }
 
         /// <summary>True while the unit stands in a building's garrison slot.</summary>
         bool IsGarrisoned { get; }

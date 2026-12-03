@@ -517,3 +517,13 @@ Opening the project in Unity 6000.6.10f1 (batch test/build) rewrote `GraphicsSet
 - HUD: the building line shows "Owner unknown" (and no HP) until known (`OwnerReport`, `FortifyMenu.WithOwnerReport`). `HillHudView.UseOwnershipIntel`: during the match the territory line shows only the rival buildings you know ("rival N+ known"); the exact counts return when the match is decided.
 - Rival: `RivalIntel.UseOwnership` — raid, confiscate and scout now only use houses whose owner the rival has made out by the same rule. AI-vs-AI's Blue commander does the same with the player's knowledge.
 - Claim rules (step 6) still use the real owner.
+
+### 2026-12-03 · Ci via Claude (phase 2 step 14: rival on the new rules, branch `feature/rival-new-rules`)
+
+**@FL: hill-win AI removed; RivalAi.json changed shape**
+- Removed `HillStanding`, `ContestHillStrategy`, `RivalMap.WithStanding`, the last stand in `RivalWoundedRetreat`, and the `contestHill*`/`lastStandHillProgress` keys. New `HoldHillStrategy` ("Holding the hill", `scores.holdHill` 0.25): only when the hill is within `territory.holdHillRadiusMetres` of home, scaled by the odds there. `AiProfiles.json` styles use `holdHill` instead of `contestHill`. The `[Match]` status line no longer prints hill hold times.
+- Expansion: no more `targetHouseCount`/`maxHouseCount`. `ClaimFreeBuildingChoice` picks the most valuable free building within `economy.claimRadiusMetres` of the rival's nearest house (`BuildingValuation`: block completion, link to own blocks, block corner (`TerritoryBlocks.IsOnCorner`), church/school/tavern, minus distance and known enemies/mutants). It searches room by room via step 6.
+- Timer play (`RivalTimerPlay`, `territory.lateMatchShare` etc.): in the last third, behind → raid/confiscate up to ×1.5, ahead → defend up to ×1.4, comparing with the buildings it knows of (step 7).
+- Mutants: `RivalIntel.WatchMutants`, counted in `RivalOdds` and `RegroupStrategy`. `CombatInstaller.LiveMutants` (via `LiveMutantList` around FL's `BothTeamsTargetRegistry`).
+- Recruiting by need: specialist in Medical (no medic), then Recon (no scout), then the weaker of Marksmanship/Assault (`economy.specialistSkillLevel` 4); trained if it can't afford one; raw only below the target squad size. `IRivalUnit.Skills` added. With ≥ `territory.trainingMinHouses` (3) houses it trains its safest rear house (`RivalTrainingPlan`).
+- Both AI sides (rival and AI-vs-AI Blue) get `RivalTerritory` (map, share, clock, own knowledge). Rescue of downed soldiers is unchanged (`RivalRescue`).

@@ -75,7 +75,7 @@ namespace Stilargo.Tests.EditMode.Rival
         public void Scores_Negative_Throw()
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => new RivalScoreSettings().WithEconomyScores(-1f, 0f, 0f));
-            Assert.Throws<ArgumentOutOfRangeException>(() => new RivalScoreSettings().WithHillScores(0f, float.PositiveInfinity));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new RivalScoreSettings().WithHillScore(float.PositiveInfinity));
             Assert.Throws<ArgumentOutOfRangeException>(() => new RivalScoreSettings().WithAttackScores(0f, -0.1f));
             Assert.Throws<ArgumentOutOfRangeException>(() => new RivalScoreSettings().WithDefenceScores(float.NaN, 0f));
         }
@@ -89,8 +89,8 @@ namespace Stilargo.Tests.EditMode.Rival
         [Test]
         public void Economy_Invalid_Throw()
         {
-            Assert.Throws<ArgumentOutOfRangeException>(() => new RivalEconomySettings().WithGrowth(0, 1, 10f));
-            Assert.Throws<ArgumentOutOfRangeException>(() => new RivalEconomySettings().WithGrowth(1, -1, 10f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new RivalEconomySettings().WithGrowth(0, 10f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new RivalEconomySettings().WithGrowth(1, -1f));
             Assert.Throws<ArgumentOutOfRangeException>(() => new RivalEconomySettings().WithSpending(0, 0, 0.5f));
             Assert.Throws<ArgumentOutOfRangeException>(() => new RivalEconomySettings().WithSpending(10, 0, 1.5f));
         }

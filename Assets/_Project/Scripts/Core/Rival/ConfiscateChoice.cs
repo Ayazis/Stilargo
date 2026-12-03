@@ -22,7 +22,7 @@ namespace Stilargo.Core.Rival
 
         public float Desire(RivalWorld world, GarrisonBuilding building)
         {
-            return world.Settings.Scores.Confiscate;
+            return world.Settings.Scores.Confiscate * RivalTimerPlay.AttackFactor(world);
         }
     }
 }

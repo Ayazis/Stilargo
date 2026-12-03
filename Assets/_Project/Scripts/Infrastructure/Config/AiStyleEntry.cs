@@ -15,7 +15,7 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private float confiscate = 1f;
         [SerializeField] private float raid = 1f;
         [SerializeField] private float scout = 1f;
-        [SerializeField] private float contestHill = 1f;
+        [SerializeField] private float holdHill = 1f;
         [SerializeField] private float defendHouse = 1f;
         [SerializeField] private float regroup = 1f;
         [SerializeField] private float attackRatio = 1f;
@@ -26,7 +26,7 @@ namespace Stilargo.Infrastructure.Config
             {
                 return new AiStyle(name)
                     .WithEconomy(scavenge, claimHouse, confiscate)
-                    .WithAttack(raid, scout, contestHill)
+                    .WithAttack(raid, scout, holdHill)
                     .WithDefence(defendHouse, regroup, attackRatio);
             }
             catch (ArgumentException exception)

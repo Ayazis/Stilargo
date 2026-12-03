@@ -7,20 +7,16 @@ namespace Stilargo.Core.Rival
     public sealed class RivalEconomySettings
     {
         public const int DefaultTargetSquadSize = 8;
-        public const int DefaultTargetHouseCount = 2;
-        public const int DefaultMaxHouseCount = 5;
         public const float DefaultClaimRadiusMetres = 60f;
         public const int DefaultComfortMoney = 150;
         public const int DefaultReserveMoney = 20;
         public const float DefaultRepairBelowMaintenance = 0.6f;
+        public const int DefaultSpecialistSkillLevel = 4;
 
         /// <summary>The rival recruits until this many of its soldiers are alive.</summary>
         public int TargetSquadSize { get; private set; } = DefaultTargetSquadSize;
 
-        /// <summary>The rival claims empty buildings until it owns this many houses.</summary>
-        public int TargetHouseCount { get; private set; } = DefaultTargetHouseCount;
-
-        /// <summary>The rival only claims empty buildings this close to its home.</summary>
+        /// <summary>The rival only claims buildings this close to its nearest own house, or to its home while it has none.</summary>
         public float ClaimRadiusMetres { get; private set; } = DefaultClaimRadiusMetres;
 
         /// <summary>Above this balance the rival no longer feels the need to scavenge.</summary>
@@ -32,23 +28,19 @@ namespace Stilargo.Core.Rival
         /// <summary>The rival repairs a house once its upkeep times health share drops below this.</summary>
         public float RepairBelowMaintenance { get; private set; } = DefaultRepairBelowMaintenance;
 
-        public RivalEconomySettings WithGrowth(int targetSquadSize, int targetHouseCount, float claimRadiusMetres)
+        public RivalEconomySettings WithGrowth(int targetSquadSize, float claimRadiusMetres)
         {
             TargetSquadSize = RivalSettingGuard.AtLeast(targetSquadSize, 1, nameof(targetSquadSize));
-            TargetHouseCount = RivalSettingGuard.AtLeast(targetHouseCount, 0, nameof(targetHouseCount));
             ClaimRadiusMetres = RivalSettingGuard.Positive(claimRadiusMetres, nameof(claimRadiusMetres));
             return this;
         }
 
-        /// <summary>
-        /// With money to spare the rival claims houses beyond its target, but never more than this, so its income
-        /// does not snowball and it still has reason to fight for the hill.
-        /// </summary>
-        public int MaxHouseCount { get; private set; } = DefaultMaxHouseCount;
+        /// <summary>A soldier at this level or above counts as the squad's specialist in that skill when the rival picks recruits.</summary>
+        public int SpecialistSkillLevel { get; private set; } = DefaultSpecialistSkillLevel;
 
-        public RivalEconomySettings WithMaxHouseCount(int houses)
+        public RivalEconomySettings WithSpecialistSkillLevel(int level)
         {
-            MaxHouseCount = RivalSettingGuard.AtLeast(houses, 0, nameof(houses));
+            SpecialistSkillLevel = RivalSettingGuard.AtLeast(level, 1, nameof(level));
             return this;
         }
 

@@ -13,7 +13,6 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private float coverSearchRadiusMetres = RivalTacticsSettings.DefaultCoverSearchRadiusMetres;
         [SerializeField] private float rescueSearchRadiusMetres = RivalTacticsSettings.DefaultRescueSearchRadiusMetres;
         [SerializeField] private float rejoinAboveHealthFraction = RivalTacticsSettings.DefaultRejoinAboveHealthFraction;
-        [SerializeField] private float lastStandHillProgress = RivalTacticsSettings.DefaultLastStandHillProgress;
 
         public RivalTacticsSettings ToSettings()
         {
@@ -22,7 +21,6 @@ namespace Stilargo.Infrastructure.Config
                 return new RivalTacticsSettings()
                     .WithRetreat(retreatBelowHealthFraction)
                     .WithCoverSearch(coverSearchRadiusMetres)
-                    .WithLastStand(lastStandHillProgress)
                     .WithRejoin(rejoinAboveHealthFraction)
                     .WithRescueSearch(rescueSearchRadiusMetres);
             }

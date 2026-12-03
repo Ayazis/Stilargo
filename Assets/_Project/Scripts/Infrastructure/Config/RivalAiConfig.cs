@@ -15,6 +15,7 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private RivalScoresEntry scores = new RivalScoresEntry();
         [SerializeField] private RivalEconomyEntry economy = new RivalEconomyEntry();
         [SerializeField] private RivalTacticsEntry tactics = new RivalTacticsEntry();
+        [SerializeField] private RivalTerritoryEntry territory = new RivalTerritoryEntry();
 
         public static RivalAiConfig Load()
         {
@@ -35,7 +36,8 @@ namespace Stilargo.Infrastructure.Config
                     .WithDecisions(decisions.ToSettings())
                     .WithScores(scores.ToSettings())
                     .WithEconomy(economy.ToSettings())
-                    .WithTactics(tactics.ToSettings());
+                    .WithTactics(tactics.ToSettings())
+                    .WithTerritory(territory.ToSettings());
             }
             catch (ArgumentException exception)
             {

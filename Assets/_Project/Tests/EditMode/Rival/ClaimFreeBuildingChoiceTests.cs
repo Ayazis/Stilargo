@@ -14,34 +14,54 @@ namespace Stilargo.Tests.EditMode.Rival
         {
             _test = new RivalTestWorld();
             _choice = new ClaimFreeBuildingChoice();
-            for (int house = 0; house < _test.Settings.Economy.TargetHouseCount; house++)
-            {
-                _test.ClaimRivalHouse();
-            }
         }
 
         [Test]
-        public void TryChoose_AtTheTargetBelowComfort_ClaimsNoMore()
+        public void TryChoose_FreeBuildingInReach_ChoosesIt()
         {
-            Assert.IsFalse(_choice.TryChoose(_test.World, out _));
-        }
-
-        [Test]
-        public void TryChoose_AtTheTargetButWealthy_ClaimsAnother()
-        {
-            _test.RivalWallet.Deposit(_test.Settings.Economy.ComfortMoney);
-
             Assert.IsTrue(_choice.TryChoose(_test.World, out GarrisonBuilding building));
             Assert.AreSame(_test.FreeBuilding, building);
         }
 
         [Test]
-        public void TryChoose_AtTheMaximumEvenWhenWealthy_ClaimsNoMore()
+        public void TryChoose_ManyHousesOwned_StillExpands()
         {
-            _test.Settings.Economy.WithMaxHouseCount(_test.Settings.Economy.TargetHouseCount);
-            _test.RivalWallet.Deposit(_test.Settings.Economy.ComfortMoney);
+            for (int house = 0; house < 6; house++)
+            {
+                _test.ClaimRivalHouse();
+            }
+
+            Assert.IsTrue(_choice.TryChoose(_test.World, out _));
+        }
+
+        [Test]
+        public void TryChoose_OutOfReach_ChoosesNothing()
+        {
+            _test.Settings.Economy.WithGrowth(8, 0.1f);
 
             Assert.IsFalse(_choice.TryChoose(_test.World, out _));
+        }
+
+        [Test]
+        public void TryChoose_PlayerHoldsIt_ChoosesNothing()
+        {
+            _test.Claim.TryClaim(_test.FreeBuilding);
+
+            Assert.IsFalse(_choice.TryChoose(_test.World, out _));
+        }
+
+        [Test]
+        public void Desire_KnownEnemiesAtTheDoor_IsLower()
+        {
+            float calm = _choice.Desire(_test.World, _test.FreeBuilding);
+            for (int index = 0; index < 3; index++)
+            {
+                _test.AddPlayerUnit(_test.FreeBuilding.Entrance);
+            }
+
+            _test.Observe();
+
+            Assert.Less(_choice.Desire(_test.World, _test.FreeBuilding), calm);
         }
     }
 }

@@ -34,7 +34,7 @@ namespace Stilargo.Tests.EditMode.Rival
             RivalScoreSettings scores = _profiles.Styles[1].Apply(new RivalScoreSettings());
 
             Assert.AreEqual(RivalScoreSettings.DefaultRaid * 2f, scores.Raid, Tolerance);
-            Assert.AreEqual(RivalScoreSettings.DefaultContestHill * 1.5f, scores.ContestHill, Tolerance);
+            Assert.AreEqual(RivalScoreSettings.DefaultHoldHill * 1.5f, scores.HoldHill, Tolerance);
             Assert.AreEqual(RivalScoreSettings.DefaultDefendHouse * 0.5f, scores.DefendHouse, Tolerance);
             Assert.AreEqual(RivalScoreSettings.DefaultScavenge, scores.Scavenge, Tolerance);
         }

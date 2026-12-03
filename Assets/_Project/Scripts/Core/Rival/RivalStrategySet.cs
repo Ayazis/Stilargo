@@ -7,14 +7,14 @@ namespace Stilargo.Core.Rival
     {
         public RivalStrategySet()
         {
-            All = new[] { DefendHouse, Regroup, ContestHill, ClaimHouse, ConfiscateHouse, RaidHouse, Scavenge, Scout };
+            All = new[] { DefendHouse, Regroup, ClaimHouse, ConfiscateHouse, RaidHouse, Scavenge, HoldHill, Scout };
         }
 
         public IRivalStrategy DefendHouse { get; } = new DefendHouseStrategy();
 
         public IRivalStrategy Regroup { get; } = new RegroupStrategy();
 
-        public IRivalStrategy ContestHill { get; } = new ContestHillStrategy();
+        public IRivalStrategy HoldHill { get; } = new HoldHillStrategy();
 
         public IRivalStrategy ClaimHouse { get; } = new TakeHouseStrategy("Claiming a house", new ClaimFreeBuildingChoice());
 

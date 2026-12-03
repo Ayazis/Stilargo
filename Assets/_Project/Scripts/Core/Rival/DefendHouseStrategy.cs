@@ -15,7 +15,7 @@ namespace Stilargo.Core.Rival
 
         public float Score(RivalWorld world)
         {
-            return FindThreatened(world) == null ? 0f : world.Settings.Scores.DefendHouse;
+            return FindThreatened(world) == null ? 0f : world.Settings.Scores.DefendHouse * RivalTimerPlay.DefenceFactor(world);
         }
 
         public void Enter(RivalWorld world)
