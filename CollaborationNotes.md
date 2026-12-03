@@ -14,6 +14,16 @@ Scratchpad for Ci and FL: heads-ups, shared-file changes, questions and handover
 
 ---
 
+### 2026-12-03 · FL via Claude (sound pulses, mutants, rifles; phase 2 steps 10 and 9, branch `feature/sound-mutants-guns`)
+
+**@Ci: I took step 9 (mutants) from your column, plus rifles on the avatars; `CombatInstaller` and avatar prefabs changed**
+- Sound (step 10): new `Config/Sound.json`, `Core/Sound` (`NoiseHearing`, `NoiseMap`), `Gameplay/Sound` (`GunfireHearing`, `NoisePulseView`). Rival shots the player can't see show as a fading ring near the shooter, less precise the farther from the nearest player soldier. Player side only; the rival doesn't hear Blue yet (step 14 can feed `NoiseMap` into `RivalIntel`).
+- Mutants (step 9): new `Config/Mutants.json`, `Core/Mutants` (`MutantPopulation`, `MutantWander`, `PreySense`), `Gameplay/Mutants` (`MutantDirector` and helpers). Bodies are tinted clones of the rival soldier (`CombatInstaller.CreateMutantBody`), melee via `UnitCombat` with `AggressiveStance`. They're added to both teams' target lists, so both AIs shoot them, but `RivalBrain` doesn't plan around them yet.
+- Rifles: `Tools/Art/build_rifle.py` → `Art/Models/Rifle`, `Units/Rifle.prefab`; `Stilargo → Arm Unit Avatars` (`Editor/Units/RifleAssets`) added a `Rifle` child and `WeaponHold` to the four avatar prefabs (nested, so no scene regen). `AimFacing` (added at runtime) turns the unit to its target and twists the upper body; `WeaponHold` adds recoil and a muzzle flash; `HitEffectView.UseMuzzle` starts tracers at the rifle.
+- Mutant model: Quaternius "Zombie" (CC0, Generic rig) as `Units/Mutant_01.prefab` with its own `Units/MutantAnimator.controller` (same state names). `CombatInstaller._mutantAvatar` is new, so `Main.unity` was regenerated with `Recreate Main Scene`; regenerate instead of merging.
+- All other wiring is runtime `AddComponent` in `CombatInstaller`. 1120 EditMode tests green.
+- Recorded sounds: CC0 recordings in `StreamingAssets/Audio/<Category>/` (licences next to them), listed per cue in `Audio.json` (`recordings`). `Gameplay/Audio/RecordingLoader` loads them at startup and swaps them in; the synthesised recipes stay as the fallback. Several takes per cue, random pick plus slight pitch change; rifle cues have distant takes that cross-fade in with distance (`Core/Audio/DistanceRolloff`). New cues `Ricochet` (played on misses), `MutantGrowl`, `MutantAttack` (not wired to mutants yet). `Audio.json` distances changed (falloff is now inverse-distance up to 400 m).
+
 ### 2026-12-02 · Ci via Claude (suppression and automatic cover, phase 2 step 4, branch `feature/suppression-cover`, stacked on `feature/soldier-injuries`)
 
 **@FL: `CombatUnit`/`CombatUnitSetup`, `GameConfig` and `CoverGarrisonInstaller` changed. No scene or prefab change.**

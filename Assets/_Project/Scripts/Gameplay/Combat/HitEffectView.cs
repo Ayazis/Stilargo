@@ -5,16 +5,20 @@ using UnityEngine;
 
 namespace Stilargo.Gameplay.Combat
 {
-    /// <summary>Draws a brief tracer from this transform (the muzzle) to whatever the unit shot.</summary>
+    /// <summary>
+    /// Draws a brief tracer from the muzzle to whatever the unit shot. The muzzle is the rifle's barrel tip once
+    /// <see cref="UseMuzzle"/> is called, otherwise this transform.
+    /// </summary>
     public sealed class HitEffectView : MonoBehaviour
     {
         private const int TracerPointCount = 2;
-        private const float DefaultTracerSeconds = 0.08f;
+        private const float DefaultTracerSeconds = 0.1f;
 
         [SerializeField] private LineRenderer _lineRenderer;
         [SerializeField, Min(0f)] private float _tracerSeconds = DefaultTracerSeconds;
 
         private UnitCombat _combat;
+        private Transform _muzzle;
         private float _hideAtTime;
         private bool _isSubscribed;
 
@@ -52,6 +56,17 @@ namespace Stilargo.Gameplay.Combat
             Subscribe();
         }
 
+        /// <summary>Starts tracers at <paramref name="muzzle"/> instead of this transform.</summary>
+        public void UseMuzzle(Transform muzzle)
+        {
+            if (muzzle == null)
+            {
+                throw new ArgumentNullException(nameof(muzzle));
+            }
+
+            _muzzle = muzzle;
+        }
+
         private void Update()
         {
             if (_lineRenderer == null || !_lineRenderer.enabled || Time.time < _hideAtTime)
@@ -65,10 +80,16 @@ namespace Stilargo.Gameplay.Combat
         private void OnFired(ICombatTarget target)
         {
             _lineRenderer.positionCount = TracerPointCount;
-            _lineRenderer.SetPosition(0, transform.position);
+            _lineRenderer.SetPosition(0, TracerStart());
             _lineRenderer.SetPosition(1, target.Position.ToUnity());
             _lineRenderer.enabled = true;
             _hideAtTime = Time.time + _tracerSeconds;
+        }
+
+        // The rifle stays behind with a fallen body, so fall back to this transform once it is gone.
+        private Vector3 TracerStart()
+        {
+            return _muzzle == null ? transform.position : _muzzle.position;
         }
 
         private void HideTracer()

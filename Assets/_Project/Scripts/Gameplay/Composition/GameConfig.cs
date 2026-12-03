@@ -13,6 +13,8 @@ using Stilargo.Core.Recruitment;
 using Stilargo.Core.Rival;
 using Stilargo.Core.Injuries;
 using Stilargo.Core.Soldiers;
+using Stilargo.Core.Sound;
+using Stilargo.Core.Mutants;
 using Stilargo.Core.Territory;
 
 namespace Stilargo.Gameplay.Composition
@@ -94,6 +96,24 @@ namespace Stilargo.Gameplay.Composition
 
         /// <summary>From <c>Healing.json</c>; defaults until <see cref="WithHealing"/> is called. Both sides use it.</summary>
         public HealingSettings Healing { get; private set; } = new HealingSettings();
+
+        /// <summary>From <c>Sound.json</c>; defaults until <see cref="WithSound"/> is called.</summary>
+        public NoiseSettings Sound { get; private set; } = new NoiseSettings();
+
+        /// <summary>From <c>Mutants.json</c>; defaults until <see cref="WithMutants"/> is called.</summary>
+        public MutantSettings Mutants { get; private set; } = new MutantSettings();
+
+        public GameConfig WithMutants(MutantSettings mutants)
+        {
+            Mutants = mutants ?? throw new ArgumentNullException(nameof(mutants));
+            return this;
+        }
+
+        public GameConfig WithSound(NoiseSettings sound)
+        {
+            Sound = sound ?? throw new ArgumentNullException(nameof(sound));
+            return this;
+        }
 
         public GameConfig WithHealing(HealingSettings healing)
         {

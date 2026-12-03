@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Stilargo.Core.Audio
 {
-    /// <summary>The recipe behind every <see cref="SoundCue"/>. Add a cue by adding its recipe here.</summary>
+    /// <summary>The synthesised recipe behind every <see cref="SoundCue"/>, used when no recording is configured or found. Add a cue by adding its recipe here.</summary>
     public sealed class SoundLibrary
     {
         private const float PlayerRiflePitch = 1f;
@@ -18,6 +18,10 @@ namespace Stilargo.Core.Audio
         private const float E5 = 659.25f;
         private const float G5 = 783.99f;
         private const float C6 = 1046.5f;
+        private const float GrowlHertz = 70f;
+        private const float GrowlSeconds = 1.1f;
+        private const float SnarlHertz = 110f;
+        private const float SnarlSeconds = 0.6f;
 
         // Fixed seeds keep every noise-based sound identical from run to run.
         private const int PlayerRifleSeed = 11;
@@ -26,6 +30,9 @@ namespace Stilargo.Core.Audio
         private const int ImpactSeed = 41;
         private const int DeathSeed = 53;
         private const int HammerSeed = 67;
+        private const int RicochetSeed = 71;
+        private const int GrowlSeed = 79;
+        private const int SnarlSeed = 83;
 
         private readonly Dictionary<SoundCue, ISoundRecipe> _recipes;
 
@@ -43,6 +50,9 @@ namespace Stilargo.Core.Audio
                 { SoundCue.Build, new HammerRecipe(HammerSeed) },
                 { SoundCue.Victory, new ChimeRecipe(new[] { C5, E5, G5, C6 }, StingerGapSeconds) },
                 { SoundCue.Defeat, new ChimeRecipe(new[] { G4, EFlat4, C4 }, StingerGapSeconds) },
+                { SoundCue.Ricochet, new RicochetRecipe(RicochetSeed) },
+                { SoundCue.MutantGrowl, new GrowlRecipe(GrowlHertz, GrowlSeconds, GrowlSeed) },
+                { SoundCue.MutantAttack, new GrowlRecipe(SnarlHertz, SnarlSeconds, SnarlSeed) },
             };
         }
 
