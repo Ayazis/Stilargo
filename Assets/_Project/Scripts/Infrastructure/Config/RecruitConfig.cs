@@ -11,9 +11,11 @@ namespace Stilargo.Infrastructure.Config
         public const string FileName = "Recruit.json";
 
         // JsonUtility maps field names to JSON keys, so these fields are named like the keys instead of _camelCase.
-        [SerializeField] private int costMoney = RecruitSettings.DefaultCostMoney;
         [SerializeField] private float cooldownSeconds = RecruitSettings.DefaultCooldownSeconds;
         [SerializeField] private int maxLivingUnits = RecruitSettings.DefaultMaxLivingUnits;
+        [SerializeField] private RecruitTierEntry raw = new RecruitTierEntry(RecruitSettings.DefaultRaw);
+        [SerializeField] private RecruitTierEntry trained = new RecruitTierEntry(RecruitSettings.DefaultTrained);
+        [SerializeField] private RecruitTierEntry specialist = new RecruitTierEntry(RecruitSettings.DefaultSpecialist);
 
         public static RecruitSettings Load()
         {
@@ -25,9 +27,11 @@ namespace Stilargo.Infrastructure.Config
             try
             {
                 return new RecruitSettings()
-                    .WithCost(costMoney)
                     .WithCooldown(cooldownSeconds)
-                    .WithMaxLivingUnits(maxLivingUnits);
+                    .WithMaxLivingUnits(maxLivingUnits)
+                    .WithTier(RecruitTier.Raw, raw.ToSettings(nameof(raw)))
+                    .WithTier(RecruitTier.Trained, trained.ToSettings(nameof(trained)))
+                    .WithTier(RecruitTier.Specialist, specialist.ToSettings(nameof(specialist)));
             }
             catch (ArgumentException exception)
             {

@@ -157,12 +157,12 @@ namespace Stilargo.Tests.EditMode.Territory
         {
             var wallet = new Wallet();
             wallet.Deposit(100);
-            Barracks barracks = new Barracks(wallet, new RecruitSettings().WithCost(60), new FakeRecruitSpawner())
+            Barracks barracks = TestBarracks.Create(wallet, TestBarracks.SettingsWithCost(60), new FakeRecruitSpawner())
                 .WithCostModifier(new FakeRecruitCost(0.5f));
 
-            barracks.TryRecruit();
+            barracks.TryRecruit(RecruitOrder.Trained);
 
-            Assert.AreEqual(30, barracks.CostMoney);
+            Assert.AreEqual(30, barracks.CostOf(RecruitOrder.Trained));
             Assert.AreEqual(70, wallet.Balance);
         }
 

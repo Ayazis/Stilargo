@@ -489,6 +489,16 @@ Opening the project in Unity 6000.6.10f1 (batch test/build) rewrote `GraphicsSet
 - The hill stays as a bonus spot (Hill.json `holderMoneyPerSecond`, `sightBonusMetres`): `HillReward` pays the side that alone holds it, `HillSightBonus` gives every soldier standing on it extra combat sight. `HillControl` hold times remain only for the AI's hill logic (step 14 should revisit).
 - HUD: `IHillStatus` now feeds the match timer (`HudText.MatchTimer`, "Time left: mm:ss"); the top-right placeholder shows each side's territory and the reason for the result. No scene or prefab changes.
 
+### 2026-12-03 · Ci via Claude (phase 2 step 12: recruitment tiers and training, branch `feature/recruitment-tiers`)
+
+**@FL: barracks contract changed; small additions to your HUD and garrison files**
+- `Barracks(wallet, spawner, RecruitOutfitter, settings)`; recruiting takes a `RecruitOrder` (`Raw`, `Trained`, `Specialist(skill)`): `CostOf(order)`, `Check(order)`, `TryRecruit(order)`. `Recruited` now passes the new `Soldier`. `IRecruitSpawner.Spawn()` returns the spawned `Soldier` so the barracks can set the tier's starting skills. `WithCostModifier` (tavern) scales every tier.
+- `Recruit.json` changed shape: shared `cooldownSeconds`/`maxLivingUnits`, plus `raw` (35, skills 0–1), `trained` (60, 2–4), `specialist` (120, others 1–3, chosen skill 6–7). `costMoney` at the top level is gone. Starting units (not recruited) still roll from `Soldiers.json`.
+- New `Core/Training`: `TrainingGrounds` (both teams). A claimed house set to train a skill gives its garrisoned soldiers `Training.json` → `experiencePerSecond` (1) up to `maxTrainingLevel` (5), and they keep only `slotBonusShareWhileTraining` (0) of the window/roof bonus. Training ends when the house falls or changes owner. Loading checks both files against `maxSkillLevel`.
+- Garrison: `GarrisonOccupantSetup.WithSlotBonusScale(ISlotBonusScale)`, `CoverGarrisonInstaller.SlotBonusScale` link; `RooftopVision` now reads its bonus live (`Func<float>`). `PositionBonus.Scaled` / `CombatProtection.Scaled` added.
+- HUD (your files): `RecruitPanel` shows Raw / Trained buttons plus a row of specialist skill buttons; new `TrainingPanel` ("Training: off ▸ Assault ▸ …") under the fortify panel while a player house is selected; `HudContent.WithTrainingMenu`, three small additions in `HudView`. Step 15 will tidy the layout.
+- Rival: `RivalRecruitChoice` buys a specialist when affordable (Marksmanship → Medical → Assault), else trained, else raw. It does not use training yet (step 14). No scene or prefab changes.
+
 ### 2026-12-03 · Ci via Claude (phase 2 step 6: capture process, branch `feature/capture-process`)
 
 **@FL: claiming now needs a finished search; please read before step 5 (interiors)**

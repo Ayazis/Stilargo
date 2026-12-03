@@ -17,6 +17,7 @@ using Stilargo.Core.Soldiers;
 using Stilargo.Core.Sound;
 using Stilargo.Core.Mutants;
 using Stilargo.Core.Territory;
+using Stilargo.Core.Training;
 
 namespace Stilargo.Gameplay.Composition
 {
@@ -188,6 +189,15 @@ namespace Stilargo.Gameplay.Composition
         public GameConfig WithCapture(CaptureSettings capture)
         {
             Capture = capture ?? throw new ArgumentNullException(nameof(capture));
+            return this;
+        }
+
+        /// <summary>From <c>Training.json</c>; defaults until <see cref="WithTraining"/> is called. Both sides use it.</summary>
+        public TrainingSettings Training { get; private set; } = new TrainingSettings();
+
+        public GameConfig WithTraining(TrainingSettings training)
+        {
+            Training = training ?? throw new ArgumentNullException(nameof(training));
             return this;
         }
 

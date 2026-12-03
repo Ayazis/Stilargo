@@ -28,6 +28,7 @@ namespace Stilargo.UI.Hud
         private StanceBar _stanceBar;
         private FortifyPanel _fortifyPanel;
         private RecruitPanel _recruitPanel;
+        private TrainingPanel _trainingPanel;
         private SoldierPanel _soldierPanel;
         private LevelUpPanel _levelUpPanel;
         private CarryPanel _carryPanel;
@@ -129,6 +130,11 @@ namespace Stilargo.UI.Hud
             RefreshHill();
             _stanceBar.Refresh();
             _fortifyPanel.Refresh();
+            if (_trainingPanel != null)
+            {
+                _trainingPanel.Refresh();
+            }
+
             if (_recruitPanel != null)
             {
                 _recruitPanel.Refresh();
@@ -194,6 +200,11 @@ namespace Stilargo.UI.Hud
 
             _stanceBar = AddPanelWith(column, new StanceBar(_content.StanceMenu));
             _fortifyPanel = AddPanelWith(column, new FortifyPanel(_content.FortifyMenu));
+            if (_content.TrainingMenu != null)
+            {
+                _trainingPanel = AddPanelWith(column, new TrainingPanel(_content.TrainingMenu));
+            }
+
             if (_content.RecruitMenu != null)
             {
                 _recruitPanel = AddPanelWith(column, new RecruitPanel(_content.RecruitMenu));
