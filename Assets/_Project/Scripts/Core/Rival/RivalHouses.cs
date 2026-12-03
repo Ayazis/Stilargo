@@ -33,6 +33,9 @@ namespace Stilargo.Core.Rival
             }
         }
 
+        /// <summary>Every building a team can enter and claim.</summary>
+        public IReadOnlyList<GarrisonBuilding> Buildings => _buildings;
+
         public HouseClaim PlayerHouses { get; }
 
         public HouseClaim OwnHouses { get; }

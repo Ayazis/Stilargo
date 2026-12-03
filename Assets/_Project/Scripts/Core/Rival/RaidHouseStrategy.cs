@@ -23,7 +23,7 @@ namespace Stilargo.Core.Rival
                 return 0f;
             }
 
-            return world.Settings.Scores.Raid * RivalOdds.ConfidenceAt(world, target.Position);
+            return world.Settings.Scores.Raid * RivalTimerPlay.AttackFactor(world) * RivalOdds.ConfidenceAt(world, target.Position);
         }
 
         public void Enter(RivalWorld world)

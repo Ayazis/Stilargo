@@ -29,6 +29,7 @@ namespace Stilargo.Gameplay.Hill
         private readonly FortificationInstaller _fortifications;
 
         private RivalSquad _squad;
+        private RivalTerritory _territory;
 
         public AiPlayerCommander(WorldInstaller world, CombatInstaller combat, FortificationInstaller fortifications)
         {
@@ -39,6 +40,13 @@ namespace Stilargo.Gameplay.Hill
 
         /// <summary>The style and difficulty the AI plays the player's side with; null until <see cref="Create"/>.</summary>
         public AiCommanderProfile Profile { get; private set; }
+
+        /// <summary>Lets this commander value buildings and play the timer; call before <see cref="Create"/>.</summary>
+        public AiPlayerCommander UseTerritory(RivalTerritory territory)
+        {
+            _territory = territory ?? throw new ArgumentNullException(nameof(territory));
+            return this;
+        }
 
         /// <param name="rivalHouses">The rival's (Red) houses, which this commander raids.</param>
         public RivalBrain Create(GameContext context, HillControl hill, HouseClaim rivalHouses)
@@ -55,7 +63,7 @@ namespace Stilargo.Gameplay.Hill
             FortificationShop shop = new FortificationShop(_world.Wallet, context.Config.Fortifications.Definitions)
                 .WithPermit(_fortifications.TerritoryEffects);
             var purse = new RivalPurse(_world.Wallet, shop, new HouseRepair(context.Config.HouseIncome, _world.Wallet));
-            return new RivalBrain(world, new RivalStrategySet(), new RivalQuartermaster(purse, _fortifications.PlayerBarracks));
+            return new RivalBrain(world, new RivalStrategySet(), new RivalQuartermaster(purse, _fortifications.PlayerBarracks).WithTraining(_fortifications.TrainingGrounds));
         }
 
         private RivalWorld CreateWorld(RivalSettings settings, HillControl hill, HouseClaim rivalHouses)
@@ -68,14 +76,20 @@ namespace Stilargo.Gameplay.Hill
 
             CoverGarrisonInstaller garrisons = _fortifications.Garrisons;
             RivalMap map = new RivalMap(hill, scavenging, garrisons.Cover)
-                .WithPlayerEntry(WorldVectorConversion.ToNumerics(_world.RivalEntry))
-                .WithStanding(HillStanding.ForPlayer(hill));
+                .WithPlayerEntry(WorldVectorConversion.ToNumerics(_world.RivalEntry));
             var houses = new RivalHouses(rivalHouses, _fortifications.Claim, garrisons.Garrisons.Buildings);
             var sight = new VisibilityGridQuery(_world.VisibilityGrid);
             var intel = new RivalIntel(_combat.LiveEnemyUnits, sight, settings.Decisions.EnemyMemorySeconds)
-                .UseOwnership(_fortifications.PlayerOwnership);
+                .UseOwnership(_fortifications.PlayerOwnership)
+                .WatchMutants(_combat.LiveMutants);
             _squad = new RivalSquad(units, start);
-            return new RivalWorld(_squad, new RivalSurroundings(map, houses, intel), settings);
+            var surroundings = new RivalSurroundings(map, houses, intel);
+            if (_territory != null)
+            {
+                surroundings.WithTerritory(_territory);
+            }
+
+            return new RivalWorld(_squad, surroundings, settings);
         }
 
         // The garrison occupant was set up by the cover and garrison installer, with the player's fog.

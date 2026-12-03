@@ -4,6 +4,7 @@ using Stilargo.Core.Injuries;
 using Stilargo.Core.Orders;
 using Stilargo.Core.Rival;
 using Stilargo.Core.Scavenging;
+using Stilargo.Core.Soldiers;
 
 namespace Stilargo.Tests.EditMode.Rival
 {
@@ -37,6 +38,8 @@ namespace Stilargo.Tests.EditMode.Rival
 
         /// <summary>The building the unit was last told to garrison; a move order clears it, like leaving.</summary>
         public GarrisonBuilding BoundFor { get; set; }
+
+        public SkillSet Skills { get; set; }
 
         public bool IsGarrisoned => BoundFor != null;
 

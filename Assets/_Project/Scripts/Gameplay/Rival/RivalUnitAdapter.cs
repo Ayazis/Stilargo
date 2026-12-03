@@ -4,6 +4,7 @@ using Stilargo.Core.Injuries;
 using Stilargo.Core.Orders;
 using Stilargo.Core.Rival;
 using Stilargo.Core.Scavenging;
+using Stilargo.Core.Soldiers;
 using Stilargo.Gameplay.Combat;
 using Stilargo.Gameplay.Garrison;
 
@@ -65,6 +66,8 @@ namespace Stilargo.Gameplay.Rival
             Carrier = carrier ?? throw new ArgumentNullException(nameof(carrier));
             return this;
         }
+
+        public SkillSet Skills => _unit.Soldier == null ? null : _unit.Soldier.Skills;
 
         public bool IsGarrisoned => _occupant.IsGarrisoned;
 

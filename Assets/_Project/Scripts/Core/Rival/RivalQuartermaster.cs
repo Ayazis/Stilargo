@@ -2,23 +2,32 @@ using System;
 using System.Linq;
 using Stilargo.Core.Fortification;
 using Stilargo.Core.Recruitment;
+using Stilargo.Core.Training;
 
 namespace Stilargo.Core.Rival
 {
     /// <summary>
-    /// Spends the rival's money by the player's prices. Each decision it recruits if the squad is below its target
-    /// size, and also makes one other purchase: a repair of a run-down house, else a fortification (base first,
+    /// Spends the rival's money by the player's prices. Each decision it recruits (by need, see <see cref="RivalRecruitChoice"/>) if the squad is below its target
+    /// size, keeps a rear house training when it has enough houses, and also makes one other purchase: a repair of a run-down house, else a fortification (base first,
     /// cheapest first, keeping a reserve), else, with money above the comfort level, an extra soldier.
     /// </summary>
     public sealed class RivalQuartermaster : IRivalSpender
     {
         private readonly RivalPurse _purse;
         private readonly RivalRecruitChoice _recruits;
+        private RivalTrainingPlan _training;
 
         public RivalQuartermaster(RivalPurse purse, Barracks barracks)
         {
             _purse = purse ?? throw new ArgumentNullException(nameof(purse));
             _recruits = new RivalRecruitChoice(barracks ?? throw new ArgumentNullException(nameof(barracks)));
+        }
+
+        /// <summary>Lets the rival set a rear house to train its soldiers once it holds enough houses.</summary>
+        public RivalQuartermaster WithTraining(TrainingGrounds grounds)
+        {
+            _training = new RivalTrainingPlan(grounds ?? throw new ArgumentNullException(nameof(grounds)));
+            return this;
         }
 
         public void Spend(RivalWorld world)
@@ -32,19 +41,24 @@ namespace Stilargo.Core.Rival
 
             // Replacing soldiers never waits behind repairs: with many houses one always needs work, and a squad
             // that is not replaced dwindles until it loses.
-            bool hasRecruited = TryRecruit(economy);
+            bool hasRecruited = TryRecruit(world, economy);
+            if (_training != null)
+            {
+                _training.Update(world);
+            }
+
             if (TryRepair(world, economy) || TryFortify(world, economy) || hasRecruited)
             {
                 return;
             }
 
-            TryRecruitWithSurplus(economy);
+            TryRecruitWithSurplus(world, economy);
         }
 
         // Once every house is fortified, money above the comfort level buys more soldiers, up to the barracks' limit.
-        private bool TryRecruitWithSurplus(RivalEconomySettings economy)
+        private bool TryRecruitWithSurplus(RivalWorld world, RivalEconomySettings economy)
         {
-            return _purse.Wallet.Balance >= economy.ComfortMoney && _recruits.TryRecruit() == RecruitResult.Recruited;
+            return _purse.Wallet.Balance >= economy.ComfortMoney && _recruits.TryRecruit(world) == RecruitResult.Recruited;
         }
 
         private bool TryRepair(RivalWorld world, RivalEconomySettings economy)
@@ -56,9 +70,9 @@ namespace Stilargo.Core.Rival
             return rundown != null && _purse.Repair.TryRepair(rundown);
         }
 
-        private bool TryRecruit(RivalEconomySettings economy)
+        private bool TryRecruit(RivalWorld world, RivalEconomySettings economy)
         {
-            return _recruits.Barracks.LivingUnits < economy.TargetSquadSize && _recruits.TryRecruit() == RecruitResult.Recruited;
+            return _recruits.Barracks.LivingUnits < economy.TargetSquadSize && _recruits.TryRecruit(world) == RecruitResult.Recruited;
         }
 
         // The base first, then the other houses in the order they were claimed.

@@ -5,7 +5,6 @@ namespace Stilargo.Core.Rival
     {
         public const float DefaultRetreatBelowHealthFraction = 0.3f;
         public const float DefaultCoverSearchRadiusMetres = 10f;
-        public const float DefaultLastStandHillProgress = 0.6f;
         public const float DefaultRejoinAboveHealthFraction = 0.9f;
         public const float DefaultRescueSearchRadiusMetres = 30f;
 
@@ -18,18 +17,6 @@ namespace Stilargo.Core.Rival
         public RivalTacticsSettings WithRetreat(float belowHealthFraction)
         {
             RetreatBelowHealthFraction = RivalSettingGuard.Fraction(belowHealthFraction, nameof(belowHealthFraction));
-            return this;
-        }
-
-        /// <summary>
-        /// Once either side has held the hill for this share of the hold duration, the wounded rejoin for a last
-        /// stand, since the match is decided there.
-        /// </summary>
-        public float LastStandHillProgress { get; private set; } = DefaultLastStandHillProgress;
-
-        public RivalTacticsSettings WithLastStand(float hillProgress)
-        {
-            LastStandHillProgress = RivalSettingGuard.Fraction(hillProgress, nameof(hillProgress));
             return this;
         }
 

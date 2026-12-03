@@ -11,7 +11,7 @@ namespace Stilargo.Core.Match
     public sealed class MatchChronicle
     {
         private const string Prefix = "[Match]";
-        private const string StatusFormat = "{0} t={1:0}s hill={2} held Blue={3:0}s Red={4:0}s of {5:0}s | {6} | {7}";
+        private const string StatusFormat = "{0} t={1:0}s hill={2} | {3} | {4}";
         private const string PlanFormat = "{0} t={1:0}s {2} now: {3}";
         private const string WipedOutFormat = "{0} t={1:0}s {2} has no soldiers left";
         private const string OutcomeFormat = "{0} t={1:0}s result for {2}: {3}";
@@ -82,7 +82,7 @@ namespace Stilargo.Core.Match
         private void WriteStatus()
         {
             _write(string.Format(
-                StatusFormat, Prefix, _elapsedSeconds, _hill.State, _hill.HeldSeconds, _hill.RivalHeldSeconds, _hill.Settings.HoldDurationSeconds,
+                StatusFormat, Prefix, _elapsedSeconds, _hill.State,
                 _player.Describe(), _rival.Describe()));
         }
 

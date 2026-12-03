@@ -47,6 +47,9 @@ namespace Stilargo.Core.Rival
         /// <summary>How single rival units fight.</summary>
         public RivalTacticsSettings Tactics { get; private set; } = new RivalTacticsSettings();
 
+        /// <summary>From the <c>territory</c> section: how buildings are valued and the timer is played.</summary>
+        public RivalTerritorySettings Territory { get; private set; } = new RivalTerritorySettings();
+
         /// <summary>
         /// A copy with its own decisions and scores, so one side's AI can change those without touching the other's.
         /// Economy and tactics stay shared; nothing changes them during a match.
@@ -63,6 +66,7 @@ namespace Stilargo.Core.Rival
                 ArrivalToleranceMetres = ArrivalToleranceMetres,
                 Economy = Economy,
                 Tactics = Tactics,
+                Territory = Territory,
             }
             .WithDecisions(decisions)
             .WithScores(scores);
@@ -119,6 +123,12 @@ namespace Stilargo.Core.Rival
         public RivalSettings WithEconomy(RivalEconomySettings economy)
         {
             Economy = economy ?? throw new ArgumentNullException(nameof(economy));
+            return this;
+        }
+
+        public RivalSettings WithTerritory(RivalTerritorySettings territory)
+        {
+            Territory = territory ?? throw new ArgumentNullException(nameof(territory));
             return this;
         }
 

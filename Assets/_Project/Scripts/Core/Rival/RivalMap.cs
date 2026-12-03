@@ -18,16 +18,6 @@ namespace Stilargo.Core.Rival
             Scavenging = scavenging ?? throw new ArgumentNullException(nameof(scavenging));
             Cover = cover ?? throw new ArgumentNullException(nameof(cover));
             PlayerEntry = hill.Zone.Center;
-            Standing = HillStanding.ForRival(hill);
-        }
-
-        /// <summary>The hill seen from the commanding side; the rival's view unless <see cref="WithStanding"/> says otherwise.</summary>
-        public HillStanding Standing { get; private set; }
-
-        public RivalMap WithStanding(HillStanding standing)
-        {
-            Standing = standing ?? throw new ArgumentNullException(nameof(standing));
-            return this;
         }
 
         public HillControl Hill { get; }

@@ -19,6 +19,8 @@ namespace Stilargo.Core.Rival
         private readonly IVisibilityQuery _sight;
         private float _memorySeconds;
         private readonly Dictionary<ICombatTarget, Sighting> _sightings = new Dictionary<ICombatTarget, Sighting>();
+        private readonly Dictionary<ICombatTarget, Sighting> _mutantSightings = new Dictionary<ICombatTarget, Sighting>();
+        private IReadOnlyList<ICombatTarget> _mutants = Array.Empty<ICombatTarget>();
         private readonly HashSet<ClaimedHouse> _seenHouses = new HashSet<ClaimedHouse>();
         private readonly List<ICombatTarget> _forgotten = new List<ICombatTarget>();
         private readonly List<ClaimedHouse> _observedHouses = new List<ClaimedHouse>();
@@ -41,6 +43,13 @@ namespace Stilargo.Core.Rival
         public RivalIntel UseOwnership(OwnershipIntel ownership)
         {
             _ownership = ownership ?? throw new ArgumentNullException(nameof(ownership));
+            return this;
+        }
+
+        /// <summary>Lets the rival remember mutants it sees the same way as player units, so it can steer clear of them.</summary>
+        public RivalIntel WatchMutants(IReadOnlyList<ICombatTarget> mutants)
+        {
+            _mutants = mutants ?? throw new ArgumentNullException(nameof(mutants));
             return this;
         }
 
@@ -75,9 +84,12 @@ namespace Stilargo.Core.Rival
 
             _observedHouses.Clear();
             _observedHouses.AddRange(houses);
-            AgeSightings(deltaSeconds);
-            SpotUnits();
-            ForgetStaleSightings();
+            AgeSightings(_sightings, deltaSeconds);
+            AgeSightings(_mutantSightings, deltaSeconds);
+            Spot(_playerUnits, _sightings);
+            Spot(_mutants, _mutantSightings);
+            ForgetStaleSightings(_sightings);
+            ForgetStaleSightings(_mutantSightings);
             SpotHouses(houses);
         }
 
@@ -85,6 +97,15 @@ namespace Stilargo.Core.Rival
         public int CountNear(Vector3 point, float radiusMetres)
         {
             return _sightings.Values.Count(sighting => GroundDistance.Between(sighting.Position, point) <= radiusMetres);
+        }
+
+        /// <summary>How many mutants the rival remembers seeing recently.</summary>
+        public int KnownMutantCount => _mutantSightings.Count;
+
+        /// <summary>Remembered mutants within <paramref name="radiusMetres"/> of the point.</summary>
+        public int CountMutantsNear(Vector3 point, float radiusMetres)
+        {
+            return _mutantSightings.Values.Count(sighting => GroundDistance.Between(sighting.Position, point) <= radiusMetres);
         }
 
         public bool HasSeen(ClaimedHouse house)
@@ -108,30 +129,30 @@ namespace Stilargo.Core.Rival
             return _seenHouses.Where(house => house.IsAlive && house.IsOwnedBy(team));
         }
 
-        private void AgeSightings(float deltaSeconds)
+        private static void AgeSightings(Dictionary<ICombatTarget, Sighting> sightings, float deltaSeconds)
         {
-            foreach (Sighting sighting in _sightings.Values)
+            foreach (Sighting sighting in sightings.Values)
             {
                 sighting.AgeSeconds += deltaSeconds;
             }
         }
 
-        private void SpotUnits()
+        private void Spot(IReadOnlyList<ICombatTarget> sources, Dictionary<ICombatTarget, Sighting> sightings)
         {
-            foreach (ICombatTarget unit in _playerUnits)
+            foreach (ICombatTarget unit in sources)
             {
                 if (unit != null && unit.IsAlive && _sight.IsVisible(unit.Position))
                 {
-                    _sightings[unit] = new Sighting(unit.Position);
+                    sightings[unit] = new Sighting(unit.Position);
                 }
             }
         }
 
         // A sighting goes when the unit died, when it is old, or when the rival sees the spot and the unit is not there.
-        private void ForgetStaleSightings()
+        private void ForgetStaleSightings(Dictionary<ICombatTarget, Sighting> sightings)
         {
             _forgotten.Clear();
-            foreach (KeyValuePair<ICombatTarget, Sighting> pair in _sightings)
+            foreach (KeyValuePair<ICombatTarget, Sighting> pair in sightings)
             {
                 Sighting sighting = pair.Value;
                 bool isGoneFromView = sighting.AgeSeconds > 0f && _sight.IsVisible(sighting.Position);
@@ -143,7 +164,7 @@ namespace Stilargo.Core.Rival
 
             foreach (ICombatTarget unit in _forgotten)
             {
-                _sightings.Remove(unit);
+                sightings.Remove(unit);
             }
         }
 

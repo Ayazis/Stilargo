@@ -3,7 +3,7 @@ using System.Numerics;
 
 namespace Stilargo.Core.Rival
 {
-    /// <summary>How the rival judges a fight: its available strength against the player units it knows of.</summary>
+    /// <summary>How the rival judges a fight: its available strength against the player units and mutants it knows of.</summary>
     public static class RivalOdds
     {
         /// <summary>
@@ -12,7 +12,9 @@ namespace Stilargo.Core.Rival
         /// </summary>
         public static float ConfidenceAt(RivalWorld world, Vector3 place)
         {
-            int enemies = world.Surroundings.Intel.CountNear(place, world.Settings.Decisions.ThreatRadiusMetres);
+            float radius = world.Settings.Decisions.ThreatRadiusMetres;
+            RivalIntel intel = world.Surroundings.Intel;
+            int enemies = intel.CountNear(place, radius) + intel.CountMutantsNear(place, radius);
             return Confidence(world.Squad.AvailableStrength, enemies, world.Settings.Decisions.AttackRatio);
         }
 
