@@ -5,10 +5,10 @@ namespace Stilargo.Core.Hud
     /// </summary>
     public interface IHillStatus
     {
-        /// <summary>True while there is a hill whose hold time the HUD should show.</summary>
+        /// <summary>True while there is a match timer the HUD should show.</summary>
         bool IsActive { get; }
 
-        /// <summary>How long the player still has to hold the hill to win.</summary>
+        /// <summary>How long the match still runs before territory decides it.</summary>
         float SecondsRemaining { get; }
     }
 }

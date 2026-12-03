@@ -1,23 +1,35 @@
 using System;
+using System.Collections.Generic;
+using Stilargo.Core.Fortification;
 using Stilargo.Core.Hill;
 using Stilargo.Core.Match;
 using Stilargo.Core.Rival;
+using Stilargo.Core.Territory;
 using UnityEngine;
 
 namespace Stilargo.Gameplay.Hill
 {
     /// <summary>
-    /// Placeholder hill HUD in the top-right corner, clear of FL's HUD column on the left: who holds the hill, what
-    /// the rival is doing and the final result. FL's HUD shows the hold timer through <see cref="HillStatus"/>.
+    /// Placeholder match HUD in the top-right corner, clear of FL's HUD column on the left: who holds the hill, what
+    /// the rival is doing, each side's territory and the final result. FL's HUD shows the match timer through
+    /// <see cref="HillStatus"/>.
     /// </summary>
     public sealed class HillHudView : MonoBehaviour
     {
         private const string HillFormat = "Hill: {0}";
         private const string RivalFormat = "Rival: {0}";
         private const string DefeatedRivalText = "wiped out";
-        private const string WonText = "You held the hill. You win!";
-        private const string LostText = "Your house was destroyed. You lose.";
+        private const string TerritoryFormat = "Territory: you {0} ({1:0%}), rival {2} ({3:0%}) of {4}";
         private const int ResultFontSize = 22;
+
+        private static readonly IReadOnlyDictionary<MatchEnding, string> EndingTexts = new Dictionary<MatchEnding, string>
+        {
+            { MatchEnding.PlayerTookEveryBuilding, "You own the whole town. You win!" },
+            { MatchEnding.RivalTookEveryBuilding, "The rival owns the whole town. You lose." },
+            { MatchEnding.PlayerHadMoreTerritory, "Time's up: most territory. You win!" },
+            { MatchEnding.RivalHadAtLeastAsMuchTerritory, "Time's up: not enough territory. You lose." },
+            { MatchEnding.PlayerWipedOut, "No buildings, no soldiers. You lose." },
+        };
 
         [SerializeField] private float _width = 360f;
         [SerializeField] private float _lineHeight = 24f;
@@ -51,6 +63,7 @@ namespace Stilargo.Gameplay.Hill
             float left = Screen.width - _width - _margin;
             GUI.Label(new Rect(left, _margin, _width, _lineHeight), HillLine());
             GUI.Label(new Rect(left, _margin + _lineHeight, _width, _lineHeight), string.Format(RivalFormat, RivalLine()));
+            GUI.Label(new Rect(left, _margin + (2f * _lineHeight), _width, _lineHeight), TerritoryLine());
             if (_referee.IsDecided)
             {
                 DrawResult();
@@ -60,6 +73,18 @@ namespace Stilargo.Gameplay.Hill
         private string HillLine()
         {
             return string.Format(HillFormat, StateText(_hill.State));
+        }
+
+        private string TerritoryLine()
+        {
+            TerritoryShare territory = _referee.Territory;
+            return string.Format(
+                TerritoryFormat,
+                territory.OwnedBy(Team.Blue),
+                territory.ShareOf(Team.Blue),
+                territory.OwnedBy(Team.Red),
+                territory.ShareOf(Team.Red),
+                territory.BuildingCount);
         }
 
         private string RivalLine()
@@ -80,7 +105,7 @@ namespace Stilargo.Gameplay.Hill
             }
 
             var area = new Rect((Screen.width - _resultSize.x) / 2f, (Screen.height - _resultSize.y) / 2f, _resultSize.x, _resultSize.y);
-            GUI.Box(area, _referee.Outcome == MatchOutcome.Won ? WonText : LostText, _resultStyle);
+            GUI.Box(area, EndingTexts[_referee.Ending], _resultStyle);
         }
 
         private static string StateText(HillState state)

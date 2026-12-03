@@ -7,8 +7,10 @@ using Stilargo.Core.Fog;
 using Stilargo.Core.Fortification;
 using Stilargo.Core.Garrison;
 using Stilargo.Core.Hill;
+using Stilargo.Core.Match;
 using Stilargo.Core.Rival;
 using Stilargo.Core.Scavenging;
+using Stilargo.Core.Territory;
 using Stilargo.Tests.EditMode.Combat;
 using Stilargo.Tests.EditMode.Fortification;
 
@@ -26,6 +28,8 @@ namespace Stilargo.Tests.EditMode.Rival
         public const float MemorySeconds = 10f;
         public const float MinCommitSeconds = 3f;
         public const float ReconsiderSeconds = 1f;
+        public const float MatchTimeLimitSeconds = 600f;
+        public const int TownBuildings = 10;
 
         public static readonly Vector3 Start = Vector3.Zero;
         public static readonly Vector3 CachePosition = new Vector3(10f, 0f, 0f);
@@ -88,6 +92,13 @@ namespace Stilargo.Tests.EditMode.Rival
         public RivalWorld World { get; }
 
         public RivalStrategySet Strategies { get; } = new RivalStrategySet();
+
+        /// <summary>A referee for a town of <see cref="TownBuildings"/> buildings and a <see cref="MatchTimeLimitSeconds"/> match.</summary>
+        public MatchReferee CreateReferee()
+        {
+            var clock = new MatchClock(new MatchSettings().WithTimeLimit(MatchTimeLimitSeconds));
+            return new MatchReferee(new TerritoryShare(Ledger, TownBuildings), clock, Claim);
+        }
 
         /// <summary>Claims a fresh building for the player.</summary>
         public ClaimedHouse ClaimHouse()

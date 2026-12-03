@@ -13,13 +13,16 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private float centerZMetres = HillSettings.DefaultCenterZMetres;
         [SerializeField] private float radiusMetres = HillSettings.DefaultRadiusMetres;
         [SerializeField] private float holdDurationSeconds = HillSettings.DefaultHoldDurationSeconds;
+        [SerializeField] private float holderMoneyPerSecond = HillSettings.DefaultHolderMoneyPerSecond;
+        [SerializeField] private float sightBonusMetres = HillSettings.DefaultSightBonusMetres;
 
         public HillSettings ToSettings()
         {
             try
             {
                 return new HillSettings(centerXMetres, centerZMetres, radiusMetres)
-                    .WithHoldDuration(holdDurationSeconds);
+                    .WithHoldDuration(holdDurationSeconds)
+                    .WithReward(holderMoneyPerSecond, sightBonusMetres);
             }
             catch (ArgumentException exception)
             {

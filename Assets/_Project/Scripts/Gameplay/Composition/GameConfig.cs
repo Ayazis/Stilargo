@@ -104,6 +104,15 @@ namespace Stilargo.Gameplay.Composition
         /// <summary>From <c>Territory.json</c>; defaults until <see cref="WithTerritory"/> is called. Both sides use it.</summary>
         public TerritorySettings Territory { get; private set; } = new TerritorySettings();
 
+        /// <summary>From <c>Match.json</c>; defaults until <see cref="WithMatch"/> is called.</summary>
+        public MatchSettings Match { get; private set; } = new MatchSettings();
+
+        public GameConfig WithMatch(MatchSettings match)
+        {
+            Match = match ?? throw new ArgumentNullException(nameof(match));
+            return this;
+        }
+
         public GameConfig WithTerritory(TerritorySettings territory)
         {
             Territory = territory ?? throw new ArgumentNullException(nameof(territory));

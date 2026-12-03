@@ -26,7 +26,7 @@ namespace Stilargo.UI.Hud
                 throw new InvalidOperationException($"List {nameof(HillRivalInstaller)} before {nameof(HillHudLink)}.");
             }
 
-            _hud.UseHillStatus(new HillStatus(_hill.Hill, _hill.Referee));
+            _hud.UseHillStatus(new HillStatus(_hill.Referee));
             _hud.UseAiVsAi(_hill.AiVsAi);
             _hud.UseAiProfiles(_hill.RivalProfile, _hill.PlayerAiProfile);
         }

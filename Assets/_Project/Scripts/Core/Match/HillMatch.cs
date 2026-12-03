@@ -7,7 +7,7 @@ using Stilargo.Core.Rival;
 namespace Stilargo.Core.Match
 {
     /// <summary>
-    /// One frame of the phase-1 match: the hill, the referee, then the rival and, in AI-versus-AI mode, the AI that
+    /// One frame of the territory match: the clock, the hill and its reward, the referee, then the rival and, in AI-versus-AI mode, the AI that
     /// commands the player's side. All stop once the referee has decided.
     /// </summary>
     public sealed class HillMatch
@@ -27,6 +27,16 @@ namespace Stilargo.Core.Match
 
         /// <summary>Hands the player's side to an AI while on; null when the match has no AI for that side.</summary>
         public AiVsAiSwitch PlayerCommander { get; private set; }
+
+        /// <summary>Pays whoever holds the hill; null when the hill pays nothing.</summary>
+        public HillReward HillReward { get; private set; }
+
+        /// <summary>Pays the hill's holder each frame, right after the hill has worked out who holds it.</summary>
+        public HillMatch WithHillReward(HillReward reward)
+        {
+            HillReward = reward ?? throw new ArgumentNullException(nameof(reward));
+            return this;
+        }
 
         /// <summary>Lets an AI command the player's side while the switch is on; it is ticked right after the rival.</summary>
         public HillMatch WithPlayerCommander(AiVsAiSwitch commander)
@@ -52,7 +62,13 @@ namespace Stilargo.Core.Match
                 return;
             }
 
+            Referee.Clock.Tick(deltaSeconds);
             Hill.Tick(deltaSeconds, playerUnits, rivalUnits);
+            if (HillReward != null)
+            {
+                HillReward.Tick(deltaSeconds);
+            }
+
             Referee.Review(playerUnits);
             if (Referee.IsDecided)
             {

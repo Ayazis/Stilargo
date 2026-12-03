@@ -245,7 +245,7 @@ namespace Stilargo.UI.Hud
             }
 
             _shownHillSeconds = wholeSeconds;
-            _hillLabel.text = HudText.HillTimer(hill.SecondsRemaining);
+            _hillLabel.text = HudText.MatchTimer(hill.SecondsRemaining);
         }
     }
 }

@@ -470,3 +470,11 @@ Opening the project in Unity 6000.6.10f1 (batch test/build) rewrote `GraphicsSet
 **@FL: income now depends on location and landmarks; new hooks on Barracks and SkillProgression**
 - `TerritoryEffects.IncomeMultiplierFor` = connection (isolated `isolatedIncomeMultiplier`) × fully owned block (1 + `fullBlockIncomeBonusFraction`, 0.15) × corner building (`cornerIncomeMultiplier`, 1.25; `TerritoryBlocks.IsOnCorner`) × landmark bonus. A lone building outside every block no longer counts as a full block (`TerritoryBlocks.IsTownBlock`).
 - Landmarks (`LandmarkHoldings`, `LandmarkPerks`, `Territory.json` → `landmarks`): every owned church/school/tavern adds a fraction to all the team's house income; holding one also gives a perk: church → +sight for all the team's garrisons, school → ×XP for the team (`SkillProgression.WithModifier`), tavern → cheaper recruits (`Barracks.WithCostModifier`, `Barracks.CostMoney`; `RecruitMenu` shows it). Plot `incomeMultiplier` from `Buildings.json` still applies on top.
+
+### 2026-12-03 · Ci via Claude (phase 2 step 13: territory victory, branch `feature/territory-blocks`)
+
+**@FL: the hill no longer wins; the match is decided by territory**
+- `MatchReferee(TerritoryShare, MatchClock, HouseClaim)`: owning every building wins (either side, so Red owning everything = you lose); when `Match.json` → `timeLimitSeconds` (1500) runs out, the player wins only with more buildings than Red (a tie loses); no building and no soldier still loses. `MatchReferee.Ending` says why (`MatchEnding`). `LetRivalWinByHill` is gone.
+- `TerritoryShare` counts standing owned buildings out of every garrison building.
+- The hill stays as a bonus spot (Hill.json `holderMoneyPerSecond`, `sightBonusMetres`): `HillReward` pays the side that alone holds it, `HillSightBonus` gives every soldier standing on it extra combat sight. `HillControl` hold times remain only for the AI's hill logic (step 14 should revisit).
+- HUD: `IHillStatus` now feeds the match timer (`HudText.MatchTimer`, "Time left: mm:ss"); the top-right placeholder shows each side's territory and the reason for the result. No scene or prefab changes.

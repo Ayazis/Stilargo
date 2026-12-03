@@ -89,7 +89,9 @@ namespace Stilargo.Gameplay.Hill
             Hill = new HillControl(new HillZone(CenterOf(hillSettings), hillSettings.RadiusMetres), hillSettings);
             HouseLedger ledger = _fortifications.Ledger;
             LetBothTeamsTargetHouses(ledger);
-            Referee = new MatchReferee(Hill, _fortifications.Claim);
+            var territory = new TerritoryShare(ledger, _fortifications.Garrisons.Garrisons.Buildings.Count);
+            Referee = new MatchReferee(territory, new MatchClock(context.Config.Match), _fortifications.Claim);
+            GiveEveryUnitHillSight(context);
             RivalClaim = new HouseClaim(Team.Red, ledger);
             _fortifications.Territory.TrackBase(RivalClaim);
             FundRival(context.Config);
@@ -100,7 +102,7 @@ namespace Stilargo.Gameplay.Hill
             context.Recruits.EnemyUnitJoined += enemy => _squad.Add(CreateRivalUnit(enemy));
             Rival.Start();
 
-            var match = new HillMatch(Hill, Rival, Referee);
+            HillMatch match = new HillMatch(Hill, Rival, Referee).WithHillReward(new HillReward(Hill, _world.Wallet, RivalWallet));
             InstallAiVsAi(context, match);
             _matchLoop.Construct(match, _combat.LivePlayerUnits, _combat.LiveEnemyUnits);
             _zoneView.Construct(Hill);
@@ -126,7 +128,6 @@ namespace Stilargo.Gameplay.Hill
             gameObject.AddComponent<AiVsAiTimeScale>().Construct(AiVsAi, settings.TimeScale);
 
             match.WithPlayerCommander(AiVsAi);
-            AiVsAi.Changed += isOn => LetRivalWinByHill(isOn);
             if (settings.IsEnabled)
             {
                 MatchSquadSizes();
@@ -134,13 +135,21 @@ namespace Stilargo.Gameplay.Hill
             }
         }
 
-        // Once two AIs have played, the rival may win by the hill just like the player, so neither side has the edge.
-        private void LetRivalWinByHill(bool isAiVsAiOn)
+        // Any soldier standing on the hill sees farther, recruits of either side included.
+        private void GiveEveryUnitHillSight(GameContext context)
         {
-            if (isAiVsAiOn)
+            foreach (CombatUnit unit in _combat.PlayerUnits.Concat(_combat.EnemyUnits))
             {
-                Referee.LetRivalWinByHill();
+                AddHillSight(unit);
             }
+
+            context.Recruits.PlayerUnitJoined += unit => AddHillSight(unit.GetComponent<CombatUnit>());
+            context.Recruits.EnemyUnitJoined += AddHillSight;
+        }
+
+        private void AddHillSight(CombatUnit unit)
+        {
+            unit.AddBonusSource(new HillSightBonus(Hill, unit.transform));
         }
 
         // An AI-versus-AI match that starts so gives the rival as many soldiers as the player, at its start point.
