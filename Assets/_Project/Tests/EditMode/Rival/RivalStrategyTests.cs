@@ -2,6 +2,7 @@ using System.Numerics;
 using NUnit.Framework;
 using Stilargo.Core.Fortification;
 using Stilargo.Core.Rival;
+using Stilargo.Tests.EditMode.Fortification;
 
 namespace Stilargo.Tests.EditMode.Rival
 {
@@ -180,15 +181,27 @@ namespace Stilargo.Tests.EditMode.Rival
         }
 
         [Test]
-        public void ClaimHouse_UnitReachesTheDoor_ClaimsItForTheRival()
+        public void ClaimHouse_Enter_SendsUnitsInsideToSearch()
         {
+            _test.Strategies.ClaimHouse.Enter(_test.World);
+
+            Assert.IsTrue(_test.Units[0].IsBoundFor(_test.FreeBuilding));
+            Assert.IsTrue(_test.Units[1].IsBoundFor(_test.FreeBuilding));
+        }
+
+        [Test]
+        public void ClaimHouse_ClaimsOnlyOnceTheSearchAllowsIt()
+        {
+            var permit = new FakeClaimPermit();
+            _test.RivalClaim.WithClaimPermit(permit);
             IRivalStrategy claim = _test.Strategies.ClaimHouse;
             claim.Enter(_test.World);
-            Assert.AreEqual(_test.FreeBuilding.Entrance, _test.Units[0].FakeOrders.LastTarget);
-            _test.ArriveAll();
 
             claim.Tick(_test.World, 0.1f);
+            Assert.IsFalse(_test.RivalClaim.TryGetHouse(_test.FreeBuilding, out _));
 
+            permit.IsAllowed = true;
+            claim.Tick(_test.World, 0.1f);
             Assert.IsTrue(_test.RivalClaim.TryGetHouse(_test.FreeBuilding, out _));
         }
 

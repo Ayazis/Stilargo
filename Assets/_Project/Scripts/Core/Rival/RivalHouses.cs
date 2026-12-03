@@ -55,12 +55,19 @@ namespace Stilargo.Core.Rival
             return house != null && house.IsClaimableBy(OwnHouses.Team);
         }
 
+        /// <summary>True when the building is free, or a ruin, for the rival to take, searched or not.</summary>
+        public bool CanTake(GarrisonBuilding building)
+        {
+            return OwnHouses.CanTake(building);
+        }
+
+        /// <summary>True when the rival may claim the building now: free to take and fully searched with nobody hostile inside.</summary>
         public bool CanClaim(GarrisonBuilding building)
         {
             return OwnHouses.CanClaim(building);
         }
 
-        /// <summary>Claims the building for the rival; false when it is not free to take.</summary>
+        /// <summary>Claims the building for the rival; false when it is not free to take or not searched yet.</summary>
         public bool TryClaim(GarrisonBuilding building)
         {
             return OwnHouses.TryClaim(building);

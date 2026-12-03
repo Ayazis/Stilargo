@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Stilargo.Core.Capture;
 using Stilargo.Core.City;
 using Stilargo.Core.City.CanalTown;
 using Stilargo.Core.Economy;
@@ -70,7 +71,7 @@ namespace Stilargo.Gameplay.World
             RequireReferences();
             InstallCity(context.Config.Town, context.Config.District);
             InstallFog(context.Config.Vision);
-            InstallScavenging(context.Config.Economy);
+            InstallScavenging(context.Config.Economy, context.Config.Capture);
         }
 
         private void InstallCity(TownSettings town, DistrictSettings district)
@@ -107,7 +108,8 @@ namespace Stilargo.Gameplay.World
             return grid;
         }
 
-        private void InstallScavenging(EconomySettings economy)
+        // Searching buildings now turns up loot too, so only a share of the street caches is placed.
+        private void InstallScavenging(EconomySettings economy, CaptureSettings capture)
         {
             Wallet = new Wallet();
             if (economy.StartingMoney > 0)
@@ -117,7 +119,9 @@ namespace Stilargo.Gameplay.World
 
             Vector3 home = _dropOffPoint.position;
             DropOff dropOff = new DropOff(new WorldPoint(home.x, home.z), Wallet);
-            IReadOnlyList<LootCache> caches = new LootPlacer(_seed, _lootConfig.ToConfig()).Place(CityLayout);
+            LootConfig lootConfig = _lootConfig.ToConfig();
+            lootConfig.CacheCount = capture.StreetCachesOutOf(lootConfig.CacheCount);
+            IReadOnlyList<LootCache> caches = new LootPlacer(_seed, lootConfig).Place(CityLayout);
             ScavengingArea = new ScavengingArea(caches, dropOff, _scavengeReach);
             _lootCacheSpawner.Construct(caches, VisibilityGrid);
         }

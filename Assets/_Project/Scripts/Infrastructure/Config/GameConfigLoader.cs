@@ -24,7 +24,8 @@ namespace Stilargo.Infrastructure.Config
                 .WithSound(SoundConfig.Load())
                 .WithMutants(MutantsConfig.Load())
                 .WithTerritory(TerritoryConfig.Load())
-                .WithMatch(MatchConfig.Load());
+                .WithMatch(MatchConfig.Load())
+                .WithCapture(CaptureConfig.Load());
         }
     }
 }

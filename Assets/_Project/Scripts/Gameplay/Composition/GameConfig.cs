@@ -1,4 +1,5 @@
 using System;
+using Stilargo.Core.Capture;
 using Stilargo.Core.City;
 using Stilargo.Core.Combat;
 using Stilargo.Core.Economy;
@@ -178,6 +179,15 @@ namespace Stilargo.Gameplay.Composition
         public GameConfig WithExperience(ExperienceSettings experience)
         {
             Experience = experience ?? throw new ArgumentNullException(nameof(experience));
+            return this;
+        }
+
+        /// <summary>From <c>Capture.json</c>; defaults until <see cref="WithCapture"/> is called. Both sides use it.</summary>
+        public CaptureSettings Capture { get; private set; } = new CaptureSettings();
+
+        public GameConfig WithCapture(CaptureSettings capture)
+        {
+            Capture = capture ?? throw new ArgumentNullException(nameof(capture));
             return this;
         }
 

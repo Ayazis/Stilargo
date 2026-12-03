@@ -1,0 +1,10 @@
+{
+    "searchSecondsPerRoom": 8,
+    "speedSharePerExtraSearcher": 0.5,
+    "maxSearchers": 3,
+    "floorCellsPerRoom": 2,
+    "lootChancePerRoom": 0.3,
+    "lootMinMoney": 10,
+    "lootMaxMoney": 40,
+    "streetLootCacheShare": 0.5
+}

@@ -32,7 +32,7 @@ namespace Stilargo.Tests.EditMode.Rival
             // A free building close to home is worth more than anything else at the start.
             Assert.AreSame(_test.Strategies.ClaimHouse, _brain.Current);
             CollectionAssert.AreEqual(new[] { _test.Strategies.ClaimHouse }, changes);
-            Assert.IsFalse(_test.Units[0].Orders.IsIdle);
+            Assert.IsTrue(_test.Units[0].IsBoundFor(_test.FreeBuilding));
         }
 
         [Test]
