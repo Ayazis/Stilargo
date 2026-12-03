@@ -29,6 +29,7 @@ namespace Stilargo.Core.Hud
         private readonly ClaimTarget _target;
         private readonly FortificationShop _shop;
         private CaptureReport _captureReport;
+        private OwnerReport _ownerReport;
 
         public FortifyMenu(ClaimTarget target, FortificationShop shop, UpkeepMenu upkeep)
         {
@@ -57,12 +58,13 @@ namespace Stilargo.Core.Hud
 
         public string BuildingInfoText()
         {
-            return BuildingInfo.Describe(_target);
+            return _ownerReport == null ? BuildingInfo.Describe(_target) : _ownerReport.Describe(_target);
         }
 
         public string ClaimHintText()
         {
-            if (BuildingInfo.IsHeldByRival(_target))
+            bool isHeldByRival = _ownerReport == null ? BuildingInfo.IsHeldByRival(_target) : _ownerReport.IsBelievedRival(_target);
+            if (isHeldByRival)
             {
                 return BuildingInfo.RivalHint;
             }
@@ -74,6 +76,13 @@ namespace Stilargo.Core.Hud
             }
 
             return _target.IsBuildingSelected ? SelectedClaimHint : ClaimHint;
+        }
+
+        /// <summary>Makes the building line show owners only as far as the player's team knows them.</summary>
+        public FortifyMenu WithOwnerReport(OwnerReport report)
+        {
+            _ownerReport = report ?? throw new ArgumentNullException(nameof(report));
+            return this;
         }
 
         /// <summary>Lets the claim hint show the focused building's status and search progress.</summary>

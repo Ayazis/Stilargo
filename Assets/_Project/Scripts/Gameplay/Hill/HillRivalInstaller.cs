@@ -111,6 +111,7 @@ namespace Stilargo.Gameplay.Hill
             _matchLoop.Construct(match, _combat.LivePlayerUnits, _combat.LiveEnemyUnits);
             _zoneView.Construct(Hill);
             _hudView.Construct(Hill, Rival, Referee);
+            _hudView.UseOwnershipIntel(_fortifications.PlayerOwnership);
             _endPause.Construct(Referee);
         }
 
@@ -208,7 +209,8 @@ namespace Stilargo.Gameplay.Hill
             RivalMap map = new RivalMap(Hill, scavenging, garrisons.Cover).WithPlayerEntry(_world.PlayerEntry.ToNumerics());
             var houses = new RivalHouses(_fortifications.Claim, RivalClaim, garrisons.Garrisons.Buildings);
             var sight = new VisibilityGridQuery(_world.RivalVisibilityGrid);
-            var intel = new RivalIntel(_combat.LivePlayerUnits, sight, _settings.Decisions.EnemyMemorySeconds);
+            var intel = new RivalIntel(_combat.LivePlayerUnits, sight, _settings.Decisions.EnemyMemorySeconds)
+                .UseOwnership(_fortifications.RivalOwnership);
             _squad = new RivalSquad(units, start);
             return new RivalWorld(_squad, new RivalSurroundings(map, houses, intel), _settings);
         }

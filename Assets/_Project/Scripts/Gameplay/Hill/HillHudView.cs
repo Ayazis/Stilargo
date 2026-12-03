@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Stilargo.Core.Fortification;
 using Stilargo.Core.Hill;
+using Stilargo.Core.Intel;
 using Stilargo.Core.Match;
 using Stilargo.Core.Rival;
 using Stilargo.Core.Territory;
@@ -20,6 +21,7 @@ namespace Stilargo.Gameplay.Hill
         private const string RivalFormat = "Rival: {0}";
         private const string DefeatedRivalText = "wiped out";
         private const string TerritoryFormat = "Territory: you {0} ({1:0%}), rival {2} ({3:0%}) of {4}";
+        private const string KnownTerritoryFormat = "Territory: you {0} ({1:0%}), rival {2}+ known of {3}";
         private const int ResultFontSize = 22;
 
         private static readonly IReadOnlyDictionary<MatchEnding, string> EndingTexts = new Dictionary<MatchEnding, string>
@@ -40,6 +42,7 @@ namespace Stilargo.Gameplay.Hill
         private RivalBrain _rival;
         private MatchReferee _referee;
         private GUIStyle _resultStyle;
+        private OwnershipIntel _playerIntel;
 
         public void Construct(HillControl hill, RivalBrain rival, MatchReferee referee)
         {
@@ -51,6 +54,12 @@ namespace Stilargo.Gameplay.Hill
             _hill = hill ?? throw new ArgumentNullException(nameof(hill));
             _rival = rival ?? throw new ArgumentNullException(nameof(rival));
             _referee = referee ?? throw new ArgumentNullException(nameof(referee));
+        }
+
+        /// <summary>While the match runs, the rival's territory shows only as far as the player knows its buildings.</summary>
+        public void UseOwnershipIntel(OwnershipIntel playerIntel)
+        {
+            _playerIntel = playerIntel ?? throw new ArgumentNullException(nameof(playerIntel));
         }
 
         private void OnGUI()
@@ -78,6 +87,16 @@ namespace Stilargo.Gameplay.Hill
         private string TerritoryLine()
         {
             TerritoryShare territory = _referee.Territory;
+            if (_playerIntel != null && !_referee.IsDecided)
+            {
+                return string.Format(
+                    KnownTerritoryFormat,
+                    territory.OwnedBy(Team.Blue),
+                    territory.ShareOf(Team.Blue),
+                    _playerIntel.CountKnownOwnedBy(Team.Red),
+                    territory.BuildingCount);
+            }
+
             return string.Format(
                 TerritoryFormat,
                 territory.OwnedBy(Team.Blue),
