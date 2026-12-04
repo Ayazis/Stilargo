@@ -15,6 +15,7 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private int reserveMoney = RivalEconomySettings.DefaultReserveMoney;
         [SerializeField] private float repairBelowMaintenance = RivalEconomySettings.DefaultRepairBelowMaintenance;
         [SerializeField] private int specialistSkillLevel = RivalEconomySettings.DefaultSpecialistSkillLevel;
+        [SerializeField] private int searchPartySize = RivalEconomySettings.DefaultSearchPartySize;
 
         public RivalEconomySettings ToSettings()
         {
@@ -23,7 +24,8 @@ namespace Stilargo.Infrastructure.Config
                 return new RivalEconomySettings()
                     .WithGrowth(targetSquadSize, claimRadiusMetres)
                     .WithSpending(comfortMoney, reserveMoney, repairBelowMaintenance)
-                    .WithSpecialistSkillLevel(specialistSkillLevel);
+                    .WithSpecialistSkillLevel(specialistSkillLevel)
+                    .WithSearchPartySize(searchPartySize);
             }
             catch (ArgumentException exception)
             {

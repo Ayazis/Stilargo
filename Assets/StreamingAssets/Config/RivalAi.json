@@ -13,7 +13,7 @@
         "holdHill": 0.25,
         "raid": 0.6,
         "confiscate": 0.55,
-        "claimHouse": 0.7,
+        "claimHouse": 0.55,
         "defendHouse": 0.9,
         "regroup": 0.8,
         "scout": 0.4
@@ -24,7 +24,8 @@
         "comfortMoney": 150,
         "reserveMoney": 20,
         "repairBelowMaintenance": 0.6,
-        "specialistSkillLevel": 4
+        "specialistSkillLevel": 4,
+        "searchPartySize": 2
     },
     "tactics": {
         "retreatBelowHealthFraction": 0.3,

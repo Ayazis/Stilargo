@@ -8,10 +8,10 @@ namespace Stilargo.Core.Capture
     /// </summary>
     public sealed class CaptureSettings
     {
-        public const float DefaultSearchSecondsPerRoom = 8f;
+        public const float DefaultSearchSecondsPerRoom = 5f;
         public const float DefaultSpeedSharePerExtraSearcher = 0.5f;
         public const int DefaultMaxSearchers = 3;
-        public const int DefaultFloorCellsPerRoom = 2;
+        public const int DefaultFloorCellsPerRoom = 4;
         public const float DefaultLootChancePerRoom = 0.3f;
         public const int DefaultLootMinMoney = 10;
         public const int DefaultLootMaxMoney = 40;
