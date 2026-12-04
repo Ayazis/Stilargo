@@ -11,7 +11,7 @@ namespace Stilargo.UI.Hud
 {
     /// <summary>
     /// Wires the HUD to the services the other installers made. List it last. Step 10 calls
-    /// <see cref="UseHillStatus"/> before this installer runs to make the hill timer appear.
+    /// <see cref="UseHillStatus"/> and <see cref="UseMatchReport"/> before this installer runs to fill the top bar.
     /// </summary>
     public sealed class HudInstaller : Installer
     {
@@ -22,6 +22,7 @@ namespace Stilargo.UI.Hud
         [SerializeField] private AudioInstaller _audio;
 
         private IHillStatus _hillStatus = new NoHillStatus();
+        private IMatchReport _matchReport = new NoMatchReport();
         private IAiVsAiToggle _aiVsAi;
         private IAiProfileToggle _rivalAi;
         private IAiProfileToggle _playerAi;
@@ -29,6 +30,12 @@ namespace Stilargo.UI.Hud
         public void UseHillStatus(IHillStatus hillStatus)
         {
             _hillStatus = hillStatus ?? throw new ArgumentNullException(nameof(hillStatus));
+        }
+
+        /// <summary>Fills the top bar with territory, hill and plans, and shows the result; without it those lines stay hidden.</summary>
+        public void UseMatchReport(IMatchReport matchReport)
+        {
+            _matchReport = matchReport ?? throw new ArgumentNullException(nameof(matchReport));
         }
 
         /// <summary>Puts the AI-versus-AI switch on the settings page; without it the page has no such button.</summary>
@@ -54,7 +61,10 @@ namespace Stilargo.UI.Hud
             ValidateReferences();
             var stanceMenu = new StanceMenu(_combat.SelectionController.Selection, _combat.SelectionStance);
             HudContent content = new HudContent(_world.Wallet, stanceMenu, _fortification.FortifyMenu)
+                .WithSettings(context.Config.Hud)
                 .WithHillStatus(_hillStatus)
+                .WithMatchReport(_matchReport)
+                .WithBuildingReport(_fortification.BuildingReport)
                 .WithRecruitMenu(new RecruitMenu(_fortification.PlayerBarracks))
                 .WithTrainingMenu(_fortification.TrainingMenu)
                 .WithSoldierCard(new SoldierCard(_combat.SelectionController.Selection, _combat.SoldierByUnit, _combat.VitalsByUnit))

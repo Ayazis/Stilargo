@@ -10,33 +10,27 @@ using UnityEngine.UIElements;
 namespace Stilargo.UI.Hud
 {
     /// <summary>
-    /// The player's HUD, built in code with UI Toolkit: money, the hill timer, stance buttons, the
-    /// claim-and-fortify menu and the recruit button, plus the Esc pause menu. It only reads Core state each frame and forwards button clicks to Core menus.
+    /// The player's HUD, built in code with UI Toolkit. A top bar holds the timer, territory, hill and money; the left
+    /// column the selected soldier, stance and carry buttons, with the marker legend at the bottom; the right column the
+    /// focused building, fortify and training, with recruiting at the bottom. The match result shows in the middle and
+    /// Esc opens the pause menu. Sizes and colours come from <c>Hud.json</c>. It only reads Core state and forwards
+    /// button clicks to Core menus.
     /// </summary>
     public sealed class HudView : MonoBehaviour, IUiPointerBlocker
     {
-        private const float EdgeMarginPixels = 10f;
-        private const float TopOffsetPixels = 40f;
-
         [SerializeField] private PanelSettings _panelSettings;
 
+        private readonly List<Action> _panelRefreshes = new List<Action>();
         private IPlayerInput _input;
         private HudContent _content;
+        private HudStyle _style;
         private VisualElement _root;
-        private Label _moneyLabel;
-        private Label _hillLabel;
-        private StanceBar _stanceBar;
-        private FortifyPanel _fortifyPanel;
-        private RecruitPanel _recruitPanel;
-        private TrainingPanel _trainingPanel;
-        private SoldierPanel _soldierPanel;
         private LevelUpPanel _levelUpPanel;
-        private CarryPanel _carryPanel;
+        private ResultOverlay _resultOverlay;
         private PauseMenu _pauseMenu;
         private PauseMenuPanel _pauseMenuPanel;
         private HealthBarOverlay _healthBars;
-        private int _shownBalance = -1;
-        private int _shownHillSeconds = -1;
+        private float _secondsSinceRefresh = float.PositiveInfinity;
 
         public bool IsPointerOverUi
         {
@@ -64,6 +58,7 @@ namespace Stilargo.UI.Hud
             _content = content ?? throw new ArgumentNullException(nameof(content));
             _input = input ?? throw new ArgumentNullException(nameof(input));
             _pauseMenu = pauseMenu ?? throw new ArgumentNullException(nameof(pauseMenu));
+            _style = new HudStyle(content.Settings);
             _root = CreateRoot();
             BuildWidgets();
         }
@@ -126,34 +121,31 @@ namespace Stilargo.UI.Hud
                 _healthBars.Refresh();
             }
 
-            RefreshMoney();
-            RefreshHill();
-            _stanceBar.Refresh();
-            _fortifyPanel.Refresh();
-            if (_trainingPanel != null)
+            RefreshPanelsWhenDue();
+        }
+
+        // Panel text only changes a few times a second, so it refreshes at the interval from Hud.json.
+        private void RefreshPanelsWhenDue()
+        {
+            _secondsSinceRefresh += Time.deltaTime;
+            if (_secondsSinceRefresh < _content.Settings.RefreshIntervalSeconds)
             {
-                _trainingPanel.Refresh();
+                return;
             }
 
-            if (_recruitPanel != null)
+            float elapsedSeconds = float.IsPositiveInfinity(_secondsSinceRefresh) ? 0f : _secondsSinceRefresh;
+            _secondsSinceRefresh = 0f;
+            foreach (Action refresh in _panelRefreshes)
             {
-                _recruitPanel.Refresh();
-            }
-
-            if (_soldierPanel != null)
-            {
-                _soldierPanel.Refresh();
+                refresh();
             }
 
             if (_levelUpPanel != null)
             {
-                _levelUpPanel.Refresh(Time.deltaTime);
+                _levelUpPanel.Refresh(elapsedSeconds);
             }
 
-            if (_carryPanel != null)
-            {
-                _carryPanel.Refresh();
-            }
+            _resultOverlay.Refresh();
         }
 
         private VisualElement CreateRoot()
@@ -175,88 +167,126 @@ namespace Stilargo.UI.Hud
 
         private void BuildWidgets()
         {
-            var column = new VisualElement();
-            column.pickingMode = PickingMode.Ignore;
-            column.style.position = Position.Absolute;
-            column.style.left = EdgeMarginPixels;
-            column.style.top = TopOffsetPixels;
-
-            _moneyLabel = AddPanelWith(column, HudStyle.CreateLabel(string.Empty));
-            _hillLabel = AddPanelWith(column, HudStyle.CreateLabel(string.Empty));
-            if (_content.SoldierCard != null)
-            {
-                _soldierPanel = AddPanelWith(column, new SoldierPanel(_content.SoldierCard));
-            }
-
-            if (_content.LevelUpNotices != null)
-            {
-                _levelUpPanel = AddPanelWith(column, new LevelUpPanel(_content.LevelUpNotices));
-            }
-
-            if (_content.CarryMenu != null)
-            {
-                _carryPanel = AddPanelWith(column, new CarryPanel(_content.CarryMenu));
-            }
-
-            _stanceBar = AddPanelWith(column, new StanceBar(_content.StanceMenu));
-            _fortifyPanel = AddPanelWith(column, new FortifyPanel(_content.FortifyMenu));
-            if (_content.TrainingMenu != null)
-            {
-                _trainingPanel = AddPanelWith(column, new TrainingPanel(_content.TrainingMenu));
-            }
-
-            if (_content.RecruitMenu != null)
-            {
-                _recruitPanel = AddPanelWith(column, new RecruitPanel(_content.RecruitMenu));
-            }
-
-            _root.Add(column);
             if (_content.Options == null)
             {
                 throw new InvalidOperationException($"{nameof(HudView)} needs the play options in its content.");
             }
 
-            _pauseMenuPanel = new PauseMenuPanel(_pauseMenu, _content.Options);
+            VisualElement frame = CreateFrame();
+            var matchBar = new MatchBar(_style, _content);
+            AddPanel(frame, matchBar, matchBar.Refresh).style.alignSelf = Align.Center;
+            var body = CreateBox(FlexDirection.Row);
+            body.style.flexGrow = 1f;
+            body.style.justifyContent = Justify.SpaceBetween;
+            body.Add(BuildLeftColumn());
+            body.Add(BuildRightColumn());
+            frame.Add(body);
+            _root.Add(frame);
+
+            _resultOverlay = new ResultOverlay(_style, _content.MatchReport);
+            _root.Add(_resultOverlay);
+            _pauseMenuPanel = new PauseMenuPanel(_style, _pauseMenu, _content.Options);
             _root.Add(_pauseMenuPanel);
         }
 
-        private static T AddPanelWith<T>(VisualElement column, T content) where T : VisualElement
+        private VisualElement BuildLeftColumn()
         {
-            VisualElement panel = HudStyle.CreatePanel();
+            VisualElement column = CreateColumn(_content.Settings.LeftColumnWidthPixels);
+            VisualElement top = CreateBox(FlexDirection.Column);
+            if (_content.SoldierCard != null)
+            {
+                var soldierPanel = new SoldierPanel(_style, _content.SoldierCard);
+                AddPanel(top, soldierPanel, soldierPanel.Refresh);
+            }
+
+            if (_content.LevelUpNotices != null)
+            {
+                _levelUpPanel = new LevelUpPanel(_style, _content.LevelUpNotices);
+                AddPanel(top, _levelUpPanel, null);
+            }
+
+            if (_content.CarryMenu != null)
+            {
+                var carryPanel = new CarryPanel(_style, _content.CarryMenu);
+                AddPanel(top, carryPanel, carryPanel.Refresh);
+            }
+
+            var stanceBar = new StanceBar(_style, _content.StanceMenu);
+            AddPanel(top, stanceBar, stanceBar.Refresh);
+            column.Add(top);
+            AddPanel(column, new MarkerLegend(_style), null);
+            return column;
+        }
+
+        private VisualElement BuildRightColumn()
+        {
+            VisualElement column = CreateColumn(_content.Settings.RightColumnWidthPixels);
+            VisualElement top = CreateBox(FlexDirection.Column);
+            if (_content.BuildingReport != null)
+            {
+                var buildingPanel = new BuildingPanel(_style, _content.FortifyMenu, _content.BuildingReport);
+                AddPanel(top, buildingPanel, buildingPanel.Refresh);
+            }
+
+            var fortifyPanel = new FortifyPanel(_style, _content.FortifyMenu);
+            AddPanel(top, fortifyPanel, fortifyPanel.Refresh);
+            if (_content.TrainingMenu != null)
+            {
+                var trainingPanel = new TrainingPanel(_style, _content.TrainingMenu);
+                AddPanel(top, trainingPanel, trainingPanel.Refresh);
+            }
+
+            column.Add(top);
+            if (_content.RecruitMenu != null)
+            {
+                var recruitPanel = new RecruitPanel(_style, _content.RecruitMenu);
+                AddPanel(column, recruitPanel, recruitPanel.Refresh);
+            }
+
+            return column;
+        }
+
+        // Fills the screen inside the edge margin; the top bar sits above the two columns, so nothing overlaps.
+        private VisualElement CreateFrame()
+        {
+            VisualElement frame = CreateBox(FlexDirection.Column);
+            float margin = _content.Settings.EdgeMarginPixels;
+            frame.style.position = Position.Absolute;
+            frame.style.left = margin;
+            frame.style.right = margin;
+            frame.style.top = margin;
+            frame.style.bottom = margin;
+            return frame;
+        }
+
+        // Its first child sits at the top and its last at the bottom of the screen.
+        private static VisualElement CreateColumn(float widthPixels)
+        {
+            VisualElement column = CreateBox(FlexDirection.Column);
+            column.style.width = widthPixels;
+            column.style.justifyContent = Justify.SpaceBetween;
+            return column;
+        }
+
+        private static VisualElement CreateBox(FlexDirection direction)
+        {
+            var box = new VisualElement();
+            box.pickingMode = PickingMode.Ignore;
+            box.style.flexDirection = direction;
+            return box;
+        }
+
+        private VisualElement AddPanel(VisualElement parent, VisualElement content, Action refresh)
+        {
+            VisualElement panel = _style.CreatePanel();
             panel.Add(content);
-            column.Add(panel);
-            return content;
-        }
-
-        private void RefreshMoney()
-        {
-            int balance = _content.Wallet.Balance;
-            if (balance == _shownBalance)
+            parent.Add(panel);
+            if (refresh != null)
             {
-                return;
+                _panelRefreshes.Add(refresh);
             }
 
-            _shownBalance = balance;
-            _moneyLabel.text = HudText.Money(balance);
-        }
-
-        private void RefreshHill()
-        {
-            IHillStatus hill = _content.HillStatus;
-            _hillLabel.parent.style.display = hill.IsActive ? DisplayStyle.Flex : DisplayStyle.None;
-            if (!hill.IsActive)
-            {
-                return;
-            }
-
-            int wholeSeconds = Mathf.CeilToInt(hill.SecondsRemaining);
-            if (wholeSeconds == _shownHillSeconds)
-            {
-                return;
-            }
-
-            _shownHillSeconds = wholeSeconds;
-            _hillLabel.text = HudText.MatchTimer(hill.SecondsRemaining);
+            return panel;
         }
     }
 }

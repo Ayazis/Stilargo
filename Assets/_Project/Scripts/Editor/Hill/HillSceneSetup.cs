@@ -31,7 +31,6 @@ namespace Stilargo.Editor.Hill
         private const string FortificationsField = "_fortifications";
         private const string EnemiesField = "_enemies";
         private const string ZoneViewField = "_zoneView";
-        private const string HudViewField = "_hudView";
         private const string MatchLoopField = "_matchLoop";
         private const string EndPauseField = "_endPause";
         private const string MarkerField = "_marker";
@@ -56,7 +55,6 @@ namespace Stilargo.Editor.Hill
             SerializedFields.Assign(installer, FortificationsField, fortifications);
             SerializedFields.AssignArray(installer, EnemiesField, ReadArray(combat, EnemiesField));
             SerializedFields.Assign(installer, ZoneViewField, CreateZoneView(holder.transform));
-            SerializedFields.Assign(installer, HudViewField, holder.AddComponent<HillHudView>());
             SerializedFields.Assign(installer, MatchLoopField, holder.AddComponent<MatchLoop>());
             SerializedFields.Assign(installer, EndPauseField, holder.AddComponent<MatchEndPause>());
             return installer;

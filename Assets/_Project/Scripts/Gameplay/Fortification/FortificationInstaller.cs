@@ -85,6 +85,9 @@ namespace Stilargo.Gameplay.Fortification
         /// <summary>What the HUD shows and does for claiming and buying; null until <see cref="Install"/> has run.</summary>
         public FortifyMenu FortifyMenu { get; private set; }
 
+        /// <summary>The HUD's status, rooms and territory of the focused building; null until <see cref="Install"/> has run.</summary>
+        public BuildingReport BuildingReport { get; private set; }
+
         /// <summary>Houses set up as training buildings, for both teams; null until <see cref="Install"/> has run.</summary>
         public TrainingGrounds TrainingGrounds { get; private set; }
 
@@ -120,6 +123,8 @@ namespace Stilargo.Gameplay.Fortification
                 .WithCaptureReport(new CaptureReport(Capture));
             InstallIntel(context.Config.Intel);
             FortifyMenu.WithOwnerReport(new OwnerReport(PlayerOwnership));
+            var territoryReport = new TerritoryReport(Territory, TerritoryEffects, context.Config.Territory);
+            BuildingReport = new BuildingReport(target, Capture, territoryReport).WithOwnershipIntel(PlayerOwnership);
             PlayerBarracks = CreateBarracks(context.Config.Recruit);
             InstallTraining(context.Config.Training, target);
 

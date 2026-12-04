@@ -40,6 +40,36 @@ namespace Stilargo.Core.Hud
         /// <summary>The carry button; null until <see cref="WithCarryMenu"/> is called, and then not shown.</summary>
         public CarryMenu CarryMenu { get; private set; }
 
+        /// <summary>Layout, fonts and colours from <c>Hud.json</c>; defaults until <see cref="WithSettings"/> is called.</summary>
+        public HudSettings Settings { get; private set; } = new HudSettings();
+
+        /// <summary>The top bar's territory, hill and plan lines and the result; hidden until <see cref="WithMatchReport"/>.</summary>
+        public IMatchReport MatchReport { get; private set; } = new NoMatchReport();
+
+        /// <summary>Status, rooms and territory of the focused building; null until <see cref="WithBuildingReport"/>, and then not shown.</summary>
+        public BuildingReport BuildingReport { get; private set; }
+
+        public HudContent WithSettings(HudSettings settings)
+        {
+            HudContent copy = (HudContent)MemberwiseClone();
+            copy.Settings = settings ?? throw new ArgumentNullException(nameof(settings));
+            return copy;
+        }
+
+        public HudContent WithMatchReport(IMatchReport matchReport)
+        {
+            HudContent copy = (HudContent)MemberwiseClone();
+            copy.MatchReport = matchReport ?? throw new ArgumentNullException(nameof(matchReport));
+            return copy;
+        }
+
+        public HudContent WithBuildingReport(BuildingReport buildingReport)
+        {
+            HudContent copy = (HudContent)MemberwiseClone();
+            copy.BuildingReport = buildingReport ?? throw new ArgumentNullException(nameof(buildingReport));
+            return copy;
+        }
+
         public HudContent WithCarryMenu(CarryMenu carryMenu)
         {
             HudContent copy = (HudContent)MemberwiseClone();

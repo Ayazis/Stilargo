@@ -9,7 +9,7 @@ namespace Stilargo.Core.Rival
     /// pulls badly hurt units back and runs the current strategy. At a steady pace it weighs every strategy and
     /// switches to a clearly better one, and decides what to buy.
     /// </summary>
-    public sealed class RivalBrain
+    public sealed class RivalBrain : IRivalPlan
     {
         private readonly RivalWorld _world;
         private readonly RivalStrategySet _strategies;
@@ -42,6 +42,8 @@ namespace Stilargo.Core.Rival
 
         /// <summary>True once every unit of the squad is dead; the brain then gives no more orders.</summary>
         public bool IsDefeated => !_world.Squad.HasAliveUnits;
+
+        public string PlanName => Current == null ? string.Empty : Current.Name;
 
         /// <summary>Starts with whichever strategy scores best right away.</summary>
         public void Start()

@@ -11,13 +11,15 @@ namespace Stilargo.UI.Hud
 
         private readonly TrainingMenu _menu;
         private readonly Button _button;
+        private readonly HudStyle _style;
 
-        public TrainingPanel(TrainingMenu menu)
+        public TrainingPanel(HudStyle style, TrainingMenu menu)
         {
+            _style = style ?? throw new ArgumentNullException(nameof(style));
             _menu = menu ?? throw new ArgumentNullException(nameof(menu));
-            _button = HudStyle.CreateButton(menu.ButtonText, () => _menu.Cycle());
+            _button = _style.CreateButton(menu.ButtonText, () => _menu.Cycle());
             Add(_button);
-            Add(HudStyle.CreateLabel(HintText));
+            Add(_style.CreateLabel(HintText));
         }
 
         public void Refresh()

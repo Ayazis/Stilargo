@@ -6,8 +6,8 @@ using UnityEngine;
 namespace Stilargo.UI.Hud
 {
     /// <summary>
-    /// Hands step 10's hill to the HUD. Gameplay can't reference the UI assembly, so this lives here and runs
-    /// between <see cref="HillRivalInstaller"/> and <see cref="HudInstaller"/>.
+    /// Hands the match timer, the top bar's match lines and the AI switches to the HUD. Gameplay can't reference
+    /// the UI assembly, so this lives here and runs between <see cref="HillRivalInstaller"/> and <see cref="HudInstaller"/>.
     /// </summary>
     public sealed class HillHudLink : Installer
     {
@@ -27,6 +27,7 @@ namespace Stilargo.UI.Hud
             }
 
             _hud.UseHillStatus(new HillStatus(_hill.Referee));
+            _hud.UseMatchReport(_hill.MatchReport);
             _hud.UseAiVsAi(_hill.AiVsAi);
             _hud.UseAiProfiles(_hill.RivalProfile, _hill.PlayerAiProfile);
         }
