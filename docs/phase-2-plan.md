@@ -90,12 +90,12 @@ Same split as phase 1: **Ci** takes soldiers, combat and AI; **FL** takes the wo
 | Order | Ci: soldiers, combat, AI | Status | FL: world, territory, economy | Status |
 |---|---|---|---|---|
 | 1 | 1. Soldier identity | Done | 5. Building interiors | |
-| 2 | 2. Experience from actions | Done | 6. Capture process | |
-| 3 | 3. Injuries and downed state | Done | 7. Ownership and last known positions | |
+| 2 | 2. Experience from actions | Done | 6. Capture process (by Ci) | Done (PR #35) |
+| 3 | 3. Injuries and downed state | Done | 7. Ownership and last known positions (by Ci) | Done (PR #36) |
 | 4 | 4. Suppression and automatic cover | Done | 8. Blocks and connectivity (by Ci) | Done |
-| 5 | 9. Mutants | | 10. Sound | |
-| 6 | 12. Recruitment tiers and training | | 11. Territory economy (by Ci) | Done |
-| 7 | 14. Rival on the new rules | | 13. Victory: territory (by Ci) | Done |
+| 5 | 9. Mutants (by FL) | Done (PR #33) | 10. Sound | Done (PR #33) |
+| 6 | 12. Recruitment tiers and training | Done (PR #34) | 11. Territory economy (by Ci) | Done |
+| 7 | 14. Rival on the new rules | Done (PR #37), pacing to tune | 13. Victory: territory (by Ci) | Done |
 | 8 | — | | 15. HUD | |
 
 **Dependencies**
