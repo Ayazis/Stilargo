@@ -9,11 +9,13 @@ namespace Stilargo.UI.Hud
     {
         private readonly CarryMenu _menu;
         private readonly Button _button;
+        private readonly HudStyle _style;
 
-        public CarryPanel(CarryMenu menu)
+        public CarryPanel(HudStyle style, CarryMenu menu)
         {
+            _style = style ?? throw new ArgumentNullException(nameof(style));
             _menu = menu ?? throw new ArgumentNullException(nameof(menu));
-            _button = HudStyle.CreateButton(menu.ButtonText, () => _menu.Toggle());
+            _button = _style.CreateButton(menu.ButtonText, () => _menu.Toggle());
             Add(_button);
         }
 

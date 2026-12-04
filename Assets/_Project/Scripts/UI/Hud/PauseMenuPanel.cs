@@ -12,10 +12,8 @@ namespace Stilargo.UI.Hud
     internal sealed class PauseMenuPanel : VisualElement
     {
         private const float PausedTimeScale = 0f;
-        private const float PanelWidthPixels = 320f;
 
-        private static readonly Color BackdropColor = new Color(0f, 0f, 0f, 0.55f);
-
+        private readonly HudStyle _style;
         private readonly PauseMenu _menu;
         private readonly GameOptions _options;
         private readonly VisualElement _cameraHints = new VisualElement();
@@ -25,16 +23,18 @@ namespace Stilargo.UI.Hud
         private readonly VisualElement _mainPage = new VisualElement();
         private readonly VisualElement _settingsPage = new VisualElement();
         private readonly TextField _moneyField = new TextField(PauseMenu.MoneyFieldLabel);
-        private readonly Label _settingsMessage = HudStyle.CreateLabel(string.Empty);
+        private readonly Label _settingsMessage;
         private float _timeScaleBeforePause = 1f;
 
-        public PauseMenuPanel(PauseMenu menu, GameOptions options)
+        public PauseMenuPanel(HudStyle style, PauseMenu menu, GameOptions options)
         {
+            _style = style ?? throw new ArgumentNullException(nameof(style));
+            _settingsMessage = _style.CreateLabel(string.Empty);
             _menu = menu ?? throw new ArgumentNullException(nameof(menu));
             _options = options ?? throw new ArgumentNullException(nameof(options));
             StyleBackdrop();
-            VisualElement panel = HudStyle.CreatePanel();
-            panel.style.width = PanelWidthPixels;
+            VisualElement panel = _style.CreatePanel();
+            panel.style.width = _style.Settings.PauseMenuWidthPixels;
             BuildMainPage();
             BuildSettingsPage();
             panel.Add(_mainPage);
@@ -60,35 +60,35 @@ namespace Stilargo.UI.Hud
             style.bottom = 0;
             style.alignItems = Align.Center;
             style.justifyContent = Justify.Center;
-            style.backgroundColor = BackdropColor;
+            style.backgroundColor = HudStyle.ToColor(_style.Settings.Palette.Backdrop);
         }
 
         private void BuildMainPage()
         {
-            _mainPage.Add(HudStyle.CreateLabel(PauseMenu.Title));
-            _mainPage.Add(HudStyle.CreateButton(PauseMenu.ResumeLabel, _menu.Resume));
-            _mainPage.Add(HudStyle.CreateButton(PauseMenu.SettingsLabel, OpenSettings));
-            _mainPage.Add(HudStyle.CreateButton(PauseMenu.QuitLabel, _menu.Quit));
+            _mainPage.Add(_style.CreateLabel(PauseMenu.Title));
+            _mainPage.Add(_style.CreateButton(PauseMenu.ResumeLabel, _menu.Resume));
+            _mainPage.Add(_style.CreateButton(PauseMenu.SettingsLabel, OpenSettings));
+            _mainPage.Add(_style.CreateButton(PauseMenu.QuitLabel, _menu.Quit));
         }
 
         private void BuildSettingsPage()
         {
-            _settingsPage.Add(HudStyle.CreateLabel(PauseMenu.SettingsTitle));
+            _settingsPage.Add(_style.CreateLabel(PauseMenu.SettingsTitle));
             _settingsPage.Add(_moneyField);
-            _settingsPage.Add(HudStyle.CreateButton(PauseMenu.ApplyMoneyLabel, ApplyMoney));
+            _settingsPage.Add(_style.CreateButton(PauseMenu.ApplyMoneyLabel, ApplyMoney));
             _settingsPage.Add(_settingsMessage);
-            _fogButton = HudStyle.CreateButton(_options.FogLabel, ToggleFog);
+            _fogButton = _style.CreateButton(_options.FogLabel, ToggleFog);
             _settingsPage.Add(_fogButton);
             AddAiVsAiButton();
             AddAiProfileButtons();
             AddCameraControls();
-            _settingsPage.Add(HudStyle.CreateButton(PauseMenu.BackLabel, _menu.ShowMain));
+            _settingsPage.Add(_style.CreateButton(PauseMenu.BackLabel, _menu.ShowMain));
         }
 
         private void AddCameraControls()
         {
-            _settingsPage.Add(HudStyle.CreateLabel(CameraControlHints.Title));
-            _cameraPresetButton = HudStyle.CreateButton(_options.CameraPresetLabel, NextCameraPreset);
+            _settingsPage.Add(_style.CreateLabel(CameraControlHints.Title));
+            _cameraPresetButton = _style.CreateButton(_options.CameraPresetLabel, NextCameraPreset);
             _settingsPage.Add(_cameraPresetButton);
             _settingsPage.Add(_cameraHints);
             ShowCameraHints();
@@ -106,7 +106,7 @@ namespace Stilargo.UI.Hud
             _cameraHints.Clear();
             foreach (ControlHint hint in _options.CameraHints)
             {
-                _cameraHints.Add(HudStyle.CreateLabel($"{hint.Action}: {hint.Keys}"));
+                _cameraHints.Add(_style.CreateLabel($"{hint.Action}: {hint.Keys}"));
             }
         }
 
@@ -117,7 +117,7 @@ namespace Stilargo.UI.Hud
                 return;
             }
 
-            _aiVsAiButton = HudStyle.CreateButton(_options.AiVsAiLabel, ToggleAiVsAi);
+            _aiVsAiButton = _style.CreateButton(_options.AiVsAiLabel, ToggleAiVsAi);
             _settingsPage.Add(_aiVsAiButton);
         }
 
@@ -138,7 +138,7 @@ namespace Stilargo.UI.Hud
         private void AddCyclingButton(Func<string> label, Action next)
         {
             Button button = null;
-            button = HudStyle.CreateButton(label(), () =>
+            button = _style.CreateButton(label(), () =>
             {
                 next();
                 button.text = label();

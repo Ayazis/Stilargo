@@ -12,11 +12,13 @@ namespace Stilargo.UI.Hud
         private readonly LevelUpNotices _notices;
         private readonly Label _lines;
         private int _shownRevision = -1;
+        private readonly HudStyle _style;
 
-        public LevelUpPanel(LevelUpNotices notices)
+        public LevelUpPanel(HudStyle style, LevelUpNotices notices)
         {
+            _style = style ?? throw new ArgumentNullException(nameof(style));
             _notices = notices ?? throw new ArgumentNullException(nameof(notices));
-            _lines = HudStyle.CreateLabel(string.Empty);
+            _lines = _style.CreateLabel(string.Empty);
             Add(_lines);
         }
 

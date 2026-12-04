@@ -17,13 +17,15 @@ namespace Stilargo.UI.Hud
         private int _shownRevision;
         private InjuryState _shownState;
         private InjurySite _shownSite;
+        private readonly HudStyle _style;
 
-        public SoldierPanel(SoldierCard card)
+        public SoldierPanel(HudStyle style, SoldierCard card)
         {
+            _style = style ?? throw new ArgumentNullException(nameof(style));
             _card = card ?? throw new ArgumentNullException(nameof(card));
-            _name = HudStyle.CreateLabel(string.Empty);
-            _condition = HudStyle.CreateLabel(string.Empty);
-            _skills = HudStyle.CreateLabel(string.Empty);
+            _name = _style.CreateLabel(string.Empty);
+            _condition = _style.CreateLabel(string.Empty);
+            _skills = _style.CreateLabel(string.Empty);
             Add(_name);
             Add(_condition);
             Add(_skills);

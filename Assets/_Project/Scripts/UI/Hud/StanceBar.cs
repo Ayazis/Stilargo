@@ -13,18 +13,20 @@ namespace Stilargo.UI.Hud
 
         private readonly StanceMenu _menu;
         private readonly List<Button> _buttons = new List<Button>();
+        private readonly HudStyle _style;
 
-        public StanceBar(StanceMenu menu)
+        public StanceBar(HudStyle style, StanceMenu menu)
         {
+            _style = style ?? throw new ArgumentNullException(nameof(style));
             _menu = menu ?? throw new ArgumentNullException(nameof(menu));
-            Add(HudStyle.CreateLabel(TitleText));
+            Add(_style.CreateLabel(TitleText));
 
             var row = new VisualElement();
             row.style.flexDirection = FlexDirection.Row;
             foreach (IStance stance in menu.Options)
             {
                 IStance chosen = stance;
-                Button button = HudStyle.CreateButton(chosen.Name, () => _menu.Choose(chosen));
+                Button button = _style.CreateButton(chosen.Name, () => _menu.Choose(chosen));
                 _buttons.Add(button);
                 row.Add(button);
             }
@@ -37,7 +39,7 @@ namespace Stilargo.UI.Hud
             for (int index = 0; index < _buttons.Count; index++)
             {
                 _buttons[index].SetEnabled(_menu.HasSelection);
-                HudStyle.MarkActive(_buttons[index], _menu.IsActive(_menu.Options[index]));
+                _style.MarkActive(_buttons[index], _menu.IsActive(_menu.Options[index]));
             }
         }
     }

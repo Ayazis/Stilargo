@@ -6,6 +6,7 @@ using Stilargo.Core.Economy;
 using Stilargo.Core.Fog;
 using Stilargo.Core.Fortification;
 using Stilargo.Core.Hill;
+using Stilargo.Core.Hud;
 using Stilargo.Core.Income;
 using Stilargo.Core.Intel;
 using Stilargo.Core.Match;
@@ -42,7 +43,6 @@ namespace Stilargo.Gameplay.Hill
         [SerializeField] private FortificationInstaller _fortifications;
         [SerializeField] private CombatUnit[] _enemies;
         [SerializeField] private HillZoneView _zoneView;
-        [SerializeField] private HillHudView _hudView;
         [SerializeField] private MatchLoop _matchLoop;
         [SerializeField] private MatchEndPause _endPause;
 
@@ -68,6 +68,9 @@ namespace Stilargo.Gameplay.Hill
 
         /// <summary>Hands the player's side to the AI and back; null until <see cref="Install"/>.</summary>
         public AiVsAiSwitch AiVsAi { get; private set; }
+
+        /// <summary>The HUD's top-bar match lines and result; null until <see cref="Install"/>.</summary>
+        public MatchReport MatchReport { get; private set; }
 
         /// <summary>The rival's (Red) houses; null until <see cref="Install"/>.</summary>
         public HouseClaim RivalClaim { get; private set; }
@@ -111,8 +114,9 @@ namespace Stilargo.Gameplay.Hill
             InstallAiVsAi(context, match);
             _matchLoop.Construct(match, _combat.LivePlayerUnits, _combat.LiveEnemyUnits);
             _zoneView.Construct(Hill);
-            _hudView.Construct(Hill, Rival, Referee);
-            _hudView.UseOwnershipIntel(_fortifications.PlayerOwnership);
+            MatchReport = new MatchReport(Referee, Hill, Rival)
+                .WithOwnershipIntel(_fortifications.PlayerOwnership)
+                .WithAiVsAi(AiVsAi, AiVsAi.Commander);
             _endPause.Construct(Referee);
         }
 
@@ -294,8 +298,7 @@ namespace Stilargo.Gameplay.Hill
 
         private void ValidateReferences()
         {
-            if (_world == null || _combat == null || _fortifications == null || _zoneView == null
-                || _hudView == null || _matchLoop == null || _endPause == null)
+            if (_world == null || _combat == null || _fortifications == null || _zoneView == null || _matchLoop == null || _endPause == null)
             {
                 throw new InvalidOperationException($"{nameof(HillRivalInstaller)} on '{name}' needs the world, combat, fortifications and all views assigned.");
             }

@@ -17,21 +17,23 @@ namespace Stilargo.UI.Hud
         private readonly Label _status;
         private readonly Label _specialistHeader;
         private readonly Dictionary<Button, RecruitOrder> _offers = new Dictionary<Button, RecruitOrder>();
+        private readonly HudStyle _style;
 
-        public RecruitPanel(RecruitMenu menu)
+        public RecruitPanel(HudStyle style, RecruitMenu menu)
         {
+            _style = style ?? throw new ArgumentNullException(nameof(style));
             _menu = menu ?? throw new ArgumentNullException(nameof(menu));
-            Add(HudStyle.CreateLabel(menu.Title));
-            _strength = HudStyle.CreateLabel(menu.StrengthText);
+            Add(_style.CreateLabel(menu.Title));
+            _strength = _style.CreateLabel(menu.StrengthText);
             Add(_strength);
-            _status = HudStyle.CreateLabel(menu.StatusText);
+            _status = _style.CreateLabel(menu.StatusText);
             Add(_status);
             foreach (RecruitOrder order in menu.TierOffers)
             {
                 Add(CreateOfferButton(order));
             }
 
-            _specialistHeader = HudStyle.CreateLabel(menu.SpecialistHeader);
+            _specialistHeader = _style.CreateLabel(menu.SpecialistHeader);
             Add(_specialistHeader);
             Add(CreateSpecialistRow());
         }
@@ -63,7 +65,7 @@ namespace Stilargo.UI.Hud
 
         private Button CreateOfferButton(RecruitOrder order)
         {
-            Button button = HudStyle.CreateButton(_menu.OfferLabel(order), () => _menu.Recruit(order));
+            Button button = _style.CreateButton(_menu.OfferLabel(order), () => _menu.Recruit(order));
             _offers.Add(button, order);
             return button;
         }

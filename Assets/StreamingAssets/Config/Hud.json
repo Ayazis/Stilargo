@@ -1,0 +1,31 @@
+{
+    "refreshIntervalSeconds": 0.1,
+    "layout": {
+        "edgeMarginPixels": 10,
+        "leftColumnWidthPixels": 320,
+        "rightColumnWidthPixels": 380,
+        "pauseMenuWidthPixels": 320
+    },
+    "spacing": {
+        "panelPaddingPixels": 8,
+        "widgetGapPixels": 4,
+        "cornerRadiusPixels": 4
+    },
+    "fontSizes": {
+        "normalPixels": 18,
+        "smallPixels": 14,
+        "resultPixels": 28
+    },
+    "colors": {
+        "panel": "#14171ACC",
+        "button": "#383D45",
+        "activeButton": "#C79429",
+        "text": "#EBEBE6",
+        "mutedText": "#A6A8A8",
+        "ownRing": "#3373E6",
+        "rivalRing": "#D93326",
+        "lastKnownRing": "#B3B3B3",
+        "soundPulse": "#F2801F",
+        "pauseBackdrop": "#0000008C"
+    }
+}

@@ -25,6 +25,9 @@ namespace Stilargo.Core.Capture
 
         public bool HasStarted => RoomsSearched > 0 || _roomProgress > 0f;
 
+        /// <summary>How far the room after the searched ones is, 0 to 1; 0 once the building is searched.</summary>
+        public float CurrentRoomFraction => _roomProgress;
+
         /// <summary>Share of the whole building searched, 0 to 1.</summary>
         public float Fraction => IsComplete ? 1f : (RoomsSearched + _roomProgress) / RoomCount;
 

@@ -8,6 +8,7 @@ using AudioSettings = Stilargo.Core.Audio.AudioSettings;
 using Stilargo.Core.Fortification;
 using Stilargo.Core.Hill;
 using Stilargo.Core.Healing;
+using Stilargo.Core.Hud;
 using Stilargo.Core.Income;
 using Stilargo.Core.Match;
 using Stilargo.Core.Recruitment;
@@ -121,6 +122,15 @@ namespace Stilargo.Gameplay.Composition
         public GameConfig WithHealing(HealingSettings healing)
         {
             Healing = healing ?? throw new ArgumentNullException(nameof(healing));
+            return this;
+        }
+
+        /// <summary>From <c>Hud.json</c>; defaults until <see cref="WithHud"/> is called.</summary>
+        public HudSettings Hud { get; private set; } = new HudSettings();
+
+        public GameConfig WithHud(HudSettings hud)
+        {
+            Hud = hud ?? throw new ArgumentNullException(nameof(hud));
             return this;
         }
 
