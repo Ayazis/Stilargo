@@ -10,7 +10,7 @@ namespace Stilargo.Core.Rival
         public const float DefaultHoldHill = 0.25f;
         public const float DefaultRaid = 0.6f;
         public const float DefaultConfiscate = 0.55f;
-        public const float DefaultClaimHouse = 0.7f;
+        public const float DefaultClaimHouse = 0.55f;
         public const float DefaultDefendHouse = 0.9f;
         public const float DefaultRegroup = 0.8f;
         public const float DefaultScout = 0.4f;

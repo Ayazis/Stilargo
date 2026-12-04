@@ -105,15 +105,48 @@ namespace Stilargo.Tests.EditMode.Rival
         }
 
         [Test]
-        public void Spend_NothingToFortifyAndWealthy_RecruitsBeyondTheTarget()
+        public void Spend_NothingToFortifyAndWealthy_DoesNotRecruitBeyondTheTarget()
         {
             _spawner.LivingUnits = _test.Settings.Economy.TargetSquadSize;
             _test.RivalWallet.Deposit(1000);
 
             _quartermaster.Spend(_test.World);
 
-            Assert.AreEqual(1, _spawner.Spawned);
-            Assert.AreEqual(950, _test.RivalWallet.Balance);
+            Assert.AreEqual(0, _spawner.Spawned);
+            Assert.AreEqual(1000, _test.RivalWallet.Balance);
+        }
+
+        [Test]
+        public void Spend_WealthyWithEveryHouseFortified_RepairsEvenLightDamage()
+        {
+            _spawner.LivingUnits = _test.Settings.Economy.TargetSquadSize;
+            ClaimedHouse home = _test.ClaimRivalHouse();
+            _test.RivalWallet.Deposit(100000);
+            for (int call = 0; call < home.Slots.Count; call++)
+            {
+                _quartermaster.Spend(_test.World);
+            }
+
+            home.TakeDamage(home.MaxHealth * 0.1f);
+            Assume.That(home.Maintenance, Is.GreaterThan(_test.Settings.Economy.RepairBelowMaintenance));
+            _quartermaster.Spend(_test.World);
+
+            Assert.AreEqual(home.MaxHealth, home.CurrentHealth);
+            Assert.AreEqual(0, _spawner.Spawned);
+        }
+
+        [Test]
+        public void Spend_LightDamageBelowComfort_IsNotRepaired()
+        {
+            _spawner.LivingUnits = _test.Settings.Economy.TargetSquadSize;
+            ClaimedHouse home = _test.ClaimRivalHouse();
+            home.TakeDamage(home.MaxHealth * 0.1f);
+            int money = _test.Settings.Economy.ComfortMoney - 1;
+            _test.RivalWallet.Deposit(money);
+
+            _quartermaster.Spend(_test.World);
+
+            Assert.Less(home.CurrentHealth, home.MaxHealth);
         }
 
         [Test]

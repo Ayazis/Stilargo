@@ -538,3 +538,11 @@ Opening the project in Unity 6000.6.10f1 (batch test/build) rewrote `GraphicsSet
 - **Step 5:** rooms are still spread evenly over `Plot.Storeys`; once `IBuildingInteriors` knows real floors, `RoomSearchLines` should take rooms per floor from it.
 - The legend's colours live in `Hud.json`; the world markers (`OwnerMarkerView`, `LastKnownMarkerView`, your `NoisePulseView`) keep their own colours, so change both together.
 - Scene: the `HillHudView` component on the hill holder in `Main.unity` is now a missing script; Ci removes it in the editor. `HillSceneSetup` no longer adds it.
+
+### 2026-12-04 · Ci via Claude (rival pacing after step 14, branch `feature/rival-pacing`)
+
+**@FL: faster searching for everyone; small rival AI changes**
+- `Capture.json` (both sides, player too): `searchSecondsPerRoom` 8 → 5, `floorCellsPerRoom` 2 → 4 (about half as many rooms). `CaptureSettings` defaults follow.
+- `RivalAi.json`: `scores.claimHouse` 0.7 → 0.55; new `economy.searchPartySize` (2). `TakeHouseStrategy` sends only that many soldiers (nearest first) into the building; the rest stay free.
+- `RivalQuartermaster`: surplus money (above `comfortMoney`, everything fortified) now repairs any worn house instead of buying soldiers beyond `targetSquadSize`.
+- AI-vs-AI headless run (Balanced/Medium both, 1500 s): before, 6 vs 6 houses at the end, 16 soldiers each, only ever "Claiming a house". After: 11 vs 9 houses, 8 soldiers each, plans switch between claiming and defending. Money still piles up late (~$30k): once every slot is fortified there is nothing left to buy.

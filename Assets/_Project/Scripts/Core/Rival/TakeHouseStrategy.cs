@@ -1,14 +1,16 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using Stilargo.Core.Garrison;
 
 namespace Stilargo.Core.Rival
 {
     /// <summary>
-    /// Sends the squad into a building to search it, and claims it for the rival once the search allows the claim
-    /// (searched fully, a unit inside, no enemy inside). Its choice decides which building (a fallen house, an empty
-    /// one near home) and how much it is wanted; the odds of the fight at the door scale that down. Picks the next
-    /// building once one is taken.
+    /// Sends a search party (<c>economy.searchPartySize</c>, nearest soldiers first) into a building to search it,
+    /// and claims it for the rival once the search allows the claim (searched fully, a unit inside, no enemy inside).
+    /// Its choice decides which building (a fallen house, an empty one near home) and how much it is wanted; the odds
+    /// of the fight at the door scale that down. Picks the next building once one is taken.
     /// </summary>
     public sealed class TakeHouseStrategy : IRivalStrategy
     {
@@ -41,7 +43,7 @@ namespace Stilargo.Core.Rival
         public void Enter(RivalWorld world)
         {
             Choose(world);
-            SendAll(world);
+            SendSearchParty(world);
         }
 
         public void Tick(RivalWorld world, float deltaSeconds)
@@ -50,18 +52,18 @@ namespace Stilargo.Core.Rival
             if (_target == null || !houses.CanTake(_target))
             {
                 Choose(world);
-                SendAll(world);
+                SendSearchParty(world);
                 return;
             }
 
             if (houses.TryClaim(_target))
             {
                 Choose(world);
-                SendAll(world);
+                SendSearchParty(world);
                 return;
             }
 
-            SendAll(world);
+            SendSearchParty(world);
         }
 
         private void Choose(RivalWorld world)
@@ -69,15 +71,22 @@ namespace Stilargo.Core.Rival
             _target = _choice.TryChoose(world, out GarrisonBuilding building) ? building : null;
         }
 
-        // Units go inside rather than to the door, since only garrisoned units search.
-        private void SendAll(RivalWorld world)
+        // Units go inside rather than to the door, since only garrisoned units search. Only a search party goes, the
+        // nearest ones first; the rest stay free so the squad is not tied up in one building.
+        private void SendSearchParty(RivalWorld world)
         {
             if (_target == null)
             {
                 return;
             }
 
-            foreach (IRivalUnit unit in world.Squad.Available.Where(unit => !unit.IsBoundFor(_target)))
+            int partySize = world.Settings.Economy.SearchPartySize;
+            int missing = partySize - world.Squad.Available.Count(unit => unit.IsBoundFor(_target));
+            IEnumerable<IRivalUnit> recruits = world.Squad.Available
+                .Where(unit => !unit.IsBoundFor(_target))
+                .OrderBy(unit => Vector3.DistanceSquared(unit.Position, _target.Entrance))
+                .Take(Math.Max(0, missing));
+            foreach (IRivalUnit unit in recruits.ToList())
             {
                 unit.Garrison(_target);
             }

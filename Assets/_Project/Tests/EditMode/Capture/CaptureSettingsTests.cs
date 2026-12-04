@@ -36,8 +36,8 @@ namespace Stilargo.Tests.EditMode.Capture
         {
             var building = new GarrisonBuilding(new Plot(new GridRect(new GridPosition(0, 0), 2, 3), 2), Array.Empty<GarrisonSlot>(), System.Numerics.Vector3.Zero);
 
-            // 6 floor cells / 2 per room = 3 rooms on each of 2 storeys.
-            Assert.AreEqual(6, new PlaceholderInteriors(new CaptureSettings()).RoomCountOf(building));
+            // 6 floor cells / 4 per room = 2 rooms (rounded up) on each of 2 storeys.
+            Assert.AreEqual(4, new PlaceholderInteriors(new CaptureSettings()).RoomCountOf(building));
         }
 
         [Test]

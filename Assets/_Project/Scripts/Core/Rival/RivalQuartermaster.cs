@@ -9,10 +9,12 @@ namespace Stilargo.Core.Rival
     /// <summary>
     /// Spends the rival's money by the player's prices. Each decision it recruits (by need, see <see cref="RivalRecruitChoice"/>) if the squad is below its target
     /// size, keeps a rear house training when it has enough houses, and also makes one other purchase: a repair of a run-down house, else a fortification (base first,
-    /// cheapest first, keeping a reserve), else, with money above the comfort level, an extra soldier.
+    /// cheapest first, keeping a reserve), else, with money above the comfort level, a repair of any worn house.
     /// </summary>
     public sealed class RivalQuartermaster : IRivalSpender
     {
+        private const float FullMaintenance = 1f;
+
         private readonly RivalPurse _purse;
         private readonly RivalRecruitChoice _recruits;
         private RivalTrainingPlan _training;
@@ -52,19 +54,25 @@ namespace Stilargo.Core.Rival
                 return;
             }
 
-            TryRecruitWithSurplus(world, economy);
+            TryRepairWithSurplus(world, economy);
         }
 
-        // Once every house is fortified, money above the comfort level buys more soldiers, up to the barracks' limit.
-        private bool TryRecruitWithSurplus(RivalWorld world, RivalEconomySettings economy)
+        // Once every house is fortified, money above the comfort level keeps houses in full repair instead of buying
+        // soldiers beyond the target squad size, which only piled up idle units.
+        private bool TryRepairWithSurplus(RivalWorld world, RivalEconomySettings economy)
         {
-            return _purse.Wallet.Balance >= economy.ComfortMoney && _recruits.TryRecruit(world) == RecruitResult.Recruited;
+            return _purse.Wallet.Balance >= economy.ComfortMoney && TryRepairBelow(world, FullMaintenance);
         }
 
         private bool TryRepair(RivalWorld world, RivalEconomySettings economy)
         {
+            return TryRepairBelow(world, economy.RepairBelowMaintenance);
+        }
+
+        private bool TryRepairBelow(RivalWorld world, float maintenance)
+        {
             ClaimedHouse rundown = world.Surroundings.Houses.OwnHouses.Houses
-                .Where(house => house.IsAlive && house.Maintenance < economy.RepairBelowMaintenance)
+                .Where(house => house.IsAlive && house.Maintenance < maintenance)
                 .OrderBy(house => house.Maintenance)
                 .FirstOrDefault();
             return rundown != null && _purse.Repair.TryRepair(rundown);

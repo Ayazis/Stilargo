@@ -12,6 +12,7 @@ namespace Stilargo.Core.Rival
         public const int DefaultReserveMoney = 20;
         public const float DefaultRepairBelowMaintenance = 0.6f;
         public const int DefaultSpecialistSkillLevel = 4;
+        public const int DefaultSearchPartySize = 2;
 
         /// <summary>The rival recruits until this many of its soldiers are alive.</summary>
         public int TargetSquadSize { get; private set; } = DefaultTargetSquadSize;
@@ -41,6 +42,15 @@ namespace Stilargo.Core.Rival
         public RivalEconomySettings WithSpecialistSkillLevel(int level)
         {
             SpecialistSkillLevel = RivalSettingGuard.AtLeast(level, 1, nameof(level));
+            return this;
+        }
+
+        /// <summary>How many soldiers the rival sends into a building to search and claim it; the rest stay free.</summary>
+        public int SearchPartySize { get; private set; } = DefaultSearchPartySize;
+
+        public RivalEconomySettings WithSearchPartySize(int soldiers)
+        {
+            SearchPartySize = RivalSettingGuard.AtLeast(soldiers, 1, nameof(soldiers));
             return this;
         }
 
