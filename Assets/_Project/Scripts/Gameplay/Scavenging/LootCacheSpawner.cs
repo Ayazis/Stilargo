@@ -13,16 +13,16 @@ namespace Stilargo.Gameplay.Scavenging
         [SerializeField] private LootCacheView _cachePrefab;
         [SerializeField] private float _heightAboveGround = 0.5f;
 
-        public void Construct(IReadOnlyList<LootCache> caches, VisibilityGrid visibilityGrid)
+        public void Construct(IReadOnlyList<LootCache> caches, IFogView shownFog)
         {
             if (caches == null)
             {
                 throw new ArgumentNullException(nameof(caches));
             }
 
-            if (visibilityGrid == null)
+            if (shownFog == null)
             {
-                throw new ArgumentNullException(nameof(visibilityGrid));
+                throw new ArgumentNullException(nameof(shownFog));
             }
 
             if (_cachePrefab == null)
@@ -32,11 +32,11 @@ namespace Stilargo.Gameplay.Scavenging
 
             foreach (LootCache cache in caches)
             {
-                Spawn(cache, visibilityGrid);
+                Spawn(cache, shownFog);
             }
         }
 
-        private void Spawn(LootCache cache, VisibilityGrid visibilityGrid)
+        private void Spawn(LootCache cache, IFogView shownFog)
         {
             Vector3 position = new Vector3(cache.Position.X, _heightAboveGround, cache.Position.Z);
             LootCacheView view = Instantiate(_cachePrefab, position, Quaternion.identity, transform);
@@ -45,7 +45,7 @@ namespace Stilargo.Gameplay.Scavenging
             FogHideable hideable = view.GetComponent<FogHideable>();
             if (hideable != null)
             {
-                hideable.Construct(visibilityGrid);
+                hideable.Construct(shownFog);
             }
         }
     }

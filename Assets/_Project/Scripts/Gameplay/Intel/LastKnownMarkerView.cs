@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Stilargo.Core.Intel;
 using Stilargo.Gameplay.Units;
 using UnityEngine;
@@ -39,8 +40,10 @@ namespace Stilargo.Gameplay.Intel
 
             float lifetime = _sightings.Settings.LastKnownMarkerSeconds;
             _rings.Begin();
-            foreach (LastKnownMarker marker in _sightings.Markers)
+            IReadOnlyList<LastKnownMarker> markers = _sightings.Markers;
+            for (int i = 0; i < markers.Count; i++)
             {
+                LastKnownMarker marker = markers[i];
                 float freshness = 1f - Mathf.Clamp01(marker.AgeSeconds / lifetime);
                 Vector3 centre = marker.Position.ToUnity() + (Vector3.up * GroundLiftMetres);
                 _rings.Draw(centre, RadiusMetres, WidthMetres, Color.Lerp(FadedColor, FreshColor, freshness));

@@ -139,11 +139,24 @@ namespace Stilargo.Gameplay.Hill
             gameObject.AddComponent<AiVsAiTimeScale>().Construct(AiVsAi, settings.TimeScale);
 
             match.WithPlayerCommander(AiVsAi);
+            AiVsAi.Changed += ShowFogForCommandedSides;
             if (settings.IsEnabled)
             {
                 MatchSquadSizes();
                 AiVsAi.TurnOn();
             }
+        }
+
+        // While the AI commands both sides the camera is a spectator, so the screen shows what either side sees.
+        private void ShowFogForCommandedSides(bool isAiPlayingBothSides)
+        {
+            if (isAiPlayingBothSides)
+            {
+                _world.ShownFog.ShowBothSides();
+                return;
+            }
+
+            _world.ShownFog.ShowPlayerSide();
         }
 
         // Any soldier standing on the hill sees farther, recruits of either side included.

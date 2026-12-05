@@ -1,5 +1,5 @@
 using System;
-using System.Linq;
+using System.Collections.Generic;
 using Stilargo.Core.Fortification;
 
 namespace Stilargo.Core.Territory
@@ -24,7 +24,18 @@ namespace Stilargo.Core.Territory
 
         public int OwnedBy(Team team)
         {
-            return _ledger.Houses.Count(house => house.IsOwnedBy(team));
+            // A loop rather than LINQ: the HUD and the referee ask several times a frame.
+            int count = 0;
+            IReadOnlyList<ClaimedHouse> houses = _ledger.Houses;
+            for (int i = 0; i < houses.Count; i++)
+            {
+                if (houses[i].IsOwnedBy(team))
+                {
+                    count++;
+                }
+            }
+
+            return count;
         }
 
         /// <summary>Owned buildings as a fraction of all buildings, 0 to 1.</summary>

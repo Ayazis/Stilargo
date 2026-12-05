@@ -1,10 +1,15 @@
 // Full-screen fog of war. Runs after post processing, so auto exposure can't brighten the fog back up, and it covers
 // every surface (ground, roofs, water, units) because it works from the depth buffer instead of projecting onto materials.
+// Each pixel averages a small disc of the fog map, so cell edges blend instead of showing steps, and fades from the
+// previous fog state to the newest one, so revealed ground glides between refreshes.
 Shader "Stilargo/FogOfWar"
 {
     Properties
     {
         _FogMap("Fog Map", 2D) = "black" {}
+        _PreviousFogMap("Previous Fog Map", 2D) = "black" {}
+        _FogBlend("Blend From Previous (0-1)", Range(0, 1)) = 1
+        _EdgeSoftnessMetres("Edge Softness (m)", Float) = 1
         _FogMapWorldSize("Fog Map World Size (m)", Vector) = (1, 1, 0, 0)
         _OutsideColor("Outside Map Color", Color) = (0.02, 0.02, 0.025, 1)
     }
@@ -18,9 +23,33 @@ Shader "Stilargo/FogOfWar"
     #include "Packages/com.unity.render-pipelines.high-definition/Runtime/RenderPipeline/RenderPass/CustomPass/CustomPassCommon.hlsl"
 
     TEXTURE2D(_FogMap);
+    TEXTURE2D(_PreviousFogMap);
     SAMPLER(sampler_FogMap);
     float4 _FogMapWorldSize;
     float4 _OutsideColor;
+    float _FogBlend;
+    float _EdgeSoftnessMetres;
+
+    #define SOFT_TAP_COUNT 8
+
+    // Two rings of four, the inner one turned 45 degrees, as fractions of the softness radius.
+    static const float2 SoftTaps[SOFT_TAP_COUNT] =
+    {
+        float2(1, 0), float2(0, 1), float2(-1, 0), float2(0, -1),
+        float2(0.354, 0.354), float2(-0.354, 0.354), float2(-0.354, -0.354), float2(0.354, -0.354)
+    };
+
+    float4 SampleSoft(TEXTURE2D_PARAM(fogMap, fogSampler), float2 uv, float2 radiusUv)
+    {
+        float4 sum = SAMPLE_TEXTURE2D_LOD(fogMap, fogSampler, uv, 0);
+        [unroll]
+        for (int i = 0; i < SOFT_TAP_COUNT; i++)
+        {
+            sum += SAMPLE_TEXTURE2D_LOD(fogMap, fogSampler, uv + (SoftTaps[i] * radiusUv), 0);
+        }
+
+        return sum / (SOFT_TAP_COUNT + 1);
+    }
 
     float4 FullScreenPass(Varyings varyings) : SV_Target
     {
@@ -41,7 +70,10 @@ Shader "Stilargo/FogOfWar"
             return _OutsideColor;
         }
 
-        return SAMPLE_TEXTURE2D_LOD(_FogMap, sampler_FogMap, uv, 0);
+        float2 radiusUv = _EdgeSoftnessMetres / _FogMapWorldSize.xy;
+        float4 previous = SampleSoft(TEXTURE2D_ARGS(_PreviousFogMap, sampler_FogMap), uv, radiusUv);
+        float4 current = SampleSoft(TEXTURE2D_ARGS(_FogMap, sampler_FogMap), uv, radiusUv);
+        return lerp(previous, current, _FogBlend);
     }
 
     ENDHLSL

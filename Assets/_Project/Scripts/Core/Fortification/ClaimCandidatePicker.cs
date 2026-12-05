@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using Stilargo.Core.Garrison;
 
 namespace Stilargo.Core.Fortification
@@ -24,7 +23,7 @@ namespace Stilargo.Core.Fortification
             int mostOccupants = 0;
             foreach (GarrisonBuilding candidate in _buildings)
             {
-                int occupants = candidate.Slots.Count(slot => slot.IsOccupied);
+                int occupants = candidate.OccupiedCount;
                 if (occupants > mostOccupants)
                 {
                     building = candidate;

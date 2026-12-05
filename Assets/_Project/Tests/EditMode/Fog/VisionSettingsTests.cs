@@ -54,5 +54,20 @@ namespace Stilargo.Tests.EditMode.Fog
         {
             Assert.AreEqual(3, new VisionSettings().WithFogResolution(3).FogCellsPerCityCell);
         }
+
+        [TestCase(0f)]
+        [TestCase(2.5f)]
+        public void WithFogEdgeSoftness_StoresTheRadius(float metres)
+        {
+            Assert.AreEqual(metres, new VisionSettings().WithFogEdgeSoftness(metres).FogEdgeSoftnessMetres);
+        }
+
+        [TestCase(-1f)]
+        [TestCase(float.NaN)]
+        [TestCase(float.PositiveInfinity)]
+        public void WithFogEdgeSoftness_Invalid_Throws(float metres)
+        {
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => new VisionSettings().WithFogEdgeSoftness(metres));
+        }
     }
 }

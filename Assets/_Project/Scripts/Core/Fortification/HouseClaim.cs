@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using Stilargo.Core.Garrison;
 
 namespace Stilargo.Core.Fortification
@@ -48,8 +47,18 @@ namespace Stilargo.Core.Fortification
                 throw new ArgumentNullException(nameof(building));
             }
 
-            house = _houses.FirstOrDefault(candidate => candidate.Building == building);
-            return house != null;
+            // A loop rather than LINQ: this runs for every building every frame and must not allocate.
+            foreach (ClaimedHouse candidate in _houses)
+            {
+                if (candidate.Building == building)
+                {
+                    house = candidate;
+                    return true;
+                }
+            }
+
+            house = null;
+            return false;
         }
 
         /// <summary>Adds a rule claims must pass, such as a finished search; without one, any free building can be claimed.</summary>

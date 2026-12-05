@@ -103,8 +103,9 @@ namespace Stilargo.Core.Hill
 
         private bool HasUnitInZone(IReadOnlyList<ICombatTarget> units)
         {
-            foreach (ICombatTarget unit in units)
+            for (int i = 0; i < units.Count; i++)
             {
+                ICombatTarget unit = units[i];
                 // IsAlive first: a destroyed Unity unit can no longer report its position.
                 if (unit != null && unit.IsAlive && Zone.Contains(unit.Position))
                 {

@@ -137,15 +137,29 @@ namespace Stilargo.Core.Rival
             }
         }
 
+        // Index loops and reused sightings: this runs every frame and should not allocate.
         private void Spot(IReadOnlyList<ICombatTarget> sources, Dictionary<ICombatTarget, Sighting> sightings)
         {
-            foreach (ICombatTarget unit in sources)
+            for (int i = 0; i < sources.Count; i++)
             {
+                ICombatTarget unit = sources[i];
                 if (unit != null && unit.IsAlive && _sight.IsVisible(unit.Position))
                 {
-                    sightings[unit] = new Sighting(unit.Position);
+                    Renew(sightings, unit);
                 }
             }
+        }
+
+        private static void Renew(Dictionary<ICombatTarget, Sighting> sightings, ICombatTarget unit)
+        {
+            if (sightings.TryGetValue(unit, out Sighting sighting))
+            {
+                sighting.Position = unit.Position;
+                sighting.AgeSeconds = 0f;
+                return;
+            }
+
+            sightings[unit] = new Sighting(unit.Position);
         }
 
         // A sighting goes when the unit died, when it is old, or when the rival sees the spot and the unit is not there.
@@ -170,8 +184,9 @@ namespace Stilargo.Core.Rival
 
         private void SpotHouses(IReadOnlyList<ClaimedHouse> houses)
         {
-            foreach (ClaimedHouse house in houses)
+            for (int i = 0; i < houses.Count; i++)
             {
+                ClaimedHouse house = houses[i];
                 if (!_seenHouses.Contains(house) && _sight.IsVisible(house.Position))
                 {
                     _seenHouses.Add(house);
@@ -186,7 +201,7 @@ namespace Stilargo.Core.Rival
                 Position = position;
             }
 
-            public Vector3 Position { get; }
+            public Vector3 Position { get; set; }
 
             public float AgeSeconds { get; set; }
         }

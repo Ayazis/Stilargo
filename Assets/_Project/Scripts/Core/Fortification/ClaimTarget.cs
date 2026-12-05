@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using Stilargo.Core.Garrison;
 using Stilargo.Core.Selection;
 
@@ -97,7 +96,7 @@ namespace Stilargo.Core.Fortification
 
         private static bool IsGarrisoned(GarrisonBuilding building)
         {
-            return building.Slots.Any(slot => slot.IsOccupied);
+            return building.OccupiedCount > 0;
         }
     }
 }

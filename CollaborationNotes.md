@@ -546,3 +546,52 @@ Opening the project in Unity 6000.6.10f1 (batch test/build) rewrote `GraphicsSet
 - `RivalAi.json`: `scores.claimHouse` 0.7 → 0.55; new `economy.searchPartySize` (2). `TakeHouseStrategy` sends only that many soldiers (nearest first) into the building; the rest stay free.
 - `RivalQuartermaster`: surplus money (above `comfortMoney`, everything fortified) now repairs any worn house instead of buying soldiers beyond `targetSquadSize`.
 - AI-vs-AI headless run (Balanced/Medium both, 1500 s): before, 6 vs 6 houses at the end, 16 soldiers each, only ever "Claiming a house". After: 11 vs 9 houses, 8 soldiers each, plans switch between claiming and defending. Money still piles up late (~$30k): once every slot is fortified there is nothing left to buy.
+### 2026-12-04 · FL via Claude (FPS counter, branch `feature/fps-counter`)
+
+- New `Performance.json` (`isFrameRateShown`, `refreshIntervalSeconds`), `GameConfig.Performance`, and a `FrameRateOverlay` (bottom right) added at runtime by `HudInstaller`. No scene or settings changes.
+
+### 2026-12-04 · FL via Claude (fog of war speed-up, branch `feature/fps-counter`)
+
+**@Ci: the fog refresh was the frame stall (~250 ms every 0.2 s); same results, much less work**
+- `VisibilityGrid` now traces sight through `SightLines` (obstacle heights read once per cell index, integer ray steps that round exactly like before) and keeps a `SightMemo` per source, so a source that stays in its fog cell at the same eye level doesn't trace again. Cells already revealed in a refresh are skipped.
+- Contract: `UseSightBlocker` now reads the blocker once; the blocker must not change afterwards (`CitySkyline` never does). New `VisibilityGrid.CopyStatesTo` (used by `FogOverlay`).
+- `FogEquivalenceTests` compare the grid cell by cell with the old algorithm (`ReferenceFog`) on random towns. No scene, prefab or settings changes.
+
+### 2026-12-04 · FL via Claude (per-frame allocations, branch `feature/fps-counter`)
+
+**@Ci: small changes in your Capture/Intel/Rival/Match/Hud code to stop ~200 KB of garbage per frame; behaviour unchanged**
+- `HouseLedger.TryGetHouse` now looks houses up in a dictionary by building (it was a LINQ scan, called for every building every frame by capture, intel, territory and the HUD).
+- Per-frame LINQ with lambdas replaced by plain loops in `BuildingCapture`, `OwnershipIntel`, `LastKnownSightings`, `RivalIntel`, `MatchReferee`, `TerritoryShare`, `HouseClaim`, `HouseIncome`, `GarrisonBuilding`. New `GarrisonBuilding.OccupiedCount`.
+- Sightings/markers are reused instead of re-created each frame (`LastKnownMarker.Position` is now `internal set`).
+- New `Core/Hud/TextMemo<TKey>`: a HUD line is formatted again only when its values change. Used by `RecruitMenu` and `TrainingMenu` (`HillHudView` was deleted on main in step 15).
+- Follow-up after profiling (same branch): plain loops also in `TrainingGrounds.SlotBonusShareFor` (asked per garrisoned soldier per frame), `LandmarkHoldings.Count`, `RivalSquad.LivingCount`, `HillControl`, target priorities, `UnitCombat`, `PreySense`, `ScavengingArea`. AI-vs-AI profile after all changes: steady 16.7 ms frames (vsync), no frame over 17.4 ms, garbage ~19 KB/frame (was ~208 KB).
+
+### 2026-12-04 · FL via Claude (smooth fog, branch `feature/fps-counter`)
+
+- Fog of war is smoothed in `FogOfWar.shader`: each pixel averages a small disc of the fog map (`Vision.json` → `fogEdgeSoftnessMetres`, 1) and fades from the previous fog state to the newest one between refreshes (`FogFade`, `FogOverlay` keeps two textures). Gameplay visibility (who is hidden) is unchanged. `FogOverlay.Construct(grid, edgeSoftnessMetres)`.
+
+### 2026-12-04 · FL via Claude (GPU: house LODs and view-fitted shadows, branch `feature/fps-counter`)
+
+**@Ci: import rule, asmdef reference and a runtime shadow override; no scene/prefab/volume-profile changes**
+- The GPU spent ~10.7 ms/frame at 4K on shadow maps: houses have 85k–440k triangles and 20–30 sub-meshes each, and 4 cascades out to 600 m drew the whole town every frame.
+- New `Editor/Rendering/MeshLodImportRule` turns on Unity's Mesh LOD for models under `Art/Models` (not `Units`). House1, RowHouse, CornerHouse, MarketHall, Bridge and props got LODs; Townhouse, Church, Tavern, School, DetachedHome, Workshop and Farmhouse stay at one level (too many separate small parts for the simplifier).
+- New `ViewFittedShadows` (added at runtime to the rig camera by `CombatInstaller`) keeps the profile's cascade bounds (30/90/180/600 m) but ends the shadows at the farthest ground the camera can see (`Core/Rendering`: `ShadowFit`, `ShadowCascades`, `VisibleGround`), via its own global volume (priority 1000). Looking at the horizon keeps 600 m. `Shadows.json` → `isViewFitted` turns it off.
+- `Stilargo.Gameplay.asmdef` now references `Unity.RenderPipelines.Core.Runtime` (for `Volume`).
+- Result (AI-vs-AI, camera following the fights, 4K): GPU busy 13 → 6 ms/frame median, draw calls ~32k → ~5k, triangles ~75M → ~10M.
+
+### 2026-12-04 · FL via Claude (LODs for all houses; AI-vs-AI shows both sides' fog, branch `feature/fps-counter`)
+
+**@Ci: AI-vs-AI fog is now a spectator view; small hook in `HillRivalInstaller`**
+- `MeshLodImportRule` (version 2) also gives LODs to models Unity's generator stops on (faces all at hard edges): `GeometryOnlyMeshLods` generates the levels on a positions-only copy and hands them to the real mesh. Townhouse, Church, Tavern, School, DetachedHome, Workshop and Farmhouse now have 12–14 levels; full detail unchanged.
+- New `Core/Fog/IFogView` and `ShownFog`: the overlay and every `FogHideable` (units, mutants, loot) now follow `WorldInstaller.ShownFog`. It shows the player's fog, or both sides' fog combined while `AiVsAiSwitch` is on (`HillRivalInstaller` subscribes to `Changed`). Only visuals change: sight, targeting and intel still use each side's own `VisibilityGrid`.
+- `FogOverlay.Construct(IFogView, …)`, `FogHideable.Construct(IFogView)`, `LootCacheSpawner.Construct(caches, IFogView)`.
+- GPU at 4K following the fights: busy ~7.5 ms/frame median at the normal tilt, ~9.5 ms (p95 13 ms) at the lowest tilt with the town to the horizon.
+
+### 2026-12-04 · FL via Claude (z-fighting fix on import, branch `feature/fps-counter`)
+
+**@Ci: model import now also removes z-fighting; the 64 model `.meta` changes from earlier are gone**
+- Bricks flickered (z-fighting): faces of different materials lay in one plane and overlapped, and many faces existed twice. `MeshLodImportRule` (version 5) now runs `CoplanarFaceFix` first: exact duplicate faces (within 0.1 mm) are dropped, and where faces of different materials overlap in one plane, the material covering more of that plane (mortar, plaster, wall) moves 5 mm back behind the details (bricks, plaques, iron). Each model logs what it changed on import.
+- The rule now builds the Mesh LODs itself after the fix (it sets the importer's own `generateMeshLods` off), so no `.fbx.meta` changes are needed.
+- `Stilargo.Tests.EditMode.asmdef` references `Stilargo.Editor` (tests for `CoplanarFaceFix`, `PlanarTriangle`).
+- Follow-up (rule version 9): faces are grouped into planes by tolerance (facings within 0.5°, measured along a shared normal; `PlaneIndex`), and moved faces that land on another layer are moved again (up to 4 passes, 3 mm each). If Unity's LOD generator and the positions-only copy both give up on a fixed mesh (Church), the coarse levels come from the geometry as imported (`GeometryOnlyMeshLods.TryGenerateCoarseFrom`). Remaining near-overlaps in the data are roof tiles that overlap like shingles (slightly tilted), not handled yet.
+- A full re-import of the town models now takes ~8 min on FL's PC (LODs ~290 s, face fix ~160 s), once per rule change or Library rebuild.

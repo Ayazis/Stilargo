@@ -3,5 +3,6 @@
     "eyeHeightMetres": 1.7,
     "sightMetresPerMetreOfHeight": 1.5,
     "maxVisionRadiusMetres": 60,
-    "fogCellsPerCityCell": 4
+    "fogCellsPerCityCell": 4,
+    "fogEdgeSoftnessMetres": 1
 }

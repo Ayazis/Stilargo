@@ -7,13 +7,15 @@ namespace Stilargo.Core.Fog
     /// Fog of war state per cell. Cell (0, 0) starts at the world origin; cell x spans world X
     /// [x * CellSize, (x + 1) * CellSize) and cell y spans world Z the same way.
     /// </summary>
-    public sealed class VisibilityGrid
+    public sealed class VisibilityGrid : IFogView
     {
         private const float HalfCell = 0.5f;
 
         private readonly VisibilityState[] _states;
+        // Parallel lists: the memo at index i remembers what the source at index i can see.
         private readonly List<IVisionSource> _sources = new List<IVisionSource>();
-        private ISightBlocker _blocker;
+        private readonly List<SightMemo> _memos = new List<SightMemo>();
+        private SightLines _sightLines;
 
         public VisibilityGrid(int width, int height, float cellSize)
         {
@@ -49,10 +51,15 @@ namespace Stilargo.Core.Fog
         /// <summary>
         /// From now on a source only reveals cells it has a line of sight to: a cell is hidden when an obstacle at least
         /// as tall as the source's eyes stands between them. The first obstacle itself is revealed, so facades show.
+        /// The obstacles are read once, here: the blocker must not change afterwards.
         /// </summary>
         public void UseSightBlocker(ISightBlocker blocker)
         {
-            _blocker = blocker ?? throw new ArgumentNullException(nameof(blocker));
+            _sightLines = new SightLines(Width, Height, blocker);
+            foreach (SightMemo memo in _memos)
+            {
+                memo.Forget();
+            }
         }
 
         public void Register(IVisionSource source)
@@ -68,6 +75,7 @@ namespace Stilargo.Core.Fog
             }
 
             _sources.Add(source);
+            _memos.Add(new SightMemo());
         }
 
         public bool Unregister(IVisionSource source)
@@ -77,7 +85,15 @@ namespace Stilargo.Core.Fog
                 throw new ArgumentNullException(nameof(source));
             }
 
-            return _sources.Remove(source);
+            int index = _sources.IndexOf(source);
+            if (index < 0)
+            {
+                return false;
+            }
+
+            _sources.RemoveAt(index);
+            _memos.RemoveAt(index);
+            return true;
         }
 
         /// <summary>False after <see cref="DisableFog"/>: every cell is visible, so the whole map and every enemy show.</summary>
@@ -105,9 +121,9 @@ namespace Stilargo.Core.Fog
             }
 
             DemoteVisibleCells();
-            foreach (IVisionSource source in _sources)
+            for (int i = 0; i < _sources.Count; i++)
             {
-                RevealAround(source);
+                RevealAround(_sources[i], _memos[i]);
             }
 
             Refreshed?.Invoke();
@@ -121,6 +137,22 @@ namespace Stilargo.Core.Fog
             }
 
             return _states[ToIndex(x, y)];
+        }
+
+        /// <summary>Copies every cell's state at once; cell (x, y) lands at index (y * Width) + x.</summary>
+        public void CopyStatesTo(VisibilityState[] destination)
+        {
+            if (destination == null)
+            {
+                throw new ArgumentNullException(nameof(destination));
+            }
+
+            if (destination.Length != _states.Length)
+            {
+                throw new ArgumentException($"Needs room for exactly {_states.Length} cells.", nameof(destination));
+            }
+
+            Array.Copy(_states, destination, _states.Length);
         }
 
         /// <summary>Positions outside the grid count as not visible, so off-map objects stay hidden.</summary>
@@ -142,7 +174,8 @@ namespace Stilargo.Core.Fog
             }
         }
 
-        private void RevealAround(IVisionSource source)
+        // Reads the source once: its properties may be computed from an engine transform on every call.
+        private void RevealAround(IVisionSource source, SightMemo memo)
         {
             float radius = source.VisionRadius;
             if (!(radius > 0f))
@@ -151,68 +184,66 @@ namespace Stilargo.Core.Fog
             }
 
             WorldPoint center = source.Position;
-            int sourceX = ToCell(center.X);
-            int sourceY = ToCell(center.Z);
+            var origin = new FogCell(ToCell(center.X), ToCell(center.Z));
             int minX = Math.Max(0, ToCell(center.X - radius));
             int maxX = Math.Min(Width - 1, ToCell(center.X + radius));
             int minY = Math.Max(0, ToCell(center.Z - radius));
             int maxY = Math.Min(Height - 1, ToCell(center.Z + radius));
+            if (minX > maxX || minY > maxY)
+            {
+                return;
+            }
+
             float radiusSquared = radius * radius;
+            if (_sightLines != null)
+            {
+                int reach = ReachOf(origin, new FogCell(minX, minY), new FogCell(maxX, maxY));
+                memo.LookFrom(origin, _sightLines.EyeLevelOf(source.EyeHeightMetres), reach);
+            }
 
             for (int y = minY; y <= maxY; y++)
             {
+                float dz = ((y + HalfCell) * CellSize) - center.Z;
+                float dzSquared = dz * dz;
+                int rowStart = y * Width;
                 for (int x = minX; x <= maxX; x++)
                 {
-                    if (DistanceSquaredToCellCenter(center, x, y) <= radiusSquared
-                        && HasLineOfSight(sourceX, sourceY, x, y, source.EyeHeightMetres))
+                    // A cell another source already revealed this refresh needs no line of sight traced to it.
+                    int index = rowStart + x;
+                    float dx = ((x + HalfCell) * CellSize) - center.X;
+                    if (_states[index] != VisibilityState.Visible
+                        && (dx * dx) + dzSquared <= radiusSquared
+                        && CanSee(memo, new FogCell(x, y)))
                     {
-                        _states[ToIndex(x, y)] = VisibilityState.Visible;
+                        _states[index] = VisibilityState.Visible;
                     }
                 }
             }
         }
 
-        // Steps cell by cell from the source to the target, skipping both ends: the source may stand on a roof and
-        // the target may be a facade, and neither should hide itself. Once the line enters an obstacle it may only go
-        // on through that same obstacle: seeing a building's facade shows its whole roof, as the camera looks down on
-        // it, while open ground behind the building stays hidden.
-        private bool HasLineOfSight(int fromX, int fromY, int toX, int toY, float eyeHeightMetres)
+        // The farthest the scanned area reaches from the source's cell along either axis.
+        private static int ReachOf(FogCell origin, FogCell min, FogCell max)
         {
-            if (_blocker == null)
+            int reachX = Math.Max(Math.Abs(min.X - origin.X), Math.Abs(max.X - origin.X));
+            int reachY = Math.Max(Math.Abs(min.Y - origin.Y), Math.Abs(max.Y - origin.Y));
+            return Math.Max(reachX, reachY);
+        }
+
+        private bool CanSee(SightMemo memo, FogCell target)
+        {
+            if (_sightLines == null)
             {
                 return true;
             }
 
-            int deltaX = toX - fromX;
-            int deltaY = toY - fromY;
-            int steps = Math.Max(Math.Abs(deltaX), Math.Abs(deltaY));
-            bool isInsideObstacle = false;
-            for (int step = 1; step < steps; step++)
+            if (memo.TryRecall(target, out bool isClear))
             {
-                int x = fromX + (int)Math.Round((double)deltaX * step / steps);
-                int y = fromY + (int)Math.Round((double)deltaY * step / steps);
-                bool blocks = IsBlocking(x, y, eyeHeightMetres);
-                if (isInsideObstacle && !blocks)
-                {
-                    return false;
-                }
-
-                isInsideObstacle |= blocks;
+                return isClear;
             }
 
-            return !isInsideObstacle || IsBlocking(toX, toY, eyeHeightMetres);
-        }
-
-        private bool IsBlocking(int x, int y, float eyeHeightMetres)
-        {
-            return IsInside(x, y) && _blocker.ObstacleHeightAt(x, y) >= eyeHeightMetres;
-        }
-
-        private float DistanceSquaredToCellCenter(WorldPoint point, int x, int y)
-        {
-            float dx = ((x + HalfCell) * CellSize) - point.X;
-            float dz = ((y + HalfCell) * CellSize) - point.Z;
-            return (dx * dx) + (dz * dz);
+            isClear = _sightLines.IsClear(memo.Origin, target, memo.EyeLevel);
+            memo.Remember(target, isClear);
+            return isClear;
         }
 
         private int ToCell(float worldCoordinate)

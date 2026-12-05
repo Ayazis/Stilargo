@@ -6,6 +6,7 @@ using Stilargo.Core.Fog;
 using Stilargo.Core.Fortification;
 using Stilargo.Core.Injuries;
 using Stilargo.Core.Mutants;
+using Stilargo.Core.Rendering;
 using Stilargo.Core.City;
 using Stilargo.Core.Selection;
 using Stilargo.Core.Soldiers;
@@ -16,6 +17,7 @@ using Stilargo.Gameplay.Fog;
 using Stilargo.Gameplay.Garrison;
 using Stilargo.Gameplay.Mutants;
 using Stilargo.Gameplay.Orders;
+using Stilargo.Gameplay.Rendering;
 using Stilargo.Gameplay.Selection;
 using Stilargo.Gameplay.Sound;
 using Stilargo.Gameplay.Stances;
@@ -179,6 +181,7 @@ namespace Stilargo.Gameplay.Composition
             CreateRecruitTemplates();
 
             _cameraRig.Construct(context.PlayerInput, _cameraSettings);
+            InstallViewFittedShadows(context.Config.Shadows);
 
             var stances = new StanceSet(new AggressiveStance(), new DefensiveStance(_defensiveLeashRadius), new HoldStance());
             CombatSettings combat = context.Config.Combat;
@@ -227,7 +230,7 @@ namespace Stilargo.Gameplay.Composition
         {
             RequireInstalled();
             CombatUnit body = Instantiate(_mutantTemplate, position, Quaternion.identity);
-            ComponentOf<FogHideable>(body).Construct(_world.VisibilityGrid);
+            ComponentOf<FogHideable>(body).Construct(_world.ShownFog);
             return body;
         }
 
@@ -393,6 +396,17 @@ namespace Stilargo.Gameplay.Composition
             {
                 throw new InvalidOperationException($"Run {nameof(CombatInstaller)}.{nameof(Install)} first.");
             }
+        }
+
+        // Added at runtime on the rig's camera, so no scene change is needed.
+        private void InstallViewFittedShadows(ShadowFitSettings settings)
+        {
+            if (_cameraRig.GetComponent<UnityEngine.Camera>() == null)
+            {
+                throw new InvalidOperationException($"{nameof(RtsCameraRig)} needs a Camera on the same object for view-fitted shadows.");
+            }
+
+            _cameraRig.gameObject.AddComponent<ViewFittedShadows>().Construct(settings);
         }
 
         private void ValidateReferences()

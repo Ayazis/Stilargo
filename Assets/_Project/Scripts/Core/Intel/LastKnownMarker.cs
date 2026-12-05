@@ -10,7 +10,7 @@ namespace Stilargo.Core.Intel
             Position = position;
         }
 
-        public Vector3 Position { get; }
+        public Vector3 Position { get; internal set; }
 
         public float AgeSeconds { get; internal set; }
     }

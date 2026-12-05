@@ -14,6 +14,7 @@ namespace Stilargo.Core.Fog
         public const float DefaultSightMetresPerMetreOfHeight = 1.5f;
         public const float DefaultMaxVisionRadiusMetres = 60f;
         public const int DefaultFogCellsPerCityCell = 4;
+        public const float DefaultFogEdgeSoftnessMetres = 1f;
 
         /// <summary>How far a soldier on the street sees where nothing is in the way.</summary>
         public float UnitVisionRadiusMetres { get; private set; } = DefaultUnitVisionRadiusMetres;
@@ -28,6 +29,20 @@ namespace Stilargo.Core.Fog
 
         /// <summary>How many fog cells span one city cell along each axis; higher gives smoother fog edges but costs more per refresh.</summary>
         public int FogCellsPerCityCell { get; private set; } = DefaultFogCellsPerCityCell;
+
+        /// <summary>How far the edge between seen and unseen ground is blended, so the fog has no cell-sized steps.</summary>
+        public float FogEdgeSoftnessMetres { get; private set; } = DefaultFogEdgeSoftnessMetres;
+
+        public VisionSettings WithFogEdgeSoftness(float metres)
+        {
+            if (!(metres >= 0f) || float.IsInfinity(metres))
+            {
+                throw new ArgumentOutOfRangeException(nameof(metres), metres, "Must be a non-negative number.");
+            }
+
+            FogEdgeSoftnessMetres = metres;
+            return this;
+        }
 
         public VisionSettings WithFogResolution(int fogCellsPerCityCell)
         {

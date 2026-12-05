@@ -18,8 +18,9 @@ namespace Stilargo.Core.Combat.Targeting
             float bestFraction = float.MaxValue;
             float bestDistance = float.MaxValue;
 
-            foreach (ICombatTarget candidate in candidates)
+            for (int i = 0; i < candidates.Count; i++)
             {
+                ICombatTarget candidate = candidates[i];
                 if (candidate == null || !candidate.IsAlive)
                 {
                     continue;

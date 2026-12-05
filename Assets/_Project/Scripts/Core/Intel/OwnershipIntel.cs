@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using Stilargo.Core.Combat;
 using Stilargo.Core.Fortification;
 using Stilargo.Core.Garrison;
@@ -19,6 +18,9 @@ namespace Stilargo.Core.Intel
         private HouseLedger _ledger;
         private readonly Dictionary<GarrisonBuilding, KnownOwner> _known = new Dictionary<GarrisonBuilding, KnownOwner>();
         private readonly List<GarrisonBuilding> _buildings = new List<GarrisonBuilding>();
+
+        // Reused every look-around, so observing allocates nothing per frame.
+        private readonly List<ObserverSnapshot> _looking = new List<ObserverSnapshot>();
 
         public OwnershipIntel(Team team, IntelSettings settings, IVisibilityQuery sight)
         {
@@ -46,10 +48,10 @@ namespace Stilargo.Core.Intel
             }
 
             RequireTracked();
-            IIntelObserver[] looking = observers.Where(observer => observer != null && observer.IsAlive).ToArray();
+            TakeSnapshots(observers);
             foreach (GarrisonBuilding building in _buildings)
             {
-                if (_sight.IsVisible(building.Entrance) && looking.Any(observer => CanMakeOut(observer, building)))
+                if (_sight.IsVisible(building.Entrance) && IsMadeOutByAnyone(building))
                 {
                     _known[building] = ActualOwnerOf(building);
                 }
@@ -78,7 +80,16 @@ namespace Stilargo.Core.Intel
         /// <summary>Buildings the team believes the given team holds standing.</summary>
         public int CountKnownOwnedBy(Team team)
         {
-            return _buildings.Count(building => TryGetKnownOwner(building, out KnownOwner owner) && owner.IsOwnedBy(team));
+            int count = 0;
+            foreach (GarrisonBuilding building in _buildings)
+            {
+                if (TryGetKnownOwner(building, out KnownOwner owner) && owner.IsOwnedBy(team))
+                {
+                    count++;
+                }
+            }
+
+            return count;
         }
 
         private void RequireTracked()
@@ -89,7 +100,32 @@ namespace Stilargo.Core.Intel
             }
         }
 
-        private bool CanMakeOut(IIntelObserver observer, GarrisonBuilding building)
+        private void TakeSnapshots(IEnumerable<IIntelObserver> observers)
+        {
+            _looking.Clear();
+            foreach (IIntelObserver observer in observers)
+            {
+                if (observer != null && observer.IsAlive)
+                {
+                    _looking.Add(new ObserverSnapshot(observer));
+                }
+            }
+        }
+
+        private bool IsMadeOutByAnyone(GarrisonBuilding building)
+        {
+            foreach (ObserverSnapshot observer in _looking)
+            {
+                if (CanMakeOut(observer, building))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private bool CanMakeOut(ObserverSnapshot observer, GarrisonBuilding building)
         {
             float distance = GroundDistance.Between(observer.Position, building.Entrance);
             bool isClose = distance <= _settings.CloseLookMetres;

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using Stilargo.Core.Combat;
 using Stilargo.Core.Economy;
 using Stilargo.Core.Fortification;
@@ -16,7 +15,8 @@ namespace Stilargo.Core.Capture
     /// </summary>
     public sealed class BuildingCapture : IClaimPermit
     {
-        private static readonly IReadOnlyList<Team> Teams = (Team[])Enum.GetValues(typeof(Team));
+        // An array, not an interface, so the per-frame loops over it allocate no enumerator.
+        private static readonly Team[] Teams = (Team[])Enum.GetValues(typeof(Team));
 
         private readonly CaptureSettings _settings;
         private readonly IBuildingInteriors _interiors;
@@ -125,12 +125,32 @@ namespace Stilargo.Core.Capture
                 throw new ArgumentNullException(nameof(building));
             }
 
-            return building.Slots.Count(slot => slot.IsOccupied && _occupants.IsOnTeam(slot.Occupant, team));
+            // A plain loop: this runs for every building and team every frame, and LINQ would allocate each time.
+            IReadOnlyList<GarrisonSlot> slots = building.Slots;
+            int count = 0;
+            for (int i = 0; i < slots.Count; i++)
+            {
+                GarrisonSlot slot = slots[i];
+                if (slot.IsOccupied && _occupants.IsOnTeam(slot.Occupant, team))
+                {
+                    count++;
+                }
+            }
+
+            return count;
         }
 
         public bool HasEnemiesInside(GarrisonBuilding building, Team team)
         {
-            return Teams.Any(other => other != team && UnitsInside(building, other) > 0);
+            foreach (Team other in Teams)
+            {
+                if (other != team && UnitsInside(building, other) > 0)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         public BuildingStatus StatusOf(GarrisonBuilding building, Team team)

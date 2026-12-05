@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using Stilargo.Core.Combat;
 using Stilargo.Core.Fortification;
 using Stilargo.Core.Territory;
@@ -50,7 +49,7 @@ namespace Stilargo.Core.Match
                 return;
             }
 
-            if (!_playerHouses.IsClaimed && !playerUnits.Any(unit => unit.IsAlive))
+            if (!_playerHouses.IsClaimed && !HasAnyAlive(playerUnits))
             {
                 Decide(MatchOutcome.Lost, MatchEnding.PlayerWipedOut);
             }
@@ -66,6 +65,20 @@ namespace Stilargo.Core.Match
             {
                 DecideByShare();
             }
+        }
+
+        // A loop rather than LINQ: the referee reviews every frame.
+        private static bool HasAnyAlive(IReadOnlyList<ICombatTarget> units)
+        {
+            for (int i = 0; i < units.Count; i++)
+            {
+                if (units[i].IsAlive)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private void DecideByShare()

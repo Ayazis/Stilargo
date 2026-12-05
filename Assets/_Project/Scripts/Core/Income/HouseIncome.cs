@@ -1,5 +1,5 @@
 using System;
-using System.Linq;
+using System.Collections.Generic;
 using Stilargo.Core.Economy;
 using Stilargo.Core.Fortification;
 
@@ -27,7 +27,21 @@ namespace Stilargo.Core.Income
         public HouseIncomeRate Rate { get; }
 
         /// <summary>What all claimed houses earn together right now.</summary>
-        public float TotalMoneyPerSecond => _claim.Houses.Sum(house => Rate.MoneyPerSecond(house));
+        // Summed in double and rounded once, exactly as LINQ's Sum did, but without allocating every frame.
+        public float TotalMoneyPerSecond
+        {
+            get
+            {
+                double total = 0d;
+                IReadOnlyList<ClaimedHouse> houses = _claim.Houses;
+                for (int i = 0; i < houses.Count; i++)
+                {
+                    total += Rate.MoneyPerSecond(houses[i]);
+                }
+
+                return (float)total;
+            }
+        }
 
         public void Tick(float deltaSeconds)
         {
@@ -44,9 +58,13 @@ namespace Stilargo.Core.Income
         private void Wear(float deltaSeconds)
         {
             float wear = deltaSeconds / _settings.FullWearSeconds;
-            foreach (ClaimedHouse house in _claim.Houses.Where(house => house.IsAlive))
+            IReadOnlyList<ClaimedHouse> houses = _claim.Houses;
+            for (int i = 0; i < houses.Count; i++)
             {
-                house.Wear(wear);
+                if (houses[i].IsAlive)
+                {
+                    houses[i].Wear(wear);
+                }
             }
         }
 

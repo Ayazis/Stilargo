@@ -14,6 +14,9 @@ namespace Stilargo.Core.Hud
         private const string OffLabel = "Training: off";
         private const string SkillFormat = "Training: {0}";
 
+        // The panel asks for the label every frame; it is formatted again only when the skill changes.
+        private readonly TextMemo<int> _skillLabel = new TextMemo<int>(skill => string.Format(SkillFormat, (Skill)skill));
+
         private readonly ClaimTarget _target;
         private readonly TrainingGrounds _grounds;
 
@@ -35,7 +38,7 @@ namespace Stilargo.Core.Hud
                     return OffLabel;
                 }
 
-                return string.Format(SkillFormat, skill);
+                return _skillLabel.For((int)skill);
             }
         }
 

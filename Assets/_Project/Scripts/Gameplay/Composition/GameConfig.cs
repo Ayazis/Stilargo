@@ -18,6 +18,8 @@ using Stilargo.Core.Injuries;
 using Stilargo.Core.Soldiers;
 using Stilargo.Core.Sound;
 using Stilargo.Core.Mutants;
+using Stilargo.Core.Performance;
+using Stilargo.Core.Rendering;
 using Stilargo.Core.Territory;
 using Stilargo.Core.Training;
 
@@ -248,6 +250,24 @@ namespace Stilargo.Gameplay.Composition
         public GameConfig WithTown(TownSettings town)
         {
             Town = town ?? throw new ArgumentNullException(nameof(town));
+            return this;
+        }
+
+        /// <summary>From <c>Performance.json</c>; defaults until <see cref="WithPerformance"/> is called.</summary>
+        public PerformanceSettings Performance { get; private set; } = new PerformanceSettings();
+
+        public GameConfig WithPerformance(PerformanceSettings performance)
+        {
+            Performance = performance ?? throw new ArgumentNullException(nameof(performance));
+            return this;
+        }
+
+        /// <summary>From <c>Shadows.json</c>; defaults until <see cref="WithShadows"/> is called.</summary>
+        public ShadowFitSettings Shadows { get; private set; } = new ShadowFitSettings();
+
+        public GameConfig WithShadows(ShadowFitSettings shadows)
+        {
+            Shadows = shadows ?? throw new ArgumentNullException(nameof(shadows));
             return this;
         }
 

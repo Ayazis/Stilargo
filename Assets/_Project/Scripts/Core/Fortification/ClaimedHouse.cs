@@ -90,7 +90,7 @@ namespace Stilargo.Core.Fortification
         public float FortifiedFraction => FractionOf(_slots.Count(slot => slot.IsFilled), _slots.Count);
 
         /// <summary>Share of the building's garrison slots that hold a unit, 0 to 1.</summary>
-        public float OccupiedFraction => FractionOf(Building.Slots.Count(slot => slot.IsOccupied), Building.Slots.Count);
+        public float OccupiedFraction => FractionOf(Building.OccupiedCount, Building.Slots.Count);
 
         /// <summary>Floor area in cells: footprint times storeys, so bigger and taller buildings count for more.</summary>
         public int FloorCells => Building.Plot.Area.Width * Building.Plot.Area.Height * Building.Plot.Storeys;
@@ -108,8 +108,17 @@ namespace Stilargo.Core.Fortification
 
         public bool TryFindFreeSlot(FortificationSlotKind kind, out FortificationSlot slot)
         {
-            slot = _slots.FirstOrDefault(candidate => candidate.Kind == kind && !candidate.IsFilled);
-            return slot != null;
+            foreach (FortificationSlot candidate in _slots)
+            {
+                if (candidate.Kind == kind && !candidate.IsFilled)
+                {
+                    slot = candidate;
+                    return true;
+                }
+            }
+
+            slot = null;
+            return false;
         }
 
         public void TakeDamage(float amount)

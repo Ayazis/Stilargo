@@ -44,7 +44,7 @@ namespace Stilargo.Gameplay.World
 
             foreach (FogHideable hideable in _fogHideables)
             {
-                hideable.Construct(_world.VisibilityGrid);
+                hideable.Construct(_world.ShownFog);
             }
 
             context.Recruits.PlayerUnitJoined += SetUpPlayerRecruit;
@@ -60,7 +60,7 @@ namespace Stilargo.Gameplay.World
 
         private void SetUpEnemyRecruit(CombatUnit enemy)
         {
-            RequireComponent<FogHideable>(enemy).Construct(_world.VisibilityGrid);
+            RequireComponent<FogHideable>(enemy).Construct(_world.ShownFog);
         }
 
         private static T RequireComponent<T>(Component unit) where T : Component
