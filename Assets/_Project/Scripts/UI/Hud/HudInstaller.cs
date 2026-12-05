@@ -1,6 +1,7 @@
 using System;
 using Stilargo.Core.Fortification;
 using Stilargo.Core.Hud;
+using Stilargo.Core.Performance;
 using Stilargo.Gameplay.Audio;
 using Stilargo.Gameplay.Composition;
 using Stilargo.Gameplay.Fortification;
@@ -76,6 +77,18 @@ namespace Stilargo.UI.Hud
             _view.ShowHealthBars(_combat.HealthBars, _combat.Camera);
             _view.UseClickSound(_audio.Sounds);
             _combat.SelectionController.UseUiPointerBlocker(_view);
+            ShowFrameRate(context.Config.Performance);
+        }
+
+        // Added at runtime so the counter needs no scene change.
+        private void ShowFrameRate(PerformanceSettings settings)
+        {
+            if (!settings.IsFrameRateShown)
+            {
+                return;
+            }
+
+            gameObject.AddComponent<FrameRateOverlay>().Construct(new FrameRateMeter(settings));
         }
 
         private GameOptions CreateOptions(GameContext context)

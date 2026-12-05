@@ -77,6 +77,21 @@ namespace Stilargo.Tests.EditMode.Garrison
             Assert.Throws<ArgumentNullException>(() => building.TryOccupy(null, out _));
         }
 
+        [Test]
+        public void OccupiedCount_CountsTakenSlotsAndDropsOnRelease()
+        {
+            GarrisonBuilding building = CreateBuilding();
+            object first = new object();
+            building.TryOccupy(first, out _);
+            building.TryOccupy(new object(), out _);
+
+            Assert.AreEqual(2, building.OccupiedCount);
+
+            building.Release(first);
+
+            Assert.AreEqual(1, building.OccupiedCount);
+        }
+
         private static void FillAll(GarrisonBuilding building)
         {
             for (int index = 0; index < building.Slots.Count; index++)

@@ -59,7 +59,11 @@ namespace Stilargo.UI.Hud
             HudStyle.SetVisible(_claimHint, showsHint);
             HudStyle.SetVisible(_claimButton, canClaim);
             HudStyle.SetVisible(_shopSection, hasHouse);
-            _claimHint.text = _menu.ClaimHintText();
+            // Built only while shown: it is set again in the same frame the hint appears.
+            if (showsHint)
+            {
+                _claimHint.text = _menu.ClaimHintText();
+            }
 
             if (hasHouse)
             {

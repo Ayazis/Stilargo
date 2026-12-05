@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using Stilargo.Core.Fortification;
 using Stilargo.Core.Garrison;
 using Stilargo.Core.Intel;
@@ -36,7 +35,7 @@ namespace Stilargo.Core.Hud
                 return string.Empty;
             }
 
-            int occupied = building.Slots.Count(slot => slot.IsOccupied);
+            int occupied = building.OccupiedCount;
             string garrison = $"{occupied}/{building.Slots.Count} garrisoned";
             string name = building.Plot.Use.ToString();
             if (!_intel.TryGetKnownOwner(building, out KnownOwner owner))

@@ -1,5 +1,5 @@
 using System;
-using System.Linq;
+using System.Collections.Generic;
 using Stilargo.Core.City;
 using Stilargo.Core.Fortification;
 
@@ -17,7 +17,18 @@ namespace Stilargo.Core.Territory
 
         public int Count(Team team, PlotUse use)
         {
-            return _ledger.Houses.Count(house => house.IsOwnedBy(team) && house.Building.Plot.Use == use);
+            // A loop rather than LINQ: recruit costs and income ask every frame.
+            int count = 0;
+            IReadOnlyList<ClaimedHouse> houses = _ledger.Houses;
+            for (int i = 0; i < houses.Count; i++)
+            {
+                if (houses[i].IsOwnedBy(team) && houses[i].Building.Plot.Use == use)
+                {
+                    count++;
+                }
+            }
+
+            return count;
         }
 
         public bool Holds(Team team, PlotUse use)

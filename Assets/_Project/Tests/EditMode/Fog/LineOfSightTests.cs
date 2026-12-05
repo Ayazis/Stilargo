@@ -52,6 +52,32 @@ namespace Stilargo.Tests.EditMode.Fog
         }
 
         [Test]
+        public void SourceThatClimbsInPlace_SeesPastTheWallOnTheNextRefresh()
+        {
+            var source = new FakeVisionSource(1.5f, 5.5f, Radius);
+            _grid.Register(source);
+            _grid.Refresh();
+
+            source.EyeHeightMetres = WallHeightMetres + 1f;
+            _grid.Refresh();
+
+            Assert.AreEqual(VisibilityState.Visible, _grid.GetState(6, 5));
+        }
+
+        [Test]
+        public void SourceThatStepsBehindTheWall_LosesSightOfTheFarSide()
+        {
+            var source = new FakeVisionSource(6.5f, 5.5f, Radius);
+            _grid.Register(source);
+            _grid.Refresh();
+
+            source.Position = new WorldPoint(1.5f, 5.5f);
+            _grid.Refresh();
+
+            Assert.AreEqual(VisibilityState.Explored, _grid.GetState(8, 5));
+        }
+
+        [Test]
         public void WithoutABlocker_SightIsAPlainCircle()
         {
             var open = new VisibilityGrid(Size, Size, CellSize);

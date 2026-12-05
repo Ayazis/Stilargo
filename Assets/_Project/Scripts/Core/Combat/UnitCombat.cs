@@ -165,8 +165,9 @@ namespace Stilargo.Core.Combat
         {
             _visibleEnemies.Clear();
 
-            foreach (ICombatTarget enemy in situation.Enemies)
+            for (int i = 0; i < situation.Enemies.Count; i++)
             {
+                ICombatTarget enemy = situation.Enemies[i];
                 if (IsVisibleAndAlive(situation.UnitPosition, enemy))
                 {
                     _visibleEnemies.Add(enemy);

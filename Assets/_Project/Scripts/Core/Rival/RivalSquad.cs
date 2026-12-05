@@ -41,9 +41,25 @@ namespace Stilargo.Core.Rival
         /// <summary>Where the squad first gathered; its home until the rival owns a house.</summary>
         public Vector3 StartPosition { get; }
 
-        public bool HasAliveUnits => _units.Any(unit => unit.IsAlive);
+        public bool HasAliveUnits => LivingCount > 0;
 
-        public int LivingCount => _units.Count(unit => unit.IsAlive);
+        // A loop rather than LINQ: the brain, the HUD and the chronicle ask every frame.
+        public int LivingCount
+        {
+            get
+            {
+                int count = 0;
+                foreach (IRivalUnit unit in _units)
+                {
+                    if (unit.IsAlive)
+                    {
+                        count++;
+                    }
+                }
+
+                return count;
+            }
+        }
 
         /// <summary>Living units that take orders from the strategies, in squad order.</summary>
         public IEnumerable<IRivalUnit> Available => _units.Where(IsAvailable);

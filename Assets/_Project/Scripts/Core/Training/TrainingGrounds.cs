@@ -20,6 +20,7 @@ namespace Stilargo.Core.Training
         private readonly SkillProgression _progression;
         private readonly IStationedSoldiers _stationed;
         private readonly Dictionary<ClaimedHouse, TrainingPost> _posts = new Dictionary<ClaimedHouse, TrainingPost>();
+        private readonly List<ClaimedHouse> _lostPosts = new List<ClaimedHouse>();
         private readonly Dictionary<Soldier, float> _unawardedExperience = new Dictionary<Soldier, float>();
 
         public TrainingGrounds(TrainingSettings settings, SkillProgression progression, IStationedSoldiers stationed)
@@ -77,8 +78,7 @@ namespace Stilargo.Core.Training
                 throw new ArgumentNullException(nameof(building));
             }
 
-            bool isTraining = _posts.Keys.Any(house => house.Building == building && IsActive(house));
-            return isTraining ? _settings.SlotBonusShareWhileTraining : FullShare;
+            return IsTrainingIn(building) ? _settings.SlotBonusShareWhileTraining : FullShare;
         }
 
         public void Tick(float deltaSeconds)
@@ -123,10 +123,33 @@ namespace Stilargo.Core.Training
 
         private void DropLostPosts()
         {
-            foreach (ClaimedHouse house in _posts.Keys.Where(house => !IsActive(house)).ToList())
+            _lostPosts.Clear();
+            foreach (ClaimedHouse house in _posts.Keys)
+            {
+                if (!IsActive(house))
+                {
+                    _lostPosts.Add(house);
+                }
+            }
+
+            foreach (ClaimedHouse house in _lostPosts)
             {
                 _posts.Remove(house);
             }
+        }
+
+        // A loop rather than LINQ: every garrisoned soldier asks this every frame.
+        private bool IsTrainingIn(GarrisonBuilding building)
+        {
+            foreach (ClaimedHouse house in _posts.Keys)
+            {
+                if (house.Building == building && IsActive(house))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private bool IsActive(ClaimedHouse house)

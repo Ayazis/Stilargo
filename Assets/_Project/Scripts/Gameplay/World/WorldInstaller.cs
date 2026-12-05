@@ -49,6 +49,9 @@ namespace Stilargo.Gameplay.World
         /// </summary>
         public VisibilityGrid RivalVisibilityGrid { get; private set; }
 
+        /// <summary>The fog of war on screen: the player's, or both sides' while the AI plays both. Only for visuals.</summary>
+        public ShownFog ShownFog { get; private set; }
+
         public Wallet Wallet { get; private set; }
 
         public ScavengingArea ScavengingArea { get; private set; }
@@ -97,7 +100,8 @@ namespace Stilargo.Gameplay.World
             var blocker = new SubdividedSightBlocker(new CitySkyline(CityLayout, _citySpawner.StoreyHeightMetres), vision.FogCellsPerCityCell);
             VisibilityGrid = CreateFogGrid(vision.FogCellsPerCityCell, blocker);
             RivalVisibilityGrid = CreateFogGrid(vision.FogCellsPerCityCell, blocker);
-            _fogOverlay.Construct(VisibilityGrid);
+            ShownFog = new ShownFog(VisibilityGrid, RivalVisibilityGrid);
+            _fogOverlay.Construct(ShownFog, vision.FogEdgeSoftnessMetres);
             _fogTicker.Construct(VisibilityGrid, RivalVisibilityGrid);
         }
 
@@ -123,7 +127,7 @@ namespace Stilargo.Gameplay.World
             lootConfig.CacheCount = capture.StreetCachesOutOf(lootConfig.CacheCount);
             IReadOnlyList<LootCache> caches = new LootPlacer(_seed, lootConfig).Place(CityLayout);
             ScavengingArea = new ScavengingArea(caches, dropOff, _scavengeReach);
-            _lootCacheSpawner.Construct(caches, VisibilityGrid);
+            _lootCacheSpawner.Construct(caches, ShownFog);
         }
 
         private void RequireReferences()

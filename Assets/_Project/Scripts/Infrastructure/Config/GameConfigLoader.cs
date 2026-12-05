@@ -29,7 +29,9 @@ namespace Stilargo.Infrastructure.Config
                 .WithMatch(MatchConfig.Load())
                 .WithTraining(TrainingConfig.Load())
                 .WithCapture(CaptureConfig.Load())
-                .WithIntel(OwnershipConfig.Load());
+                .WithIntel(OwnershipConfig.Load())
+                .WithPerformance(PerformanceConfig.Load())
+                .WithShadows(ShadowsConfig.Load());
             RequireLevelsWithinSkillCap(config);
             return config;
         }

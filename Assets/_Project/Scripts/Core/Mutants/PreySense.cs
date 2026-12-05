@@ -27,8 +27,9 @@ namespace Stilargo.Core.Mutants
         {
             preyPosition = position;
             float nearest = float.PositiveInfinity;
-            foreach (ICombatTarget target in _prey)
+            for (int i = 0; i < _prey.Count; i++)
             {
+                ICombatTarget target = _prey[i];
                 if (target == null || !target.IsAlive)
                 {
                     continue;
@@ -47,8 +48,9 @@ namespace Stilargo.Core.Mutants
 
         public bool SeesPrey(Vector3 position)
         {
-            foreach (ICombatTarget target in _prey)
+            for (int i = 0; i < _prey.Count; i++)
             {
+                ICombatTarget target = _prey[i];
                 if (target != null && target.IsAlive && GroundDistance.Between(position, target.Position) <= _sightRangeMetres)
                 {
                     return true;

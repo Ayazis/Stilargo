@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using Stilargo.Core.Garrison;
 
 namespace Stilargo.Core.Fortification
@@ -14,6 +13,9 @@ namespace Stilargo.Core.Fortification
         private readonly FortificationSettings _settings;
         private readonly FortificationSlotLayout _layout;
         private readonly List<ClaimedHouse> _houses = new List<ClaimedHouse>();
+
+        // Many systems look houses up for every building every frame, so they are found by building, not by a scan.
+        private readonly Dictionary<GarrisonBuilding, ClaimedHouse> _houseByBuilding = new Dictionary<GarrisonBuilding, ClaimedHouse>();
 
         public HouseLedger(FortificationSettings settings, FortificationSlotLayout layout)
         {
@@ -34,8 +36,7 @@ namespace Stilargo.Core.Fortification
                 throw new ArgumentNullException(nameof(building));
             }
 
-            house = _houses.FirstOrDefault(candidate => candidate.Building == building);
-            return house != null;
+            return _houseByBuilding.TryGetValue(building, out house);
         }
 
         /// <summary>True when the team could claim the building now: it is new, unoccupied or another team's ruin.</summary>
@@ -53,6 +54,7 @@ namespace Stilargo.Core.Fortification
 
             var house = new ClaimedHouse(building, _layout.Create(building), _settings.HouseBaseHealthPoints);
             _houses.Add(house);
+            _houseByBuilding.Add(building, house);
             HouseCreated?.Invoke(house);
             return house;
         }

@@ -8,13 +8,17 @@ namespace Stilargo.Gameplay.Fog
     /// <summary>
     /// Paints the visibility grid into a texture that a full-screen pass lays over the rendered frame. Unseen cells
     /// are black (nothing shows, not even the map), explored cells out of view are in shadow (the map shows dimmed,
-    /// units there are hidden by <see cref="FogHideable"/>), visible cells are clear.
+    /// units there are hidden by <see cref="FogHideable"/>), visible cells are clear. The pass softens the edges
+    /// between cells and fades from the previous fog state to the newest one between refreshes.
     /// </summary>
     public sealed class FogOverlay : MonoBehaviour
     {
         private static readonly int FogMapId = Shader.PropertyToID("_FogMap");
         private static readonly int FogMapWorldSizeId = Shader.PropertyToID("_FogMapWorldSize");
         private static readonly int OutsideColorId = Shader.PropertyToID("_OutsideColor");
+        private static readonly int PreviousFogMapId = Shader.PropertyToID("_PreviousFogMap");
+        private static readonly int FogBlendId = Shader.PropertyToID("_FogBlend");
+        private static readonly int EdgeSoftnessId = Shader.PropertyToID("_EdgeSoftnessMetres");
 
         // Near-black rather than pure black, so the edge of the explored map reads as night, not a hole.
         [SerializeField] private Color32 _unseenColor = new Color32(5, 5, 6, 255);
@@ -24,11 +28,15 @@ namespace Stilargo.Gameplay.Fog
         [SerializeField] private Material _screenMaterial;
 
         private Material _material;
-        private VisibilityGrid _grid;
+        private IFogView _grid;
+        private readonly FogFade _fade = new FogFade();
         private Texture2D _texture;
+        private Texture2D _previousTexture;
         private Color32[] _pixels;
+        private VisibilityState[] _states;
+        private Color32[] _colorByState;
 
-        public void Construct(VisibilityGrid grid)
+        public void Construct(IFogView grid, float edgeSoftnessMetres)
         {
             if (grid == null)
             {
@@ -46,8 +54,12 @@ namespace Stilargo.Gameplay.Fog
             }
 
             _grid = grid;
-            CreateTexture();
-            CreateScreenPass();
+            _texture = CreateTexture();
+            _previousTexture = CreateTexture();
+            _pixels = new Color32[_grid.Width * _grid.Height];
+            _states = new VisibilityState[_pixels.Length];
+            CreatePalette();
+            CreateScreenPass(edgeSoftnessMetres);
             if (isActiveAndEnabled)
             {
                 _grid.Refreshed += Repaint;
@@ -65,6 +77,16 @@ namespace Stilargo.Gameplay.Fog
 
             _grid.Refreshed += Repaint;
             Repaint();
+        }
+
+        private void Update()
+        {
+            if (_material == null)
+            {
+                return;
+            }
+
+            _material.SetFloat(FogBlendId, _fade.FractionAt(Time.time));
         }
 
         private void OnDisable()
@@ -88,23 +110,36 @@ namespace Stilargo.Gameplay.Fog
             {
                 Destroy(_texture);
             }
+
+            if (_previousTexture != null)
+            {
+                Destroy(_previousTexture);
+            }
         }
 
-        private void CreateTexture()
+        private Texture2D CreateTexture()
         {
-            _texture = new Texture2D(_grid.Width, _grid.Height, TextureFormat.RGBA32, false)
+            return new Texture2D(_grid.Width, _grid.Height, TextureFormat.RGBA32, false)
             {
                 filterMode = FilterMode.Bilinear,
                 wrapMode = TextureWrapMode.Clamp
             };
-            _pixels = new Color32[_grid.Width * _grid.Height];
+        }
+
+        // Indexed by state, so a repaint looks each cell's colour up instead of branching on it.
+        private void CreatePalette()
+        {
+            _colorByState = new Color32[Enum.GetValues(typeof(VisibilityState)).Length];
+            _colorByState[(int)VisibilityState.Unseen] = _unseenColor;
+            _colorByState[(int)VisibilityState.Explored] = _shadowColor;
+            _colorByState[(int)VisibilityState.Visible] = _visibleColor;
         }
 
         // After post processing, so auto exposure and tonemapping can't lift the black back to grey.
-        private void CreateScreenPass()
+        private void CreateScreenPass(float edgeSoftnessMetres)
         {
             _material = new Material(_screenMaterial);
-            _material.SetTexture(FogMapId, _texture);
+            _material.SetFloat(EdgeSoftnessId, edgeSoftnessMetres);
             _material.SetVector(FogMapWorldSizeId, new Vector4(_grid.Width * _grid.CellSize, _grid.Height * _grid.CellSize, 0f, 0f));
 
             CustomPassVolume volume = gameObject.AddComponent<CustomPassVolume>();
@@ -118,33 +153,24 @@ namespace Stilargo.Gameplay.Fog
             });
         }
 
+        // The newest state goes into the older texture, which then becomes the newest: the pass fades between them.
         private void Repaint()
         {
-            for (int y = 0; y < _grid.Height; y++)
+            _grid.CopyStatesTo(_states);
+            for (int i = 0; i < _states.Length; i++)
             {
-                for (int x = 0; x < _grid.Width; x++)
-                {
-                    _pixels[(y * _grid.Width) + x] = ColorFor(_grid.GetState(x, y));
-                }
+                _pixels[i] = _colorByState[(int)_states[i]];
             }
 
+            (_texture, _previousTexture) = (_previousTexture, _texture);
             _texture.SetPixels32(_pixels);
             _texture.Apply();
+            _fade.Restart(Time.time);
+            _material.SetTexture(FogMapId, _texture);
+            _material.SetTexture(PreviousFogMapId, _previousTexture);
+            _material.SetFloat(FogBlendId, _fade.FractionAt(Time.time));
             // Beyond the map is darkness only while the fog is on; with it off, anything placed out there must show too.
             _material.SetColor(OutsideColorId, _grid.IsFogEnabled ? (Color)_outsideColor : _visibleColor);
-        }
-
-        private Color32 ColorFor(VisibilityState state)
-        {
-            switch (state)
-            {
-                case VisibilityState.Visible:
-                    return _visibleColor;
-                case VisibilityState.Explored:
-                    return _shadowColor;
-                default:
-                    return _unseenColor;
-            }
         }
     }
 }

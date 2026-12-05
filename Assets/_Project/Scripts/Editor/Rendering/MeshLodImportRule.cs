@@ -1,0 +1,88 @@
+using UnityEditor;
+using UnityEngine;
+
+namespace Stilargo.Editor.Rendering
+{
+    /// <summary>
+    /// Prepares the static town models on import. First <see cref="CoplanarFaceFix"/> removes z-fighting (bricks and
+    /// mortar in one plane flickered). Then each mesh gets Mesh LODs: the buildings carry hundreds of thousands of
+    /// triangles and were drawn at full detail into every shadow cascade, however far away. Models whose faces all
+    /// meet at hard edges get their levels from <see cref="GeometryOnlyMeshLods"/>, as Unity's generator stops there.
+    /// Characters (skinned) are left alone.
+    /// </summary>
+    public sealed class MeshLodImportRule : AssetPostprocessor
+    {
+        private const string ModelsFolder = "Assets/_Project/Art/Models/";
+        private const string CharactersFolder = "Assets/_Project/Art/Models/Units/";
+
+        // Raise when the rule changes, so Unity re-imports the models it covers.
+        private const uint RuleVersion = 9;
+
+        public override uint GetVersion()
+        {
+            return RuleVersion;
+        }
+
+        private bool IsCovered => assetPath.StartsWith(ModelsFolder) && !assetPath.StartsWith(CharactersFolder);
+
+        // Unity's own import-time LODs would be built before the faces are fixed; this rule builds them afterwards.
+        private void OnPreprocessModel()
+        {
+            if (IsCovered)
+            {
+                ((ModelImporter)assetImporter).generateMeshLods = false;
+            }
+        }
+
+        private void OnPostprocessModel(GameObject model)
+        {
+            if (!IsCovered)
+            {
+                return;
+            }
+
+            var importer = (ModelImporter)assetImporter;
+            foreach (MeshFilter filter in model.GetComponentsInChildren<MeshFilter>(true))
+            {
+                Mesh mesh = filter.sharedMesh;
+                if (mesh == null)
+                {
+                    continue;
+                }
+
+                Mesh earlierGeometry = GeometryOnlyMeshLods.GeometryCopy(mesh);
+                try
+                {
+                    FixFaces(mesh);
+                    GenerateLods(mesh, earlierGeometry, importer);
+                }
+                finally
+                {
+                    Object.DestroyImmediate(earlierGeometry);
+                }
+            }
+        }
+
+        private void FixFaces(Mesh mesh)
+        {
+            (int removed, int recessed) = CoplanarFaceFix.Apply(mesh);
+            if (removed > 0 || recessed > 0)
+            {
+                Debug.Log($"{assetPath}: removed {removed} duplicate faces, moved {recessed} faces behind coplanar details.");
+            }
+        }
+
+        // Unity's generator first; for hard-edged models a positions-only copy; and if even that gives up on the fixed
+        // faces, coarse levels from the geometry as imported (far away, the fixed overlaps are smaller than a pixel).
+        private static void GenerateLods(Mesh mesh, Mesh earlierGeometry, ModelImporter importer)
+        {
+            MeshLodUtility.GenerateMeshLods(mesh, importer.meshLodGenerationFlags, importer.maximumMeshLod);
+            if (mesh.lodCount > 1 || GeometryOnlyMeshLods.TryGenerate(mesh, importer.meshLodGenerationFlags, importer.maximumMeshLod))
+            {
+                return;
+            }
+
+            GeometryOnlyMeshLods.TryGenerateCoarseFrom(mesh, earlierGeometry, importer.meshLodGenerationFlags, importer.maximumMeshLod);
+        }
+    }
+}

@@ -42,7 +42,25 @@ namespace Stilargo.Core.Garrison
         /// <summary>Road cell centre (Y = 0) a unit walks to before entering.</summary>
         public Vector3 Entrance { get; }
 
-        public bool HasFreeSlot => _slots.Any(slot => !slot.IsOccupied);
+        public bool HasFreeSlot => FirstFreeSlot() != null;
+
+        // Plain loops in this class: HUD, capture and intel code ask every building about its slots every frame.
+        public int OccupiedCount
+        {
+            get
+            {
+                int count = 0;
+                foreach (GarrisonSlot slot in _slots)
+                {
+                    if (slot.IsOccupied)
+                    {
+                        count++;
+                    }
+                }
+
+                return count;
+            }
+        }
 
         /// <summary>
         /// Puts the occupant in the first free slot; false when the building is full.
@@ -55,7 +73,7 @@ namespace Stilargo.Core.Garrison
                 throw new InvalidOperationException("Occupant already holds a slot in this building.");
             }
 
-            slot = _slots.FirstOrDefault(candidate => !candidate.IsOccupied);
+            slot = FirstFreeSlot();
             if (slot == null)
             {
                 return false;
@@ -90,8 +108,30 @@ namespace Stilargo.Core.Garrison
                 throw new ArgumentNullException(nameof(occupant));
             }
 
-            slot = _slots.FirstOrDefault(candidate => ReferenceEquals(candidate.Occupant, occupant));
-            return slot != null;
+            foreach (GarrisonSlot candidate in _slots)
+            {
+                if (ReferenceEquals(candidate.Occupant, occupant))
+                {
+                    slot = candidate;
+                    return true;
+                }
+            }
+
+            slot = null;
+            return false;
+        }
+
+        private GarrisonSlot FirstFreeSlot()
+        {
+            foreach (GarrisonSlot slot in _slots)
+            {
+                if (!slot.IsOccupied)
+                {
+                    return slot;
+                }
+            }
+
+            return null;
         }
     }
 }

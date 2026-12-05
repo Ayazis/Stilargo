@@ -48,8 +48,9 @@ namespace Stilargo.Core.Scavenging
         {
             LootCache nearest = null;
             float nearestDistance = float.MaxValue;
-            foreach (LootCache cache in Caches)
+            for (int i = 0; i < Caches.Count; i++)
             {
+                LootCache cache = Caches[i];
                 float distance = DistanceSquared(cache.Position, position);
                 if (!cache.IsLooted && distance < nearestDistance)
                 {

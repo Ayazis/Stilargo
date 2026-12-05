@@ -21,6 +21,16 @@ namespace Stilargo.Core.Hud
         private const string AtCapacityText = "Barracks full";
         private const string StrengthFormat = "Soldiers: {0} / {1}";
 
+        // The panel asks for every line and label every frame; each is formatted again only when its numbers change.
+        private readonly TextMemo<(int Living, int Max)> _strengthText =
+            new TextMemo<(int Living, int Max)>(strength => string.Format(StrengthFormat, strength.Living, strength.Max));
+        private readonly TextMemo<int> _specialistHeader =
+            new TextMemo<int>(cost => string.Format(SpecialistHeaderFormat, cost));
+        private readonly TextMemo<int> _trainingText = new TextMemo<int>(seconds => string.Format(TrainingFormat, seconds));
+        private readonly TextMemo<int> _rawLabel = new TextMemo<int>(cost => string.Format(RawFormat, cost));
+        private readonly TextMemo<int> _trainedLabel = new TextMemo<int>(cost => string.Format(TrainedFormat, cost));
+        private readonly Dictionary<RecruitOrder, string> _specialistLabels = new Dictionary<RecruitOrder, string>();
+
         private readonly Barracks _barracks;
 
         public RecruitMenu(Barracks barracks)
@@ -36,9 +46,9 @@ namespace Stilargo.Core.Hud
         /// <summary>One specialist offer per skill, in skill display order.</summary>
         public IReadOnlyList<RecruitOrder> SpecialistOffers { get; }
 
-        public string StrengthText => string.Format(StrengthFormat, _barracks.LivingUnits, _barracks.Settings.MaxLivingUnits);
+        public string StrengthText => _strengthText.For((_barracks.LivingUnits, _barracks.Settings.MaxLivingUnits));
 
-        public string SpecialistHeader => string.Format(SpecialistHeaderFormat, _barracks.CostOf(RecruitOrder.Specialist(default)));
+        public string SpecialistHeader => _specialistHeader.For(_barracks.CostOf(RecruitOrder.Specialist(default)));
 
         /// <summary>Why nothing can be recruited right now, or that the barracks is ready.</summary>
         public string StatusText
@@ -48,7 +58,7 @@ namespace Stilargo.Core.Hud
                 switch (_barracks.Check(RecruitOrder.Raw))
                 {
                     case RecruitResult.CoolingDown:
-                        return string.Format(TrainingFormat, (int)Math.Ceiling(_barracks.CooldownRemainingSeconds));
+                        return _trainingText.For((int)Math.Ceiling(_barracks.CooldownRemainingSeconds));
                     case RecruitResult.AtCapacity:
                         return AtCapacityText;
                     default:
@@ -61,10 +71,11 @@ namespace Stilargo.Core.Hud
         {
             if (order.IsSpecialist)
             {
-                return order.Specialty.ToString();
+                return SpecialistLabel(order);
             }
 
-            return string.Format(order.Tier == RecruitTier.Raw ? RawFormat : TrainedFormat, _barracks.CostOf(order));
+            TextMemo<int> label = order.Tier == RecruitTier.Raw ? _rawLabel : _trainedLabel;
+            return label.For(_barracks.CostOf(order));
         }
 
         public bool CanRecruit(RecruitOrder order)
@@ -75,6 +86,18 @@ namespace Stilargo.Core.Hud
         public RecruitResult Recruit(RecruitOrder order)
         {
             return _barracks.TryRecruit(order);
+        }
+
+        // Enum names are slow to build on Mono, and a skill's name never changes.
+        private string SpecialistLabel(RecruitOrder order)
+        {
+            if (!_specialistLabels.TryGetValue(order, out string label))
+            {
+                label = order.Specialty.ToString();
+                _specialistLabels.Add(order, label);
+            }
+
+            return label;
         }
     }
 }

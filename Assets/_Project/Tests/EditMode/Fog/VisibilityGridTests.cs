@@ -138,6 +138,36 @@ namespace Stilargo.Tests.EditMode.Fog
             Assert.IsFalse(_grid.IsVisible(new WorldPoint(-5f, 50f)));
         }
 
+        [Test]
+        public void CopyStatesTo_CopiesEveryCellRowByRow()
+        {
+            _grid.Register(new FakeVisionSource(2.5f, 2.5f, Radius));
+            _grid.Refresh();
+            var states = new VisibilityState[Size * Size];
+
+            _grid.CopyStatesTo(states);
+
+            for (int y = 0; y < Size; y++)
+            {
+                for (int x = 0; x < Size; x++)
+                {
+                    Assert.AreEqual(_grid.GetState(x, y), states[(y * Size) + x]);
+                }
+            }
+        }
+
+        [Test]
+        public void CopyStatesTo_WrongLength_Throws()
+        {
+            Assert.Throws<ArgumentException>(() => _grid.CopyStatesTo(new VisibilityState[Size]));
+        }
+
+        [Test]
+        public void CopyStatesTo_Null_Throws()
+        {
+            Assert.Throws<ArgumentNullException>(() => _grid.CopyStatesTo(null));
+        }
+
         [TestCase(0, Size, CellSize)]
         [TestCase(Size, 0, CellSize)]
         [TestCase(Size, Size, 0f)]

@@ -7,11 +7,11 @@ namespace Stilargo.Gameplay.Fog
     /// <summary>Hides this object's renderers whenever its position is not currently visible.</summary>
     public sealed class FogHideable : MonoBehaviour
     {
-        private VisibilityGrid _grid;
+        private IFogView _grid;
         private Renderer[] _renderers;
         private Transform _transform;
 
-        public void Construct(VisibilityGrid grid)
+        public void Construct(IFogView grid)
         {
             if (grid == null)
             {

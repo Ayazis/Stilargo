@@ -84,6 +84,29 @@ namespace Stilargo.Tests.EditMode.Intel
             Assert.AreEqual(0, _sightings.Markers.Count);
         }
 
+        [Test]
+        public void Markers_OldestFirst_EqualAgesKeepTheOrderTheEnemiesWereFirstSeen()
+        {
+            var secondSpot = new Vector3(5f, 0f, -5f);
+            var thirdSpot = new Vector3(-5f, 0f, 5f);
+            var second = new FakeCombatTarget(secondSpot, 10f);
+            var third = new FakeCombatTarget(thirdSpot, 10f);
+            _sources.Enemies.Add(second);
+            _sources.Enemies.Add(third);
+            LeaveSight();
+            _sight.Hide(secondSpot);
+            _sight.Hide(thirdSpot);
+            second.Position = HiddenSpot;
+            third.Position = HiddenSpot;
+
+            _sightings.Tick(1f);
+
+            Assert.AreEqual(3, _sightings.Markers.Count);
+            Assert.AreEqual(SeenSpot, _sightings.Markers[0].Position);
+            Assert.AreEqual(secondSpot, _sightings.Markers[1].Position);
+            Assert.AreEqual(thirdSpot, _sightings.Markers[2].Position);
+        }
+
         private void LeaveSight()
         {
             _sightings.Tick(1f);
