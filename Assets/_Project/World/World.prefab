@@ -362,6 +362,31 @@ MonoBehaviour:
     _church: {fileID: 4645845173754664766, guid: 7b3b08b9936ce3946b37aec9401881c4, type: 3}
     _school: {fileID: 4472183971635357765, guid: 78e9ffbf7d055064381bc20c91ff6001, type: 3}
     _tavern: {fileID: 452146836551575921, guid: 8853623bb91f1dd4eb2b5913d19ea087, type: 3}
+    _rowHouseVariants:
+    - _prefab: {fileID: 4287575590559954974, guid: c07d50032ef9c6c4da96ad7eab4a9210, type: 3}
+      _frontageMetres: 6
+      _storeys: 3
+    - _prefab: {fileID: 6508388350051667787, guid: 61796ff96c5bb5a4893582ee078aadbd, type: 3}
+      _frontageMetres: 6
+      _storeys: 4
+    - _prefab: {fileID: 7658661036539268864, guid: 32e7a1a237796fe49acbb8688582b4bf, type: 3}
+      _frontageMetres: 8
+      _storeys: 3
+    - _prefab: {fileID: 3869927009955052381, guid: 6d0b527f13903014dbdbafd8c48272f7, type: 3}
+      _frontageMetres: 8
+      _storeys: 4
+    - _prefab: {fileID: 1530301344856482204, guid: 7a54ba0a8690ebf419f9240e6b11282a, type: 3}
+      _frontageMetres: 8
+      _storeys: 3
+    - _prefab: {fileID: 6101083109829384074, guid: 4ddda08d7e9025b4c98e8fc8a6cc3b62, type: 3}
+      _frontageMetres: 10
+      _storeys: 3
+    - _prefab: {fileID: 6394791064446239120, guid: a245312b96c622b46b01e051110e7efd, type: 3}
+      _frontageMetres: 10
+      _storeys: 4
+    - _prefab: {fileID: 9184508196476072800, guid: aad1d5f748c29a44492e2963d32ff098, type: 3}
+      _frontageMetres: 10
+      _storeys: 4
   _canalModels:
     _quayWall: {fileID: 6771202368201156902, guid: 3f698fee630e4af45ac8b6ce17322f53, type: 3}
     _quaySteps: {fileID: 2625521193424274049, guid: 54fd5f23f497cfd468507c74a5c87ce1, type: 3}

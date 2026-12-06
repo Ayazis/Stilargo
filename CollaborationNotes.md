@@ -630,3 +630,10 @@ Opening the project in Unity 6000.6.10f1 (batch test/build) rewrote `GraphicsSet
   one per plot by frontage, storeys and the plot seed. The old `RowHouse` stays as the fallback.
 - `CanalTownModelAssets` registers and assigns the variants; `Main.unity` was regenerated with
   `MainSceneCreator.Recreate`. Ci: no need to sign off first, per FL, but shout if this clashes with your work.
+
+## 2026-12-06 (FL/Claude) — phase 5 start: scanned wood and iron
+
+- `CanalTownModelAssets` looks for Frame, Shutter*, Wood, Timber and Iron now use CC0 scans (new texture folders
+  under `Art/Textures`). Rebuilt all canal-town prefabs, the World prefab and `Main.unity`.
+- Gotcha: `Build Canal Town Prefabs` re-saves the prefabs and drops their baked `RoofProfile`; run
+  `Build World Prefab` afterwards or the game throws on start.

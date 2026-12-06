@@ -17,6 +17,12 @@ namespace Stilargo.Editor.World
     {
         // Poly Haven CC0 scans; tile sizes are the real-world sizes Poly Haven lists for them.
         private const string BrickTextures = "red_brick";
+        private const string PaintedWoodTextures = "distressed_painted_planks";
+        private const string DoorWoodTextures = "weathered_planks";
+        private const string TimberTextures = "weathered_brown_planks";
+        private const float WoodMetresPerTile = 2f;
+        private const string IronTextures = "rusty_painted_metal";
+        private const float IronMetresPerTile = 1f;
         private const float BrickMetresPerTile = 1.4f;
         private const string StoneTextures = "beige_wall_001";
         private const float StoneMetresPerTile = 2f;
@@ -148,14 +154,14 @@ namespace Stilargo.Editor.World
             { "RoofUnder", HouseMaterialLook.Painted(new Color(0.12f, 0.08f, 0.06f), 0.1f) },
             { "Zinc", HouseMaterialLook.Weathered(new Color(0.55f, 0.57f, 0.58f), 0.55f) },
             { "Glass", HouseMaterialLook.Painted(new Color(0.04f, 0.05f, 0.06f), 0.92f) },
-            { "Frame", HouseMaterialLook.Weathered(new Color(0.78f, 0.75f, 0.68f), 0.35f) },
-            { "Shutter", HouseMaterialLook.Weathered(new Color(0.27f, 0.3f, 0.14f), 0.35f) },
-            { "ShutterFaded", HouseMaterialLook.Weathered(new Color(0.38f, 0.4f, 0.24f), 0.25f) },
-            { "ShutterBlue", HouseMaterialLook.Weathered(new Color(0.2f, 0.3f, 0.36f), 0.3f) },
+            { "Frame", HouseMaterialLook.Scanned(new Color(1f, 0.98f, 0.94f), PaintedWoodTextures, WoodMetresPerTile) },
+            { "Shutter", HouseMaterialLook.Scanned(new Color(0.54f, 0.62f, 0.34f), PaintedWoodTextures, WoodMetresPerTile) },
+            { "ShutterFaded", HouseMaterialLook.Scanned(new Color(0.76f, 0.83f, 0.59f), PaintedWoodTextures, WoodMetresPerTile) },
+            { "ShutterBlue", HouseMaterialLook.Scanned(new Color(0.4f, 0.62f, 0.88f), PaintedWoodTextures, WoodMetresPerTile) },
             { "Curtain", HouseMaterialLook.Painted(new Color(0.75f, 0.72f, 0.64f), 0.1f) },
-            { "Wood", HouseMaterialLook.Weathered(new Color(0.16f, 0.09f, 0.05f), 0.3f) },
-            { "Timber", HouseMaterialLook.Weathered(new Color(0.32f, 0.22f, 0.13f), 0.2f) },
-            { "Iron", HouseMaterialLook.Painted(new Color(0.05f, 0.05f, 0.05f), 0.45f) },
+            { "Wood", HouseMaterialLook.Scanned(new Color(0.52f, 0.35f, 0.22f), DoorWoodTextures, WoodMetresPerTile) },
+            { "Timber", HouseMaterialLook.Scanned(new Color(0.84f, 0.75f, 0.58f), TimberTextures, WoodMetresPerTile) },
+            { "Iron", HouseMaterialLook.Scanned(new Color(0.2f, 0.2f, 0.2f), IronTextures, IronMetresPerTile) },
             { "Bronze", HouseMaterialLook.Weathered(new Color(0.36f, 0.26f, 0.12f), 0.5f) },
             { "Terracotta", HouseMaterialLook.Weathered(new Color(0.55f, 0.32f, 0.18f), 0.2f) },
             { "CanvasA", HouseMaterialLook.Painted(new Color(0.7f, 0.66f, 0.56f), 0.1f) },
