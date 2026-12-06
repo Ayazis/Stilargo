@@ -662,3 +662,9 @@ Opening the project in Unity 6000.6.10f1 (batch test/build) rewrote `GraphicsSet
 - PhotoTour can now frame buildings: pose entries with `buildingIndex` + `subject` ("front"/"roof"), `yawDegrees`
   swings the camera round it; the tour logs every building's index. `isHudHidden` renders without HUD.
   `-photoTourFile <path>` runs a one-off tour file instead of the shipped one.
+
+## 2026-12-06 (FL/Claude) — AAA phase 3: fewer trees
+
+- New `Vegetation.json` (`VegetationSettings`): park tree spacing (7 → 14 m) and garden area per tree (40 → 120 m²),
+  passed to `ParkDressing` / `GardenDressing` via `CityPlan.WithVegetation`. `Town.json` → `treeSpacingCells` 3 → 8.
+  `CitySpawner` and `WorldInstaller` changed (only the dressing wiring).

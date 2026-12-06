@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Stilargo.Core.City;
 using UnityEngine;
 
 namespace Stilargo.Gameplay.City
@@ -14,7 +15,6 @@ namespace Stilargo.Gameplay.City
         private const float WallSegmentMetres = 2f;
         private const float SpotSpacingMetres = 3.5f;
         private const float SpotMarginMetres = 1.5f;
-        private const float SquareMetresPerTree = 40f;
         private const float BedMinAreaSquareMetres = 30f;
         private const float LineMinAreaSquareMetres = 50f;
         private const int Shrubs = 2;
@@ -23,11 +23,13 @@ namespace Stilargo.Gameplay.City
 
         private readonly LandmarkMaterials _materials;
         private readonly PropModels _models;
+        private readonly float _squareMetresPerTree;
 
-        public GardenDressing(LandmarkMaterials materials, PropModels models)
+        public GardenDressing(LandmarkMaterials materials, PropModels models, VegetationSettings vegetation)
         {
             _materials = materials ?? throw new ArgumentNullException(nameof(materials));
             _models = models ?? throw new ArgumentNullException(nameof(models));
+            _squareMetresPerTree = (vegetation ?? throw new ArgumentNullException(nameof(vegetation))).GardenSquareMetresPerTree;
         }
 
         public void Dress(PlotFrame frame, PropFactory props)
@@ -37,7 +39,7 @@ namespace Stilargo.Gameplay.City
             PlotEdges.Line(props, frame, _models[PropKind.GardenWall], WallSegmentMetres);
 
             var spots = new Queue<Vector3>(PropScatter.Spots(frame, SpotSpacingMetres, SpotMarginMetres, random));
-            foreach (PropKind kind in Contents(frame.Width * frame.Depth, random))
+            foreach (PropKind kind in Contents(frame.Width * frame.Depth, _squareMetresPerTree, random))
             {
                 if (spots.Count == 0)
                 {
@@ -48,9 +50,9 @@ namespace Stilargo.Gameplay.City
             }
         }
 
-        private static IEnumerable<PropKind> Contents(float area, System.Random random)
+        private static IEnumerable<PropKind> Contents(float area, float squareMetresPerTree, System.Random random)
         {
-            int trees = Math.Max(1, (int)(area / SquareMetresPerTree));
+            int trees = Math.Max(1, (int)(area / squareMetresPerTree));
             for (int index = 0; index < trees; index++)
             {
                 yield return FruitTrees[random.Next(FruitTrees.Length)];

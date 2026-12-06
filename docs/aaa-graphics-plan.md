@@ -86,8 +86,11 @@ the Blender scripts), not in decals.
 
 ## Phase 3: composition and vegetation
 
-1. **Tree rules:** fewer, better-placed trees so streets and squares stay readable from the RTS camera; mix of
-   cypresses, single large canopies and low shrubs. Density, spacing and keep-clear zones in config.
+1. **Tree rules:** first pass done (2026-12-06): street trees every 8 cells instead of 3, park trees 14 m apart
+   instead of 7, one garden tree per 120 m² instead of 40 (`Vegetation.json`, `Town.json` → `treeSpacingCells`).
+   Streets, the bell tower and houses show again from the RTS camera. Still to do: cypresses and low shrubs in the
+   mix, keep-clear zones. Note: from the overview the roof moss now reads as green specks on every roof; tone it
+   down or replace it in Phase 1.
 2. Better tree look: vertex-shader wind bend instead of whole-plant lean.
 3. Open spaces: squares and junctions kept clear for set dressing and gameplay.
 

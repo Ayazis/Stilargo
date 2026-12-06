@@ -21,5 +21,14 @@ namespace Stilargo.Gameplay.City
 
         /// <summary>The town whose canal and entries the city also draws.</summary>
         public CanalTown Town { get; }
+
+        /// <summary>How densely parks and gardens are planted; the defaults until <see cref="WithVegetation"/>.</summary>
+        public VegetationSettings Vegetation { get; private set; } = new VegetationSettings();
+
+        public CityPlan WithVegetation(VegetationSettings vegetation)
+        {
+            Vegetation = vegetation ?? throw new ArgumentNullException(nameof(vegetation));
+            return this;
+        }
     }
 }

@@ -316,6 +316,15 @@ namespace Stilargo.Gameplay.Composition
             return this;
         }
 
+        /// <summary>From <c>Vegetation.json</c>; defaults until <see cref="WithVegetation"/> is called.</summary>
+        public VegetationSettings Vegetation { get; private set; } = new VegetationSettings();
+
+        public GameConfig WithVegetation(VegetationSettings vegetation)
+        {
+            Vegetation = vegetation ?? throw new ArgumentNullException(nameof(vegetation));
+            return this;
+        }
+
         /// <summary>From <c>BuildingWear.json</c>; defaults until <see cref="WithBuildingWear"/> is called.</summary>
         public BuildingWearSettings BuildingWear { get; private set; } = new BuildingWearSettings().Disabled();
 

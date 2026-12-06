@@ -38,6 +38,7 @@ namespace Stilargo.Infrastructure.Config
                 .WithWind(WindConfig.Load())
                 .WithStreetDetail(StreetDetailConfig.Load())
                 .WithBuildingWear(BuildingWearConfig.Load())
+                .WithVegetation(VegetationConfig.Load())
                 .WithSkyline(SkylineConfig.Load())
                 .WithRenderScale(GraphicsConfig.Load())
                 .WithPhotoTour(PhotoTourConfig.Load());

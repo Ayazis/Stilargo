@@ -25,7 +25,7 @@
     },
     "streetLife": {
         "lampSpacingCells": 7,
-        "treeSpacingCells": 3,
+        "treeSpacingCells": 8,
         "clutterChance": 0.12
     },
     "canalTown": {

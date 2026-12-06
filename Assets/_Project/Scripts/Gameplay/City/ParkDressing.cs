@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using Stilargo.Core.City;
 using UnityEngine;
 
 namespace Stilargo.Gameplay.City
@@ -15,7 +16,6 @@ namespace Stilargo.Gameplay.City
         private const float LawnHeightMetres = 0.06f;
         private const float KerbHeightMetres = 0.15f;
         private const float KerbThicknessMetres = 0.25f;
-        private const float TreeSpacingMetres = 7f;
         private const float TreeMarginMetres = 2f;
         private const int PineEvery = 3;
         private const float CentrepieceMinAreaSquareMetres = 300f;
@@ -27,13 +27,18 @@ namespace Stilargo.Gameplay.City
         private static readonly Vector3 GazeboFootprint = new Vector3(4.8f, 1f, 4.8f);
         private static readonly Vector3 MonumentFootprint = new Vector3(2.6f, 1f, 2.6f);
 
+        // Wildflower clumps are scattered on their own grid, independent of how far apart the trees stand.
+        private const float FlowerSpacingMetres = 3.5f;
+
         private readonly LandmarkMaterials _materials;
         private readonly PropModels _models;
+        private readonly float _treeSpacingMetres;
 
-        public ParkDressing(LandmarkMaterials materials, PropModels models)
+        public ParkDressing(LandmarkMaterials materials, PropModels models, VegetationSettings vegetation)
         {
             _materials = materials ?? throw new ArgumentNullException(nameof(materials));
             _models = models ?? throw new ArgumentNullException(nameof(models));
+            _treeSpacingMetres = (vegetation ?? throw new ArgumentNullException(nameof(vegetation))).ParkTreeSpacingMetres;
         }
 
         public void Dress(PlotFrame frame, PropFactory props)
@@ -50,7 +55,7 @@ namespace Stilargo.Gameplay.City
             AddTrees(props, frame, random, hasCentrepiece);
             AddBenches(props, frame.GroundCentre, hasCentrepiece);
             int clumps = (int)(frame.Width * frame.Depth / SquareMetresPerFlowerClump);
-            foreach (Vector3 spot in PropScatter.Spots(frame, TreeSpacingMetres * Half, 1f, random).Take(clumps))
+            foreach (Vector3 spot in PropScatter.Spots(frame, FlowerSpacingMetres, 1f, random).Take(clumps))
             {
                 props.Model(_models[PropKind.WildflowerClump], spot, PropScatter.AnyHeading(random));
             }
@@ -66,7 +71,7 @@ namespace Stilargo.Gameplay.City
         private void AddTrees(PropFactory props, PlotFrame frame, System.Random random, bool hasCentrepiece)
         {
             int index = 0;
-            foreach (Vector3 spot in PropScatter.Spots(frame, TreeSpacingMetres, TreeMarginMetres, random))
+            foreach (Vector3 spot in PropScatter.Spots(frame, _treeSpacingMetres, TreeMarginMetres, random))
             {
                 if (hasCentrepiece && Vector3.Distance(spot, frame.GroundCentre) < CentrepieceClearanceMetres)
                 {

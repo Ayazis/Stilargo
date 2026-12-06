@@ -99,7 +99,7 @@ namespace Stilargo.Gameplay.City
             CacheComponents();
             CityLayout layout = plan.Layout;
             var waterBodies = new WaterBodies(water, _landmarkMaterials.Water);
-            _dressings = CreateDressings(waterBodies);
+            _dressings = CreateDressings(waterBodies, plan.Vegetation);
             _props = new PropFactory(transform);
             _roofs = new RoofHeights();
             _canal = new CanalBuilder(plan.Town.Canal, _canalModels, waterBodies, layout.CellSize);
@@ -123,15 +123,15 @@ namespace Stilargo.Gameplay.City
             _navMeshSurface.AddData();
         }
 
-        private Dictionary<PlotUse, IPlotDressing> CreateDressings(WaterBodies water)
+        private Dictionary<PlotUse, IPlotDressing> CreateDressings(WaterBodies water, VegetationSettings vegetation)
         {
             return new Dictionary<PlotUse, IPlotDressing>
             {
-                { PlotUse.Park, new ParkDressing(_landmarkMaterials, _propModels) },
+                { PlotUse.Park, new ParkDressing(_landmarkMaterials, _propModels, vegetation) },
                 { PlotUse.Water, new WaterDressing(water, _propModels) },
                 { PlotUse.Market, new MarketDressing(_landmarkMaterials, _propModels) },
                 { PlotUse.Plaza, new PlazaDressing(_landmarkMaterials, _propModels) },
-                { PlotUse.Garden, new GardenDressing(_landmarkMaterials, _propModels) },
+                { PlotUse.Garden, new GardenDressing(_landmarkMaterials, _propModels, vegetation) },
                 { PlotUse.Yard, new YardDressing(_landmarkMaterials, _propModels) },
                 { PlotUse.Fountain, new FountainDressing(_propModels) },
                 { PlotUse.Meadow, new MeadowDressing(_landmarkMaterials, _propModels) },
