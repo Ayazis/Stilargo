@@ -33,7 +33,6 @@ namespace Stilargo.Editor.World
                     new Placement(new Vector3(0.55f, 0f, 0.15f), 40f))
             },
             { PropKind.StreetPlanter, new ScannedProp("planter_box_01", 0.6f, new Placement(Vector3.zero, 0f)) },
-            { PropKind.ParkBench, new ScannedProp("painted_wooden_bench", 0.85f, new Placement(Vector3.zero, 0f)) },
             {
                 PropKind.Planter, new ScannedProp("planter_pot_clay", 0.55f,
                     new Placement(new Vector3(-0.6f, 0f, 0f), 0f),

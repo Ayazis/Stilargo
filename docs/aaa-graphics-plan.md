@@ -1,23 +1,29 @@
 # AAA graphics plan
 
-Goal: the town should stop looking generic and procedural from the RTS camera. Each step ends with a Windows build
-and the same PhotoTour screenshots, so we can compare looks shot by shot. Claude can't judge looks from code: the
-user checks every step in the exe.
+Goal: from the RTS camera, the town should reach the **level of visual beauty** of Company of Heroes 3: rich, worn,
+lived-in and readable. CoH3 sets the bar, not the content or style; Stilargo keeps its own canal town. Reference shots
+are in `ConceptArt/QualityReference/`.
 
-## Where we stand (2026-12-05, uncommitted work on `feature/aaa-graphics`)
+Each step ends with a Windows build and the same PhotoTour screenshots, so looks can be compared shot by shot against
+the previous set and the reference board. Claude can't judge looks from code: the user checks every step in the exe.
 
-Done in this pass (see `CollaborationNotes.md`, 2026-12-05):
-- PhotoTour screenshot tool (`-photoTour <folder>`, `Config/PhotoTour.json`).
-- Golden-hour sun (25°, 4500 K), a shadowless bounce fill light, Neutral tonemapping with a warmer grade.
-- HDRP water for canal and pond (`Config/Water.json`).
-- Trees rebuilt with branching skeletons and scanned leaf cards; new CC0 plaster, bark, grass and soil textures.
-- Corner house inside-out faces fixed.
+## What makes the reference beautiful
 
-Still open:
-- Bounced light is faked by the fill light: SSGI, ray tracing and reflection probes are all off, nothing is baked.
-- Houses still repeat: about a dozen whole-house models, placed one per plot (`CitySpawner` →
-  `BuildingModels.For(plot)`), no per-copy variation, no decals, no clutter rules.
-- No wind on vegetation, no upscaling (DLSS/FSR off), no dynamic resolution.
+Checked against our 2026-12-06 shots (`docs/screenshots/2026-12-06/`):
+
+| Quality | Reference | Us (2026-12-06) |
+|---|---|---|
+| Light and mood | Soft, restrained daylight, aerial haze | Close: golden hour, SSGI, presets |
+| Surface wear | Every wall, roof and street is stained, faded, damp, mossy | Clean, even colours; reads procedural |
+| Ground | Cobbles blend into dirt, worn paths, layers of decals | One paving texture, hard kerbs, blocky quay walls |
+| Composition | Streets and squares readable; trees frame them | Dense trees hide streets and houses |
+| Building variety | Strong colour per house, awnings, signs, laundry, balconies | Small colour shifts, uniform windows |
+| Small detail density | Clutter, vehicles, barriers, statues at every junction | Props only by house fronts |
+| Depth | Haze and backdrop give distance | Hills exist but little depth haze |
+| Battle traces | Craters, scorch, rubble | Impact dust only |
+
+Realistic target: about 80% of the reference's polish with code-built houses, CC0 scans and rules. The remaining
+gap is hand-crafted signature pieces (hero buildings), see Phase 8.
 
 ## Decisions (2026-12-06, FL)
 
@@ -27,70 +33,97 @@ Still open:
 3. **Mood:** presets per match (e.g. morning / golden hour / overcast) from `Config/Lighting.json`.
 4. **Houses:** code-built (Blender scripts, modular parts, per-copy variation) plus artist-made or scanned hero
    buildings where they pay off (church, market hall).
+5. **Quality bar:** CoH3's level of beauty (2026-12-06). Phases below are ordered by impact on that bar.
+
+## Done so far
+
+- PhotoTour screenshot tool (`-photoTour <folder>`, `Config/PhotoTour.json`).
+- Light: golden-hour sun, Neutral tonemapping with warmer grade, SSGI through the match volume, `Lighting.json`
+  presets `goldenHour` / `morning` / `overcast` (`MatchLighting`), volumetric fog for misty mornings.
+- Upscaling: `Graphics.json` → `renderScalePercent`; below 100 the pipeline upscales with DLSS, then FSR 2, then STP.
+- HDRP water for canal and ponds (`Config/Water.json`), rippling.
+- Trees with branching skeletons and scanned leaf cards; wind (`Wind.json`, whole-plant lean).
+- Houses: per-copy colour tints (`BuildingVariation.json`, `BuildingTinter`); 8 row-house variants
+  (`Tools/Art/build_row_house_variants.py`, `HouseVariantPicker`).
+- Street detail first pass (`StreetDetail.json`, `StreetDetailPlanner`): grime decals at wall feet (procedural
+  placeholders), clutter props by house fronts; puddle, stain and moss decals on streets.
+- Chimney smoke from chimney pots (`ChimneyTopsBaker`), impact dust (`ImpactDust`), hills ring (`DistantHills`).
+- Scanned CC0 textures for shutters, frames, doors, timber, ironwork; scanned props (crates, barrels, planters, rocks)
+  scaled to set heights (`Tools/Art/fetch_cc0_models.py`, `ScannedPropAssets`).
+
+Known issue: block reflection probes (`BlockReflectionProbes`) are off by default; with them on, town views drop to
+5–9 fps. Open: find why they keep costing after their one capture, or bake probes in the editor.
 
 ## Phase 0: comparison baseline
 
-- ~~PhotoTour tool~~ done. Still to do: commit the current pass, capture a "baseline" shot set, and collect a small
-  reference board (same camera heights) to compare against.
+1. Commit the current pass.
+2. Reference board: the CoH3 shots in `ConceptArt/QualityReference/`.
+3. Add a PhotoTour shot at the reference's camera height and tilt (high three-quarter view over a square), so every
+   step has one directly comparable frame.
 
-## Phase 1: light and mood (changes the whole frame)
+## Phase 1: wear and weathering (biggest impact)
 
-1. ~~Real bounced light~~ done (2026-12-06): SSGI on through the match's own volume; the fill light is off unless
-   a preset sets it. Block reflection probes (`BlockReflectionProbes`, 32 of them) exist but are **off by default**:
-   with them on, town views drop to 5–9 fps (countryside stays at 60), even at 128 px cubes. Open: find why they
-   keep costing after their one capture (cache thrash?), or bake probes in the editor instead.
-2. ~~Low sun~~ done. ~~Lighting.json~~ done (2026-12-06): presets `goldenHour`, `morning`, `overcast`, picked by
-   name or at random per match (`MatchLighting`).
-3. ~~Warmer grade~~ done. Optional: hand-made LUT per preset.
+Every surface gets age. Clean, even colours are the main reason the town reads procedural.
 
-## Phase 2: houses stop repeating
+1. **Facade wear:** grime streaks under windows and sills, damp darkening at wall feet, faded and patched plaster.
+   Detail masks or vertex colour from the Blender scripts, blended in `HdrpMaterials`; amounts per house from
+   `BuildingVariation.json` (the "dirt amount" item).
+2. **Roof wear:** moss and lichen on tiles, colour variation per tile, darker valleys and eaves.
+3. **Real decals:** replace the procedural placeholders (`Tools/Art/make_atmosphere_textures.py`) with CC0 scanned
+   decals: leaks, water stains, patched plaster, posters.
+4. **Edge wear:** bevelled and chipped edges on stone trim, kerbs and quay walls.
 
-1. **Variation per copy:** ~~plaster, shutter, door and roof colours~~ done (2026-12-06, `BuildingVariation.json`,
-   `BuildingTinter`, seeded by plot corner). Still to do: dirt amount, mirroring (needs `RoofProfile` support) and
-   window state.
-2. **Modular houses:** first pass done (2026-12-06): 8 row-house variants (`Tools/Art/build_row_house_variants.py`:
-   6/8/10 m frontage, 3 or 4 storeys, gable or hip roofs, door left/right, shops, balconies, chimney positions).
-   `HouseVariantPicker` picks per plot by frontage, storeys and seed. Still to do: variants for the other house
-   styles, true part-by-part assembly (dormers, mixed storey heights inside one row). Originally: build houses from parts (ground floor, storeys, window bays, roof shape, chimneys, dormers,
-   balconies) so widths and rooflines differ along a street. Starts as Blender CLI parts plus a Core assembler with
-   EditMode tests. Bigger change to `CitySpawner`: plan it with Ci first.
-3. ~~Storytelling detail~~ first pass done (2026-12-06, `StreetDetail.json`): grime decals at the foot of building
-   fronts, clutter props on the pavement by house fronts, chosen by rule (`StreetDetailPlanner`). Still to do:
-   leaks, patched plaster, posters, laundry; the decal textures are procedural placeholders
-   (`Tools/Art/make_atmosphere_textures.py`). Originally: HDRP decals (leaks, grime, patched plaster, posters) and clutter (bins, laundry, plants,
-   bikes) placed by rules.
+## Phase 2: ground
 
-## Phase 3: ground and vegetation
+1. Cobbles blending into dirt and worn paths where people walk (height-blended layers).
+2. Kerbs, drains, moss in cracks, broken setts.
+3. Rebuild the quay walls so they stop reading as blocks: capping stones, uneven joints, waterline stain.
+4. Ground cover along walls and in yards.
 
-1. Ground variety: ~~puddles, stains, moss decals on streets~~ done (2026-12-06). Still to do: cobbles blending into dirt, worn paths, kerbs, drains, moss in cracks, puddles, street decals.
-2. ~~Trees with scanned leaf cards~~ done. ~~Wind~~ done (2026-12-06, `Wind.json`: whole plants lean about their
-   foot; a vertex-shader bend would look better). Still to do: ground cover scattered along walls and in yards.
-3. ~~HDRP water for the canal and ponds~~ done.
+## Phase 3: composition and vegetation
 
-## Phase 4: life and atmosphere
+1. **Tree rules:** fewer, better-placed trees so streets and squares stay readable from the RTS camera; mix of
+   cypresses, single large canopies and low shrubs. Density, spacing and keep-clear zones in config.
+2. Better tree look: vertex-shader wind bend instead of whole-plant lean.
+3. Open spaces: squares and junctions kept clear for set dressing and gameplay.
 
-1. Ambient motion: ~~chimney smoke~~ done (from the chimney pot itself since 2026-12-06: `canal_kit.py` writes
-   `<model>.chimneys.json`, `ChimneyTopsBaker` bakes it into `ChimneyTops`; models without it fall back to the roof top), ~~rippling water~~ done. Still to do: birds, flags, laundry.
-2. Combat traces: ~~muzzle flash~~ (existing), ~~dust where shots land~~ done (`ImpactDust`). Still to do: debris,
-   scorch decals.
-3. Weather: ~~overcast with clouds, misty morning fog, light shafts (volumetric fog)~~ done as `Lighting.json`
-   presets. Still to do: rain with wet surfaces.
-4. Skyline: ~~rolling hills ring~~ done (`Skyline.json`, `DistantHills`). Still to do: distant town, towers.
+## Phase 4: building character
 
-Upscaling (decision 2): ~~`Graphics.json` → `renderScalePercent`~~ done; below 100 the pipeline upscales with
-DLSS, then FSR 2, then STP. Quality levels per GPU tier are still open.
+1. Stronger colour range per house (palette per street, still seeded).
+2. Window state (open/closed shutters, curtains, flower boxes), mirroring (needs `RoofProfile` support).
+3. Awnings, shop signs, laundry lines, balconies.
+4. Variants for the other house styles; true part-by-part assembly (dormers, mixed storey heights in one row).
+   Bigger change to `CitySpawner`: plan it with Ci first.
 
-## Phase 5: asset quality pass (runs alongside phases 2–4)
+## Phase 5: set dressing
 
-Started (2026-12-06): shutters, frames, doors, timber and ironwork now use Poly Haven CC0 scans
-(`distressed_painted_planks`, `weathered_planks`, `weathered_brown_planks`, `rusty_painted_metal`) instead of flat
-colours. Roof tiles stay untextured geometry. Street clutter (`CrateStack`, `BarrelGroup`, `StreetPlanter`) now uses scanned
-Poly Haven models, as do `ParkBench`, `Planter`, `RockA` and `RockB`; each scan is scaled to a set height in metres (`Tools/Art/fetch_cc0_models.py`, `ScannedPropAssets`). Phase 2.2's first pass (row-house variants) is done without waiting on Ci (FL, 2026-12-06).
+1. Junction and square rules: carts, bikes, barrels, sandbags, barriers, benches, statues, fountains.
+2. Parked vehicles (CC0 or simple).
+3. Ambient motion: birds, flags, laundry in the wind.
 
+## Phase 6: depth and atmosphere
 
-- Better Blender scripts: trim sheets, bevelled edges, random edge damage, vertex-colour blended materials.
-- More and better texture sets (Poly Haven CC0) and scanned props.
-- Optional: hero buildings (church, market hall, town hall) made by an artist or from scans.
+1. Aerial haze tuned so distance reads (per preset).
+2. Skyline: distant town, towers, mountains behind the hills.
+3. Rain with wet surfaces.
+4. Optional: hand-made LUT per preset.
+
+## Phase 7: battle traces
+
+1. Scorch, crater and debris decals where explosions land.
+2. Rubble and dust piles.
+3. Building damage (holes, broken roofs) is a gameplay and architecture decision: plan with Ci first.
+
+## Phase 8: hero buildings
+
+Church, market hall, town hall: made by an artist, or from CC0 scans. These close most of the gap that code-built
+houses leave.
+
+## Ongoing: asset quality and performance
+
+- Blender scripts: trim sheets, bevels, random edge damage, vertex-colour blended materials.
+- More and better CC0 texture sets and scanned props.
+- Quality levels per GPU tier; profile after each phase against decision 2.
 
 ## Rules that apply to every step
 
