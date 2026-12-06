@@ -58,6 +58,9 @@ namespace Stilargo.Editor.Rendering
         // when the low-tilt view fills with bright sky.
         private const float ExposureCompensationEv = 0.2f;
         private const int DecalAtlasSizePixels = 4096;
+
+        // Street wear plus building wear put well over HDRP's default 512 decals in a town view; extra ones are dropped.
+        private const int MaxDecalsOnScreen = 2048;
         private const float MinRenderScalePercent = 50f;
         private const float MaxRenderScalePercent = 100f;
         private const float ExposureLimitMinEv100 = 10f;
@@ -139,12 +142,13 @@ namespace Stilargo.Editor.Rendering
             return pipeline;
         }
 
-        // Street wear and facade grime are HDRP decals (StreetDecals); a larger atlas keeps them sharp.
+        // Street wear, facade grime and building wear are HDRP decals; a larger atlas keeps them sharp.
         private static void ApplyDecalSupport(ref RenderPipelineSettings settings)
         {
             settings.supportDecals = true;
             settings.decalSettings.atlasWidth = DecalAtlasSizePixels;
             settings.decalSettings.atlasHeight = DecalAtlasSizePixels;
+            settings.lightLoopSettings.maxDecalsOnScreen = MaxDecalsOnScreen;
         }
 
         // Graphics.json's renderScalePercent below 100 renders smaller and upscales: DLSS first, then FSR 2, then STP.

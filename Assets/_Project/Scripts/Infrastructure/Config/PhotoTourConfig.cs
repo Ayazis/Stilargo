@@ -16,27 +16,41 @@ namespace Stilargo.Infrastructure.Config
         public const string FileName = "PhotoTour.json";
         public const string CommandLineFlag = "-photoTour";
 
+        /// <summary>Optional: a tour file to read instead of the shipped <see cref="FileName"/>, for one-off reviews.</summary>
+        public const string FileCommandLineFlag = "-photoTourFile";
+
         // JsonUtility maps field names to JSON keys, so these fields are named like the keys instead of _camelCase.
         [SerializeField] private float warmupSeconds = PhotoTourSettings.DefaultWarmupSeconds;
         [SerializeField] private float settleSeconds = PhotoTourSettings.DefaultSettleSeconds;
         [SerializeField] private bool isFogLifted = PhotoTourSettings.DefaultIsFogLifted;
+        [SerializeField] private string lightingPresetName = string.Empty;
+        [SerializeField] private bool isHudHidden;
         [SerializeField] private PhotoPoseEntry[] poses = Array.Empty<PhotoPoseEntry>();
 
         public static PhotoTourSettings Load()
         {
-            string folder = FolderFrom(Environment.GetCommandLineArgs());
+            string[] arguments = Environment.GetCommandLineArgs();
+            string folder = FolderFrom(arguments);
             if (folder == null)
             {
                 return PhotoTourSettings.Off;
             }
 
-            return ConfigFile.Read<PhotoTourConfig>(FileName).ToSettings(Path.GetFullPath(folder));
+            string tourFile = ValueAfter(arguments, FileCommandLineFlag);
+            PhotoTourConfig config = tourFile == null ? ConfigFile.Read<PhotoTourConfig>(FileName) : ConfigFile.ReadFrom<PhotoTourConfig>(Path.GetFullPath(tourFile));
+            return config.ToSettings(Path.GetFullPath(folder));
         }
 
         /// <summary>The folder after <see cref="CommandLineFlag"/>, or null when the flag is absent.</summary>
         public static string FolderFrom(string[] arguments)
         {
-            int index = Array.IndexOf(arguments, CommandLineFlag);
+            return ValueAfter(arguments, CommandLineFlag);
+        }
+
+        // The argument after flag, or null when the flag is absent.
+        private static string ValueAfter(string[] arguments, string flag)
+        {
+            int index = Array.IndexOf(arguments, flag);
             if (index < 0)
             {
                 return null;
@@ -44,7 +58,7 @@ namespace Stilargo.Infrastructure.Config
 
             if (index + 1 >= arguments.Length)
             {
-                throw new InvalidOperationException($"{CommandLineFlag} needs a folder to write the screenshots to.");
+                throw new InvalidOperationException($"{flag} needs a path after it.");
             }
 
             return arguments[index + 1];
@@ -54,8 +68,10 @@ namespace Stilargo.Infrastructure.Config
         {
             try
             {
-                return new PhotoTourSettings(outputFolder, warmupSeconds, settleSeconds, poses.Select(pose => pose.ToPose()))
-                    .WithFogLifted(isFogLifted);
+                return new PhotoTourSettings(outputFolder, warmupSeconds, settleSeconds, poses.Select(pose => pose.ToShot()))
+                    .WithFogLifted(isFogLifted)
+                    .WithLightingPreset(lightingPresetName)
+                    .WithHudHidden(isHudHidden);
             }
             catch (ArgumentException exception)
             {

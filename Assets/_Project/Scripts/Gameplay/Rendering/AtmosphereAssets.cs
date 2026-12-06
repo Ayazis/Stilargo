@@ -14,6 +14,7 @@ namespace Stilargo.Gameplay.Rendering
         [SerializeField] private Material _puddle;
         [SerializeField] private Material _stain;
         [SerializeField] private Material _moss;
+        [SerializeField] private Material _roofMoss;
         [SerializeField] private Material _smoke;
         [SerializeField] private Material _dust;
         [SerializeField] private Material _hills;
@@ -26,13 +27,15 @@ namespace Stilargo.Gameplay.Rendering
 
         public Material Moss => _moss;
 
+        public Material RoofMoss => _roofMoss;
+
         public Material Smoke => _smoke;
 
         public Material Dust => _dust;
 
         public Material Hills => _hills;
 
-        public bool IsComplete => _wallGrime != null && _puddle != null && _stain != null && _moss != null && _smoke != null && _dust != null && _hills != null;
+        public bool IsComplete => _wallGrime != null && _puddle != null && _stain != null && _moss != null && _roofMoss != null && _smoke != null && _dust != null && _hills != null;
 
         public void Assign(Material wallGrime, Material puddle, Material stain, Material moss)
         {
@@ -40,6 +43,11 @@ namespace Stilargo.Gameplay.Rendering
             _puddle = puddle;
             _stain = stain;
             _moss = moss;
+        }
+
+        public void AssignBuildingWear(Material roofMoss)
+        {
+            _roofMoss = roofMoss;
         }
 
         public void AssignEffects(Material smoke, Material dust, Material hills)

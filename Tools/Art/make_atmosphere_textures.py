@@ -1,9 +1,10 @@
-"""Renders the procedural decal and particle textures under Art/Textures/atmosphere (no external sources).
+"""Renders the decal and particle textures under Art/Textures/atmosphere.
 
-Run: python Tools/Art/make_atmosphere_textures.py
+Run: python -I Tools/Art/make_atmosphere_textures.py
 Each texture is RGBA; alpha is the decal's opacity. Colours stay inside PBR-valid albedo (no pure black/white).
 """
 import os
+
 import numpy as np
 from PIL import Image
 
@@ -97,6 +98,17 @@ def puff(name, r, g, b):
     save(name, colour(r, g, b, shape), blob)
 
 
+def roof_moss():
+    # Dark olive moss and pale lichen crusting old roof tiles in irregular patches.
+    noise = fbm(SIZE, RNG, base=6)
+    alpha = np.clip((noise * radial(SIZE, 0.9) - 0.15) * 5, 0, 0.95)
+    lichen = np.clip((fbm(SIZE, RNG, base=24) - 0.55) * 6, 0, 1)[:, :, None]
+    moss_rgb = np.array([0.16, 0.19, 0.08])
+    lichen_rgb = np.array([0.45, 0.46, 0.34])
+    rgb = moss_rgb * (1 - lichen) + lichen_rgb * lichen
+    save("RoofMoss", rgb, alpha)
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     wall_grime()
@@ -105,4 +117,5 @@ if __name__ == "__main__":
     moss()
     puff("SmokePuff", 0.62, 0.6, 0.58)
     puff("DustPuff", 0.55, 0.48, 0.38)
+    roof_moss()
     print("wrote", sorted(os.listdir(OUT)))

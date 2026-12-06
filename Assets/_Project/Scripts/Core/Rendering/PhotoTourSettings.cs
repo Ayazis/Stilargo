@@ -16,21 +16,23 @@ namespace Stilargo.Core.Rendering
 
         private PhotoTourSettings()
         {
-            Poses = Array.Empty<PhotoPose>();
+            Shots = Array.Empty<IPhotoShot>();
             WarmupSeconds = DefaultWarmupSeconds;
             SettleSeconds = DefaultSettleSeconds;
         }
 
-        private PhotoTourSettings(PhotoTourSettings basis, bool isFogLifted)
+        private PhotoTourSettings(PhotoTourSettings basis)
         {
             OutputFolder = basis.OutputFolder;
             WarmupSeconds = basis.WarmupSeconds;
             SettleSeconds = basis.SettleSeconds;
-            Poses = basis.Poses;
-            IsFogLifted = isFogLifted;
+            Shots = basis.Shots;
+            IsFogLifted = basis.IsFogLifted;
+            LightingPresetName = basis.LightingPresetName;
+            IsHudHidden = basis.IsHudHidden;
         }
 
-        public PhotoTourSettings(string outputFolder, float warmupSeconds, float settleSeconds, IEnumerable<PhotoPose> poses)
+        public PhotoTourSettings(string outputFolder, float warmupSeconds, float settleSeconds, IEnumerable<IPhotoShot> shots)
         {
             if (string.IsNullOrWhiteSpace(outputFolder))
             {
@@ -47,21 +49,21 @@ namespace Stilargo.Core.Rendering
                 throw new ArgumentOutOfRangeException(nameof(settleSeconds), settleSeconds, "Must be above zero, so exposure and anti-aliasing settle.");
             }
 
-            PhotoPose[] list = (poses ?? throw new ArgumentNullException(nameof(poses))).ToArray();
-            if (list.Length == 0 || list.Any(pose => pose == null))
+            IPhotoShot[] list = (shots ?? throw new ArgumentNullException(nameof(shots))).ToArray();
+            if (list.Length == 0 || list.Any(shot => shot == null))
             {
-                throw new ArgumentException("At least one pose is required, and none may be missing.", nameof(poses));
+                throw new ArgumentException("At least one shot is required, and none may be missing.", nameof(shots));
             }
 
-            if (list.Select(pose => pose.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() != list.Length)
+            if (list.Select(shot => shot.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() != list.Length)
             {
-                throw new ArgumentException("Pose names must be unique: each names a screenshot file.", nameof(poses));
+                throw new ArgumentException("Shot names must be unique: each names a screenshot file.", nameof(shots));
             }
 
             OutputFolder = outputFolder;
             WarmupSeconds = warmupSeconds;
             SettleSeconds = settleSeconds;
-            Poses = list;
+            Shots = list;
         }
 
         /// <summary>No tour: the normal game.</summary>
@@ -77,15 +79,36 @@ namespace Stilargo.Core.Rendering
         /// <summary>Time at each pose before its picture, for temporal anti-aliasing and exposure.</summary>
         public float SettleSeconds { get; }
 
-        public IReadOnlyList<PhotoPose> Poses { get; }
+        public IReadOnlyList<IPhotoShot> Shots { get; }
 
         /// <summary>True when the player's fog of war is lifted for the tour, so the whole town shows.</summary>
-        public bool IsFogLifted { get; }
+        public bool IsFogLifted { get; private set; }
+
+        /// <summary>True when the shots are rendered without the HUD and other overlays, showing only the scene.</summary>
+        public bool IsHudHidden { get; private set; }
 
         /// <summary>The same tour with the fog of war lifted, or kept.</summary>
         public PhotoTourSettings WithFogLifted(bool isFogLifted)
         {
-            return new PhotoTourSettings(this, isFogLifted);
+            return new PhotoTourSettings(this) { IsFogLifted = isFogLifted };
+        }
+
+        /// <summary>The same tour with the HUD left out of the shots, or kept in.</summary>
+        public PhotoTourSettings WithHudHidden(bool isHudHidden)
+        {
+            return new PhotoTourSettings(this) { IsHudHidden = isHudHidden };
+        }
+
+        /// <summary>
+        /// The lighting preset every tour runs under, so shots of different builds compare; null keeps the match's own
+        /// choice from <c>Lighting.json</c>.
+        /// </summary>
+        public string LightingPresetName { get; private set; }
+
+        /// <summary>The same tour under the named lighting preset, or the match's own choice for null or empty.</summary>
+        public PhotoTourSettings WithLightingPreset(string presetName)
+        {
+            return new PhotoTourSettings(this) { LightingPresetName = string.IsNullOrWhiteSpace(presetName) ? null : presetName };
         }
     }
 }

@@ -16,7 +16,7 @@ namespace Stilargo.Tests.EditMode.Rendering
         public void Off_IsNotRequested()
         {
             Assert.IsFalse(PhotoTourSettings.Off.IsRequested);
-            Assert.AreEqual(0, PhotoTourSettings.Off.Poses.Count);
+            Assert.AreEqual(0, PhotoTourSettings.Off.Shots.Count);
         }
 
         [Test]
@@ -25,7 +25,7 @@ namespace Stilargo.Tests.EditMode.Rendering
             var settings = new PhotoTourSettings("Shots", 5f, 1f, new[] { Pose("a"), Pose("b") });
 
             Assert.IsTrue(settings.IsRequested);
-            Assert.AreEqual(2, settings.Poses.Count);
+            Assert.AreEqual(2, settings.Shots.Count);
         }
 
         [Test]
@@ -35,7 +35,26 @@ namespace Stilargo.Tests.EditMode.Rendering
 
             Assert.IsTrue(settings.IsFogLifted);
             Assert.AreEqual("Shots", settings.OutputFolder);
-            Assert.AreEqual(1, settings.Poses.Count);
+            Assert.AreEqual(1, settings.Shots.Count);
+        }
+
+        [Test]
+        public void WithLightingPreset_KeepsFogAndNamesThePreset()
+        {
+            PhotoTourSettings settings = new PhotoTourSettings("Shots", 5f, 1f, new[] { Pose("a") })
+                .WithFogLifted(true)
+                .WithLightingPreset("goldenHour");
+
+            Assert.AreEqual("goldenHour", settings.LightingPresetName);
+            Assert.IsTrue(settings.IsFogLifted);
+        }
+
+        [Test]
+        public void WithEmptyLightingPreset_KeepsTheMatchChoice()
+        {
+            PhotoTourSettings settings = new PhotoTourSettings("Shots", 5f, 1f, new[] { Pose("a") }).WithLightingPreset(" ");
+
+            Assert.IsNull(settings.LightingPresetName);
         }
 
         [Test]

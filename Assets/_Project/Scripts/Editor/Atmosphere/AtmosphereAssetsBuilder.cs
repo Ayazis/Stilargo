@@ -19,6 +19,7 @@ namespace Stilargo.Editor.Atmosphere
         private const string MaterialFolder = "Assets/_Project/Art/Materials/Atmosphere";
         private const float PuddleSmoothness = 0.92f;
         private const float DrySurface = 0f;
+        private const float FullOpacity = 1f;
         private const string HillTextures = "Grass004";
         private const float HillMetresPerTile = 30f;
         private static readonly Color HillTint = new Color(0.72f, 0.74f, 0.6f);
@@ -39,6 +40,7 @@ namespace Stilargo.Editor.Atmosphere
                 Save(HdrpMaterials.CreateDecal(LoadDecalTexture("Puddle"), PuddleSmoothness), "Puddle"),
                 Save(HdrpMaterials.CreateDecal(LoadDecalTexture("Stain"), DrySurface), "Stain"),
                 Save(HdrpMaterials.CreateDecal(LoadDecalTexture("Moss"), DrySurface), "Moss"));
+            assets.AssignBuildingWear(Save(WearDecal("RoofMoss"), "RoofMoss"));
             assets.AssignEffects(
                 Save(HdrpMaterials.CreateParticle(LoadDecalTexture("SmokePuff")), "SmokePuff"),
                 Save(HdrpMaterials.CreateParticle(LoadDecalTexture("DustPuff")), "DustPuff"),
@@ -53,6 +55,14 @@ namespace Stilargo.Editor.Atmosphere
         {
             AtmosphereAssets assets = AssetDatabase.LoadAssetAtPath<AtmosphereAssets>(AssetPath);
             return assets != null && assets.IsComplete ? assets : Build();
+        }
+
+        // Wear decals carry their strength in the texture's alpha, so they draw at full global opacity.
+        private static Material WearDecal(string textureName)
+        {
+            Material material = HdrpMaterials.CreateDecal(LoadDecalTexture(textureName), DrySurface);
+            HdrpMaterials.SetDecalOpacity(material, FullOpacity);
+            return material;
         }
 
         private static Material HillMaterial()

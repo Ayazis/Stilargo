@@ -79,6 +79,27 @@ namespace Stilargo.Tests.EditMode.Rendering
         }
 
         [Test]
+        public void Pinned_AlwaysUsesTheNamedPresetAndKeepsBounceLight()
+        {
+            var random = new MatchLightingSettings(new[] { Preset("a"), Preset("b") }, MatchLightingSettings.RandomPresetName)
+                .WithBounceLight(false, true);
+
+            MatchLightingSettings pinned = random.Pinned("b");
+
+            Assert.AreEqual("b", pinned.PresetFor(new System.Random(0)).Name);
+            Assert.IsFalse(pinned.IsScreenSpaceGlobalIlluminationEnabled);
+            Assert.IsTrue(pinned.AreBlockReflectionProbesEnabled);
+        }
+
+        [Test]
+        public void Pinned_RejectsAnUnknownPreset()
+        {
+            var settings = new MatchLightingSettings(new[] { Preset("a") }, "a");
+
+            Assert.Throws<ArgumentException>(() => settings.Pinned("b"));
+        }
+
+        [Test]
         public void ConfigFromJson_ReadsPresetAndProbes()
         {
             var config = new LightingConfig();

@@ -2,6 +2,7 @@
     "warmupSeconds": 25,
     "settleSeconds": 2.5,
     "isFogLifted": true,
+    "lightingPresetName": "goldenHour",
     "poses": [
         { "name": "01_overview", "focusEastMetres": 140, "focusNorthMetres": 110, "heightMetres": 110, "pitchDegrees": 55, "yawDegrees": 0 },
         { "name": "02_town_default", "focusEastMetres": 110, "focusNorthMetres": 95, "heightMetres": 35, "pitchDegrees": 55, "yawDegrees": 20 },

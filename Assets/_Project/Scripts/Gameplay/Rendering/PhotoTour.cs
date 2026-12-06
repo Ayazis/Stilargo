@@ -1,6 +1,8 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
+using Stilargo.Core.City;
 using Stilargo.Core.Rendering;
 using Stilargo.Gameplay.CameraControl;
 using UnityEngine;
@@ -9,16 +11,21 @@ namespace Stilargo.Gameplay.Rendering
 {
     /// <summary>
     /// Takes the screenshots of a <see cref="PhotoTourSettings"/> from the match camera, then quits. A review tool:
-    /// the camera rig is switched off while it runs so the poses are exact.
+    /// the camera rig is switched off while it runs so the poses are exact. It logs every building's index first, so
+    /// a tour file can frame any of them (<see cref="BuildingShot"/>).
     /// </summary>
     public sealed class PhotoTour : MonoBehaviour
     {
         private const string ScreenshotExtension = ".png";
 
+        private const int ColourDepthBits = 24;
+
         private PhotoTourSettings _settings;
         private RtsCameraRig _rig;
+        private Camera _camera;
+        private CityLayout _layout;
 
-        public void Construct(PhotoTourSettings settings, RtsCameraRig rig)
+        public void Construct(PhotoTourSettings settings, RtsCameraRig rig, CityLayout layout)
         {
             if (_settings != null)
             {
@@ -37,6 +44,14 @@ namespace Stilargo.Gameplay.Rendering
             }
 
             _rig = rig;
+            _camera = rig.GetComponent<Camera>();
+            if (_camera == null)
+            {
+                throw new InvalidOperationException($"{nameof(PhotoTour)} needs a Camera on the {nameof(RtsCameraRig)}.");
+            }
+
+            _layout = layout ?? throw new ArgumentNullException(nameof(layout));
+            LogBuildings();
             StartCoroutine(Run());
         }
 
@@ -46,13 +61,28 @@ namespace Stilargo.Gameplay.Rendering
             Directory.CreateDirectory(_settings.OutputFolder);
             Transform view = _rig.transform;
             _rig.enabled = false;
-            foreach (PhotoPose pose in _settings.Poses)
+            RenderTexture sceneOnly = _settings.IsHudHidden ? RenderIntoTexture() : null;
+            if (sceneOnly != null)
             {
-                Place(view, pose);
+                StartCoroutine(MirrorToWindow(sceneOnly));
+            }
+
+            foreach (IPhotoShot shot in _settings.Shots)
+            {
+                Place(view, shot.PoseIn(_layout));
                 yield return new WaitForSecondsRealtime(_settings.SettleSeconds);
                 yield return new WaitForEndOfFrame();
-                ScreenCapture.CaptureScreenshot(Path.Combine(_settings.OutputFolder, pose.Name + ScreenshotExtension));
-                Debug.Log($"[PhotoTour] {pose.Name}");
+                string path = Path.Combine(_settings.OutputFolder, shot.Name + ScreenshotExtension);
+                if (sceneOnly == null)
+                {
+                    ScreenCapture.CaptureScreenshot(path);
+                }
+                else
+                {
+                    SaveTexture(sceneOnly, path);
+                }
+
+                Debug.Log($"[PhotoTour] {shot.Name}");
             }
 
             // The last capture is written at the end of the next frame.
@@ -61,10 +91,50 @@ namespace Stilargo.Gameplay.Rendering
             Application.Quit();
         }
 
+        private void LogBuildings()
+        {
+            IReadOnlyList<Plot> buildings = BuildingShot.BuildingsOf(_layout);
+            for (int i = 0; i < buildings.Count; i++)
+            {
+                Debug.Log($"[PhotoTour] building {i}: {BuildingShot.Describe(buildings[i], _layout.CellSize)}");
+            }
+        }
+
+        // The HUD and other overlays draw onto the screen, not into the camera's target, so a texture holds the scene alone.
+        private RenderTexture RenderIntoTexture()
+        {
+            var texture = new RenderTexture(Screen.width, Screen.height, ColourDepthBits, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            _camera.targetTexture = texture;
+            return texture;
+        }
+
+        // With the camera drawing into a texture the window gets no picture and flickers; show it the scene instead.
+        private static IEnumerator MirrorToWindow(RenderTexture scene)
+        {
+            var endOfFrame = new WaitForEndOfFrame();
+            while (true)
+            {
+                yield return endOfFrame;
+                Graphics.Blit(scene, (RenderTexture)null);
+            }
+        }
+
+        private static void SaveTexture(RenderTexture source, string path)
+        {
+            RenderTexture previous = RenderTexture.active;
+            RenderTexture.active = source;
+            var picture = new Texture2D(source.width, source.height, TextureFormat.RGB24, false);
+            picture.ReadPixels(new Rect(0, 0, source.width, source.height), 0, 0);
+            picture.Apply();
+            RenderTexture.active = previous;
+            File.WriteAllBytes(path, picture.EncodeToPNG());
+            Destroy(picture);
+        }
+
         // Like the rig: the camera sits behind the focus, against its facing, so the focus is in the centre of the picture.
         private static void Place(Transform view, PhotoPose pose)
         {
-            var focus = new Vector3(pose.FocusEastMetres, 0f, pose.FocusNorthMetres);
+            var focus = new Vector3(pose.FocusEastMetres, pose.FocusHeightMetres, pose.FocusNorthMetres);
             float pitchRadians = pose.PitchDegrees * Mathf.Deg2Rad;
             float groundDistance = pose.HeightMetres * Mathf.Cos(pitchRadians) / Mathf.Sin(pitchRadians);
             Vector3 flatForward = Quaternion.Euler(0f, pose.YawDegrees, 0f) * Vector3.forward;

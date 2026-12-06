@@ -316,6 +316,15 @@ namespace Stilargo.Gameplay.Composition
             return this;
         }
 
+        /// <summary>From <c>BuildingWear.json</c>; defaults until <see cref="WithBuildingWear"/> is called.</summary>
+        public BuildingWearSettings BuildingWear { get; private set; } = new BuildingWearSettings().Disabled();
+
+        public GameConfig WithBuildingWear(BuildingWearSettings buildingWear)
+        {
+            BuildingWear = buildingWear ?? throw new ArgumentNullException(nameof(buildingWear));
+            return this;
+        }
+
         /// <summary>From <c>Skyline.json</c>; defaults until <see cref="WithSkyline"/> is called.</summary>
         public SkylineSettings Skyline { get; private set; } = new SkylineSettings().Disabled();
 

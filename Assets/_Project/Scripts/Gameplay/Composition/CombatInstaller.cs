@@ -426,7 +426,7 @@ namespace Stilargo.Gameplay.Composition
                 _world.VisibilityGrid.DisableFog();
             }
 
-            _cameraRig.gameObject.AddComponent<PhotoTour>().Construct(settings, _cameraRig);
+            _cameraRig.gameObject.AddComponent<PhotoTour>().Construct(settings, _cameraRig, _world.CityLayout);
         }
 
         private void ValidateReferences()

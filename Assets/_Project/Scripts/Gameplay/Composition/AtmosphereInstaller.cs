@@ -10,7 +10,7 @@ namespace Stilargo.Gameplay.Composition
 {
     /// <summary>
     /// Dresses the built town for the look: the match's lighting preset, bounce-light probes, street and facade
-    /// decals, clutter, chimney smoke, swaying plants, the hills beyond the map and impact dust for combat. Runs
+    /// decals, roof moss, clutter, chimney smoke, swaying plants, the hills beyond the map and impact dust for combat. Runs
     /// right after the world installer and before combat, which hands its units the impact dust.
     /// </summary>
     public sealed class AtmosphereInstaller : Installer
@@ -35,6 +35,7 @@ namespace Stilargo.Gameplay.Composition
             GameConfig config = context.Config;
             InstallLighting(config.Lighting);
             InstallStreetDetail(config.StreetDetail);
+            InstallBuildingWear(config.BuildingWear);
             InstallWind(config.Wind);
             InstallSkyline(config.Skyline);
             RenderScale.Apply(config.RenderScale, _camera);
@@ -70,10 +71,19 @@ namespace Stilargo.Gameplay.Composition
         private void InstallStreetDetail(StreetDetailSettings settings)
         {
             StreetDetailPlan plan = new StreetDetailPlanner(settings).Plan(_world.CityLayout, _world.Seed);
+            Debug.Log($"Street detail: {plan.WallGrime.Count + plan.GroundDecals.Count} decals planned.");
             Transform holder = new GameObject("Street Detail").transform;
-            new StreetDecals(_assets, holder).Place(plan);
+            new StreetDecals(_assets, new DecalPlacer(holder)).Place(plan);
             StreetClutter.Place(plan, settings.ClutterKinds, _world.City.Props, holder);
             new ChimneySmoke(_assets.Smoke, holder).Place(plan, _world.Roofs, _world.City.Chimneys);
+        }
+
+        private void InstallBuildingWear(BuildingWearSettings settings)
+        {
+            BuildingWearPlan plan = new BuildingWearPlanner(settings).Plan(_world.CityLayout, _world.Seed);
+            var decals = new DecalPlacer(new GameObject("Building Wear").transform);
+            int placed = new BuildingWearDecals(_assets, decals, _world.Roofs).Place(plan);
+            Debug.Log($"Building wear: {placed} of {plan.RoofMoss.Count} roof moss decals found a roof.");
         }
 
         private void InstallWind(WindSettings settings)

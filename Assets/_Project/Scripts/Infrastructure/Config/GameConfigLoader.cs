@@ -37,11 +37,32 @@ namespace Stilargo.Infrastructure.Config
                 .WithBuildingVariation(BuildingVariationConfig.Load())
                 .WithWind(WindConfig.Load())
                 .WithStreetDetail(StreetDetailConfig.Load())
+                .WithBuildingWear(BuildingWearConfig.Load())
                 .WithSkyline(SkylineConfig.Load())
                 .WithRenderScale(GraphicsConfig.Load())
                 .WithPhotoTour(PhotoTourConfig.Load());
             RequireLevelsWithinSkillCap(config);
+            PinTourLighting(config);
             return config;
+        }
+
+        // A look review compares builds shot by shot, so it must not draw a random lighting preset.
+        private static void PinTourLighting(GameConfig config)
+        {
+            string presetName = config.PhotoTour.LightingPresetName;
+            if (presetName == null)
+            {
+                return;
+            }
+
+            try
+            {
+                config.WithLighting(config.Lighting.Pinned(presetName));
+            }
+            catch (ArgumentException exception)
+            {
+                throw new InvalidOperationException($"{PhotoTourConfig.FileName} is invalid: lightingPresetName '{presetName}' is not a preset in {LightingConfig.FileName}.", exception);
+            }
         }
 
         // Recruit tiers and training are set in their own files but must stay below the max level from Soldiers.json.

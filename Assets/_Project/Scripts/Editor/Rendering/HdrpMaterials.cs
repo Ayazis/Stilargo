@@ -86,6 +86,19 @@ namespace Stilargo.Editor.Rendering
             return material;
         }
 
+        /// <summary>
+        /// Scales a decal's whole opacity (HDRP's Global Opacity, 0.5 by default) on top of its texture's alpha.
+        /// </summary>
+        public static void SetDecalOpacity(Material decal, float opacity)
+        {
+            if (decal == null)
+            {
+                throw new ArgumentNullException(nameof(decal));
+            }
+
+            decal.SetFloat("_DecalBlend", Mathf.Clamp01(opacity));
+        }
+
         /// <summary>Soft camera-facing particles (smoke, dust): unlit, alpha-blended, coloured by the texture.</summary>
         public static Material CreateParticle(Texture2D map)
         {

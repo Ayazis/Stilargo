@@ -16,6 +16,7 @@ MonoBehaviour:
   _puddle: {fileID: 2100000, guid: 5926550a10a46a548b2597afcb6ccb15, type: 2}
   _stain: {fileID: 2100000, guid: 487398598ee8a364193fad76134989ce, type: 2}
   _moss: {fileID: 2100000, guid: 6f829d5302f156b4194befacd0a7c346, type: 2}
+  _roofMoss: {fileID: 2100000, guid: f391be3ca15e8f44590835e0fb3513a4, type: 2}
   _smoke: {fileID: 2100000, guid: 6724e3a13f57a4c4aaa629f26fdcc2e9, type: 2}
   _dust: {fileID: 2100000, guid: 88b33fca0fb40db4c89093deb9fec9f7, type: 2}
   _hills: {fileID: 2100000, guid: d826a51c00a8ca642a88dab4e9b25500, type: 2}

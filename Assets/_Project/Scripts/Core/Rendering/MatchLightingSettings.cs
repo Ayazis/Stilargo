@@ -97,6 +97,14 @@ namespace Stilargo.Core.Rendering
             return IsRandom ? _presets[random.Next(_presets.Count)] : FindPreset(PresetName);
         }
 
+        /// <summary>The same settings always using the named preset; throws when no preset has that name.</summary>
+        public MatchLightingSettings Pinned(string presetName)
+        {
+            return new MatchLightingSettings(_presets, presetName)
+                .WithBounceLight(IsScreenSpaceGlobalIlluminationEnabled, AreBlockReflectionProbesEnabled)
+                .WithProbes(ProbeHeightMetres, ProbeBlendDistanceMetres);
+        }
+
         private static LightingPreset GoldenHour()
         {
             var sun = new SunLight(GoldenHourSunPitchDegrees, GoldenHourSunYawDegrees, GoldenHourSunTemperatureKelvin, GoldenHourSunIlluminanceLux);

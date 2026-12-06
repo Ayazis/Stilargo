@@ -14,10 +14,15 @@ namespace Stilargo.Infrastructure.Config
 
         public static T Read<T>(string fileName) where T : new()
         {
-            string path = Path.Combine(Application.streamingAssetsPath, FolderName, fileName);
+            return ReadFrom<T>(Path.Combine(Application.streamingAssetsPath, FolderName, fileName));
+        }
+
+        /// <summary>Reads a config-shaped JSON file from any path, for one-off files passed on the command line.</summary>
+        public static T ReadFrom<T>(string path) where T : new()
+        {
             if (!File.Exists(path))
             {
-                throw new FileNotFoundException($"Config file '{fileName}' is missing; expected it at '{path}'.", path);
+                throw new FileNotFoundException($"Config file '{Path.GetFileName(path)}' is missing; expected it at '{path}'.", path);
             }
 
             T values = new T();

@@ -645,3 +645,20 @@ Opening the project in Unity 6000.6.10f1 (batch test/build) rewrote `GraphicsSet
 - Chimney smoke now rises from the chimney pots: `canal_kit.py` writes `<model>.chimneys.json` beside each FBX,
   `Build World Prefab` bakes it into a new `ChimneyTops` component (`ChimneyTopsBaker`), and `ChimneyIndex` (Core)
   looks the pots up per plot. All Blender building scripts were re-run.
+
+## 2026-12-06 (FL/Claude) — AAA phase 1: building wear decals
+
+- New `BuildingWear.json` / `BuildingWearPlanner` (Core) / `BuildingWearDecals` (Gameplay): moss patches on roofs,
+  as HDRP decals at real roof heights (`RoofHeights`). Eave run-off decals were tried and dropped: on these models
+  the decal box misses the walls or leaves a dark block; facade wear belongs in the materials instead.
+  `DecalPlacer` now creates all decal projectors (`StreetDecals` uses it too).
+- **Pipeline asset changed:** `maxDecalsOnScreen` 512 → 2048 via `PhotorealRenderingSetup` (the town already
+  plans ~1650 street decals; above the limit HDRP silently drops decals).
+- Gotcha: HDRP decal materials default to Global Opacity (`_DecalBlend`) 0.5. The wear decals use 1
+  (`HdrpMaterials.SetDecalOpacity`); the older street decals are still at 0.5.
+- `AtmosphereAssets` has a new material (`RoofMoss`); run `Stilargo → Build Atmosphere Assets`
+  after pulling or the game throws on start.
+- `PhotoTour.json` has `lightingPresetName` (now `goldenHour`), so look reviews no longer draw a random preset.
+- PhotoTour can now frame buildings: pose entries with `buildingIndex` + `subject` ("front"/"roof"), `yawDegrees`
+  swings the camera round it; the tour logs every building's index. `isHudHidden` renders without HUD.
+  `-photoTourFile <path>` runs a one-off tour file instead of the shipped one.

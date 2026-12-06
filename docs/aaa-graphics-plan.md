@@ -64,6 +64,11 @@ Known issue: block reflection probes (`BlockReflectionProbes`) are off by defaul
 
 Every surface gets age. Clean, even colours are the main reason the town reads procedural.
 
+Status (2026-12-06): roof moss decals done (`BuildingWear.json`), visible but they read as stains; needs a better
+texture or the material approach below. Eave run-off decals were tried and dropped: the decal box misses the real
+walls or leaves a dark block. Lesson: facade wear has to live in the materials (detail masks / vertex colour from
+the Blender scripts), not in decals.
+
 1. **Facade wear:** grime streaks under windows and sills, damp darkening at wall feet, faded and patched plaster.
    Detail masks or vertex colour from the Blender scripts, blended in `HdrpMaterials`; amounts per house from
    `BuildingVariation.json` (the "dirt amount" item).
