@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Stilargo.Core.City;
 using UnityEngine;
 
@@ -21,16 +22,22 @@ namespace Stilargo.Gameplay.City
         [SerializeField] private GameObject _church;
         [SerializeField] private GameObject _school;
         [SerializeField] private GameObject _tavern;
+        [SerializeField] private HouseVariantModel[] _rowHouseVariants = Array.Empty<HouseVariantModel>();
 
-        public bool IsComplete => AllModels().TrueForAll(model => model != null);
+        public bool IsComplete => AllModels().TrueForAll(model => model != null) && _rowHouseVariants.All(variant => variant.Prefab != null);
 
-        /// <summary>The model a building plot is drawn with: its landmark if it is one, otherwise its house style.</summary>
-        public GameObject For(Plot plot)
+        /// <summary>
+        /// The model a building plot is drawn with: its landmark if it is one, otherwise its house style; row houses
+        /// pick the variant that fits the plot's frontage and storeys.
+        /// </summary>
+        internal GameObject For(PlotFrame frame, int seed)
         {
-            if (plot == null)
+            if (frame == null)
             {
-                throw new ArgumentNullException(nameof(plot));
+                throw new ArgumentNullException(nameof(frame));
             }
+
+            Plot plot = frame.Plot;
 
             switch (plot.Use)
             {
@@ -41,13 +48,13 @@ namespace Stilargo.Gameplay.City
                 case PlotUse.Tavern:
                     return _tavern;
                 case PlotUse.House:
-                    return ForStyle(plot.Style);
+                    return ForStyle(plot.Style, frame, seed);
                 default:
                     throw new ArgumentException($"{plot.Use} plots have no building.", nameof(plot));
             }
         }
 
-        private GameObject ForStyle(HouseStyle style)
+        private GameObject ForStyle(HouseStyle style, PlotFrame frame, int seed)
         {
             switch (style)
             {
@@ -62,8 +69,20 @@ namespace Stilargo.Gameplay.City
                 case HouseStyle.Workshop:
                     return _workshop;
                 default:
-                    return _rowHouse;
+                    return RowHouseFor(frame, seed);
             }
+        }
+
+        private GameObject RowHouseFor(PlotFrame frame, int seed)
+        {
+            if (_rowHouseVariants.Length == 0)
+            {
+                return _rowHouse;
+            }
+
+            HouseVariant[] sizes = _rowHouseVariants.Select(variant => variant.Size).ToArray();
+            var plot = new HouseVariant(frame.FrontageMetres, frame.Plot.Storeys);
+            return _rowHouseVariants[HouseVariantPicker.Pick(sizes, plot, seed)].Prefab;
         }
 
         private List<GameObject> AllModels()

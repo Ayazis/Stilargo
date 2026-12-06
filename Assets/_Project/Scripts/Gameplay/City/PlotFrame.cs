@@ -28,6 +28,9 @@ namespace Stilargo.Gameplay.City
 
         public float Width => Plot.Area.Width * CellSize;
 
+        /// <summary>How wide the plot is along its front.</summary>
+        public float FrontageMetres => Plot.Front == Facing.North || Plot.Front == Facing.South ? Width : Depth;
+
         public float Depth => Plot.Area.Height * CellSize;
 
         public float BuildingHeight => Plot.Storeys * StoreyHeight;

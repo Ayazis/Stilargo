@@ -48,7 +48,10 @@ Still open:
 1. **Variation per copy:** ~~plaster, shutter, door and roof colours~~ done (2026-12-06, `BuildingVariation.json`,
    `BuildingTinter`, seeded by plot corner). Still to do: dirt amount, mirroring (needs `RoofProfile` support) and
    window state.
-2. **Modular houses:** build houses from parts (ground floor, storeys, window bays, roof shape, chimneys, dormers,
+2. **Modular houses:** first pass done (2026-12-06): 8 row-house variants (`Tools/Art/build_row_house_variants.py`:
+   6/8/10 m frontage, 3 or 4 storeys, gable or hip roofs, door left/right, shops, balconies, chimney positions).
+   `HouseVariantPicker` picks per plot by frontage, storeys and seed. Still to do: variants for the other house
+   styles, true part-by-part assembly (dormers, mixed storey heights inside one row). Originally: build houses from parts (ground floor, storeys, window bays, roof shape, chimneys, dormers,
    balconies) so widths and rooflines differ along a street. Starts as Blender CLI parts plus a Core assembler with
    EditMode tests. Bigger change to `CitySpawner`: plan it with Ci first.
 3. ~~Storytelling detail~~ first pass done (2026-12-06, `StreetDetail.json`): grime decals at the foot of building
@@ -79,8 +82,7 @@ DLSS, then FSR 2, then STP. Quality levels per GPU tier are still open.
 
 ## Phase 5: asset quality pass (runs alongside phases 2–4)
 
-Not started: this and phase 2.2 (modular houses) are Blender art production that needs a modular kit designed
-with Ci and look reviews per part; they were left out of the 2026-12-06 code pass.
+Not started. Phase 2.2's first pass (row-house variants) is done without waiting on Ci (FL, 2026-12-06).
 
 
 - Better Blender scripts: trim sheets, bevelled edges, random edge damage, vertex-colour blended materials.

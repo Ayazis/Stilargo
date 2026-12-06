@@ -268,9 +268,10 @@ namespace Stilargo.Gameplay.City
             building.transform.localScale = new Vector3(frame.Width, height, frame.Depth);
             building.GetComponent<Renderer>().enabled = false;
             _props.Obstacle(frame.GroundCentre, new Vector3(frame.Width, height, frame.Depth));
-            GameObject model = Instantiate(_buildingModels.For(frame.Plot), frame.GroundCentre, FacingRotation.Of(frame.Plot.Front), transform);
+            int seed = BuildingVariationSettings.SeedFor(frame.Plot.Area.Min);
+            GameObject model = Instantiate(_buildingModels.For(frame, seed), frame.GroundCentre, FacingRotation.Of(frame.Plot.Front), transform);
             PropFactory.IgnoredByNavigation(model);
-            _tinter.Tint(model, BuildingVariationSettings.SeedFor(frame.Plot.Area.Min));
+            _tinter.Tint(model, seed);
             _roofs.Add(RoofOf(model).PlacedAt(frame.GroundCentre, frame.Plot.Front));
         }
 

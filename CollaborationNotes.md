@@ -622,3 +622,11 @@ Opening the project in Unity 6000.6.10f1 (batch test/build) rewrote `GraphicsSet
 - **Render scale** (`Graphics.json` → `renderScalePercent`, 50–100).
 - Measured at 1080p with the PhotoTour (all on, probes off): 60 fps in town views, 41–43 fps at the lowest tilt (52 with every new feature off).
 
+
+## 2026-12-06 (FL/Claude) — row-house variants (aaa-graphics phase 2.2)
+
+- Row houses now come in 8 Blender-built variants (`Tools/Art/build_row_house_variants.py`, models under
+  `Art/Models/RowHouse*`). `BuildingModels` has a new `_rowHouseVariants` list; `HouseVariantPicker` (Core) picks
+  one per plot by frontage, storeys and the plot seed. The old `RowHouse` stays as the fallback.
+- `CanalTownModelAssets` registers and assigns the variants; `Main.unity` was regenerated with
+  `MainSceneCreator.Recreate`. Ci: no need to sign off first, per FL, but shout if this clashes with your work.

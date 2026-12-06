@@ -37,6 +37,21 @@ namespace Stilargo.Editor.World
         private const string SoilTextures = "farm_soil";
         private const float SoilMetresPerTile = 2f;
 
+        private const string RowHouseVariantScript = "Tools/Art/build_row_house_variants.py";
+
+        /// <summary>Row-house variants and the plot they fit; keep in step with VARIANTS in the script.</summary>
+        private static readonly (string Name, float FrontageMetres, int Storeys)[] RowHouseVariants =
+        {
+            ("RowHouseNarrowA", 6f, 3),
+            ("RowHouseNarrowB", 6f, 4),
+            ("RowHouseMidA", 8f, 3),
+            ("RowHouseMidB", 8f, 4),
+            ("RowHouseMidShop", 8f, 3),
+            ("RowHouseWideA", 10f, 3),
+            ("RowHouseWideB", 10f, 4),
+            ("RowHouseWideShop", 10f, 4),
+        };
+
         // Every model shares the kit's slot names, so one set of materials serves them all.
         private const string MaterialFolder = "CanalTownMaterials";
 
@@ -44,6 +59,14 @@ namespace Stilargo.Editor.World
         private static readonly (string Name, string Script)[] Models =
         {
             ("RowHouse", "Tools/Art/build_row_house.py"),
+            ("RowHouseNarrowA", RowHouseVariantScript),
+            ("RowHouseNarrowB", RowHouseVariantScript),
+            ("RowHouseMidA", RowHouseVariantScript),
+            ("RowHouseMidB", RowHouseVariantScript),
+            ("RowHouseMidShop", RowHouseVariantScript),
+            ("RowHouseWideA", RowHouseVariantScript),
+            ("RowHouseWideB", RowHouseVariantScript),
+            ("RowHouseWideShop", RowHouseVariantScript),
             ("Townhouse", "Tools/Art/build_townhouse.py"),
             ("DetachedHome", "Tools/Art/build_detached_home.py"),
             ("Farmhouse", "Tools/Art/build_farmhouse.py"),
@@ -211,7 +234,25 @@ namespace Stilargo.Editor.World
             SerializedFields.Assign(spawner, Canal + "_quayWall", Prefab("QuayWall"));
             SerializedFields.Assign(spawner, Canal + "_quaySteps", Prefab("QuaySteps"));
             SerializedFields.Assign(spawner, Canal + "_bridge", WalkablePrefab("Bridge"));
+            AssignRowHouseVariants(spawner);
             AssignProps(spawner);
+        }
+
+        private static void AssignRowHouseVariants(CitySpawner spawner)
+        {
+            var serialized = new SerializedObject(spawner);
+            SerializedProperty entries = serialized.FindProperty("_buildingModels._rowHouseVariants");
+            entries.arraySize = RowHouseVariants.Length;
+            for (int index = 0; index < RowHouseVariants.Length; index++)
+            {
+                (string name, float frontage, int storeys) = RowHouseVariants[index];
+                SerializedProperty entry = entries.GetArrayElementAtIndex(index);
+                entry.FindPropertyRelative("_prefab").objectReferenceValue = RoofProfileBaker.BakeInto(Prefab(name));
+                entry.FindPropertyRelative("_frontageMetres").floatValue = frontage;
+                entry.FindPropertyRelative("_storeys").intValue = storeys;
+            }
+
+            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
         // One entry per PropKind; each kind is named after its prefab.
