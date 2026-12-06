@@ -60,6 +60,49 @@ namespace Stilargo.Editor.Rendering
             return material;
         }
 
+        public const string DecalShaderName = "HDRP/Decal";
+
+        /// <summary>
+        /// A decal tinting albedo by <paramref name="map"/>'s colour and alpha. With <paramref name="wetSmoothness"/>
+        /// above zero it also makes the surface that smooth (puddles); otherwise smoothness is left alone.
+        /// </summary>
+        public static Material CreateDecal(Texture2D map, float wetSmoothness)
+        {
+            if (map == null)
+            {
+                throw new ArgumentNullException(nameof(map));
+            }
+
+            var material = new Material(RequireShader(DecalShaderName));
+            material.SetTexture(BaseColorMapProperty, map);
+            material.SetColor(LitColorProperty, Color.white);
+            material.SetFloat("_AffectAlbedo", 1f);
+            material.SetFloat("_AffectNormal", 0f);
+            material.SetFloat("_AffectMetal", 0f);
+            material.SetFloat("_AffectSmoothness", wetSmoothness > 0f ? 1f : 0f);
+            material.SetFloat(SmoothnessProperty, wetSmoothness);
+            material.SetFloat("_MaskBlendSrc", 1f);
+            HDMaterial.ValidateMaterial(material);
+            return material;
+        }
+
+        /// <summary>Soft camera-facing particles (smoke, dust): unlit, alpha-blended, coloured by the texture.</summary>
+        public static Material CreateParticle(Texture2D map)
+        {
+            if (map == null)
+            {
+                throw new ArgumentNullException(nameof(map));
+            }
+
+            var material = new Material(RequireShader(UnlitShaderName));
+            ApplyUnlit(material, Color.white);
+            material.SetTexture(UnlitColorMapProperty, map);
+            HDMaterial.SetSurfaceType(material, true);
+            material.SetFloat("_DoubleSidedEnable", 1f);
+            HDMaterial.ValidateMaterial(material);
+            return material;
+        }
+
         public static Material CreateUnlit(Color color)
         {
             var material = new Material(RequireShader(UnlitShaderName));

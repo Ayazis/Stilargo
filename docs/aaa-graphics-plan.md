@@ -35,34 +35,53 @@ Still open:
 
 ## Phase 1: light and mood (changes the whole frame)
 
-1. Real bounced light, as decided above (probes + SSGI, or ray tracing + DLSS/FSR), replacing the fill light.
-2. ~~Low sun~~ done (golden hour). Still to do: move sun and fill values to `Config/Lighting.json`, optional presets.
+1. ~~Real bounced light~~ done (2026-12-06): SSGI on through the match's own volume; the fill light is off unless
+   a preset sets it. Block reflection probes (`BlockReflectionProbes`, 32 of them) exist but are **off by default**:
+   with them on, town views drop to 5–9 fps (countryside stays at 60), even at 128 px cubes. Open: find why they
+   keep costing after their one capture (cache thrash?), or bake probes in the editor instead.
+2. ~~Low sun~~ done. ~~Lighting.json~~ done (2026-12-06): presets `goldenHour`, `morning`, `overcast`, picked by
+   name or at random per match (`MatchLighting`).
 3. ~~Warmer grade~~ done. Optional: hand-made LUT per preset.
 
 ## Phase 2: houses stop repeating
 
-1. **Variation per copy:** plaster, shutter, door and roof colours, dirt amount, mirroring and window state,
-   picked per house from a seed. Palettes and ranges in `Config/BuildingVariation.json`.
+1. **Variation per copy:** ~~plaster, shutter, door and roof colours~~ done (2026-12-06, `BuildingVariation.json`,
+   `BuildingTinter`, seeded by plot corner). Still to do: dirt amount, mirroring (needs `RoofProfile` support) and
+   window state.
 2. **Modular houses:** build houses from parts (ground floor, storeys, window bays, roof shape, chimneys, dormers,
    balconies) so widths and rooflines differ along a street. Starts as Blender CLI parts plus a Core assembler with
    EditMode tests. Bigger change to `CitySpawner`: plan it with Ci first.
-3. **Storytelling detail:** HDRP decals (leaks, grime, patched plaster, posters) and clutter (bins, laundry, plants,
+3. ~~Storytelling detail~~ first pass done (2026-12-06, `StreetDetail.json`): grime decals at the foot of building
+   fronts, clutter props on the pavement by house fronts, chosen by rule (`StreetDetailPlanner`). Still to do:
+   leaks, patched plaster, posters, laundry; the decal textures are procedural placeholders
+   (`Tools/Art/make_atmosphere_textures.py`). Originally: HDRP decals (leaks, grime, patched plaster, posters) and clutter (bins, laundry, plants,
    bikes) placed by rules.
 
 ## Phase 3: ground and vegetation
 
-1. Ground variety: cobbles blending into dirt, worn paths, kerbs, drains, moss in cracks, puddles, street decals.
-2. ~~Trees with scanned leaf cards~~ done. Still to do: wind, ground cover scattered by rule along walls and in yards.
+1. Ground variety: ~~puddles, stains, moss decals on streets~~ done (2026-12-06). Still to do: cobbles blending into dirt, worn paths, kerbs, drains, moss in cracks, puddles, street decals.
+2. ~~Trees with scanned leaf cards~~ done. ~~Wind~~ done (2026-12-06, `Wind.json`: whole plants lean about their
+   foot; a vertex-shader bend would look better). Still to do: ground cover scattered along walls and in yards.
 3. ~~HDRP water for the canal and ponds~~ done.
 
 ## Phase 4: life and atmosphere
 
-1. Ambient motion: chimney smoke, birds, flags, laundry, rippling water.
-2. Combat traces: muzzle flash, dust, debris, scorch decals.
-3. Weather (overcast, rain with wet surfaces), morning fog, light shafts at low sun.
-4. Skyline beyond the play area (hills, distant town, towers).
+1. Ambient motion: ~~chimney smoke~~ done (plume rises from the roof's highest point, not yet from the chimney
+   itself), ~~rippling water~~ done. Still to do: birds, flags, laundry.
+2. Combat traces: ~~muzzle flash~~ (existing), ~~dust where shots land~~ done (`ImpactDust`). Still to do: debris,
+   scorch decals.
+3. Weather: ~~overcast with clouds, misty morning fog, light shafts (volumetric fog)~~ done as `Lighting.json`
+   presets. Still to do: rain with wet surfaces.
+4. Skyline: ~~rolling hills ring~~ done (`Skyline.json`, `DistantHills`). Still to do: distant town, towers.
+
+Upscaling (decision 2): ~~`Graphics.json` → `renderScalePercent`~~ done; below 100 the pipeline upscales with
+DLSS, then FSR 2, then STP. Quality levels per GPU tier are still open.
 
 ## Phase 5: asset quality pass (runs alongside phases 2–4)
+
+Not started: this and phase 2.2 (modular houses) are Blender art production that needs a modular kit designed
+with Ci and look reviews per part; they were left out of the 2026-12-06 code pass.
+
 
 - Better Blender scripts: trim sheets, bevelled edges, random edge damage, vertex-colour blended materials.
 - More and better texture sets (Poly Haven CC0) and scanned props.

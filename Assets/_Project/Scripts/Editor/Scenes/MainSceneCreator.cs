@@ -17,6 +17,7 @@ using Stilargo.Gameplay.Selection;
 using Stilargo.Gameplay.Stances;
 using Stilargo.Gameplay.Units;
 using Stilargo.Gameplay.World;
+using Stilargo.Editor.Atmosphere;
 using Stilargo.Editor.Fortification;
 using Stilargo.Editor.Hill;
 using Stilargo.Editor.Hud;
@@ -112,6 +113,11 @@ namespace Stilargo.Editor.Scenes
         private const string CameraRigField = "_cameraRig";
         private const string CameraSettingsField = "_cameraSettings";
         private const string CameraField = "_camera";
+        private const string SunField = "_sun";
+        private const string BounceFillField = "_bounceFill";
+        private const string AtmosphereField = "_atmosphere";
+        private const string AssetsField = "_assets";
+        private const string AtmosphereName = "Atmosphere";
         private const string UnitsField = "_units";
         private const string SelectionControllerField = "_selectionController";
         private const string SelectionBoxViewField = "_selectionBoxView";
@@ -177,7 +183,7 @@ namespace Stilargo.Editor.Scenes
 
             // Makes sure the unit animator has its run-speed parameter before any unit is built from it.
             UnitAnimatorAsset.LoadOrCreate();
-            CreateSunlight();
+            Light sun = CreateSunlight(out Light bounceFill);
             PhotorealSceneDefaults.CreateGlobalVolume();
             WorldInstaller world = CreateWorld();
             CitySite site = CitySite.Of(world);
@@ -186,6 +192,8 @@ namespace Stilargo.Editor.Scenes
             RtsCameraRig rig = CreateCamera(site);
             CombatInstaller combatInstaller = CreateCombatInstaller(rig, units, world);
             AssignCombat(combatInstaller, enemies);
+            AtmosphereInstaller atmosphereInstaller = CreateAtmosphereInstaller(world, rig.GetComponent<Camera>(), sun, bounceFill);
+            SerializedFields.Assign(combatInstaller, AtmosphereField, atmosphereInstaller);
             CoverGarrisonInstaller coverGarrisonInstaller = CreateCoverGarrisonInstaller(combatInstaller, world, enemies);
             UnitWorldInstaller unitWorldInstaller = CreateUnitWorldInstaller(world, units, enemies);
             FortificationInstaller fortificationInstaller = FortificationSceneSetup.Create(world, combatInstaller, coverGarrisonInstaller);
@@ -197,7 +205,7 @@ namespace Stilargo.Editor.Scenes
 
             // The link hands the hill to the HUD, so it runs after the hill installer and before the HUD installer.
             // Audio listens to combat, fortification and the hill, and the HUD plays its clicks through it.
-            var installers = new Installer[] { world, combatInstaller, coverGarrisonInstaller, unitWorldInstaller, fortificationInstaller, hillRivalInstaller, audioInstaller, hillHudLink, hudInstaller };
+            var installers = new Installer[] { world, atmosphereInstaller, combatInstaller, coverGarrisonInstaller, unitWorldInstaller, fortificationInstaller, hillRivalInstaller, audioInstaller, hillHudLink, hudInstaller };
             CreateBootstrapper(combatInstaller.gameObject, installers);
 
             EnsureFolder(System.IO.Path.GetDirectoryName(ScenePath));
@@ -210,11 +218,25 @@ namespace Stilargo.Editor.Scenes
             Debug.Log($"Created {ScenePath}.");
         }
 
-        private static void CreateSunlight()
+        // The match's lighting preset (Lighting.json) turns and colours both lights at startup; this is the editor look.
+        private static Light CreateSunlight(out Light bounceFill)
         {
             Light sun = PhotorealSceneDefaults.CreateSun(LightName);
             sun.transform.rotation = Quaternion.Euler(SunPitchDegrees, SunYawDegrees, 0f);
-            PhotorealSceneDefaults.CreateBounceFill(BounceFillName, sun);
+            bounceFill = PhotorealSceneDefaults.CreateBounceFill(BounceFillName, sun);
+            return sun;
+        }
+
+        // Lighting preset, probes, decals, clutter, smoke, wind and hills; it runs right after the world installer.
+        private static AtmosphereInstaller CreateAtmosphereInstaller(WorldInstaller world, Camera camera, Light sun, Light bounceFill)
+        {
+            var installer = new GameObject(AtmosphereName).AddComponent<AtmosphereInstaller>();
+            SerializedFields.Assign(installer, WorldField, world);
+            SerializedFields.Assign(installer, CameraField, camera);
+            SerializedFields.Assign(installer, SunField, sun);
+            SerializedFields.Assign(installer, BounceFillField, bounceFill);
+            SerializedFields.Assign(installer, AssetsField, AtmosphereAssetsBuilder.LoadOrBuild());
+            return installer;
         }
 
         /// <summary>

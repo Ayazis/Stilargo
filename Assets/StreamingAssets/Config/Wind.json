@@ -1,0 +1,7 @@
+{
+    "isEnabled": true,
+    "swayDegrees": 0.8,
+    "swayPeriodSeconds": 3.5,
+    "gustShare": 0.5,
+    "gustPeriodSeconds": 11
+}

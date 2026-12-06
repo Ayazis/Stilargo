@@ -21,6 +21,7 @@ namespace Stilargo.Gameplay.City
     {
         private const float Half = 0.5f;
         private const string MapEdgeName = "Map Edge";
+        private const string CloneSuffix = "(Clone)";
 
         // Wide enough to cover anything poking past the edge, and from below the canal bed to above every roof.
         private const float MapEdgeBandMetres = 50f;
@@ -45,6 +46,7 @@ namespace Stilargo.Gameplay.City
         private PropFactory _props;
         private CanalBuilder _canal;
         private RoofHeights _roofs;
+        private BuildingTinter _tinter;
 
         /// <summary>Height of one storey in metres; garrison slots and the fog's skyline use the same value.</summary>
         public float StoreyHeightMetres => _storeyHeight;
@@ -52,18 +54,43 @@ namespace Stilargo.Gameplay.City
         /// <summary>The building models' roofs, for turret decks; null until <see cref="Construct"/> has run.</summary>
         public RoofHeights Roofs => _roofs;
 
+        // Plants that lean in the wind (Wind.json).
+        private static readonly PropKind[] SwayingKinds =
+        {
+            PropKind.PlaneTree, PropKind.UmbrellaPine, PropKind.Willow, PropKind.FruitTreeA, PropKind.FruitTreeB,
+            PropKind.FruitTreeC, PropKind.Shrub, PropKind.Reeds, PropKind.WildflowerClump
+        };
+
+        /// <summary>The Blender-built props, for street clutter placed after the town is built.</summary>
+        public PropModels Props => _propModels;
+
+        /// <summary>
+        /// Every tree, shrub and reed bed in the built town. Props are found by their instance name, which Unity
+        /// makes from the prefab's ("PlaneTree(Clone)").
+        /// </summary>
+        public List<Transform> SwayingPlants()
+        {
+            var names = new HashSet<string>(SwayingKinds.Select(kind => _propModels[kind].name + CloneSuffix));
+            return GetComponentsInChildren<Transform>().Where(child => names.Contains(child.name)).ToList();
+        }
+
         private void Awake()
         {
             CacheComponents();
         }
 
-        /// <summary>Builds the <paramref name="plan"/>, with its canal and pond water looking as <paramref name="water"/> says.</summary>
-        public void Construct(CityPlan plan, WaterSettings water)
+        /// <summary>
+        /// Builds the <paramref name="plan"/>, with its canal and pond water looking as <paramref name="water"/> says
+        /// and each building model tinted per copy as <paramref name="variation"/> says.
+        /// </summary>
+        public void Construct(CityPlan plan, WaterSettings water, BuildingVariationSettings variation)
         {
             if (plan == null || water == null)
             {
                 throw new ArgumentNullException(plan == null ? nameof(plan) : nameof(water));
             }
+
+            _tinter = new BuildingTinter(variation ?? throw new ArgumentNullException(nameof(variation)));
 
             RequireAssets();
             CacheComponents();
@@ -243,6 +270,7 @@ namespace Stilargo.Gameplay.City
             _props.Obstacle(frame.GroundCentre, new Vector3(frame.Width, height, frame.Depth));
             GameObject model = Instantiate(_buildingModels.For(frame.Plot), frame.GroundCentre, FacingRotation.Of(frame.Plot.Front), transform);
             PropFactory.IgnoredByNavigation(model);
+            _tinter.Tint(model, BuildingVariationSettings.SeedFor(frame.Plot.Area.Min));
             _roofs.Add(RoofOf(model).PlacedAt(frame.GroundCentre, frame.Plot.Front));
         }
 

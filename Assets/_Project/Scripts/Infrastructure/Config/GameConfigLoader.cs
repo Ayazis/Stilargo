@@ -33,6 +33,12 @@ namespace Stilargo.Infrastructure.Config
                 .WithPerformance(PerformanceConfig.Load())
                 .WithShadows(ShadowsConfig.Load())
                 .WithWater(WaterConfig.Load())
+                .WithLighting(LightingConfig.Load())
+                .WithBuildingVariation(BuildingVariationConfig.Load())
+                .WithWind(WindConfig.Load())
+                .WithStreetDetail(StreetDetailConfig.Load())
+                .WithSkyline(SkylineConfig.Load())
+                .WithRenderScale(GraphicsConfig.Load())
                 .WithPhotoTour(PhotoTourConfig.Load());
             RequireLevelsWithinSkillCap(config);
             return config;

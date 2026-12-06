@@ -1,0 +1,65 @@
+{
+    "presetName": "random",
+    "isScreenSpaceGlobalIlluminationEnabled": true,
+    "areBlockReflectionProbesEnabled": false,
+    "probeHeightMetres": 12,
+    "probeBlendDistanceMetres": 4,
+    "presets": [
+        {
+            "name": "goldenHour",
+            "sunPitchDegrees": 25,
+            "sunYawDegrees": 60,
+            "sunTemperatureKelvin": 4500,
+            "sunIlluminanceLux": 100000,
+            "sunShadowSoftness": 2,
+            "fillIlluminanceLux": 0,
+            "fillTemperatureKelvin": 3400,
+            "exposureCompensationEv": 0.2,
+            "fogMeanFreePathMetres": 1000,
+            "isVolumetricFogEnabled": true,
+            "areCloudsEnabled": false
+        },
+        {
+            "name": "morning",
+            "sunPitchDegrees": 15,
+            "sunYawDegrees": 100,
+            "sunTemperatureKelvin": 5200,
+            "sunIlluminanceLux": 60000,
+            "sunShadowSoftness": 2.5,
+            "fillIlluminanceLux": 0,
+            "fillTemperatureKelvin": 7500,
+            "exposureCompensationEv": 0.4,
+            "fogMeanFreePathMetres": 350,
+            "isVolumetricFogEnabled": true,
+            "areCloudsEnabled": false
+        },
+        {
+            "name": "overcast",
+            "sunPitchDegrees": 50,
+            "sunYawDegrees": 40,
+            "sunTemperatureKelvin": 6500,
+            "sunIlluminanceLux": 20000,
+            "sunShadowSoftness": 8,
+            "fillIlluminanceLux": 3000,
+            "fillTemperatureKelvin": 7000,
+            "exposureCompensationEv": 0.6,
+            "fogMeanFreePathMetres": 600,
+            "isVolumetricFogEnabled": false,
+            "areCloudsEnabled": true
+        },
+        {
+            "name": "mistyMorning",
+            "sunPitchDegrees": 10,
+            "sunYawDegrees": 110,
+            "sunTemperatureKelvin": 4200,
+            "sunIlluminanceLux": 40000,
+            "sunShadowSoftness": 3,
+            "fillIlluminanceLux": 0,
+            "fillTemperatureKelvin": 7500,
+            "exposureCompensationEv": 0.5,
+            "fogMeanFreePathMetres": 150,
+            "isVolumetricFogEnabled": true,
+            "areCloudsEnabled": false
+        }
+    ]
+}

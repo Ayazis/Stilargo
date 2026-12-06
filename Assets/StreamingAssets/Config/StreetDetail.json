@@ -1,0 +1,13 @@
+{
+    "isEnabled": true,
+    "wallGrimeShare": 0.7,
+    "puddleChancePerRoadCell": 0.08,
+    "stainChancePerRoadCell": 0.12,
+    "mossChancePerRoadCell": 0.06,
+    "minGroundDecalMetres": 1.2,
+    "maxGroundDecalMetres": 3,
+    "clutterChancePerHouse": 0.45,
+    "clutterOffsetMetres": 0.8,
+    "clutterKinds": ["BarrelGroup", "CrateStack", "StreetPlanter", "Handcart", "WoodPile", "Planter"],
+    "chimneySmokeShare": 0.25
+}

@@ -1,0 +1,7 @@
+{
+    "isEnabled": true,
+    "gapMetres": 150,
+    "depthMetres": 900,
+    "maxHeightMetres": 90,
+    "segments": 96
+}

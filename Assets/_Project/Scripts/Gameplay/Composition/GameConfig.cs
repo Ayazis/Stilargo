@@ -280,6 +280,60 @@ namespace Stilargo.Gameplay.Composition
             return this;
         }
 
+        /// <summary>From <c>Lighting.json</c>; golden hour until <see cref="WithLighting"/> is called.</summary>
+        public MatchLightingSettings Lighting { get; private set; } = MatchLightingSettings.Default;
+
+        public GameConfig WithLighting(MatchLightingSettings lighting)
+        {
+            Lighting = lighting ?? throw new ArgumentNullException(nameof(lighting));
+            return this;
+        }
+
+        /// <summary>From <c>BuildingVariation.json</c>; off until <see cref="WithBuildingVariation"/> is called.</summary>
+        public BuildingVariationSettings BuildingVariation { get; private set; } = BuildingVariationSettings.Off;
+
+        public GameConfig WithBuildingVariation(BuildingVariationSettings variation)
+        {
+            BuildingVariation = variation ?? throw new ArgumentNullException(nameof(variation));
+            return this;
+        }
+
+        /// <summary>From <c>Wind.json</c>; defaults until <see cref="WithWind"/> is called.</summary>
+        public WindSettings Wind { get; private set; } = new WindSettings();
+
+        public GameConfig WithWind(WindSettings wind)
+        {
+            Wind = wind ?? throw new ArgumentNullException(nameof(wind));
+            return this;
+        }
+
+        /// <summary>From <c>StreetDetail.json</c>; defaults until <see cref="WithStreetDetail"/> is called.</summary>
+        public StreetDetailSettings StreetDetail { get; private set; } = new StreetDetailSettings().Disabled();
+
+        public GameConfig WithStreetDetail(StreetDetailSettings streetDetail)
+        {
+            StreetDetail = streetDetail ?? throw new ArgumentNullException(nameof(streetDetail));
+            return this;
+        }
+
+        /// <summary>From <c>Skyline.json</c>; defaults until <see cref="WithSkyline"/> is called.</summary>
+        public SkylineSettings Skyline { get; private set; } = new SkylineSettings().Disabled();
+
+        public GameConfig WithSkyline(SkylineSettings skyline)
+        {
+            Skyline = skyline ?? throw new ArgumentNullException(nameof(skyline));
+            return this;
+        }
+
+        /// <summary>From <c>Graphics.json</c>; defaults until <see cref="WithRenderScale"/> is called.</summary>
+        public RenderScaleSettings RenderScale { get; private set; } = RenderScaleSettings.Native;
+
+        public GameConfig WithRenderScale(RenderScaleSettings renderScale)
+        {
+            RenderScale = renderScale ?? throw new ArgumentNullException(nameof(renderScale));
+            return this;
+        }
+
         /// <summary>From <c>PhotoTour.json</c> when the exe is started with <c>-photoTour</c>; off otherwise.</summary>
         public PhotoTourSettings PhotoTour { get; private set; } = PhotoTourSettings.Off;
 

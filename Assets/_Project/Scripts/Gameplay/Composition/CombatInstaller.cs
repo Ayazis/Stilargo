@@ -45,6 +45,7 @@ namespace Stilargo.Gameplay.Composition
         [SerializeField] private RtsCameraRig _cameraRig;
         [SerializeField] private CameraSettings _cameraSettings;
         [SerializeField] private UnityEngine.Camera _camera;
+        [SerializeField] private AtmosphereInstaller _atmosphere;
         [SerializeField] private SelectableUnit[] _units;
         [SerializeField] private CombatUnit[] _enemies;
         [SerializeField, Min(0.1f)] private float _defensiveLeashRadius = DefaultLeashRadiusMetres;
@@ -356,7 +357,9 @@ namespace Stilargo.Gameplay.Composition
             WeaponHold hold = ChildComponentOf<WeaponHold>(unit);
             hold.Construct(unit.Combat);
             unit.gameObject.AddComponent<AimFacing>().Construct(unit.Combat);
-            ChildComponentOf<HitEffectView>(unit).UseMuzzle(hold.Muzzle);
+            HitEffectView hitEffect = ChildComponentOf<HitEffectView>(unit);
+            hitEffect.UseMuzzle(hold.Muzzle);
+            hitEffect.UseImpactDust(_atmosphere.ImpactDust);
         }
 
         // A soldier that goes down in a building drops out of its slot onto the street by the door.
@@ -432,6 +435,7 @@ namespace Stilargo.Gameplay.Composition
             RequireAssigned(_cameraRig, nameof(RtsCameraRig));
             RequireAssigned(_cameraSettings, nameof(CameraSettings));
             RequireAssigned(_camera, nameof(UnityEngine.Camera));
+            RequireAssigned(_atmosphere, nameof(AtmosphereInstaller));
             RequireAssigned(_selectionController, nameof(SelectionController));
             RequireAssigned(_selectionBoxView, nameof(SelectionBoxView));
             RequireAssigned(_moveOrderController, nameof(MoveOrderController));

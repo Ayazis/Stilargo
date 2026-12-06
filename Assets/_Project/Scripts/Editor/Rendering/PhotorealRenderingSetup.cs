@@ -57,6 +57,9 @@ namespace Stilargo.Editor.Rendering
         // The limits (EV100) cover golden-hour daylight, so exposure neither pumps up in a shaded street nor dims
         // when the low-tilt view fills with bright sky.
         private const float ExposureCompensationEv = 0.2f;
+        private const int DecalAtlasSizePixels = 4096;
+        private const float MinRenderScalePercent = 50f;
+        private const float MaxRenderScalePercent = 100f;
         private const float ExposureLimitMinEv100 = 10f;
         private const float ExposureLimitMaxEv100 = 15f;
 
@@ -129,9 +132,34 @@ namespace Stilargo.Editor.Rendering
             settings.supportVolumetricClouds = true;
             ApplyShadowQuality(ref settings);
             ApplyWaterSupport(ref settings);
+            ApplyDecalSupport(ref settings);
+            ApplyUpscaling(ref settings);
             pipeline.currentPlatformRenderPipelineSettings = settings;
             EditorUtility.SetDirty(pipeline);
             return pipeline;
+        }
+
+        // Street wear and facade grime are HDRP decals (StreetDecals); a larger atlas keeps them sharp.
+        private static void ApplyDecalSupport(ref RenderPipelineSettings settings)
+        {
+            settings.supportDecals = true;
+            settings.decalSettings.atlasWidth = DecalAtlasSizePixels;
+            settings.decalSettings.atlasHeight = DecalAtlasSizePixels;
+        }
+
+        // Graphics.json's renderScalePercent below 100 renders smaller and upscales: DLSS first, then FSR 2, then STP.
+        private static void ApplyUpscaling(ref RenderPipelineSettings settings)
+        {
+            GlobalDynamicResolutionSettings dynamicResolution = settings.dynamicResolutionSettings;
+            dynamicResolution.enabled = true;
+            dynamicResolution.dynResType = DynamicResolutionType.Software;
+            dynamicResolution.minPercentage = MinRenderScalePercent;
+            dynamicResolution.maxPercentage = MaxRenderScalePercent;
+            dynamicResolution.advancedUpscalersByPriority = new System.Collections.Generic.List<AdvancedUpscalers>
+            {
+                AdvancedUpscalers.DLSS, AdvancedUpscalers.FSR2, AdvancedUpscalers.STP
+            };
+            settings.dynamicResolutionSettings = dynamicResolution;
         }
 
         private static void ApplyShadowQuality(ref RenderPipelineSettings settings)

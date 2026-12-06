@@ -1,5 +1,6 @@
 using System;
 using Stilargo.Core.Combat;
+using Stilargo.Gameplay.Rendering;
 using Stilargo.Gameplay.Units;
 using UnityEngine;
 
@@ -19,6 +20,7 @@ namespace Stilargo.Gameplay.Combat
 
         private UnitCombat _combat;
         private Transform _muzzle;
+        private ImpactDust _impactDust;
         private float _hideAtTime;
         private bool _isSubscribed;
 
@@ -67,6 +69,17 @@ namespace Stilargo.Gameplay.Combat
             _muzzle = muzzle;
         }
 
+        /// <summary>Throws up dust where each shot lands.</summary>
+        public void UseImpactDust(ImpactDust impactDust)
+        {
+            if (impactDust == null)
+            {
+                throw new ArgumentNullException(nameof(impactDust));
+            }
+
+            _impactDust = impactDust;
+        }
+
         private void Update()
         {
             if (_lineRenderer == null || !_lineRenderer.enabled || Time.time < _hideAtTime)
@@ -84,6 +97,11 @@ namespace Stilargo.Gameplay.Combat
             _lineRenderer.SetPosition(1, target.Position.ToUnity());
             _lineRenderer.enabled = true;
             _hideAtTime = Time.time + _tracerSeconds;
+            if (_impactDust != null)
+            {
+                Vector3 landed = target.Position.ToUnity();
+                _impactDust.Burst(new Vector3(landed.x, 0f, landed.z));
+            }
         }
 
         // The rifle stays behind with a fallen body, so fall back to this transform once it is gone.

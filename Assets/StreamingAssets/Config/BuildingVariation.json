@@ -1,0 +1,21 @@
+{
+    "isEnabled": true,
+    "slots": [
+        {
+            "materialPrefix": "Plaster",
+            "tintsLinearRgb": [1, 1, 1,  0.95, 0.9, 0.84,  1, 0.93, 0.88,  0.9, 0.9, 0.88,  0.97, 0.95, 0.85,  0.86, 0.82, 0.78]
+        },
+        {
+            "materialPrefix": "Shutter",
+            "tintsLinearRgb": [1, 1, 1,  0.55, 0.75, 0.65,  0.6, 0.7, 0.9,  0.85, 0.6, 0.45,  0.75, 0.75, 0.7]
+        },
+        {
+            "materialPrefix": "Door",
+            "tintsLinearRgb": [1, 1, 1,  0.7, 0.55, 0.45,  0.55, 0.65, 0.6,  0.8, 0.5, 0.45]
+        },
+        {
+            "materialPrefix": "Roof",
+            "tintsLinearRgb": [1, 1, 1,  0.92, 0.85, 0.8,  0.85, 0.8, 0.78,  1, 0.92, 0.85]
+        }
+    ]
+}

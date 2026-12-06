@@ -1,0 +1,38 @@
+using System;
+using Stilargo.Core.Rendering;
+using UnityEngine;
+
+namespace Stilargo.Infrastructure.Config
+{
+    /// <summary>The shape of <c>Wind.json</c>; see <see cref="WindSettings"/>.</summary>
+    [Serializable]
+    public sealed class WindConfig
+    {
+        public const string FileName = "Wind.json";
+
+        // JsonUtility maps field names to JSON keys, so these fields are named like the keys instead of _camelCase.
+        [SerializeField] private bool isEnabled = true;
+        [SerializeField] private float swayDegrees = WindSettings.DefaultSwayDegrees;
+        [SerializeField] private float swayPeriodSeconds = WindSettings.DefaultPeriodSeconds;
+        [SerializeField] private float gustShare = WindSettings.DefaultGustShare;
+        [SerializeField] private float gustPeriodSeconds = WindSettings.DefaultGustPeriodSeconds;
+
+        public static WindSettings Load()
+        {
+            return ConfigFile.Read<WindConfig>(FileName).ToSettings();
+        }
+
+        public WindSettings ToSettings()
+        {
+            try
+            {
+                var settings = new WindSettings().WithSway(swayDegrees, swayPeriodSeconds).WithGusts(gustShare, gustPeriodSeconds);
+                return isEnabled ? settings : settings.Disabled();
+            }
+            catch (ArgumentException exception)
+            {
+                throw new InvalidOperationException($"{FileName} is invalid: {exception.Message}", exception);
+            }
+        }
+    }
+}

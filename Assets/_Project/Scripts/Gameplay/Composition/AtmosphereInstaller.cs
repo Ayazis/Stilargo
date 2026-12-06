@@ -1,0 +1,96 @@
+using System;
+using Stilargo.Core.City;
+using Stilargo.Core.Rendering;
+using Stilargo.Gameplay.City;
+using Stilargo.Gameplay.Rendering;
+using Stilargo.Gameplay.World;
+using UnityEngine;
+
+namespace Stilargo.Gameplay.Composition
+{
+    /// <summary>
+    /// Dresses the built town for the look: the match's lighting preset, bounce-light probes, street and facade
+    /// decals, clutter, chimney smoke, swaying plants, the hills beyond the map and impact dust for combat. Runs
+    /// right after the world installer and before combat, which hands its units the impact dust.
+    /// </summary>
+    public sealed class AtmosphereInstaller : Installer
+    {
+        [SerializeField] private WorldInstaller _world;
+        [SerializeField] private Camera _camera;
+        [SerializeField] private Light _sun;
+        [SerializeField] private Light _bounceFill;
+        [SerializeField] private AtmosphereAssets _assets;
+
+        /// <summary>Dust thrown up where shots land; null until <see cref="Install"/> has run.</summary>
+        public ImpactDust ImpactDust { get; private set; }
+
+        public override void Install(GameContext context)
+        {
+            if (context == null)
+            {
+                throw new ArgumentNullException(nameof(context));
+            }
+
+            RequireReferences();
+            GameConfig config = context.Config;
+            InstallLighting(config.Lighting);
+            InstallStreetDetail(config.StreetDetail);
+            InstallWind(config.Wind);
+            InstallSkyline(config.Skyline);
+            RenderScale.Apply(config.RenderScale, _camera);
+            ImpactDust = new GameObject("Impact Dust").AddComponent<ImpactDust>();
+            ImpactDust.Construct(_assets.Dust);
+        }
+
+        private void RequireReferences()
+        {
+            if (_world == null || _camera == null || _sun == null || _bounceFill == null)
+            {
+                throw new InvalidOperationException($"{nameof(AtmosphereInstaller)} needs the world, camera, sun and bounce fill. Run Stilargo → Recreate Main Scene.");
+            }
+
+            if (_assets == null || !_assets.IsComplete)
+            {
+                throw new InvalidOperationException($"{nameof(AtmosphereInstaller)} needs complete atmosphere assets. Run Stilargo → Build Atmosphere Assets, then Recreate Main Scene.");
+            }
+        }
+
+        private void InstallLighting(MatchLightingSettings settings)
+        {
+            LightingPreset preset = settings.PresetFor(new System.Random());
+            Debug.Log($"Match lighting: {preset.Name}.");
+            gameObject.AddComponent<MatchLighting>().Construct(preset, settings.IsScreenSpaceGlobalIlluminationEnabled, new SceneLights(_sun, _bounceFill));
+            if (settings.AreBlockReflectionProbesEnabled)
+            {
+                var probes = new GameObject("Block Reflection Probes").AddComponent<BlockReflectionProbes>();
+                probes.Construct(_world.CityLayout, settings.ProbeHeightMetres, settings.ProbeBlendDistanceMetres);
+            }
+        }
+
+        private void InstallStreetDetail(StreetDetailSettings settings)
+        {
+            StreetDetailPlan plan = new StreetDetailPlanner(settings).Plan(_world.CityLayout, _world.Seed);
+            Transform holder = new GameObject("Street Detail").transform;
+            new StreetDecals(_assets, holder).Place(plan);
+            StreetClutter.Place(plan, settings.ClutterKinds, _world.City.Props, holder);
+            new ChimneySmoke(_assets.Smoke, holder).Place(plan, _world.Roofs);
+        }
+
+        private void InstallWind(WindSettings settings)
+        {
+            gameObject.AddComponent<WindSwayView>().Construct(settings, _world.City.SwayingPlants());
+        }
+
+        private void InstallSkyline(SkylineSettings settings)
+        {
+            if (!settings.IsEnabled)
+            {
+                return;
+            }
+
+            CityLayout layout = _world.CityLayout;
+            var map = new Rect(0f, 0f, layout.Width * layout.CellSize, layout.Height * layout.CellSize);
+            DistantHills.Create(transform, map, settings, _assets.Hills, _world.Seed);
+        }
+    }
+}
