@@ -640,3 +640,8 @@ Opening the project in Unity 6000.6.10f1 (batch test/build) rewrote `GraphicsSet
 - Scanned street props: `CrateStack`, `BarrelGroup` and `StreetPlanter` are now built by `ScannedPropAssets` from
   Poly Haven CC0 scans under `Art/Models/Scanned` (download with `Tools/Art/fetch_cc0_models.py`), prefabs in
   `World/Scanned`. Rebuilt the World prefab and `Main.unity`.
+- More scanned props: `ParkBench`, `Planter` (three clay pots), `RockA`, `RockB`. Scans are now scaled to a fixed
+  height per prop in `ScannedPropAssets`, whatever units their FBX uses.
+- Chimney smoke now rises from the chimney pots: `canal_kit.py` writes `<model>.chimneys.json` beside each FBX,
+  `Build World Prefab` bakes it into a new `ChimneyTops` component (`ChimneyTopsBaker`), and `ChimneyIndex` (Core)
+  looks the pots up per plot. All Blender building scripts were re-run.

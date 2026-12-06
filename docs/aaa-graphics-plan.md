@@ -69,8 +69,8 @@ Still open:
 
 ## Phase 4: life and atmosphere
 
-1. Ambient motion: ~~chimney smoke~~ done (plume rises from the roof's highest point, not yet from the chimney
-   itself), ~~rippling water~~ done. Still to do: birds, flags, laundry.
+1. Ambient motion: ~~chimney smoke~~ done (from the chimney pot itself since 2026-12-06: `canal_kit.py` writes
+   `<model>.chimneys.json`, `ChimneyTopsBaker` bakes it into `ChimneyTops`; models without it fall back to the roof top), ~~rippling water~~ done. Still to do: birds, flags, laundry.
 2. Combat traces: ~~muzzle flash~~ (existing), ~~dust where shots land~~ done (`ImpactDust`). Still to do: debris,
    scorch decals.
 3. Weather: ~~overcast with clouds, misty morning fog, light shafts (volumetric fog)~~ done as `Lighting.json`
@@ -85,7 +85,7 @@ DLSS, then FSR 2, then STP. Quality levels per GPU tier are still open.
 Started (2026-12-06): shutters, frames, doors, timber and ironwork now use Poly Haven CC0 scans
 (`distressed_painted_planks`, `weathered_planks`, `weathered_brown_planks`, `rusty_painted_metal`) instead of flat
 colours. Roof tiles stay untextured geometry. Street clutter (`CrateStack`, `BarrelGroup`, `StreetPlanter`) now uses scanned
-Poly Haven models (`Tools/Art/fetch_cc0_models.py`, `ScannedPropAssets`). Phase 2.2's first pass (row-house variants) is done without waiting on Ci (FL, 2026-12-06).
+Poly Haven models, as do `ParkBench`, `Planter`, `RockA` and `RockB`; each scan is scaled to a set height in metres (`Tools/Art/fetch_cc0_models.py`, `ScannedPropAssets`). Phase 2.2's first pass (row-house variants) is done without waiting on Ci (FL, 2026-12-06).
 
 
 - Better Blender scripts: trim sheets, bevelled edges, random edge damage, vertex-colour blended materials.

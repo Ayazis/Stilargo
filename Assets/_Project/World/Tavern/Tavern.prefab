@@ -58,14 +58,17 @@ PrefabInstance:
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 529ccafd535d3024ca3dea19b4e0b42d, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 8986162450958376776}
+      addedObject: {fileID: 6279322287713552685}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 529ccafd535d3024ca3dea19b4e0b42d, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 474626156600204955}
   m_SourcePrefab: {fileID: 100100000, guid: 529ccafd535d3024ca3dea19b4e0b42d, type: 3}
 --- !u!1 &452146836551575921 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 529ccafd535d3024ca3dea19b4e0b42d, type: 3}
   m_PrefabInstance: {fileID: 758628900169585696}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &8986162450958376776
+--- !u!114 &6279322287713552685
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1710,3 +1713,17 @@ MonoBehaviour:
   - NaN
   - NaN
   - NaN
+--- !u!114 &474626156600204955
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 452146836551575921}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 454596a4c39d2de4b82ed1fc1d916cb2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Stilargo.Gameplay::Stilargo.Gameplay.City.ChimneyTops
+  _localTops:
+  - {x: 1.6, y: 13.267388, z: -1.8}

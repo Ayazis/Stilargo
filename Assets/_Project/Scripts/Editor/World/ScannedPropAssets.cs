@@ -15,42 +15,51 @@ namespace Stilargo.Editor.World
         private const string ModelRoot = "Assets/_Project/Art/Models/Scanned";
         private const string PrefabRoot = "Assets/_Project/World/Scanned";
 
-        /// <summary>Where each copy sits, in multiples of the scan's own size, and its turn about the vertical.</summary>
-        private static readonly Dictionary<PropKind, (string Scan, Placement[] Copies)> Props = new Dictionary<PropKind, (string, Placement[])>
+        /// <summary>
+        /// Each prop: the scan, its height in metres (scans are scaled to it, whatever units their file uses) and where
+        /// each copy sits, in multiples of the scaled scan's size, with its turn about the vertical.
+        /// </summary>
+        private static readonly Dictionary<PropKind, ScannedProp> Props = new Dictionary<PropKind, ScannedProp>
         {
             {
-                PropKind.CrateStack, ("wooden_crate_01", new[]
-                {
+                PropKind.CrateStack, new ScannedProp("wooden_crate_01", 0.6f,
                     new Placement(new Vector3(-0.52f, 0f, 0f), 4f),
                     new Placement(new Vector3(0.55f, 0f, 0.08f), -7f),
-                    new Placement(new Vector3(-0.45f, 1f, 0.03f), 12f),
-                })
+                    new Placement(new Vector3(-0.45f, 1f, 0.03f), 12f))
             },
             {
-                PropKind.BarrelGroup, ("wine_barrel_01", new[]
-                {
+                PropKind.BarrelGroup, new ScannedProp("wine_barrel_01", 0.95f,
                     new Placement(new Vector3(-0.55f, 0f, 0f), 0f),
-                    new Placement(new Vector3(0.55f, 0f, 0.15f), 40f),
-                })
+                    new Placement(new Vector3(0.55f, 0f, 0.15f), 40f))
             },
-            { PropKind.StreetPlanter, ("planter_box_01", new[] { new Placement(Vector3.zero, 0f) }) },
+            { PropKind.StreetPlanter, new ScannedProp("planter_box_01", 0.6f, new Placement(Vector3.zero, 0f)) },
+            { PropKind.ParkBench, new ScannedProp("painted_wooden_bench", 0.85f, new Placement(Vector3.zero, 0f)) },
+            {
+                PropKind.Planter, new ScannedProp("planter_pot_clay", 0.55f,
+                    new Placement(new Vector3(-0.6f, 0f, 0f), 0f),
+                    new Placement(new Vector3(0.6f, 0f, 0.1f), 70f),
+                    new Placement(new Vector3(0f, 0f, 0.9f), 150f))
+            },
+            { PropKind.RockA, new ScannedProp("rock_09", 0.9f, new Placement(Vector3.zero, 0f)) },
+            { PropKind.RockB, new ScannedProp("namaqualand_boulder_02", 1.3f, new Placement(Vector3.zero, 0f)) },
         };
 
         /// <summary>The scanned prefab for <paramref name="kind"/>, or false when that kind is still kit-built.</summary>
         public static bool TryPrefab(PropKind kind, out GameObject prefab)
         {
             prefab = null;
-            if (!Props.TryGetValue(kind, out (string Scan, Placement[] Copies) prop))
+            if (!Props.TryGetValue(kind, out ScannedProp prop))
             {
                 return false;
             }
 
-            prefab = Build(kind.ToString(), prop.Scan, prop.Copies);
+            prefab = Build(kind.ToString(), prop);
             return true;
         }
 
-        private static GameObject Build(string name, string scan, Placement[] copies)
+        private static GameObject Build(string name, ScannedProp prop)
         {
+            string scan = prop.Scan;
             string folder = $"{ModelRoot}/{scan}";
             var model = AssetDatabase.LoadAssetAtPath<GameObject>($"{folder}/{scan}.fbx");
             if (model == null)
@@ -63,9 +72,10 @@ namespace Stilargo.Editor.World
             try
             {
                 Bounds size = MeasureBounds(model);
-                foreach (Placement copy in copies)
+                float scale = prop.HeightMetres / size.size.y;
+                foreach (Placement copy in prop.Copies)
                 {
-                    AddCopy(root.transform, model, material, size, copy);
+                    AddCopy(root.transform, model, material, new ScaledScan(size, scale), copy);
                 }
 
                 EnsureFolder();
@@ -77,11 +87,13 @@ namespace Stilargo.Editor.World
             }
         }
 
-        private static void AddCopy(Transform parent, GameObject model, Material material, Bounds size, Placement copy)
+        private static void AddCopy(Transform parent, GameObject model, Material material, ScaledScan scan, Placement copy)
         {
             var instance = (GameObject)PrefabUtility.InstantiatePrefab(model, parent);
-            Vector3 offset = Vector3.Scale(copy.Offset, size.size);
-            Vector3 standOnGround = new Vector3(-size.center.x, -size.min.y, -size.center.z);
+            Bounds size = scan.Bounds;
+            Vector3 offset = Vector3.Scale(copy.Offset, size.size) * scan.Scale;
+            Vector3 standOnGround = new Vector3(-size.center.x, -size.min.y, -size.center.z) * scan.Scale;
+            instance.transform.localScale = instance.transform.localScale * scan.Scale;
             instance.transform.localRotation = Quaternion.Euler(0f, copy.TurnDegrees, 0f);
             instance.transform.localPosition = offset + (instance.transform.localRotation * standOnGround);
             foreach (Renderer renderer in instance.GetComponentsInChildren<Renderer>())
@@ -131,6 +143,35 @@ namespace Stilargo.Editor.World
             {
                 AssetDatabase.CreateFolder("Assets/_Project/World", "Scanned");
             }
+        }
+
+        private sealed class ScannedProp
+        {
+            public ScannedProp(string scan, float heightMetres, params Placement[] copies)
+            {
+                Scan = scan;
+                HeightMetres = heightMetres;
+                Copies = copies;
+            }
+
+            public string Scan { get; }
+
+            public float HeightMetres { get; }
+
+            public Placement[] Copies { get; }
+        }
+
+        private readonly struct ScaledScan
+        {
+            public ScaledScan(Bounds bounds, float scale)
+            {
+                Bounds = bounds;
+                Scale = scale;
+            }
+
+            public Bounds Bounds { get; }
+
+            public float Scale { get; }
         }
 
         private readonly struct Placement

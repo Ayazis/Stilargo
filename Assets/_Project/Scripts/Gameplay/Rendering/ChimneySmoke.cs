@@ -5,12 +5,16 @@ using UnityEngine;
 
 namespace Stilargo.Gameplay.Rendering
 {
-    /// <summary>A thin plume of smoke rising and drifting from the roofs of the planned houses.</summary>
+    /// <summary>
+    /// A thin plume of smoke rising and drifting from the chimney of each planned house, or from the top of its roof
+    /// when its model has no chimney.
+    /// </summary>
     public sealed class ChimneySmoke
     {
         private const float RoofSearchHalfSizeMetres = 3f;
         private const float FallbackRoofHeightMetres = 9f;
         private const float AboveRoofMetres = 1f;
+        private const float AbovePotMetres = 0.1f;
         private const float LifetimeSeconds = 9f;
         private const float RiseMetresPerSecond = 1.2f;
         private const float StartSizeMetres = 0.5f;
@@ -29,10 +33,16 @@ namespace Stilargo.Gameplay.Rendering
             _parent = parent != null ? parent : throw new ArgumentNullException(nameof(parent));
         }
 
-        public void Place(StreetDetailPlan plan, RoofHeights roofs)
+        public void Place(StreetDetailPlan plan, RoofHeights roofs, ChimneyIndex chimneys)
         {
             foreach (StreetDetailSpot spot in plan.ChimneySmoke)
             {
+                if (chimneys.TryTopAt(spot.X, spot.Z, out System.Numerics.Vector3 pot))
+                {
+                    Plume(new Vector3(pot.X, pot.Y + AbovePotMetres, pot.Z));
+                    continue;
+                }
+
                 float roof = roofs.HighestUnder(new WorldPoint(spot.X, spot.Z), RoofSearchHalfSizeMetres, FallbackRoofHeightMetres);
                 Plume(new Vector3(spot.X, roof + AboveRoofMetres, spot.Z));
             }

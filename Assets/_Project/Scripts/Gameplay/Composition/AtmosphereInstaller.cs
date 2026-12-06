@@ -73,7 +73,7 @@ namespace Stilargo.Gameplay.Composition
             Transform holder = new GameObject("Street Detail").transform;
             new StreetDecals(_assets, holder).Place(plan);
             StreetClutter.Place(plan, settings.ClutterKinds, _world.City.Props, holder);
-            new ChimneySmoke(_assets.Smoke, holder).Place(plan, _world.Roofs);
+            new ChimneySmoke(_assets.Smoke, holder).Place(plan, _world.Roofs, _world.City.Chimneys);
         }
 
         private void InstallWind(WindSettings settings)

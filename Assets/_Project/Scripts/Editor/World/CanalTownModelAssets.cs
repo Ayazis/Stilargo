@@ -227,21 +227,26 @@ namespace Stilargo.Editor.World
             }
 
             const string Buildings = "_buildingModels.";
-            SerializedFields.Assign(spawner, Buildings + "_rowHouse", RoofProfileBaker.BakeInto(Prefab("RowHouse")));
-            SerializedFields.Assign(spawner, Buildings + "_cornerHouse", RoofProfileBaker.BakeInto(CornerHouseAssets.LoadOrCreatePrefab()));
-            SerializedFields.Assign(spawner, Buildings + "_townhouse", RoofProfileBaker.BakeInto(Prefab("Townhouse")));
-            SerializedFields.Assign(spawner, Buildings + "_detachedHome", RoofProfileBaker.BakeInto(Prefab("DetachedHome")));
-            SerializedFields.Assign(spawner, Buildings + "_farmhouse", RoofProfileBaker.BakeInto(Prefab("Farmhouse")));
-            SerializedFields.Assign(spawner, Buildings + "_workshop", RoofProfileBaker.BakeInto(Prefab("Workshop")));
-            SerializedFields.Assign(spawner, Buildings + "_church", RoofProfileBaker.BakeInto(Prefab("Church")));
-            SerializedFields.Assign(spawner, Buildings + "_school", RoofProfileBaker.BakeInto(Prefab("School")));
-            SerializedFields.Assign(spawner, Buildings + "_tavern", RoofProfileBaker.BakeInto(Prefab("Tavern")));
+            SerializedFields.Assign(spawner, Buildings + "_rowHouse", BakeBuilding(Prefab("RowHouse")));
+            SerializedFields.Assign(spawner, Buildings + "_cornerHouse", BakeBuilding(CornerHouseAssets.LoadOrCreatePrefab()));
+            SerializedFields.Assign(spawner, Buildings + "_townhouse", BakeBuilding(Prefab("Townhouse")));
+            SerializedFields.Assign(spawner, Buildings + "_detachedHome", BakeBuilding(Prefab("DetachedHome")));
+            SerializedFields.Assign(spawner, Buildings + "_farmhouse", BakeBuilding(Prefab("Farmhouse")));
+            SerializedFields.Assign(spawner, Buildings + "_workshop", BakeBuilding(Prefab("Workshop")));
+            SerializedFields.Assign(spawner, Buildings + "_church", BakeBuilding(Prefab("Church")));
+            SerializedFields.Assign(spawner, Buildings + "_school", BakeBuilding(Prefab("School")));
+            SerializedFields.Assign(spawner, Buildings + "_tavern", BakeBuilding(Prefab("Tavern")));
             const string Canal = "_canalModels.";
             SerializedFields.Assign(spawner, Canal + "_quayWall", Prefab("QuayWall"));
             SerializedFields.Assign(spawner, Canal + "_quaySteps", Prefab("QuaySteps"));
             SerializedFields.Assign(spawner, Canal + "_bridge", WalkablePrefab("Bridge"));
             AssignRowHouseVariants(spawner);
             AssignProps(spawner);
+        }
+
+        private static GameObject BakeBuilding(GameObject prefab)
+        {
+            return ChimneyTopsBaker.BakeInto(RoofProfileBaker.BakeInto(prefab));
         }
 
         private static void AssignRowHouseVariants(CitySpawner spawner)
@@ -253,7 +258,7 @@ namespace Stilargo.Editor.World
             {
                 (string name, float frontage, int storeys) = RowHouseVariants[index];
                 SerializedProperty entry = entries.GetArrayElementAtIndex(index);
-                entry.FindPropertyRelative("_prefab").objectReferenceValue = RoofProfileBaker.BakeInto(Prefab(name));
+                entry.FindPropertyRelative("_prefab").objectReferenceValue = BakeBuilding(Prefab(name));
                 entry.FindPropertyRelative("_frontageMetres").floatValue = frontage;
                 entry.FindPropertyRelative("_storeys").intValue = storeys;
             }

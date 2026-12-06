@@ -8,6 +8,7 @@ Conventions (Blender space, metres): origin at the bottom centre of the footprin
 Every model uses the same material slot names (MATERIALS); Unity remaps them to HDRP materials in
 CanalTownBuildingAssets, so keep the two lists in step.
 """
+import json
 import math
 import random
 import sys
@@ -1171,6 +1172,17 @@ def build_gable_ends(mesh, roof, block):
         mesh.poly(corners, block.wall, side.outward)
 
 
+CHIMNEY_POT_TOP = 0.58
+# Chimney pot tops of the model being built (Blender space); written next to the FBX so the game's smoke rises from them.
+chimney_tops = []
+
+
+def write_chimney_tops(name):
+    path = MODEL_ROOT / name / f"{name}.chimneys.json"
+    # Flat x, y, z triples: Unity's JsonUtility cannot read nested arrays.
+    path.write_text(json.dumps({"topsBlender": [value for top in chimney_tops for value in top]}))
+
+
 def build_chimney(mesh, roof, x, y, material="Brick", size=(0.9, 0.75)):
     size_x, size_y = size
     bottom = min(roof.height_at(x + sx * size_x / 2, y + sy * size_y / 2) for sx in (-1, 1) for sy in (-1, 1)) - 0.3
@@ -1181,6 +1193,7 @@ def build_chimney(mesh, roof, x, y, material="Brick", size=(0.9, 0.75)):
     for dx in ((-0.18, 0.18) if size_x > 0.8 else (0.0,)):
         mesh.cylinder((x + dx, y, top + 0.2), (x + dx, y, top + 0.55), 0.12, "Terracotta", segments=12)
         mesh.cylinder((x + dx, y, top + 0.5), (x + dx, y, top + 0.58), 0.15, "Terracotta", segments=12)
+    chimney_tops.append((x, y, top + CHIMNEY_POT_TOP))
 
 
 # ---------------------------------------------------------------- masonry
@@ -1651,12 +1664,14 @@ def run(name, build, seed=1, preview_ground=0.0, preview_water=None, staging=Non
     """
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     rng.seed(seed)
+    chimney_tops.clear()
     bpy.ops.wm.read_factory_settings(use_empty=True)
     make_materials()
     parts = Parts()
     build(parts)
     building = parts.finish(name)
     export(building, name)
+    write_chimney_tops(name)
     BLEND_ROOT.mkdir(parents=True, exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=str((BLEND_ROOT / f"{name}.blend").resolve()))
     if "--preview" in args:

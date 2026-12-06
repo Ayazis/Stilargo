@@ -54,6 +54,9 @@ namespace Stilargo.Gameplay.City
         /// <summary>The building models' roofs, for turret decks; null until <see cref="Construct"/> has run.</summary>
         public RoofHeights Roofs => _roofs;
 
+        /// <summary>The placed buildings' chimney pots; empty until <see cref="Construct"/> has run.</summary>
+        public ChimneyIndex Chimneys { get; } = new ChimneyIndex();
+
         // Plants that lean in the wind (Wind.json).
         private static readonly PropKind[] SwayingKinds =
         {
@@ -273,6 +276,16 @@ namespace Stilargo.Gameplay.City
             PropFactory.IgnoredByNavigation(model);
             _tinter.Tint(model, seed);
             _roofs.Add(RoofOf(model).PlacedAt(frame.GroundCentre, frame.Plot.Front));
+            ChimneyTops chimneys = model.GetComponent<ChimneyTops>();
+            if (chimneys != null)
+            {
+                Chimneys.Add(ToNumerics(frame.GroundCentre), chimneys.WorldTops().Select(ToNumerics));
+            }
+        }
+
+        private static System.Numerics.Vector3 ToNumerics(Vector3 point)
+        {
+            return new System.Numerics.Vector3(point.x, point.y, point.z);
         }
 
         private static RoofProfile RoofOf(GameObject model)
