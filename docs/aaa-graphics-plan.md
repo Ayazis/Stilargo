@@ -84,7 +84,8 @@ DLSS, then FSR 2, then STP. Quality levels per GPU tier are still open.
 
 Started (2026-12-06): shutters, frames, doors, timber and ironwork now use Poly Haven CC0 scans
 (`distressed_painted_planks`, `weathered_planks`, `weathered_brown_planks`, `rusty_painted_metal`) instead of flat
-colours. Roof tiles stay untextured geometry. Phase 2.2's first pass (row-house variants) is done without waiting on Ci (FL, 2026-12-06).
+colours. Roof tiles stay untextured geometry. Street clutter (`CrateStack`, `BarrelGroup`, `StreetPlanter`) now uses scanned
+Poly Haven models (`Tools/Art/fetch_cc0_models.py`, `ScannedPropAssets`). Phase 2.2's first pass (row-house variants) is done without waiting on Ci (FL, 2026-12-06).
 
 
 - Better Blender scripts: trim sheets, bevelled edges, random edge damage, vertex-colour blended materials.

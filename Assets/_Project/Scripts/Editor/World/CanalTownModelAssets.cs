@@ -272,7 +272,8 @@ namespace Stilargo.Editor.World
             {
                 SerializedProperty entry = entries.GetArrayElementAtIndex(index);
                 entry.FindPropertyRelative("_kind").enumValueIndex = (int)kinds[index];
-                entry.FindPropertyRelative("_prefab").objectReferenceValue = Prefab(kinds[index].ToString());
+                GameObject prefab = ScannedPropAssets.TryPrefab(kinds[index], out GameObject scanned) ? scanned : Prefab(kinds[index].ToString());
+                entry.FindPropertyRelative("_prefab").objectReferenceValue = prefab;
             }
 
             serialized.ApplyModifiedPropertiesWithoutUndo();

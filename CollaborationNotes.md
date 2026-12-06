@@ -637,3 +637,6 @@ Opening the project in Unity 6000.6.10f1 (batch test/build) rewrote `GraphicsSet
   under `Art/Textures`). Rebuilt all canal-town prefabs, the World prefab and `Main.unity`.
 - Gotcha: `Build Canal Town Prefabs` re-saves the prefabs and drops their baked `RoofProfile`; run
   `Build World Prefab` afterwards or the game throws on start.
+- Scanned street props: `CrateStack`, `BarrelGroup` and `StreetPlanter` are now built by `ScannedPropAssets` from
+  Poly Haven CC0 scans under `Art/Models/Scanned` (download with `Tools/Art/fetch_cc0_models.py`), prefabs in
+  `World/Scanned`. Rebuilt the World prefab and `Main.unity`.

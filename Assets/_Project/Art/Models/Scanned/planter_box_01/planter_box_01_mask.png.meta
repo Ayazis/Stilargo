@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 2dd129af2cf0a5344afec67bf10790f9
+guid: 18daf9157a7723c49966e992d36b201d
 TextureImporter:
   internalIDToNameTable: []
   externalObjects: {}
@@ -7,7 +7,7 @@ TextureImporter:
   mipmaps:
     mipMapMode: 0
     enableMipMap: 1
-    sRGBTexture: 1
+    sRGBTexture: 0
     linearTexture: 0
     fadeOut: 0
     borderMipMap: 0
