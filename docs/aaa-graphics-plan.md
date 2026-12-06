@@ -54,12 +54,11 @@ gap is hand-crafted signature pieces (hero buildings), see Phase 8.
 Known issue: block reflection probes (`BlockReflectionProbes`) are off by default; with them on, town views drop to
 5–9 fps. Open: find why they keep costing after their one capture, or bake probes in the editor.
 
-## Phase 0: comparison baseline
+## Phase 0: comparison baseline (done 2026-12-06)
 
-1. Commit the current pass.
-2. Reference board: the CoH3 shots in `ConceptArt/QualityReference/`.
-3. Add a PhotoTour shot at the reference's camera height and tilt (high three-quarter view over a square), so every
-   step has one directly comparable frame.
+- Reference board: the CoH3 shots in `ConceptArt/QualityReference/`.
+- PhotoTour shot `08_reference_three_quarter` (45 m, 45° pitch) matches the reference's camera.
+- Baseline set: `docs/screenshots/2026-12-06-baseline/`. Compare every later step against it.
 
 ## Phase 1: wear and weathering (biggest impact)
 
