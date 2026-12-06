@@ -5,6 +5,7 @@ using Stilargo.Core.City;
 using Stilargo.Core.City.CanalTown;
 using Stilargo.Core.Economy;
 using Stilargo.Core.Fog;
+using Stilargo.Core.Rendering;
 using Stilargo.Core.Scavenging;
 using Stilargo.Gameplay.City;
 using Stilargo.Gameplay.Composition;
@@ -72,12 +73,12 @@ namespace Stilargo.Gameplay.World
             }
 
             RequireReferences();
-            InstallCity(context.Config.Town, context.Config.District);
+            InstallCity(context.Config.Town, context.Config.District, context.Config.Water);
             InstallFog(context.Config.Vision);
             InstallScavenging(context.Config.Economy, context.Config.Capture);
         }
 
-        private void InstallCity(TownSettings town, DistrictSettings district)
+        private void InstallCity(TownSettings town, DistrictSettings district, WaterSettings water)
         {
             CanalTown canalTown = new CanalTownGenerator(_seed, town.CanalTown).Generate();
             CityLayout = new PlotUsePlanner(district).Plan(canalTown.Layout, _seed);
@@ -85,7 +86,7 @@ namespace Stilargo.Gameplay.World
             RivalEntry = GroundPointOf(canalTown.RivalEntry);
             _dropOffPoint.position = new Vector3(PlayerEntry.x, _dropOffPoint.position.y, PlayerEntry.z);
             List<StreetProp> streetProps = new StreetFurniturePlanner(town.StreetLife).Plan(CityLayout, _seed);
-            _citySpawner.Construct(CityLayout, streetProps, canalTown);
+            _citySpawner.Construct(new CityPlan(CityLayout, streetProps, canalTown), water);
         }
 
         private Vector3 GroundPointOf(GridPosition cell)

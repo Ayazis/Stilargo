@@ -1,25 +1,25 @@
 using System;
-using Unity.AI.Navigation;
 using UnityEngine;
 
 namespace Stilargo.Gameplay.City
 {
     /// <summary>
-    /// A park pond: water inside a stone kerb with rounded corners, reeds and lily pads, and a willow leaning over one
-    /// corner. The whole pond is left out of the walkable NavMesh, so units go round it. (The canal's water plots
-    /// are drawn by <see cref="CanalBuilder"/> instead.)
+    /// A park pond: HDRP water over a dark bed inside a stone kerb with rounded corners, reeds and lily pads, and a
+    /// willow leaning over one corner. The whole pond is left out of the walkable NavMesh, so units go round it. (The
+    /// canal's water plots are drawn by <see cref="CanalBuilder"/> instead.)
     /// </summary>
     internal sealed class WaterDressing : IPlotDressing
     {
         private const string PondName = "Pond";
-        private const int NotWalkableArea = 1;
         private const float Half = 0.5f;
         private const float MarginMetres = 0.6f;
 
         // The kit's kerb and water sit below lawn level; the pond is raised so they show above flat ground.
         private const float LiftMetres = 0.3f;
         private const float WaterLevelMetres = 0.1f;
-        private const float WaterThicknessMetres = 0.04f;
+
+        // The bed lies on the ground under the water; a thin layer of water is enough to darken and mirror it.
+        private const float BedThicknessMetres = 0.04f;
         private const float EdgeSegmentMetres = 2f;
         private const float CornerRadiusMetres = 1.2f;
         private const float QuarterTurnDegrees = 90f;
@@ -27,12 +27,12 @@ namespace Stilargo.Gameplay.City
         private const int LilyClusters = 2;
         private const float PlantInsetMetres = 1.2f;
 
-        private readonly LandmarkMaterials _materials;
+        private readonly WaterBodies _water;
         private readonly PropModels _models;
 
-        public WaterDressing(LandmarkMaterials materials, PropModels models)
+        public WaterDressing(WaterBodies water, PropModels models)
         {
-            _materials = materials ?? throw new ArgumentNullException(nameof(materials));
+            _water = water ?? throw new ArgumentNullException(nameof(water));
             _models = models ?? throw new ArgumentNullException(nameof(models));
         }
 
@@ -50,11 +50,9 @@ namespace Stilargo.Gameplay.City
 
         private void AddWater(PropFactory props, Rect rect)
         {
-            var centre = new Vector3(rect.center.x, WaterLevelMetres, rect.center.y);
-            GameObject water = props.Box(centre, new Vector3(rect.width, WaterThicknessMetres, rect.height), _materials.Water);
-            var modifier = water.AddComponent<NavMeshModifier>();
-            modifier.overrideArea = true;
-            modifier.area = NotWalkableArea;
+            var bedCentre = new Vector3(rect.center.x, BedThicknessMetres * Half, rect.center.y);
+            _water.Bed(props, bedCentre, new Vector3(rect.width, BedThicknessMetres, rect.height));
+            _water.Pond(props.Parent, rect, WaterLevelMetres);
         }
 
         // Rounded corners first, then straight kerb segments stretched to fill each side between them.

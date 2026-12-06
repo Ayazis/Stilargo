@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Stilargo.Core.City;
 using Stilargo.Core.City.CanalTown;
+using Stilargo.Core.Rendering;
 using Unity.AI.Navigation;
 using UnityEngine;
 
@@ -11,7 +12,9 @@ namespace Stilargo.Gameplay.City
     /// <summary>
     /// Turns a <see cref="CityLayout"/> into buildings (the Blender-built model for each house style and landmark,
     /// over an invisible box that units garrison and the camera picks), the sunken canal with its quays and bridges,
-    /// parks, plazas, gardens, yards and street life (lamps, trees, clutter), then bakes the NavMesh over it.
+    /// parks, plazas, gardens, yards and street life (lamps, trees, clutter), then bakes the NavMesh over it. The canal
+    /// and pond are HDRP water surfaces, so the pipeline asset must support water (Stilargo → Apply Photoreal
+    /// Rendering Settings) and the volume must enable Water Rendering.
     /// </summary>
     [RequireComponent(typeof(NavMeshSurface))]
     public sealed class CitySpawner : MonoBehaviour
@@ -54,20 +57,22 @@ namespace Stilargo.Gameplay.City
             CacheComponents();
         }
 
-        /// <summary>Builds the planned <paramref name="layout"/> of <paramref name="town"/>, whose canal and entries it also draws.</summary>
-        public void Construct(CityLayout layout, IReadOnlyList<StreetProp> streetProps, CanalTown town)
+        /// <summary>Builds the <paramref name="plan"/>, with its canal and pond water looking as <paramref name="water"/> says.</summary>
+        public void Construct(CityPlan plan, WaterSettings water)
         {
-            if (layout == null || streetProps == null || town == null)
+            if (plan == null || water == null)
             {
-                throw new ArgumentNullException(layout == null ? nameof(layout) : streetProps == null ? nameof(streetProps) : nameof(town));
+                throw new ArgumentNullException(plan == null ? nameof(plan) : nameof(water));
             }
 
             RequireAssets();
             CacheComponents();
-            _dressings = CreateDressings();
+            CityLayout layout = plan.Layout;
+            var waterBodies = new WaterBodies(water, _landmarkMaterials.Water);
+            _dressings = CreateDressings(waterBodies);
             _props = new PropFactory(transform);
             _roofs = new RoofHeights();
-            _canal = new CanalBuilder(town.Canal, _canalModels, _landmarkMaterials, layout.CellSize);
+            _canal = new CanalBuilder(plan.Town.Canal, _canalModels, waterBodies, layout.CellSize);
 
             SpawnGround(layout);
             _canal.Build(transform, layout.Width * layout.CellSize, _propModels[PropKind.RowingBoat]);
@@ -77,8 +82,8 @@ namespace Stilargo.Gameplay.City
                 SpawnPlot(plot, layout.CellSize);
             }
 
-            SpawnStreetProps(streetProps, layout.CellSize);
-            SpawnEntryMarkers(town, layout.CellSize);
+            SpawnStreetProps(plan.StreetProps, layout.CellSize);
+            SpawnEntryMarkers(plan.Town, layout.CellSize);
             SpawnShowcaseHouse(showcase.House, layout.CellSize);
             FenceInMapEdges(layout);
             _navMeshSurface.BuildNavMesh();
@@ -88,12 +93,12 @@ namespace Stilargo.Gameplay.City
             _navMeshSurface.AddData();
         }
 
-        private Dictionary<PlotUse, IPlotDressing> CreateDressings()
+        private Dictionary<PlotUse, IPlotDressing> CreateDressings(WaterBodies water)
         {
             return new Dictionary<PlotUse, IPlotDressing>
             {
                 { PlotUse.Park, new ParkDressing(_landmarkMaterials, _propModels) },
-                { PlotUse.Water, new WaterDressing(_landmarkMaterials, _propModels) },
+                { PlotUse.Water, new WaterDressing(water, _propModels) },
                 { PlotUse.Market, new MarketDressing(_landmarkMaterials, _propModels) },
                 { PlotUse.Plaza, new PlazaDressing(_landmarkMaterials, _propModels) },
                 { PlotUse.Garden, new GardenDressing(_landmarkMaterials, _propModels) },

@@ -8,7 +8,7 @@ namespace Stilargo.Editor.Rendering
     /// mortar in one plane flickered). Then each mesh gets Mesh LODs: the buildings carry hundreds of thousands of
     /// triangles and were drawn at full detail into every shadow cascade, however far away. Models whose faces all
     /// meet at hard edges get their levels from <see cref="GeometryOnlyMeshLods"/>, as Unity's generator stops there.
-    /// Characters (skinned) are left alone.
+    /// Characters (skinned) are left alone; meshes with leaf cards (<see cref="FoliageCards"/>) get no LODs.
     /// </summary>
     public sealed class MeshLodImportRule : AssetPostprocessor
     {
@@ -16,7 +16,7 @@ namespace Stilargo.Editor.Rendering
         private const string CharactersFolder = "Assets/_Project/Art/Models/Units/";
 
         // Raise when the rule changes, so Unity re-imports the models it covers.
-        private const uint RuleVersion = 9;
+        private const uint RuleVersion = 10;
 
         public override uint GetVersion()
         {
@@ -54,6 +54,11 @@ namespace Stilargo.Editor.Rendering
                 try
                 {
                     FixFaces(mesh);
+                    if (HasLeafCards(filter))
+                    {
+                        continue;
+                    }
+
                     GenerateLods(mesh, earlierGeometry, importer);
                 }
                 finally
@@ -61,6 +66,14 @@ namespace Stilargo.Editor.Rendering
                     Object.DestroyImmediate(earlierGeometry);
                 }
             }
+        }
+
+        // The simplifier collapses alpha-cut leaf cards first (each is a lone quad), leaving bare branches at a distance.
+        // Trees are light enough to draw whole.
+        private static bool HasLeafCards(MeshFilter filter)
+        {
+            Renderer renderer = filter.GetComponent<Renderer>();
+            return renderer != null && FoliageCards.AreDrawnBy(renderer);
         }
 
         private void FixFaces(Mesh mesh)

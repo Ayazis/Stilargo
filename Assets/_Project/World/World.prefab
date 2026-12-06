@@ -351,7 +351,7 @@ MonoBehaviour:
     _stone: {fileID: 2100000, guid: 124c909d3af068844945cf18080cc9c1, type: 2}
     _grass: {fileID: 2100000, guid: 03b4f1f2793f5f64caad06508e4b7835, type: 2}
     _water: {fileID: 2100000, guid: e56d7f4a19354dc4bac6e6199777af62, type: 2}
-    _wood: {fileID: 2100000, guid: 88f640d586be5f54899c8f6ddb031bb7, type: 2}
+    _wood: {fileID: 2100000, guid: 5b2d73b616a709d40b1f5dae7ef1995b, type: 2}
   _buildingModels:
     _rowHouse: {fileID: 1110087575969823349, guid: 9390a8b18737cb646986bccbf28a3515, type: 3}
     _cornerHouse: {fileID: 9028203278145814712, guid: c1ec090a147607d4a8ec200453d7f4c6, type: 3}

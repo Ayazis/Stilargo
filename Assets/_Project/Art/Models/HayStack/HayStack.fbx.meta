@@ -142,6 +142,16 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: LeafCard
+    second: {fileID: 2100000, guid: d9cca6eb3b8d97940a0be5a906435159, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: LeafCardLight
+    second: {fileID: 2100000, guid: 5ed7a1bcef49d134c92cb6ec19ecda6d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: LilyPad
     second: {fileID: 2100000, guid: e33bfe81de1c785439dd51ab8776adfd, type: 2}
   - first:
@@ -174,6 +184,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: Orange
     second: {fileID: 2100000, guid: 8188f2c59c45b334584ad34b54e915a8, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: PineCard
+    second: {fileID: 2100000, guid: 3e02f6979c10d284ea07f6381806342d, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -324,6 +339,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: Wheat
     second: {fileID: 2100000, guid: 8bc5e4d500021c544830c9d742bcbddb, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: WheatCard
+    second: {fileID: 2100000, guid: 46fd59d857e08f540a0ab9b9679d3e10, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule

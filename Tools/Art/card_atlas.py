@@ -1,0 +1,101 @@
+"""Shared steps of the alpha-card atlas renderers (make_leaf_cards.py, make_wheat_cards.py).
+
+An atlas is rendered in Cycles as flat emission, once per pass (albedo, normal, ...), into 32-bit EXRs; the passes are
+then turned into the PNG set Unity loads: <name>_albedo.png (sRGB colour, alpha = coverage, colour pushed out into the
+transparent texels), <name>_normal.png (tangent space) and <name>_mask.png (HDRP mask map: metallic, AO, detail mask,
+smoothness).
+"""
+import sys
+from pathlib import Path
+
+import bpy
+import numpy as np
+
+TEXTURE_ROOT = Path("Assets/_Project/Art/Textures")
+SCRATCH_ROOT = Path("Builds")
+COVERED = 0.5  # texels with more coverage than this count as part of a card's shape when dilating
+NO_COVERAGE = 1e-4
+FLAT_NORMAL = (0.5, 0.5, 1.0)
+
+
+def output_folder(name):
+    """Assets/_Project/Art/Textures/<name>, or the folder given with -- --output <folder> (for trial renders)."""
+    args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    if "--output" in args:
+        return Path(args[args.index("--output") + 1]).resolve()
+    return (TEXTURE_ROOT / name).resolve()
+
+
+def scratch_folder(name):
+    """Where the intermediate EXRs go: Builds/<name>_tmp (git-ignored)."""
+    folder = (SCRATCH_ROOT / f"{name}_tmp").resolve()
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder
+
+
+def render(path_exr):
+    scene = bpy.context.scene
+    scene.render.filepath = str(path_exr)
+    bpy.ops.render.render(write_still=True)
+
+
+def read_exr(path):
+    image = bpy.data.images.load(str(path))
+    pixels = np.empty(len(image.pixels), dtype=np.float32)
+    image.pixels.foreach_get(pixels)
+    return pixels.reshape(image.size[1], image.size[0], 4)
+
+
+def save_png(pixels, path):
+    """Writes 0..1 values as they are (no colour transform), bottom row first like Blender's pixel buffer."""
+    height, width = pixels.shape[:2]
+    image = bpy.data.images.new(path.stem, width, height, alpha=True)
+    image.colorspace_settings.name = "Non-Color"
+    image.pixels.foreach_set(np.clip(pixels, 0, 1).astype(np.float32).ravel())
+    image.filepath_raw = str(path)
+    image.file_format = "PNG"
+    image.save()
+
+
+def linear_to_srgb(c):
+    return np.where(c <= 0.0031308, c * 12.92, 1.055 * np.power(np.maximum(c, 0), 1 / 2.4) - 0.055)
+
+
+def unpremultiply(rgba, empty_value):
+    """The render's colour is premultiplied by coverage; texels with none get `empty_value`."""
+    alpha = rgba[..., 3:4]
+    return np.where(alpha > NO_COVERAGE, rgba[..., :3] / np.maximum(alpha, NO_COVERAGE), empty_value)
+
+
+def dilate(rgb, alpha, steps):
+    """Pushes the card colours into the transparent texels, so mipmaps don't bleed a dark halo round the shapes."""
+    weight = (alpha > COVERED).astype(np.float32)
+    colour = rgb * weight[..., None]
+    for _ in range(steps):
+        grown_colour = sum(np.roll(np.roll(colour, dy, 0), dx, 1) for dy in (-1, 0, 1) for dx in (-1, 0, 1))
+        grown_weight = sum(np.roll(np.roll(weight, dy, 0), dx, 1) for dy in (-1, 0, 1) for dx in (-1, 0, 1))
+        empty = weight == 0
+        filled = empty & (grown_weight > 0)
+        colour[filled] = grown_colour[filled] / grown_weight[filled][:, None]
+        weight[filled] = 1.0
+    mean = rgb[alpha > COVERED].mean(axis=0)
+    colour[weight == 0] = mean
+    return colour
+
+
+def save_albedo(albedo_render, path, dilate_steps):
+    alpha = albedo_render[..., 3]
+    rgb = dilate(linear_to_srgb(unpremultiply(albedo_render, 0.0)), alpha, dilate_steps)
+    save_png(np.dstack([rgb, alpha]), path)
+
+
+def save_normal(normal_render, path):
+    flat = np.array(FLAT_NORMAL, dtype=np.float32)
+    normal = unpremultiply(normal_render, flat)
+    save_png(np.dstack([normal, np.ones_like(normal_render[..., 3])]), path)
+
+
+def save_mask(occlusion, smoothness, path):
+    """HDRP mask map: metallic 0, ambient occlusion, detail mask 1, smoothness."""
+    ones = np.ones_like(occlusion)
+    save_png(np.dstack([np.zeros_like(occlusion), occlusion, ones, np.full_like(occlusion, smoothness)]), path)

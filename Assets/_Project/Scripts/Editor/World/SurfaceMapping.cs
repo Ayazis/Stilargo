@@ -10,6 +10,12 @@ namespace Stilargo.Editor.World
         MetricUvRelief,
 
         /// <summary>Through the scan's own UVs, double-sided, for scanned foliage whose leaves are single sheets.</summary>
-        ScannedFoliage
+        ScannedFoliage,
+
+        /// <summary>
+        /// Through the leaf-card atlas UVs (<c>Tools/Art/make_leaf_cards.py</c>): alpha-clipped, double-sided and
+        /// translucent, so tree crowns have a leafy outline and glow where the sun shines through.
+        /// </summary>
+        LeafCards
     }
 }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Stilargo.Editor.Rendering;
 using Stilargo.Gameplay.City;
 using UnityEditor;
 using UnityEngine;
@@ -22,6 +23,19 @@ namespace Stilargo.Editor.World
         private const float RubbleMetresPerTile = 1.2f;
         private const string CobbleTextures = "cobblestone_pavement";
         private const float CobbleMetresPerTile = 2f;
+        private const string BrokenPlasterTextures = "rough_plaster_broken";
+        private const string DamagedPlasterTextures = "damaged_plaster";
+        private const string SmoothPlasterTextures = "yellow_plaster";
+        private const float PlasterMetresPerTile = 3f;
+        private const string PlaneBarkTextures = "bark_platanus";
+        private const string PineBarkTextures = "pine_bark";
+        private const float BarkMetresPerTile = 1.2f;
+        private const string LeafCardTextures = "leaf_cards";
+        private const string WheatCardTextures = "wheat_cards";
+        private const string GrassTextures = "Grass004";
+        private const float GrassMetresPerTile = 2.5f;
+        private const string SoilTextures = "farm_soil";
+        private const float SoilMetresPerTile = 2f;
 
         // Every model shares the kit's slot names, so one set of materials serves them all.
         private const string MaterialFolder = "CanalTownMaterials";
@@ -90,11 +104,11 @@ namespace Stilargo.Editor.World
 
         private static readonly Dictionary<string, HouseMaterialLook> Looks = new Dictionary<string, HouseMaterialLook>
         {
-            { "PlasterOchre", HouseMaterialLook.Plastered(new Color(0.72f, 0.52f, 0.3f), 0.15f) },
-            { "PlasterCream", HouseMaterialLook.Plastered(new Color(0.78f, 0.7f, 0.56f), 0.15f) },
-            { "PlasterRose", HouseMaterialLook.Plastered(new Color(0.74f, 0.5f, 0.42f), 0.15f) },
-            { "PlasterTerracotta", HouseMaterialLook.Plastered(new Color(0.66f, 0.36f, 0.22f), 0.15f) },
-            { "PlasterSand", HouseMaterialLook.Plastered(new Color(0.76f, 0.64f, 0.46f), 0.15f) },
+            { "PlasterOchre", HouseMaterialLook.Scanned(new Color(0.95f, 0.88f, 0.76f), BrokenPlasterTextures, PlasterMetresPerTile).Worn() },
+            { "PlasterCream", HouseMaterialLook.Scanned(new Color(0.92f, 0.86f, 0.74f), DamagedPlasterTextures, PlasterMetresPerTile).Worn() },
+            { "PlasterRose", HouseMaterialLook.Scanned(new Color(0.9f, 0.7f, 0.62f), DamagedPlasterTextures, PlasterMetresPerTile).Worn() },
+            { "PlasterTerracotta", HouseMaterialLook.Scanned(new Color(0.85f, 0.56f, 0.4f), DamagedPlasterTextures, PlasterMetresPerTile).Worn() },
+            { "PlasterSand", HouseMaterialLook.Scanned(new Color(0.95f, 0.9f, 0.8f), SmoothPlasterTextures, PlasterMetresPerTile).Worn() },
             { "Ashlar", HouseMaterialLook.Scanned(new Color(0.9f, 0.86f, 0.78f), StoneTextures, StoneMetresPerTile) },
             { "Rubble", HouseMaterialLook.Scanned(new Color(0.7f, 0.64f, 0.55f), StoneTextures, RubbleMetresPerTile) },
             { "Brick", HouseMaterialLook.Scanned(new Color(0.9f, 0.88f, 0.86f), BrickTextures, BrickMetresPerTile) },
@@ -103,11 +117,11 @@ namespace Stilargo.Editor.World
             { "StoneDark", HouseMaterialLook.Scanned(new Color(0.84f, 0.8f, 0.72f), StoneTextures, StoneMetresPerTile) },
             { "StoneGrime", HouseMaterialLook.Scanned(new Color(0.7f, 0.65f, 0.56f), StoneTextures, StoneMetresPerTile) },
             { "Moss", HouseMaterialLook.Plastered(new Color(0.3f, 0.32f, 0.17f), 0.1f) },
-            { "RoofTileA", HouseMaterialLook.Weathered(new Color(0.6f, 0.24f, 0.12f), 0.25f) },
-            { "RoofTileB", HouseMaterialLook.Weathered(new Color(0.68f, 0.32f, 0.17f), 0.25f) },
-            { "RoofTileC", HouseMaterialLook.Weathered(new Color(0.5f, 0.2f, 0.11f), 0.25f) },
-            { "TileDark", HouseMaterialLook.Weathered(new Color(0.36f, 0.14f, 0.08f), 0.2f) },
-            { "TileLichen", HouseMaterialLook.Weathered(new Color(0.52f, 0.45f, 0.33f), 0.15f) },
+            { "RoofTileA", HouseMaterialLook.Weathered(new Color(0.6f, 0.27f, 0.14f), 0.25f) },
+            { "RoofTileB", HouseMaterialLook.Weathered(new Color(0.64f, 0.3f, 0.16f), 0.25f) },
+            { "RoofTileC", HouseMaterialLook.Weathered(new Color(0.56f, 0.25f, 0.13f), 0.25f) },
+            { "TileDark", HouseMaterialLook.Weathered(new Color(0.48f, 0.21f, 0.11f), 0.2f) },
+            { "TileLichen", HouseMaterialLook.Weathered(new Color(0.54f, 0.36f, 0.24f), 0.15f) },
             { "RoofUnder", HouseMaterialLook.Painted(new Color(0.12f, 0.08f, 0.06f), 0.1f) },
             { "Zinc", HouseMaterialLook.Weathered(new Color(0.55f, 0.57f, 0.58f), 0.55f) },
             { "Glass", HouseMaterialLook.Painted(new Color(0.04f, 0.05f, 0.06f), 0.92f) },
@@ -142,8 +156,12 @@ namespace Stilargo.Editor.World
             { "Apple", HouseMaterialLook.Painted(new Color(0.6f, 0.08f, 0.05f), 0.5f) },
             { "Orange", HouseMaterialLook.Painted(new Color(0.8f, 0.4f, 0.05f), 0.4f) },
             { "Greens", HouseMaterialLook.Painted(new Color(0.2f, 0.4f, 0.1f), 0.3f) },
-            { "Bark", HouseMaterialLook.Weathered(new Color(0.4f, 0.37f, 0.3f), 0.15f) },
-            { "BarkDark", HouseMaterialLook.Weathered(new Color(0.22f, 0.18f, 0.14f), 0.15f) },
+            { "Bark", HouseMaterialLook.Scanned(new Color(0.9f, 0.88f, 0.82f), PlaneBarkTextures, BarkMetresPerTile) },
+            { "BarkDark", HouseMaterialLook.Scanned(new Color(0.85f, 0.8f, 0.75f), PineBarkTextures, BarkMetresPerTile) },
+            { FoliageCards.LeafSlot, HouseMaterialLook.LeafCards(new Color(0.62f, 0.7f, 0.46f), LeafCardTextures) },
+            { FoliageCards.LightLeafSlot, HouseMaterialLook.LeafCards(new Color(0.74f, 0.74f, 0.46f), LeafCardTextures) },
+            { FoliageCards.PineSlot, HouseMaterialLook.LeafCards(new Color(0.58f, 0.64f, 0.52f), LeafCardTextures) },
+            { FoliageCards.WheatSlot, HouseMaterialLook.LeafCards(new Color(0.95f, 0.92f, 0.86f), WheatCardTextures) },
             { "Foliage", HouseMaterialLook.Painted(new Color(0.18f, 0.3f, 0.08f), 0.25f) },
             { "FoliageLight", HouseMaterialLook.Painted(new Color(0.3f, 0.4f, 0.12f), 0.25f) },
             { "FoliageAutumn", HouseMaterialLook.Painted(new Color(0.55f, 0.42f, 0.1f), 0.25f) },
@@ -154,8 +172,8 @@ namespace Stilargo.Editor.World
             { "Wool", HouseMaterialLook.Plastered(new Color(0.8f, 0.77f, 0.7f), 0.05f) },
             { "Linen", HouseMaterialLook.Painted(new Color(0.82f, 0.8f, 0.74f), 0.1f) },
             { "LinenBlue", HouseMaterialLook.Painted(new Color(0.3f, 0.4f, 0.55f), 0.1f) },
-            { "Soil", HouseMaterialLook.Weathered(new Color(0.25f, 0.18f, 0.12f), 0.05f) },
-            { "Grass", HouseMaterialLook.Painted(new Color(0.2f, 0.32f, 0.1f), 0.2f) },
+            { "Soil", HouseMaterialLook.Scanned(new Color(0.9f, 0.85f, 0.8f), SoilTextures, SoilMetresPerTile) },
+            { "Grass", HouseMaterialLook.Scanned(new Color(0.9f, 0.9f, 0.82f), GrassTextures, GrassMetresPerTile) },
             { "Gravel", HouseMaterialLook.Weathered(new Color(0.62f, 0.58f, 0.5f), 0.1f) },
         };
 

@@ -83,6 +83,27 @@ namespace Stilargo.Editor.Rendering
             return new SurfaceTextures(albedo, normal, mask);
         }
 
+        /// <summary>
+        /// Loads an alpha-cut set such as the leaf-card atlas: <c>&lt;name&gt;_albedo.png</c> (alpha = coverage),
+        /// <c>_normal.png</c> and <c>_mask.png</c>. The albedo's mipmaps keep the same coverage at
+        /// <paramref name="alphaCutoff"/>, so leaves don't thin out and vanish with distance.
+        /// </summary>
+        public static SurfaceTextures LoadCutout(string name, float alphaCutoff)
+        {
+            string folder = $"{Root}/{name}";
+            string albedoPath = $"{folder}/{name}_albedo.png";
+            TextureImporter importer = RequireImporter(albedoPath);
+            importer.textureType = TextureImporterType.Default;
+            importer.sRGBTexture = true;
+            importer.alphaSource = TextureImporterAlphaSource.FromInput;
+            importer.mipMapsPreserveCoverage = true;
+            importer.alphaTestReferenceValue = alphaCutoff;
+            Texture2D albedo = Reimport(importer, albedoPath);
+            Texture2D normal = LoadNormal($"{folder}/{name}_normal.png");
+            Texture2D mask = LoadLinear($"{folder}/{name}_mask.png");
+            return new SurfaceTextures(albedo, normal, mask);
+        }
+
         private static bool Exists(string path)
         {
             return AssetImporter.GetAtPath(path) != null;

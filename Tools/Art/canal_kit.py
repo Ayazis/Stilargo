@@ -80,8 +80,12 @@ MATERIALS = {
     "FoliageLight": (0.3, 0.4, 0.12),
     "FoliageAutumn": (0.55, 0.42, 0.1),
     "PineNeedles": (0.12, 0.22, 0.08),
+    "LeafCard": (0.78, 0.92, 0.66),
+    "LeafCardLight": (0.92, 0.95, 0.66),
+    "PineCard": (0.8, 0.88, 0.78),
     "Hedge": (0.1, 0.22, 0.06),
     "Wheat": (0.72, 0.6, 0.3),
+    "WheatCard": (1.0, 1.0, 1.0),
     "Hay": (0.66, 0.56, 0.3),
     "Wool": (0.8, 0.77, 0.7),
     "Linen": (0.82, 0.8, 0.74),
@@ -101,6 +105,15 @@ TEXTURES = {
     "StoneGrime": ("beige_wall_001", 2.0),
     "Cobble": ("cobblestone_pavement", 2.0),
 }
+# Alpha cards are UV-mapped onto an atlas, the colours above tint it: leaf cards (build_trees.py) onto the one
+# make_leaf_cards.py renders, wheat cards (build_countryside.py) onto make_wheat_cards.py's.
+CARD_ATLASES = {"LeafCard": "leaf_cards", "LeafCardLight": "leaf_cards", "PineCard": "leaf_cards",
+                "WheatCard": "wheat_cards"}
+# Sunlight shining through thin leaves; without it a crown seen against the light reads as a black cut-out.
+LEAF_TRANSLUCENCY = 0.3
+LEAF_ROUGHNESS = 0.62
+LEAF_ALPHA_CLIP = 0.45  # alpha-tested like the HDRP material, so the preview shows the same leaf outline
+UV_LAYER = "UVMap"
 MATERIAL_INDEX = {name: index for index, name in enumerate(MATERIALS)}
 
 BEVEL_WIDTH = 0.012
@@ -132,11 +145,29 @@ class Mesh:
 
     def poly(self, corners, material, facing):
         """A single-sided face, flipped if needed so its visible side looks along `facing` (Unity culls back faces)."""
-        face = self.bm.faces.new([self.bm.verts.new(c) for c in corners])
+        return self._face([self.bm.verts.new(c) for c in corners], material, facing)
+
+    def poly_uv(self, corners, uvs, material, facing):
+        """Like poly, with a UV per corner for UV-mapped materials; returns the face.
+
+        The UV layer is only made on first use, so meshes without UV-mapped faces export as before; faces made with
+        plain poly get UV (0, 0).
+        """
+        verts = [self.bm.verts.new(c) for c in corners]
+        face = self._face(verts, material, facing)
+        layer = self.bm.loops.layers.uv.get(UV_LAYER) or self.bm.loops.layers.uv.new(UV_LAYER)
+        uv_of = dict(zip(verts, uvs))
+        for loop in face.loops:
+            loop[layer].uv = uv_of[loop.vert]
+        return face
+
+    def _face(self, verts, material, facing):
+        face = self.bm.faces.new(verts)
         face.material_index = MATERIAL_INDEX[material]
         face.normal_update()
         if face.normal.dot(Vector(facing)) < 0:
             face.normal_flip()
+        return face
 
     def two_sided(self, corners, material, facing):
         """Front and back faces 1 mm apart, so neither renderer nor Unity sees two faces in one plane."""
@@ -1356,6 +1387,73 @@ def make_materials():
             bsdf.inputs["Emission Strength"].default_value = 6.0
         if name in TEXTURES:
             add_box_projected_texture(material, *TEXTURES[name])
+        if name in CARD_ATLASES:
+            add_card_texture(material, CARD_ATLASES[name])
+
+
+def add_card_texture(material, atlas):
+    """A card atlas through the mesh UVs: tinted albedo, alpha cut-out, normal map and some translucency."""
+    nodes, links = material.node_tree.nodes, material.node_tree.links
+    bsdf = nodes.get("Principled BSDF")
+    bsdf.inputs["Roughness"].default_value = LEAF_ROUGHNESS
+    output = nodes.get("Material Output")
+    uv = nodes.new("ShaderNodeUVMap")
+    uv.uv_map = UV_LAYER
+    folder = (TEXTURE_ROOT / atlas).resolve()
+    albedo = nodes.new("ShaderNodeTexImage")
+    albedo.image = bpy.data.images.load(str(folder / f"{atlas}_albedo.png"))
+    links.new(uv.outputs["UV"], albedo.inputs["Vector"])
+    tint = nodes.new("ShaderNodeMix")
+    tint.data_type = "RGBA"
+    tint.blend_type = "MULTIPLY"
+    tint.inputs["Factor"].default_value = 1.0
+    tint.inputs["A"].default_value = bsdf.inputs["Base Color"].default_value
+    links.new(albedo.outputs["Color"], tint.inputs["B"])
+    links.new(tint.outputs["Result"], bsdf.inputs["Base Color"])
+    normal_image = nodes.new("ShaderNodeTexImage")
+    normal_image.image = bpy.data.images.load(str(folder / f"{atlas}_normal.png"))
+    normal_image.image.colorspace_settings.name = "Non-Color"
+    links.new(uv.outputs["UV"], normal_image.inputs["Vector"])
+    normal_map = nodes.new("ShaderNodeNormalMap")
+    normal_map.uv_map = UV_LAYER
+    links.new(normal_image.outputs["Color"], normal_map.inputs["Color"])
+    card_normal = same_normal_on_both_faces(nodes, links, normal_map.outputs["Normal"])
+    links.new(card_normal, bsdf.inputs["Normal"])
+    translucent = nodes.new("ShaderNodeBsdfTranslucent")
+    links.new(tint.outputs["Result"], translucent.inputs["Color"])
+    links.new(card_normal, translucent.inputs["Normal"])
+    leaf = nodes.new("ShaderNodeMixShader")
+    leaf.inputs["Fac"].default_value = LEAF_TRANSLUCENCY
+    links.new(bsdf.outputs["BSDF"], leaf.inputs[1])
+    links.new(translucent.outputs["BSDF"], leaf.inputs[2])
+    clip = nodes.new("ShaderNodeMath")
+    clip.operation = "GREATER_THAN"
+    clip.inputs[1].default_value = LEAF_ALPHA_CLIP
+    links.new(albedo.outputs["Alpha"], clip.inputs[0])
+    cut_out = nodes.new("ShaderNodeMixShader")
+    links.new(clip.outputs["Value"], cut_out.inputs["Fac"])
+    links.new(nodes.new("ShaderNodeBsdfTransparent").outputs["BSDF"], cut_out.inputs[1])
+    links.new(leaf.outputs["Shader"], cut_out.inputs[2])
+    links.new(cut_out.outputs["Shader"], output.inputs["Surface"])
+
+
+def same_normal_on_both_faces(nodes, links, normal):
+    """Undoes Cycles' flip of the normal on back faces.
+
+    HDRP draws both faces of a card with the mesh's own (bent) normal, double-sided normal mode None; flipped, the back
+    of every card would shade as if it faced the ground.
+    """
+    geometry = nodes.new("ShaderNodeNewGeometry")
+    flipped = nodes.new("ShaderNodeVectorMath")
+    flipped.operation = "SCALE"
+    flipped.inputs["Scale"].default_value = -1.0
+    links.new(normal, flipped.inputs[0])
+    choose = nodes.new("ShaderNodeMix")
+    choose.data_type = "VECTOR"
+    links.new(geometry.outputs["Backfacing"], choose.inputs["Factor"])
+    links.new(normal, choose.inputs["A"])
+    links.new(flipped.outputs["Vector"], choose.inputs["B"])
+    return choose.outputs["Result"]
 
 
 def add_box_projected_texture(material, texture_set, metres_per_tile):
@@ -1443,7 +1541,36 @@ def export(building, name):
     print(f"Exported {output} with {len(building.data.polygons)} faces")
 
 
-def render_previews(building, folder, name, ground=0.0, water=None):
+class PreviewStaging:
+    """How a piece is shown in its previews: ground height and look, optional water, and an extra gameplay-camera view.
+
+    `stretch` scales the piece the way the game does (the FBX stays as built). With `tiles` above 1 the gameplay view
+    shows a tiles x tiles grid of the piece, `tile_metres` apart before the stretch, for pieces the game lays side by
+    side (field patches).
+    """
+
+    def __init__(self, ground=0.0, water=None, ground_material=None, gameplay_view=False, stretch=(1.0, 1.0, 1.0),
+                 tiles=1, tile_metres=0.0):
+        self.ground = ground
+        self.water = water
+        self.ground_material = ground_material
+        self.gameplay_view = gameplay_view
+        self.stretch = stretch
+        self.tiles = tiles
+        self.tile_metres = tile_metres
+
+
+# The RTS camera: about 40 m from what it looks at, pitched 50 degrees down.
+GAMEPLAY_DISTANCE = 40.0
+GAMEPLAY_PITCH = math.radians(50)
+GAMEPLAY_YAW = math.radians(-35)
+GAMEPLAY_LENS = 35
+# Stacked alpha-cut leaf cards each cost a transparent bounce; Cycles' default of 8 turns dense crowns black.
+TRANSPARENT_BOUNCES = 64
+
+
+def render_previews(building, folder, name, staging):
+    ground, water = staging.ground, staging.water
     scene = bpy.context.scene
     bpy.ops.object.light_add(type="SUN")
     sun = bpy.context.active_object
@@ -1457,8 +1584,11 @@ def render_previews(building, folder, name, ground=0.0, water=None):
     scene.render.engine = "CYCLES"
     scene.cycles.samples = 32
     scene.cycles.use_denoising = True
+    scene.cycles.transparent_max_bounces = TRANSPARENT_BOUNCES
     scene.view_settings.view_transform = "AgX"
     bpy.ops.mesh.primitive_plane_add(size=200, location=(0, 0, ground))
+    if staging.ground_material is not None:
+        bpy.context.active_object.data.materials.append(bpy.data.materials[staging.ground_material])
     if water is not None:
         level, y0, y1 = water
         bpy.ops.mesh.primitive_plane_add(size=1, location=(0, (y0 + y1) / 2, level))
@@ -1468,6 +1598,8 @@ def render_previews(building, folder, name, ground=0.0, water=None):
     bpy.ops.object.camera_add()
     camera = bpy.context.active_object
     scene.camera = camera
+    building.scale = staging.stretch
+    bpy.context.view_layer.update()
     corners = [building.matrix_world @ Vector(c) for c in building.bound_box]
     centre = sum(corners, Vector()) / 8
     radius = max((c - centre).length for c in corners)
@@ -1478,13 +1610,45 @@ def render_previews(building, folder, name, ground=0.0, water=None):
         camera.rotation_euler = (centre - location).to_track_quat("-Z", "Y").to_euler()
         camera.data.lens = 40
         scene.render.resolution_x, scene.render.resolution_y = 1000, 800
-        scene.render.filepath = str(Path(folder) / f"{name}_{view}.png")
+        scene.render.filepath = str(Path(folder).resolve() / f"{name}_{view}.png")
         bpy.ops.render.render(write_still=True)
+    if staging.gameplay_view:
+        lay_tiles(building, staging)
+        render_gameplay_view(camera, centre, Path(folder).resolve() / f"{name}_gameplay.png")
     print(f"Previews written to {folder}")
 
 
-def run(name, build, seed=1, preview_ground=0.0, preview_water=None):
-    """Builds, exports the FBX and the .blend, and renders previews when called with -- --preview <folder>."""
+def lay_tiles(building, staging):
+    """The piece and copies of it (sharing its mesh) edge to edge in a grid centred where the piece stood."""
+    pitch = Vector((staging.tile_metres * staging.stretch[0], staging.tile_metres * staging.stretch[1], 0.0))
+    middle = building.location.copy()
+    half = (staging.tiles - 1) / 2
+    cells = [(i, j) for i in range(staging.tiles) for j in range(staging.tiles)]
+    for index, (i, j) in enumerate(cells):
+        tile = building if index == 0 else building.copy()
+        tile.location = middle + Vector(((i - half) * pitch.x, (j - half) * pitch.y, 0.0))
+        if index > 0:
+            bpy.context.collection.objects.link(tile)
+
+
+def render_gameplay_view(camera, target, path):
+    """The piece as a player sees it from the RTS camera."""
+    scene = bpy.context.scene
+    horizontal = Vector((math.cos(GAMEPLAY_YAW - math.pi / 2), math.sin(GAMEPLAY_YAW - math.pi / 2), 0.0))
+    direction = horizontal * math.cos(GAMEPLAY_PITCH) + Vector((0, 0, math.sin(GAMEPLAY_PITCH)))
+    camera.location = target + direction * GAMEPLAY_DISTANCE
+    camera.rotation_euler = (target - camera.location).to_track_quat("-Z", "Y").to_euler()
+    camera.data.lens = GAMEPLAY_LENS
+    scene.render.resolution_x, scene.render.resolution_y = 1280, 720
+    scene.render.filepath = str(path)
+    bpy.ops.render.render(write_still=True)
+
+
+def run(name, build, seed=1, preview_ground=0.0, preview_water=None, staging=None):
+    """Builds, exports the FBX and the .blend, and renders previews when called with -- --preview <folder>.
+
+    `staging` (a PreviewStaging) replaces preview_ground and preview_water when given.
+    """
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     rng.seed(seed)
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -1496,16 +1660,16 @@ def run(name, build, seed=1, preview_ground=0.0, preview_water=None):
     BLEND_ROOT.mkdir(parents=True, exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=str((BLEND_ROOT / f"{name}.blend").resolve()))
     if "--preview" in args:
-        render_previews(building, args[args.index("--preview") + 1], name, preview_ground, preview_water)
+        staging = staging or PreviewStaging(preview_ground, preview_water)
+        render_previews(building, args[args.index("--preview") + 1], name, staging)
 
 
 class Piece:
     """One model of a multi-model script, with how its preview is staged."""
 
-    def __init__(self, build, preview_ground=0.0, preview_water=None):
+    def __init__(self, build, preview_ground=0.0, preview_water=None, staging=None):
         self.build = build
-        self.preview_ground = preview_ground
-        self.preview_water = preview_water
+        self.staging = staging or PreviewStaging(preview_ground, preview_water)
 
 
 def run_pieces(pieces, seed):
@@ -1513,4 +1677,4 @@ def run_pieces(pieces, seed):
     names = [sys.argv[sys.argv.index("--piece") + 1]] if "--piece" in sys.argv else list(pieces)
     for name in names:
         piece = pieces[name]
-        run(name, piece.build, seed, piece.preview_ground, piece.preview_water)
+        run(name, piece.build, seed, staging=piece.staging)

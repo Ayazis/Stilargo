@@ -9,8 +9,8 @@ namespace Stilargo.Editor.Rendering
     /// <summary>
     /// Makes HDRP the project's pipeline and applies the settings our photoreal target needs: linear color,
     /// physical light units, high-quality shadows, screen-space effects, and a global volume with a
-    /// physically based sky with sparse volumetric clouds, SSGI, automatic exposure, horizon depth of field
-    /// a thin aerial-perspective haze and neutral filmic grading.
+    /// physically based sky with sparse volumetric clouds, automatic exposure, horizon depth of field,
+    /// a light golden-hour haze and a warm-highlight / cool-shadow grade, plus HDRP's water system for the canal and pond.
     /// Safe to rerun. Batch: -executeMethod Stilargo.Editor.Rendering.PhotorealRenderingSetup.Apply
     /// </summary>
     public static class PhotorealRenderingSetup
@@ -28,23 +28,41 @@ namespace Stilargo.Editor.Rendering
         private const float MaxShadowDistanceMeters = 600f;
         private const int ShadowCascadeCount = 4;
 
-        // Ambient occlusion: grounds wall bases and corners without crushing the sky-lit shadows to brown.
-        private const float AmbientOcclusionIntensity = 0.8f;
-        private const float AmbientOcclusionRadiusMeters = 1.5f;
-        private const float AmbientOcclusionDirectLightingStrength = 0.15f;
+        // Ambient occlusion at building scale: a wide radius gives wall bases and street corners a soft gradient,
+        // a moderate intensity keeps sky-lit shadow sides readable, and the golden sun itself is never occluded.
+        private const float AmbientOcclusionIntensity = 0.6f;
+        private const float AmbientOcclusionRadiusMeters = 2.5f;
+        private const float AmbientOcclusionDirectLightingStrength = 0f;
 
-        // Grading: ACES already adds contrast and the sun is warm, so the grade stays neutral and only
-        // cools a touch so shadows read as sky-blue instead of orange.
-        private const float ContrastPercent = 0f;
-        private const float SaturationPercent = -3f;
-        private const float WhiteBalanceTemperature = -4f;
+        // Nothing can be baked in a city generated at runtime, so the sky's ambient probe is the only indirect
+        // diffuse light. It misses the light bounced around sunlit streets, so a mild boost stands in for it.
+        private const float IndirectDiffuseLightingMultiplier = 1.25f;
 
-        // Auto exposure meters the bright roofs; a small lift keeps the streets and shadow sides readable.
-        private const float ExposureCompensationEv = 0.4f;
+        // SSGI stays off: from the high RTS camera most bounce sources (sunlit facades facing away from the camera)
+        // are not on screen, so it adds little for 2-4 ms at 4K, and at Medium it flickered and crushed alleys to black.
+        // Switching this on uses the stable High tier (128 ray steps, full resolution, two denoiser passes).
+        private const bool IsScreenSpaceGlobalIlluminationEnabled = false;
 
-        // Aerial perspective: a thin, low haze. A long mean free path keeps the play area clear while
-        // distant blocks fade slightly into the sky colour, which gives the city depth and scale.
-        private const float FogMeanFreePathMeters = 1400f;
+        // Grading: Neutral tonemapping keeps the warm oranges natural and does not crush the shadows the way the
+        // ACES toe does, so contrast and saturation are added back in the grade. Split toning pushes highlights
+        // gently warm and shadows toward sky blue; neutral grey (0.5) is no tint. White balance stays neutral so
+        // the warm sun reads golden instead of being corrected to white.
+        private const float ContrastPercent = 12f;
+        private const float SaturationPercent = 5f;
+        private const float WhiteBalanceTemperature = 0f;
+        private static readonly Color SplitToneShadows = new Color(0.46f, 0.49f, 0.54f);
+        private static readonly Color SplitToneHighlights = new Color(0.54f, 0.51f, 0.47f);
+
+        // Neutral tonemapping already lifts the midtones by about 0.4 EV over ACES, so only a small lift remains.
+        // The limits (EV100) cover golden-hour daylight, so exposure neither pumps up in a shaded street nor dims
+        // when the low-tilt view fills with bright sky.
+        private const float ExposureCompensationEv = 0.2f;
+        private const float ExposureLimitMinEv100 = 10f;
+        private const float ExposureLimitMaxEv100 = 15f;
+
+        // Aerial perspective: a light golden-hour haze. The play area stays clear while distant blocks fade into
+        // the sky colour, which gives the city depth and scale.
+        private const float FogMeanFreePathMeters = 1000f;
         private const float FogBaseHeightMeters = 0f;
         private const float FogMaximumHeightMeters = 120f;
         private const float FilmGrainIntensity = 0.12f;
@@ -52,6 +70,13 @@ namespace Stilargo.Editor.Rendering
         // Only the far horizon softens, so zooming never blurs the play area.
         private const float FarBlurStartMeters = 300f;
         private const float FarBlurEndMeters = 900f;
+
+        // Water: HDRP's water system draws the canal and the pond (their look is in Water.json). 128 samples per
+        // simulation band keeps the ripples crisp for a few hundredths of a millisecond. Without ray tracing, the water
+        // mirrors buildings only through transparent SSR, a screen-space trace over the water pixels; switch it off
+        // here if the GPU budget gets tight (the water then mirrors only the sky). It needs the transparent depth prepass.
+        private const WaterSimulationResolution WaterBandResolution = WaterSimulationResolution.Medium128;
+        private const bool IsWaterScreenSpaceReflectionEnabled = true;
 
         [MenuItem("Stilargo/Apply Photoreal Rendering Settings")]
         public static void Apply()
@@ -103,6 +128,7 @@ namespace Stilargo.Editor.Rendering
             settings.supportMotionVectors = true;
             settings.supportVolumetricClouds = true;
             ApplyShadowQuality(ref settings);
+            ApplyWaterSupport(ref settings);
             pipeline.currentPlatformRenderPipelineSettings = settings;
             EditorUtility.SetDirty(pipeline);
             return pipeline;
@@ -117,6 +143,14 @@ namespace Stilargo.Editor.Rendering
                 ScalableSettingSchemaId.With4Levels);
         }
 
+        private static void ApplyWaterSupport(ref RenderPipelineSettings settings)
+        {
+            settings.supportWater = true;
+            settings.waterSimulationResolution = WaterBandResolution;
+            settings.supportSSRTransparent = IsWaterScreenSpaceReflectionEnabled;
+            settings.supportTransparentDepthPrepass = true;
+        }
+
         private static void LoadOrCreateVolumeProfile()
         {
             var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(PhotorealSceneDefaults.VolumeProfilePath);
@@ -127,9 +161,14 @@ namespace Stilargo.Editor.Rendering
             }
 
             ApplySky(profile);
-            ApplyExposureAndFog(profile);
+            ApplyExposure(profile);
+            ApplyFog(profile);
             ApplyShadows(profile);
+            ApplyIndirectLighting(profile);
+            ApplyAmbientOcclusion(profile);
+            ApplyGlobalIllumination(profile);
             ApplyScreenSpaceEffects(profile);
+            ApplyWater(profile);
             ApplyPostProcessing(profile);
             ApplyGrading(profile);
             EditorUtility.SetDirty(profile);
@@ -155,12 +194,17 @@ namespace Stilargo.Editor.Rendering
             GetOrAdd<MicroShadowing>(profile).enable.Override(true);
         }
 
-        private static void ApplyExposureAndFog(VolumeProfile profile)
+        private static void ApplyExposure(VolumeProfile profile)
         {
             Exposure exposure = GetOrAdd<Exposure>(profile);
             exposure.mode.Override(ExposureMode.AutomaticHistogram);
             exposure.compensation.Override(ExposureCompensationEv);
+            exposure.limitMin.Override(ExposureLimitMinEv100);
+            exposure.limitMax.Override(ExposureLimitMaxEv100);
+        }
 
+        private static void ApplyFog(VolumeProfile profile)
+        {
             // Earlier dense fog greyed out the whole city; this one only tints the distance.
             Fog fog = GetOrAdd<Fog>(profile);
             fog.enabled.Override(true);
@@ -171,24 +215,45 @@ namespace Stilargo.Editor.Rendering
             fog.enableVolumetricFog.Override(false);
         }
 
-        private static void ApplyScreenSpaceEffects(VolumeProfile profile)
+        private static void ApplyIndirectLighting(VolumeProfile profile)
+        {
+            IndirectLightingController indirectLighting = GetOrAdd<IndirectLightingController>(profile);
+            indirectLighting.indirectDiffuseLightingMultiplier.Override(IndirectDiffuseLightingMultiplier);
+        }
+
+        private static void ApplyAmbientOcclusion(VolumeProfile profile)
         {
             ScreenSpaceAmbientOcclusion ambientOcclusion = GetOrAdd<ScreenSpaceAmbientOcclusion>(profile);
             ambientOcclusion.intensity.Override(AmbientOcclusionIntensity);
             ambientOcclusion.radius.Override(AmbientOcclusionRadiusMeters);
             ambientOcclusion.directLightingStrength.Override(AmbientOcclusionDirectLightingStrength);
             ambientOcclusion.quality.Override((int)ScalableSettingLevelParameter.Level.High);
+        }
+
+        private static void ApplyGlobalIllumination(VolumeProfile profile)
+        {
             GlobalIllumination globalIllumination = GetOrAdd<GlobalIllumination>(profile);
-            // SSGI off: at RTS distances it flickered and crushed the alleys to black.
-            globalIllumination.enable.Override(false);
-            globalIllumination.quality.Override((int)ScalableSettingLevelParameter.Level.Medium);
-            GetOrAdd<ScreenSpaceReflection>(profile).enabled.Override(true);
+            globalIllumination.enable.Override(IsScreenSpaceGlobalIlluminationEnabled);
+            globalIllumination.quality.Override((int)ScalableSettingLevelParameter.Level.High);
+            globalIllumination.fullResolutionSS.Override(true);
+        }
+
+        private static void ApplyScreenSpaceEffects(VolumeProfile profile)
+        {
+            ScreenSpaceReflection reflection = GetOrAdd<ScreenSpaceReflection>(profile);
+            reflection.enabled.Override(true);
+            reflection.enabledTransparent.Override(IsWaterScreenSpaceReflectionEnabled);
             GetOrAdd<ContactShadows>(profile).enable.Override(true);
+        }
+
+        private static void ApplyWater(VolumeProfile profile)
+        {
+            GetOrAdd<WaterRendering>(profile).enable.Override(true);
         }
 
         private static void ApplyPostProcessing(VolumeProfile profile)
         {
-            GetOrAdd<Tonemapping>(profile).mode.Override(TonemappingMode.ACES);
+            GetOrAdd<Tonemapping>(profile).mode.Override(TonemappingMode.Neutral);
             GetOrAdd<Bloom>(profile).intensity.Override(BloomIntensity);
             GetOrAdd<Vignette>(profile).intensity.Override(VignetteIntensity);
 
@@ -204,6 +269,10 @@ namespace Stilargo.Editor.Rendering
             colorAdjustments.contrast.Override(ContrastPercent);
             colorAdjustments.saturation.Override(SaturationPercent);
             GetOrAdd<WhiteBalance>(profile).temperature.Override(WhiteBalanceTemperature);
+
+            SplitToning splitToning = GetOrAdd<SplitToning>(profile);
+            splitToning.shadows.Override(SplitToneShadows);
+            splitToning.highlights.Override(SplitToneHighlights);
 
             FilmGrain filmGrain = GetOrAdd<FilmGrain>(profile);
             filmGrain.type.Override(FilmGrainLookup.Thin1);

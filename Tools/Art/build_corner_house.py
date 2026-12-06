@@ -88,10 +88,14 @@ class Mesh:
     def __init__(self):
         self.bm = bmesh.new()
 
-    def quad(self, corners, material):
+    def quad(self, corners, material, facing):
+        """A single-sided face, flipped if needed so its visible side looks along `facing` (Unity culls back faces)."""
         verts = [self.bm.verts.new(c) for c in corners]
         face = self.bm.faces.new(verts)
         face.material_index = MATERIAL_INDEX[material]
+        face.normal_update()
+        if face.normal.dot(Vector(facing)) < 0:
+            face.normal_flip()
 
     def box(self, centre, size, material, matrix=None):
         cx, cy, cz = centre
@@ -100,7 +104,8 @@ class Mesh:
         if matrix is not None:
             corners = [matrix @ c for c in corners]
         v = [self.bm.verts.new(c) for c in corners]
-        for ids in ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)):
+        # Wound counter-clockwise seen from outside, so every face points out of the box (Unity culls back faces).
+        for ids in ((2, 3, 1, 0), (5, 7, 6, 4), (1, 5, 4, 0), (6, 7, 3, 2), (4, 6, 2, 0), (3, 7, 5, 1)):
             self.bm.faces.new([v[i] for i in ids]).material_index = MATERIAL_INDEX[material]
 
     def cylinder(self, start, end, radius, material, segments=8):
@@ -157,7 +162,7 @@ class Side:
         mesh.box(centre, (abs(world.x), abs(world.y), size[1]), material)
 
     def quad(self, mesh, s0, s1, h0, h1, d, material):
-        mesh.quad([self.point(s0, h0, d), self.point(s1, h0, d), self.point(s1, h1, d), self.point(s0, h1, d)], material)
+        mesh.quad([self.point(s0, h0, d), self.point(s1, h0, d), self.point(s1, h1, d), self.point(s0, h1, d)], material, self.outward)
 
 
 def sides():
@@ -452,7 +457,7 @@ def build_roof(mesh):
         if normal.z < 0:
             normal = -normal
         # The roof deck under the tiles.
-        mesh.quad([at(0, 0), at(length, 0), at(length - run, run), at(run, run)], "RoofUnder")
+        mesh.quad([at(0, 0), at(length, 0), at(length - run, run), at(run, run)], "RoofUnder", normal)
         rows = int(run * slope_per_run / TILE_ROW)
         for row in range(rows):
             p = (row * TILE_ROW + TILE_ROW / 2) / slope_per_run
@@ -490,7 +495,10 @@ def build_tile(mesh, at, slope, normal, along, u, p, is_pan):
     tail = slope * (-length / 2)
     head = slope * (length / 2)
     for k in range(segments):
-        mesh.quad([centre + tail + ring[k], centre + tail + ring[k + 1], centre + head + ring[k + 1], centre + head + ring[k]], material)
+        # Caps are seen from outside the pipe, pans from inside the trough.
+        outward = (ring[k] + ring[k + 1]) * (-1 if is_pan else 1)
+        mesh.quad([centre + tail + ring[k], centre + tail + ring[k + 1], centre + head + ring[k + 1], centre + head + ring[k]], material,
+                  outward)
 
 
 def build_hip(mesh, a, b):

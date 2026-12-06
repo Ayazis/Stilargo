@@ -36,6 +36,15 @@ namespace Stilargo.Editor.Rendering
         private const string DoubleSidedProperty = "_DoubleSidedEnable";
         private const string DoubleSidedNormalModeProperty = "_DoubleSidedNormalMode";
         private const float DoubleSidedNormalFlip = 0f;
+        private const float DoubleSidedNormalNone = 2f;
+        private const string ThicknessProperty = "_Thickness";
+
+        // Leaves are thin: light passes through them (0 = fully transmissive, 1 = none).
+        private const float LeafThickness = 0.25f;
+
+        // Registered in the default volume profile's diffusion profile list, so materials may use it.
+        private const string FoliageDiffusionProfilePath =
+            "Packages/com.unity.render-pipelines.high-definition/Runtime/RenderPipelineResources/FoliageDiffusionProfile.asset";
         private const string DetailMapProperty = "_DetailMap";
         private const string DetailAlbedoScaleProperty = "_DetailAlbedoScale";
         private const string DetailNormalScaleProperty = "_DetailNormalScale";
@@ -138,6 +147,39 @@ namespace Stilargo.Editor.Rendering
             material.SetFloat(DoubleSidedProperty, 1f);
             material.SetFloat(DoubleSidedNormalModeProperty, DoubleSidedNormalFlip);
             HDMaterial.ValidateMaterial(material);
+        }
+
+        /// <summary>
+        /// Leaf cards: alpha-clipped at <paramref name="alphaCutoff"/>, both faces drawn with the mesh's own normals (the
+        /// cards carry normals bent outward from the crown, which shade it as one volume), and translucent through
+        /// HDRP's foliage diffusion profile, so sunlit leaves glow from behind.
+        /// </summary>
+        public static void MakeFoliageCards(Material material, float alphaCutoff)
+        {
+            if (alphaCutoff <= 0f || alphaCutoff >= 1f)
+            {
+                throw new ArgumentOutOfRangeException(nameof(alphaCutoff), alphaCutoff, "Cutoff must lie between 0 and 1.");
+            }
+
+            HDMaterial.SetAlphaClipping(material, true);
+            HDMaterial.SetAlphaCutoff(material, alphaCutoff);
+            material.SetFloat(DoubleSidedProperty, 1f);
+            material.SetFloat(DoubleSidedNormalModeProperty, DoubleSidedNormalNone);
+            material.SetMaterialType(MaterialId.LitTranslucent);
+            HDMaterial.SetDiffusionProfile(material, RequireFoliageProfile());
+            material.SetFloat(ThicknessProperty, LeafThickness);
+            HDMaterial.ValidateMaterial(material);
+        }
+
+        private static DiffusionProfileSettings RequireFoliageProfile()
+        {
+            var profile = UnityEditor.AssetDatabase.LoadAssetAtPath<DiffusionProfileSettings>(FoliageDiffusionProfilePath);
+            if (profile == null)
+            {
+                throw new InvalidOperationException($"HDRP's foliage diffusion profile is missing at {FoliageDiffusionProfilePath}.");
+            }
+
+            return profile;
         }
 
         /// <summary>Maps the textures through the mesh's own UVs, once, as authored characters expect.</summary>

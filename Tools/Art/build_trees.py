@@ -1,16 +1,22 @@
 """Builds the canal-town trees (docs/CanalTownArtList.md #20, #24 and #30), concept: park-and-courtyards.png.
 
-- `PlaneTree`: a 10 m London plane with a mottled trunk and a broad crown, for parks and streets.
-- `UmbrellaPine`: a stone pine with a tall bare trunk and a flat crown, for streets and lanes.
-- `Willow`: a weeping willow for pond sides, its crown hanging in curtains of leaves.
-- `FruitTreeA`, `FruitTreeB`, `FruitTreeC`: small orchard and garden trees (apple, orange, pear).
-- `Shrub`: a round bush for gardens and planters.
-Origin at the foot of the trunk, on the ground.
-Run headless from the repo root:
+- `PlaneTree`: an 11 m London plane with a broad, lumpy crown, for parks and streets.
+- `UmbrellaPine`: a stone pine, a tall leaning bare trunk under a flat, layered canopy.
+- `Willow`: a weeping willow for pond sides, arching limbs hung with curtains of leaves.
+- `FruitTreeA`, `FruitTreeB`, `FruitTreeC`: 3.5 m orchard and garden trees (apple, orange, pear).
+- `Shrub`: a dense 1.1 m bush for gardens and planters.
+
+Each tree is a branching skeleton of smooth tubes (slots Bark and BarkDark; Unity maps scanned bark on triplanar, so the
+wood has no UVs) dressed with leaf cards: single quads UV-mapped onto a cell of the atlas make_leaf_cards.py renders
+(slots LeafCard, LeafCardLight and PineCard; the material is double-sided and alpha-tested). The card normals are bent
+outward from the crown so it shades as one volume instead of as many flat planes; the FBX carries them, so Unity must
+import normals rather than recalculate them.
+Origin at the foot of the trunk, on the ground, Z up, metres. Run headless from the repo root:
     blender --background --factory-startup --python Tools/Art/build_trees.py -- [--preview <folder>] [--piece Willow]
 """
 import math
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 
 import bmesh
@@ -21,116 +27,645 @@ import canal_kit as kit  # noqa: E402
 
 rng = kit.rng
 
+UP = Vector((0.0, 0.0, 1.0))
+# Successive side branches turn this far round their parent, so they spiral out instead of stacking (phyllotaxis).
+GOLDEN_ANGLE = math.radians(137.5)
+AZIMUTH_JITTER = 0.35
+TRUNK_SINK = 0.2  # the trunk starts below the origin so it stays planted on uneven ground
+ROOT_SWELL = 0.55  # how much wider than the trunk the foot is
+ROOT_SWELL_HEIGHT = 0.4  # metres over which the root flare fades into the trunk
+ROOT_LOBES = 5  # buttress roots round the foot
+LOBE_SHARPNESS = 3.0  # higher makes the crown's bulges narrower
+CROWN_ROUNDING = 0.7  # share of a card's normal that points out of the foliage volume rather than off the card
+CLUMP_SHARE = 0.4  # of that volume normal, the part that bulges out of the card's own leaf clump
+CLUMP_FLATNESS = 0.6  # leaf clumps are wider than they are tall
+LEAF_MIN_HEIGHT = 0.12  # no card reaches lower, so none cuts into the ground
+FRUIT_DROP = 0.06  # fruit hangs this far below the twig it grows on
+FRUIT_REACH = 0.15  # and this far out of the crown, so the leaves don't hide it all
+NEGLIGIBLE = 1e-4  # lengths below this count as zero (parallel vectors, a point on a centre)
 
-def build_limb(mesh, start, direction, length, radius, material="Bark", steps=4):
-    """A tapering, slightly wandering limb; returns its tip."""
-    point = Vector(start)
-    direction = Vector(direction).normalized()
-    for k in range(steps):
-        wobble = Vector((rng.uniform(-0.25, 0.25), rng.uniform(-0.25, 0.25), rng.uniform(-0.05, 0.15)))
-        direction = (direction + wobble).normalized()
-        nxt = point + direction * (length / steps)
-        r0 = radius * (1 - 0.6 * k / steps)
-        r1 = radius * (1 - 0.6 * (k + 1) / steps)
-        mesh.cylinder(point, nxt, r0, material, segments=8, radius_end=r1)
-        point = nxt
-    return point
+# The leaf-card atlas (make_leaf_cards.py) is 2 x 2 cells. A card shows only the leafy part of its cell, so little of
+# it is empty (overdraw), and keeps a few texels off the cell edge so the neighbouring cell never bleeds in.
+ATLAS_TEXELS = 2048
+CELL = 0.5
+UV_INSET = 2 / ATLAS_TEXELS
 
 
-def build_blob(mesh, centre, radius, material):
-    """A lumpy foliage cluster: an icosphere with its vertices pushed in and out."""
-    result = bmesh.ops.create_icosphere(mesh.bm, subdivisions=2, radius=radius, matrix=Matrix.Translation(centre))
-    for vert in result["verts"]:
-        offset = vert.co - Vector(centre)
-        vert.co = Vector(centre) + offset * rng.uniform(0.82, 1.12)
-    mesh._paint(result["verts"], material)
+def random_direction():
+    return Vector((rng.gauss(0, 1), rng.gauss(0, 1), rng.gauss(0, 1))).normalized()
 
 
-def build_crown(mesh, centre, size, count, materials, blob=(0.9, 1.5)):
-    """Foliage clusters scattered through an ellipsoid of half-extents `size`."""
-    centre, size = Vector(centre), Vector(size)
-    for _ in range(count):
-        while True:
-            p = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1)))
-            if p.length <= 1:
+def horizontal(vector):
+    flat = Vector((vector.x, vector.y, 0.0))
+    return flat.normalized() if flat.length > NEGLIGIBLE else Vector((1.0, 0.0, 0.0))
+
+
+def splay(axis, azimuth, angle):
+    """`axis` tilted by `angle`, the tilt turned `azimuth` round the axis."""
+    side = Matrix.Rotation(azimuth, 3, axis) @ axis.orthogonal().normalized()
+    return axis * math.cos(angle) + side * math.sin(angle)
+
+
+# ---------------------------------------------------------------- atlas
+
+class AtlasCell:
+    """The leafy part of one atlas cell, rect (u0, v0, u1, v1) in cell units, and where its stem is (cell units)."""
+
+    def __init__(self, column, row, rect, stem):
+        self.origin = Vector((column * CELL, row * CELL))
+        self.rect = rect
+        self.stem = Vector(((stem[0] - rect[0]) / (rect[2] - rect[0]), (stem[1] - rect[1]) / (rect[3] - rect[1])))
+
+    @property
+    def aspect(self):
+        """Width over height; the cells are square, so this keeps the leaves undistorted."""
+        return (self.rect[2] - self.rect[0]) / (self.rect[3] - self.rect[1])
+
+    def uv(self, s, t):
+        """Atlas UV of the card point (s, t), both 0..1 across and up the card."""
+        u = self.rect[0] + (self.rect[2] - self.rect[0]) * s
+        v = self.rect[1] + (self.rect[3] - self.rect[1]) * t
+        inset = lambda x: min(max(x * CELL, UV_INSET), CELL - UV_INSET)
+        return (self.origin.x + inset(u), self.origin.y + inset(v))
+
+
+SPRIG_A = AtlasCell(0, 0, (0.23, 0.02, 0.77, 1.0), (0.5, 0.04))
+SPRIG_B = AtlasCell(1, 0, (0.23, 0.02, 0.77, 1.0), (0.5, 0.04))
+CLUSTER = AtlasCell(0, 1, (0.12, 0.11, 0.88, 0.91), (0.5, 0.51))
+PINE_TUFT = AtlasCell(1, 1, (0.31, 0.18, 0.69, 0.86), (0.5, 0.195))
+SPRIGS = (SPRIG_A, SPRIG_B)
+
+
+# ---------------------------------------------------------------- crown volume
+
+class Crown:
+    """The space a crown fills: an ellipsoid with random bulges and dents.
+
+    Branches stop where they leave it, so its shape becomes the tree's silhouette; it also gives the leaf cards their
+    outward normals.
+    """
+
+    def __init__(self, centre, radii, lobes, lumpiness, lobe_rise=1.0):
+        """`lobe_rise` below 1 keeps the bulges to the sides, for a flat-topped canopy."""
+        self.centre = Vector(centre)
+        self.radii = Vector(radii)
+        self.lobes = []
+        for _ in range(lobes):
+            axis = random_direction()
+            axis.z *= lobe_rise
+            self.lobes.append((axis.normalized(), rng.uniform(-0.4, 1.0) * lumpiness))
+
+    @property
+    def bottom(self):
+        return self.centre.z - self.radii.z
+
+    def reach(self, direction):
+        """Size of the crown along a unit direction, in ellipsoid units: 1 without bulges."""
+        return 1 + sum(amount * max(0.0, direction.dot(axis)) ** LOBE_SHARPNESS for axis, amount in self.lobes)
+
+    def depth(self, point):
+        """0 at the centre, 1 on the surface, more outside."""
+        q = Vector(point) - self.centre
+        q = Vector((q.x / self.radii.x, q.y / self.radii.y, q.z / self.radii.z))
+        return q.length / self.reach(q.normalized()) if q.length > NEGLIGIBLE else 0.0
+
+    def contains(self, point):
+        return self.depth(point) <= 1.0
+
+    def outward(self, point):
+        """The ellipsoid's normal through `point`: the way a leaf there faces out of the crown."""
+        q = Vector(point) - self.centre
+        gradient = Vector((q.x / self.radii.x ** 2, q.y / self.radii.y ** 2, q.z / self.radii.z ** 2))
+        return gradient.normalized() if gradient.length > NEGLIGIBLE else UP.copy()
+
+    def height_share(self, point):
+        """0 at the bottom of the crown, 1 at its top."""
+        return min(1.0, max(0.0, (point.z - self.bottom) / (2 * self.radii.z)))
+
+
+# ---------------------------------------------------------------- skeleton
+
+@dataclass
+class Level:
+    """How the branches of one order grow off their parents; lengths are fractions of the parent's length."""
+    sides: int  # tube sides: round near the trunk, cheap on twigs
+    count: int = 1  # branches of this order on each parent
+    span: tuple = (0.3, 1.0)  # stretch of the parent they grow from, 0 = its base
+    spread: tuple = (35.0, 55.0)  # degrees off the parent's axis
+    length: tuple = (0.5, 0.7)
+    thickness: float = 0.6  # base radius against the parent's radius at the fork
+    tip: float = 0.35  # tip radius against the base radius
+    segment: float = 0.5  # metres between rings
+    gravity: float = 0.0  # downward bend per metre
+    light: float = 0.0  # upward bend per metre (phototropism)
+    wobble: float = 0.2  # random bend per metre
+    upturn: float = 0.0  # lifts the starting direction, so side branches don't start out pointing at the ground
+    shorten: float = 0.4  # branches near the parent's tip are up to this much shorter, as in a real crown
+    clipped: bool = True  # stops where it leaves the crown
+
+
+class Branch:
+    """A polyline with a radius per point."""
+
+    def __init__(self, points, radii, level):
+        self.points = points
+        self.radii = radii
+        self.level = level
+        self.distances = [0.0]
+        for a, b in zip(points, points[1:]):
+            self.distances.append(self.distances[-1] + (b - a).length)
+
+    @property
+    def length(self):
+        return self.distances[-1]
+
+    @property
+    def tip(self):
+        return self.points[-1]
+
+    @property
+    def heading(self):
+        return (self.points[-1] - self.points[-2]).normalized()
+
+    def at(self, t):
+        """Point, radius and heading at fraction t of the branch's length."""
+        target = t * self.length
+        k = next((k for k in range(1, len(self.points)) if self.distances[k] >= target), len(self.points) - 1)
+        span = self.distances[k] - self.distances[k - 1]
+        f = min(1.0, max(0.0, (target - self.distances[k - 1]) / span)) if span > 0 else 0.0
+        a, b = self.points[k - 1], self.points[k]
+        return a.lerp(b, f), self.radii[k - 1] + (self.radii[k] - self.radii[k - 1]) * f, (b - a).normalized()
+
+
+class Skeleton:
+    """Grows a tree's branches order by order inside its crown."""
+
+    def __init__(self, levels, crown):
+        self.levels = levels
+        self.crown = crown
+        self.branches = []
+
+    def grow(self, start, direction, length, radius, level=0):
+        spec = self.levels[level]
+        points = self._walk(Vector(start), Vector(direction).normalized(), length, spec)
+        last = len(points) - 1
+        radii = [radius * (1 - (1 - spec.tip) * k / last) for k in range(len(points))]
+        branch = Branch(points, radii, level)
+        self.branches.append(branch)
+        if level + 1 < len(self.levels):
+            self._fork(branch, level + 1)
+        return branch
+
+    def of_level(self, level):
+        return [b for b in self.branches if b.level == level]
+
+    @property
+    def twig_level(self):
+        return len(self.levels) - 1
+
+    def _walk(self, start, heading, length, spec):
+        steps = max(2, math.ceil(length / spec.segment))
+        step = length / steps
+        points = [start]
+        has_entered = self.crown.contains(start)
+        for _ in range(steps):
+            bend = random_direction() * spec.wobble + UP * (spec.light - spec.gravity)
+            heading = (heading + bend * step).normalized()
+            points.append(points[-1] + heading * step)
+            is_inside = self.crown.contains(points[-1])
+            if spec.clipped and has_entered and not is_inside and len(points) > 2:
                 break
-        position = centre + Vector((p.x * size.x, p.y * size.y, p.z * size.z))
-        build_blob(mesh, position, rng.uniform(*blob), rng.choice(materials))
+            has_entered = has_entered or is_inside
+        return points
+
+    def _fork(self, parent, level):
+        spec = self.levels[level]
+        azimuth = rng.uniform(0, 2 * math.pi)
+        low, high = spec.span
+        for k in range(spec.count):
+            t = low + (high - low) * (k + rng.uniform(0.15, 0.85)) / spec.count
+            point, radius, heading = parent.at(t)
+            azimuth += GOLDEN_ANGLE + rng.uniform(-AZIMUTH_JITTER, AZIMUTH_JITTER)
+            direction = splay(heading, azimuth, math.radians(rng.uniform(*spec.spread))) + UP * spec.upturn
+            length = parent.length * rng.uniform(*spec.length) * (1 - spec.shorten * t)
+            self.grow(point, direction, length, radius * spec.thickness, level)
+
+
+# ---------------------------------------------------------------- wood
+
+def root_flare(height, angle):
+    """Wider at the foot, with buttresses where the big roots go into the ground."""
+    swell = ROOT_SWELL * math.exp(-max(0.0, height) / ROOT_SWELL_HEIGHT)
+    return 1 + swell * (0.6 + 0.4 * math.cos(ROOT_LOBES * angle))
+
+
+def transport_frames(points):
+    """(tangent, normal, binormal) per point, the normal carried along without twisting the tube."""
+    last = len(points) - 1
+    tangents = [(points[min(k + 1, last)] - points[max(k - 1, 0)]).normalized() for k in range(len(points))]
+    normal = tangents[0].orthogonal().normalized()
+    frames = []
+    for k, tangent in enumerate(tangents):
+        if k > 0:
+            normal = tangents[k - 1].rotation_difference(tangent) @ normal
+            normal = (normal - tangent * normal.dot(tangent)).normalized()
+        frames.append((tangent, normal, tangent.cross(normal)))
+    return frames
+
+
+def build_tube(mesh, branch, sides, material, has_flare=False):
+    """A smooth tube along the branch that closes to a point at its tip; its open base sits inside the parent."""
+    rings = []
+    last = len(branch.points) - 1
+    for k, (point, radius, (_, normal, binormal)) in enumerate(zip(branch.points, branch.radii, transport_frames(branch.points))):
+        if k == last:
+            rings.append([mesh.bm.verts.new(point)])
+            continue
+        ring = []
+        for j in range(sides):
+            angle = 2 * math.pi * j / sides
+            scale = root_flare(point.z, angle) if has_flare else 1.0
+            ring.append(mesh.bm.verts.new(point + (normal * math.cos(angle) + binormal * math.sin(angle)) * radius * scale))
+        rings.append(ring)
+    for a, b in zip(rings, rings[1:]):
+        for j in range(sides):
+            n = (j + 1) % sides
+            # Wound so the face normal points out of the tube (Unity culls back faces).
+            verts = [a[j], a[n], b[0]] if len(b) == 1 else [a[j], a[n], b[n], b[j]]
+            face = mesh.bm.faces.new(verts)
+            face.material_index = kit.MATERIAL_INDEX[material]
+            face.smooth = True
+
+
+def build_wood(mesh, skeleton, material):
+    for branch in skeleton.branches:
+        build_tube(mesh, branch, skeleton.levels[branch.level].sides, material, has_flare=branch.level == 0)
+
+
+def build_fruit(mesh, centre, radius, material):
+    result = bmesh.ops.create_icosphere(mesh.bm, subdivisions=1, radius=radius, matrix=Matrix.Translation(centre))
+    for face in {f for v in result["verts"] for f in v.link_faces}:
+        face.material_index = kit.MATERIAL_INDEX[material]
+        face.smooth = True
+
+
+def hang_fruit(mesh, skeleton, count, radius, material):
+    """Fruit at the outside of the twig-tip leaf clumps, hanging a little, so it shows between the leaves."""
+    twigs = skeleton.of_level(skeleton.twig_level)
+    for _ in range(count):
+        tip = rng.choice(twigs).tip
+        point = tip + skeleton.crown.outward(tip) * FRUIT_REACH - UP * FRUIT_DROP
+        build_fruit(mesh, point, radius * rng.uniform(0.85, 1.15), material)
+
+
+# ---------------------------------------------------------------- leaf cards
+
+class Foliage:
+    """Leaf cards with volume-rounded normals, kept as their own object until the tree is joined."""
+
+    def __init__(self, crown):
+        self.mesh = kit.Mesh()
+        self.crown = crown
+        self.normals = []
+        self.cards = 0
+
+    def card(self, stem, axis, facing, height, cell, material, clump=None):
+        """A card from `stem` with its leaf tip along `axis`, turned to face `facing` as far as the axis allows.
+
+        Cards always face out of the crown; with a double-sided material only the lighting notices. `clump` is the
+        centre of the leaf clump the card belongs to: its normals then bulge out of the clump as well as the crown.
+        """
+        axis = axis.normalized()
+        across = axis.cross(facing)
+        if across.length < NEGLIGIBLE:
+            across = axis.orthogonal()
+        across.normalize()
+        normal = across.cross(axis)
+        if normal.dot(self.crown.outward(stem)) < 0:
+            across, normal = -across, -normal
+        width = height * cell.aspect
+        grid = ((0, 0), (1, 0), (1, 1), (0, 1))
+        corners = [stem + across * (s - cell.stem.x) * width + axis * (t - cell.stem.y) * height for s, t in grid]
+        lift = max(0.0, LEAF_MIN_HEIGHT - min(c.z for c in corners))
+        corners = [c + UP * lift for c in corners]
+        self.mesh.poly_uv(corners, [cell.uv(s, t) for s, t in grid], material, normal)
+        for corner in corners:
+            rounded = self._volume_normal(corner, clump) * CROWN_ROUNDING + normal * (1 - CROWN_ROUNDING)
+            self.normals.append(rounded.normalized())
+        self.cards += 1
+
+    def crossed(self, stem, axis, facing, height, cell, material, clump=None):
+        """Two cards through the same stem at right angles, so the sprig has body from every side."""
+        self.card(stem, axis, facing, height, cell, material, clump)
+        self.card(stem, axis, axis.cross(facing), height, cell, material, clump)
+
+    def _volume_normal(self, point, clump):
+        outward = self.crown.outward(point)
+        if clump is None or (point - clump).length < NEGLIGIBLE:
+            return outward
+        return (outward * (1 - CLUMP_SHARE) + (point - clump).normalized() * CLUMP_SHARE).normalized()
+
+    def to_object(self):
+        obj = self.mesh.to_object("Leaves")
+        mesh = obj.data
+        if len(mesh.vertices) != len(self.normals):
+            raise RuntimeError(f"Leaf cards have {len(mesh.vertices)} vertices but {len(self.normals)} normals")
+        mesh.shade_smooth()
+        mesh.normals_split_custom_set_from_vertices(self.normals)
+        print(f"{self.cards} leaf cards")
+        return obj
+
+
+@dataclass
+class Leafing:
+    """How a crown is dressed with clumps of leaf cards."""
+    size: tuple  # card height range, metres
+    clump_cards: int  # cards in the clump at each twig tip
+    clump_radius: float  # metres
+    sprig_share: float  # cards that are sprigs poking out of the clump edge rather than rosettes on its surface
+    crossed_share: float  # sprigs that get a partner at right angles
+    light_share: float  # clumps in the lighter, yellower slot; more of them high in the crown
+    fill_cards: int = 0  # rosettes on each branch one order below the twigs, so the crown is not hollow inside
+    material: str = "LeafCard"
+    light_material: str = "LeafCardLight"
+
+
+def pick_leaf_material(crown, point, leafing):
+    """Patches of lighter leaves, more of them up top where the sun bleaches the crown."""
+    chance = leafing.light_share * (0.5 + crown.height_share(point))
+    return leafing.light_material if rng.random() < chance else leafing.material
+
+
+def place_sprig(foliage, stem, axis, facing, leafing, material, clump=None):
+    height = rng.uniform(*leafing.size)
+    cell = rng.choice(SPRIGS)
+    if rng.random() < leafing.crossed_share:
+        foliage.crossed(stem, axis, facing, height, cell, material, clump)
+    else:
+        foliage.card(stem, axis, facing, height, cell, material, clump)
+
+
+def leaf_facing(crown, point):
+    """Leaves turn to the sky and out of the crown, each a little differently."""
+    return UP * 0.8 + crown.outward(point) * 0.5 + random_direction() * 0.55
+
+
+def dress_clump(foliage, centre, leafing):
+    """A clump of leaves round a shoot tip: rosettes on its surface turned to the sky, sprigs poking out of its edge.
+
+    Crowns are built of such lumps; they catch the light on top and shade underneath, which is what makes a crown
+    read as a mass of foliage rather than as separate fronds.
+    """
+    crown = foliage.crown
+    material = pick_leaf_material(crown, centre, leafing)
+    radius = leafing.clump_radius * rng.uniform(0.8, 1.2)
+    for _ in range(leafing.clump_cards):
+        offset = random_direction() * radius * rng.uniform(0.3, 1.0)
+        offset.z *= CLUMP_FLATNESS
+        stem = centre + offset
+        out = (offset.normalized() + crown.outward(stem) * 0.5).normalized()
+        if rng.random() < leafing.sprig_share:
+            place_sprig(foliage, stem, out + random_direction() * 0.4, leaf_facing(crown, stem), leafing, material, centre)
+        else:
+            facing = UP * 0.9 + out * 0.6 + random_direction() * 0.35
+            foliage.card(stem, random_direction(), facing, rng.uniform(*leafing.size), CLUSTER, material, centre)
+
+
+def fill_branch(foliage, branch, leafing):
+    """Leaf rosettes along the outer part of a bigger branch, so the crown is not hollow where twigs are sparse."""
+    for _ in range(leafing.fill_cards):
+        point = branch.at(rng.uniform(0.45, 1.0))[0]
+        material = pick_leaf_material(foliage.crown, point, leafing)
+        foliage.card(point, random_direction(), leaf_facing(foliage.crown, point), rng.uniform(*leafing.size), CLUSTER,
+                     material)
+
+
+def dress_broadleaf(foliage, skeleton, leafing):
+    for branch in skeleton.of_level(skeleton.twig_level):
+        dress_clump(foliage, branch.tip, leafing)
+    for branch in skeleton.of_level(skeleton.twig_level - 1):
+        fill_branch(foliage, branch, leafing)
+
+
+def finish_tree(parts, skeleton, bark, foliage):
+    # The wood goes in the unbevelled mesh: a bevel would chew up thin tubes and leaf cards.
+    build_wood(parts.roof, skeleton, bark)
+    parts.extra.append(foliage.to_object())
+
+
+# ---------------------------------------------------------------- plane tree
+
+PLANE_LEAVES = Leafing(size=(0.9, 1.3), clump_cards=6, clump_radius=0.75, sprig_share=0.35, crossed_share=0.2,
+                       light_share=0.4, fill_cards=2)
 
 
 def build_plane_tree(parts):
-    mesh = parts.detail
-    top = build_limb(mesh, (0, 0, 0), (0, 0, 1), 4.2, 0.32)
-    for k in range(4):
-        a = k * math.pi / 2 + rng.uniform(-0.4, 0.4)
-        build_limb(mesh, top, (math.cos(a), math.sin(a), 1.4), 3.0, 0.16)
-    build_crown(mesh, (0, 0, 7.4), (4.2, 4.2, 2.6), 48, ("Foliage", "Foliage", "FoliageLight"))
+    crown = Crown(centre=(0.0, 0.0, 7.0), radii=(6.0, 5.6, 3.8), lobes=12, lumpiness=0.45)
+    skeleton = Skeleton([
+        Level(sides=10, segment=0.25, tip=0.45, wobble=0.05),
+        Level(sides=8, count=5, span=(0.4, 0.95), spread=(45, 70), length=(0.85, 1.0), thickness=0.7, tip=0.3,
+              segment=0.45, gravity=0.04, wobble=0.15),
+        Level(sides=6, count=7, span=(0.2, 0.95), spread=(35, 65), length=(0.5, 0.65), thickness=0.55, tip=0.3,
+              segment=0.4, gravity=0.1, wobble=0.25, upturn=0.25),
+        Level(sides=4, count=6, span=(0.35, 1.0), spread=(30, 65), length=(0.45, 0.6), thickness=0.6, tip=0.3,
+              segment=0.35, gravity=0.15, wobble=0.35, upturn=0.35),
+    ], crown)
+    skeleton.grow((0.0, 0.0, -TRUNK_SINK), (0.04, 0.02, 1.0), 7.0, 0.36)
+    foliage = Foliage(crown)
+    dress_broadleaf(foliage, skeleton, PLANE_LEAVES)
+    finish_tree(parts, skeleton, "Bark", foliage)
+
+
+# ---------------------------------------------------------------- umbrella pine
+
+PINE_CARD_SIZE = (1.1, 1.6)
+PINE_CLUMP_CARDS = 6
+PINE_CLUMP_RADIUS = 0.65
+PINE_CROSSED_SHARE = 0.3
+PINE_INNER_PAD_LEVEL = 2  # the limbs' first side branches
+PINE_INNER_PAD_AT = 0.3
+
+
+def place_tuft(foliage, stem, heading, clump):
+    """A needle tuft turned up towards the light and out along its twig, seen mostly from above."""
+    axis = horizontal(heading) * 0.8 + UP * 0.7 + random_direction() * 0.35
+    facing = UP + random_direction() * 0.45
+    height = rng.uniform(*PINE_CARD_SIZE)
+    if rng.random() < PINE_CROSSED_SHARE:
+        foliage.crossed(stem, axis, facing, height, PINE_TUFT, "PineCard", clump)
+    else:
+        foliage.card(stem, axis, facing, height, PINE_TUFT, "PineCard", clump)
+
+
+def dress_pine(foliage, skeleton):
+    """A flat pad of upturned tufts round every twig tip; the pads overlap into the umbrella."""
+    pads = [(branch.tip, branch.heading) for branch in skeleton.of_level(skeleton.twig_level)]
+    # The limbs splay away from the trunk, which would leave a hole in the middle of the umbrella; real pines fill it
+    # with shoots off the inner limbs.
+    for branch in skeleton.of_level(PINE_INNER_PAD_LEVEL):
+        point, _, heading = branch.at(PINE_INNER_PAD_AT)
+        pads.append((point, heading))
+    for centre, heading in pads:
+        for _ in range(PINE_CLUMP_CARDS):
+            offset = random_direction() * PINE_CLUMP_RADIUS * rng.uniform(0.2, 1.0)
+            offset.z *= CLUMP_FLATNESS
+            place_tuft(foliage, centre + offset, heading + offset, centre)
 
 
 def build_umbrella_pine(parts):
-    mesh = parts.detail
-    top = build_limb(mesh, (0, 0, 0), (0.15, 0, 1), 7.0, 0.26, "BarkDark", steps=6)
-    tips = []
-    for k in range(5):
-        a = k * 2 * math.pi / 5 + rng.uniform(-0.3, 0.3)
-        tips.append(build_limb(mesh, top, (math.cos(a), math.sin(a), 0.6), 2.4, 0.11, "BarkDark", steps=3))
-    for tip in tips:
-        build_crown(mesh, tip + Vector((0, 0, 0.5)), (1.6, 1.6, 0.4), 7, ("PineNeedles", "Hedge"), blob=(0.7, 1.1))
-    build_crown(mesh, top + Vector((0, 0, 1.6)), (2.6, 2.6, 0.5), 10, ("PineNeedles",), blob=(0.8, 1.2))
+    lean_azimuth = rng.uniform(0, 2 * math.pi)
+    lean = math.radians(rng.uniform(7, 11))
+    lean_direction = Vector((math.cos(lean_azimuth) * math.sin(lean), math.sin(lean_azimuth) * math.sin(lean), math.cos(lean)))
+    above_top = lean_direction * 10.5
+    crown = Crown(centre=(above_top.x, above_top.y, 11.4), radii=(6.2, 6.2, 1.4), lobes=10, lumpiness=0.25,
+                  lobe_rise=0.2)
+    skeleton = Skeleton([
+        Level(sides=10, segment=0.3, tip=0.55, wobble=0.04),
+        Level(sides=8, count=6, span=(0.75, 0.97), spread=(45, 65), length=(0.6, 0.7), thickness=0.62, tip=0.4,
+              segment=0.45, light=0.06, wobble=0.12, shorten=0.0),
+        Level(sides=6, count=4, span=(0.4, 1.0), spread=(30, 55), length=(0.45, 0.6), thickness=0.62, tip=0.4,
+              segment=0.4, light=0.05, wobble=0.2, upturn=0.1),
+        Level(sides=4, count=4, span=(0.35, 1.0), spread=(25, 55), length=(0.4, 0.55), thickness=0.6, tip=0.4,
+              segment=0.35, light=0.15, wobble=0.3, upturn=0.2),
+        Level(sides=3, count=4, span=(0.3, 1.0), spread=(35, 75), length=(0.3, 0.45), thickness=0.6, tip=0.4,
+              segment=0.3, light=0.3, wobble=0.4, upturn=0.4),
+    ], crown)
+    skeleton.grow((0.0, 0.0, -TRUNK_SINK), lean_direction, 9.0, 0.36)
+    foliage = Foliage(crown)
+    dress_pine(foliage, skeleton)
+    finish_tree(parts, skeleton, "BarkDark", foliage)
+
+
+# ---------------------------------------------------------------- willow
+
+WILLOW_LEAVES = Leafing(size=(0.6, 0.85), clump_cards=5, clump_radius=0.5, sprig_share=0.5, crossed_share=0.3,
+                        light_share=0.7)
+WILLOW_CLUMPS_PER_BRANCH = 3  # leaf clumps along each arching branch, the dome seen from above
+WILLOW_STRAND_CARD = (0.7, 0.95)  # card height, metres; the sprig is half as wide, a narrow hanging twig
+WILLOW_STRAND_STEP = 0.65  # each card overlaps the one above by the rest of its height
+WILLOW_STRAND_FOOT = (0.4, 1.2)  # how high above the ground the outermost curtains end
+WILLOW_INNER_FOOT_RISE = 2.8  # inner curtains end this much higher, so the curtains outline a dome
+WILLOW_STRAND_SPRAY = 0.4  # metres a hanging twig springs outward before it falls straight
+WILLOW_STRANDS_PER_TWIG = 2
+WILLOW_STRANDS_PER_BRANCH = 2
+
+
+def hang_strand(foliage, start, outward, foot, leafing):
+    """A curtain of hanging sprigs: cards end to end down a falling twig, leaf tips down, faces outward."""
+    material = pick_leaf_material(foliage.crown, start, leafing)
+    fall = 0.0
+    while True:
+        height = rng.uniform(*WILLOW_STRAND_CARD)
+        stem = start + outward * WILLOW_STRAND_SPRAY * (1 - math.exp(-fall)) - UP * fall
+        if stem.z - height < foot:
+            return
+        axis = -UP + outward * 0.15 + random_direction() * 0.15
+        facing = Matrix.Rotation(rng.uniform(-0.6, 0.6), 3, "Z") @ outward + UP * rng.uniform(-0.1, 0.3)
+        if rng.random() < leafing.crossed_share:
+            foliage.crossed(stem, axis, facing, height, rng.choice(SPRIGS), material, start)
+        else:
+            foliage.card(stem, axis, facing, height, rng.choice(SPRIGS), material, start)
+        fall += height * WILLOW_STRAND_STEP
+
+
+def dress_willow(foliage, skeleton, trunk_top):
+    hangers = [(b, WILLOW_STRANDS_PER_TWIG) for b in skeleton.of_level(skeleton.twig_level)]
+    hangers += [(b, WILLOW_STRANDS_PER_BRANCH) for b in skeleton.of_level(skeleton.twig_level - 1)]
+    for branch, count in hangers:
+        for _ in range(count):
+            start = branch.at(rng.uniform(0.4, 1.0))[0]
+            outward = horizontal(start - trunk_top)
+            reach = min(1.0, (start - trunk_top).to_2d().length / foliage.crown.radii.x)
+            foot = rng.uniform(*WILLOW_STRAND_FOOT) + (1 - reach) * WILLOW_INNER_FOOT_RISE
+            hang_strand(foliage, start, outward, foot, WILLOW_LEAVES)
+    for branch in skeleton.of_level(skeleton.twig_level - 1):
+        for _ in range(WILLOW_CLUMPS_PER_BRANCH):
+            dress_clump(foliage, branch.at(rng.uniform(0.3, 1.0))[0], WILLOW_LEAVES)
 
 
 def build_willow(parts):
-    mesh = parts.detail
-    top = build_limb(mesh, (0, 0, 0), (0, 0, 1), 2.8, 0.34)
-    for k in range(5):
-        a = k * 2 * math.pi / 5
-        build_limb(mesh, top, (math.cos(a), math.sin(a), 1.0), 2.6, 0.14)
-    build_crown(mesh, (0, 0, 5.6), (2.6, 2.6, 1.2), 16, ("FoliageLight", "Foliage"), blob=(0.8, 1.2))
-    for _ in range(110):
-        a = rng.uniform(0, 2 * math.pi)
-        r = rng.uniform(1.2, 3.3)
-        root = Vector((math.cos(a) * r, math.sin(a) * r, rng.uniform(5.0, 6.4)))
-        build_strand(mesh, root, rng.uniform(2.8, 4.8), Vector((math.cos(a), math.sin(a), 0)))
+    crown = Crown(centre=(0.0, 0.0, 4.8), radii=(5.5, 5.5, 4.4), lobes=10, lumpiness=0.3)
+    skeleton = Skeleton([
+        Level(sides=10, segment=0.25, tip=0.6, wobble=0.08),
+        Level(sides=8, count=5, span=(0.75, 1.0), spread=(25, 45), length=(1.9, 2.3), thickness=0.62, tip=0.3,
+              segment=0.4, gravity=0.12, wobble=0.15, shorten=0.0),
+        Level(sides=5, count=7, span=(0.3, 1.0), spread=(35, 65), length=(0.4, 0.55), thickness=0.5, tip=0.3,
+              segment=0.35, gravity=0.35, wobble=0.3, upturn=0.2),
+        Level(sides=3, count=4, span=(0.3, 1.0), spread=(30, 60), length=(0.4, 0.55), thickness=0.6, tip=0.3,
+              segment=0.3, gravity=0.8, wobble=0.3, clipped=False),
+    ], crown)
+    trunk = skeleton.grow((0.0, 0.0, -TRUNK_SINK), (0.08, -0.05, 1.0), 2.6, 0.42)
+    foliage = Foliage(crown)
+    dress_willow(foliage, skeleton, trunk.tip)
+    finish_tree(parts, skeleton, "BarkDark", foliage)
 
 
-def build_strand(mesh, root, length, outward):
-    """A hanging curtain of willow leaves: a narrow two-sided ribbon arching out and falling."""
-    width = rng.uniform(0.12, 0.2)
-    side = Vector((-outward.y, outward.x, 0)) * width / 2
-    points = [root + outward * (0.4 * math.sin(math.pi * t * 0.5)) - Vector((0, 0, length * t)) for t in (k / 5 for k in range(6))]
-    material = rng.choice(("FoliageLight", "Foliage"))
-    for k, (a, b) in enumerate(zip(points, points[1:])):
-        taper = 1 - k / 6
-        mesh.two_sided([a - side * taper, a + side * taper, b + side * (taper - 0.16), b - side * (taper - 0.16)], material, outward)
+# ---------------------------------------------------------------- fruit trees and shrub
+
+FRUIT_LEAVES = Leafing(size=(0.28, 0.4), clump_cards=5, clump_radius=0.28, sprig_share=0.4, crossed_share=0.2,
+                       light_share=0.25, fill_cards=2)
+FRUIT_LEAVES_PALE = Leafing(size=(0.28, 0.4), clump_cards=5, clump_radius=0.28, sprig_share=0.4, crossed_share=0.2,
+                            light_share=0.6, fill_cards=2)
+FRUIT_COUNT = 22
+FRUIT_RADIUS = 0.045
 
 
-def fruit_tree(fruit, foliage, seed_turn):
+def fruit_tree(fruit, leafing, seed):
     def build(parts):
-        mesh = parts.detail
-        top = build_limb(mesh, (0, 0, 0), (rng.uniform(-0.2, 0.2), 0, 1), 1.3, 0.12)
-        for k in range(4):
-            a = seed_turn + k * math.pi / 2 + rng.uniform(-0.3, 0.3)
-            build_limb(mesh, top, (math.cos(a), math.sin(a), 1.1), 1.4, 0.06, steps=3)
-        build_crown(mesh, (0, 0, 2.6), (1.4, 1.4, 1.0), 14, foliage, blob=(0.5, 0.8))
-        for _ in range(26):
-            a = rng.uniform(0, 2 * math.pi)
-            z = rng.uniform(1.8, 3.2)
-            r = 1.5 * math.sqrt(max(0.0, 1 - ((z - 2.6) / 1.1) ** 2)) + 0.1
-            mesh.sphere((math.cos(a) * r, math.sin(a) * r, z), 0.06, fruit)
+        rng.seed(seed)  # each fruit tree grows its own shape
+        crown = Crown(centre=(0.0, 0.0, 2.35), radii=(1.75, 1.75, 1.25), lobes=7, lumpiness=0.3)
+        skeleton = Skeleton([
+            Level(sides=8, segment=0.2, tip=0.6, wobble=0.1),
+            Level(sides=6, count=5, span=(0.8, 1.0), spread=(10, 50), length=(1.1, 1.4), thickness=0.72, tip=0.35,
+                  segment=0.3, light=0.05, wobble=0.3, shorten=0.0),
+            Level(sides=5, count=5, span=(0.3, 1.0), spread=(30, 60), length=(0.45, 0.6), thickness=0.6, tip=0.35,
+                  segment=0.25, gravity=0.1, wobble=0.4, upturn=0.3),
+            Level(sides=3, count=4, span=(0.3, 1.0), spread=(30, 60), length=(0.4, 0.6), thickness=0.6, tip=0.35,
+                  segment=0.2, gravity=0.15, wobble=0.5, upturn=0.3),
+        ], crown)
+        lean = Vector((rng.uniform(-0.12, 0.12), rng.uniform(-0.12, 0.12), 1.0))
+        skeleton.grow((0.0, 0.0, -TRUNK_SINK), lean, 1.25, 0.1)
+        foliage = Foliage(crown)
+        dress_broadleaf(foliage, skeleton, leafing)
+        hang_fruit(parts.roof, skeleton, FRUIT_COUNT, FRUIT_RADIUS, fruit)
+        finish_tree(parts, skeleton, "BarkDark", foliage)
     return build
 
 
+SHRUB_LEAVES = Leafing(size=(0.28, 0.4), clump_cards=3, clump_radius=0.15, sprig_share=0.4, crossed_share=0.3,
+                       light_share=0.3)
+SHRUB_STEMS = 8
+SHRUB_FILL_CARDS = 70
+
+
 def build_shrub(parts):
-    build_crown(parts.detail, (0, 0, 0.55), (0.55, 0.55, 0.4), 8, ("Hedge", "Foliage"), blob=(0.3, 0.45))
+    crown = Crown(centre=(0.0, 0.0, 0.52), radii=(0.72, 0.68, 0.45), lobes=6, lumpiness=0.25)
+    skeleton = Skeleton([
+        Level(sides=4, segment=0.15, tip=0.4, wobble=0.6, light=0.2),
+        Level(sides=3, count=4, span=(0.4, 1.0), spread=(30, 55), length=(0.4, 0.6), thickness=0.7, tip=0.4,
+              segment=0.15, wobble=0.6, upturn=0.2),
+    ], crown)
+    for k in range(SHRUB_STEMS):
+        direction = splay(UP, k * GOLDEN_ANGLE, math.radians(rng.uniform(15, 45)))
+        skeleton.grow((rng.uniform(-0.1, 0.1), rng.uniform(-0.1, 0.1), -0.05), direction, rng.uniform(0.6, 0.85), 0.025)
+    foliage = Foliage(crown)
+    dress_broadleaf(foliage, skeleton, SHRUB_LEAVES)
+    for _ in range(SHRUB_FILL_CARDS):
+        point = crown.centre + random_direction() * rng.uniform(0.5, 0.95) * crown.radii.x
+        point.z = crown.centre.z + (point.z - crown.centre.z) * crown.radii.z / crown.radii.x
+        material = pick_leaf_material(crown, point, SHRUB_LEAVES)
+        foliage.card(point, random_direction(), leaf_facing(crown, point), rng.uniform(*SHRUB_LEAVES.size), CLUSTER, material)
+    finish_tree(parts, skeleton, "Bark", foliage)
 
 
+TREE_STAGING = kit.PreviewStaging(ground_material="Grass", gameplay_view=True)
 PIECES = {
-    "PlaneTree": kit.Piece(build_plane_tree),
-    "UmbrellaPine": kit.Piece(build_umbrella_pine),
-    "Willow": kit.Piece(build_willow),
-    "FruitTreeA": kit.Piece(fruit_tree("Apple", ("Foliage", "FoliageLight"), 0.0)),
-    "FruitTreeB": kit.Piece(fruit_tree("Orange", ("Hedge", "Foliage"), 0.7)),
-    "FruitTreeC": kit.Piece(fruit_tree("Greens", ("FoliageLight", "FoliageAutumn"), 1.3)),
-    "Shrub": kit.Piece(build_shrub),
+    "PlaneTree": kit.Piece(build_plane_tree, staging=TREE_STAGING),
+    "UmbrellaPine": kit.Piece(build_umbrella_pine, staging=TREE_STAGING),
+    "Willow": kit.Piece(build_willow, staging=TREE_STAGING),
+    "FruitTreeA": kit.Piece(fruit_tree("Apple", FRUIT_LEAVES, 31), staging=TREE_STAGING),
+    "FruitTreeB": kit.Piece(fruit_tree("Orange", FRUIT_LEAVES, 32), staging=TREE_STAGING),
+    "FruitTreeC": kit.Piece(fruit_tree("Greens", FRUIT_LEAVES_PALE, 33), staging=TREE_STAGING),
+    "Shrub": kit.Piece(build_shrub, staging=TREE_STAGING),
 }
 kit.run_pieces(PIECES, seed=20)

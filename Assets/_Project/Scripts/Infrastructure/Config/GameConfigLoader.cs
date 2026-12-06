@@ -31,7 +31,9 @@ namespace Stilargo.Infrastructure.Config
                 .WithCapture(CaptureConfig.Load())
                 .WithIntel(OwnershipConfig.Load())
                 .WithPerformance(PerformanceConfig.Load())
-                .WithShadows(ShadowsConfig.Load());
+                .WithShadows(ShadowsConfig.Load())
+                .WithWater(WaterConfig.Load())
+                .WithPhotoTour(PhotoTourConfig.Load());
             RequireLevelsWithinSkillCap(config);
             return config;
         }

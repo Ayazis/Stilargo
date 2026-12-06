@@ -182,6 +182,7 @@ namespace Stilargo.Gameplay.Composition
 
             _cameraRig.Construct(context.PlayerInput, _cameraSettings);
             InstallViewFittedShadows(context.Config.Shadows);
+            InstallPhotoTour(context.Config.PhotoTour);
 
             var stances = new StanceSet(new AggressiveStance(), new DefensiveStance(_defensiveLeashRadius), new HoldStance());
             CombatSettings combat = context.Config.Combat;
@@ -407,6 +408,22 @@ namespace Stilargo.Gameplay.Composition
             }
 
             _cameraRig.gameObject.AddComponent<ViewFittedShadows>().Construct(settings);
+        }
+
+        // Only when the exe was started for a look review (-photoTour); it quits the game when done.
+        private void InstallPhotoTour(PhotoTourSettings settings)
+        {
+            if (!settings.IsRequested)
+            {
+                return;
+            }
+
+            if (settings.IsFogLifted)
+            {
+                _world.VisibilityGrid.DisableFog();
+            }
+
+            _cameraRig.gameObject.AddComponent<PhotoTour>().Construct(settings, _cameraRig);
         }
 
         private void ValidateReferences()

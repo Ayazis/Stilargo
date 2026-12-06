@@ -1,0 +1,17 @@
+{
+    "scatteringColorLinear": [0.11, 0.17, 0.12],
+    "refractionColorLinear": [0.5, 0.48, 0.25],
+    "absorptionDistanceMetres": 1.5,
+    "maxRefractionDistanceMetres": 0.4,
+    "smoothness": 0.95,
+    "farSmoothness": 0.85,
+    "ambientScattering": 0.8,
+    "rippleFadeStartMetres": 150,
+    "rippleFadeDistanceMetres": 300,
+    "maxTessellationFactor": 0,
+    "canalAgitationWindSpeedKilometresPerHour": 5,
+    "canalAgitationRepetitionSizeMetres": 60,
+    "canalCurrentSpeedKilometresPerHour": 0.5,
+    "canalRippleWindSpeedKilometresPerHour": 4,
+    "pondRippleWindSpeedKilometresPerHour": 2.5
+}

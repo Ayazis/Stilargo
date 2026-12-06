@@ -2,22 +2,19 @@ using System;
 using System.Linq;
 using Stilargo.Core.City;
 using Stilargo.Core.City.CanalTown;
-using Unity.AI.Navigation;
 using UnityEngine;
 
 namespace Stilargo.Gameplay.City
 {
     /// <summary>
-    /// Builds the sunken canal across the whole map: a bed below the street, the water surface, a quay wall along each
-    /// bank (with steps down now and then) and a stone bridge where each bridge street crosses. The ground is left open
-    /// over the canal's band, so <see cref="CitySpawner"/> lays it on either side.
+    /// Builds the sunken canal across the whole map: a dark bed below the street, the HDRP water surface over it, a quay
+    /// wall along each bank (with steps down now and then) and a stone bridge where each bridge street crosses. The
+    /// ground is left open over the canal's band, so <see cref="CitySpawner"/> lays it on either side.
     /// </summary>
     internal sealed class CanalBuilder
     {
         private const string CanalName = "Canal";
-        private const int NotWalkableArea = 1;
         private const float Half = 0.5f;
-        private const float WaterThicknessMetres = 0.05f;
         private const float BedThicknessMetres = 0.2f;
         private const float HalfTurn = 180f;
         private const int SegmentsPerBoat = 3;
@@ -29,14 +26,14 @@ namespace Stilargo.Gameplay.City
 
         private readonly Canal _canal;
         private readonly CanalModels _models;
-        private readonly LandmarkMaterials _materials;
+        private readonly WaterBodies _water;
         private readonly float _cellSize;
 
-        public CanalBuilder(Canal canal, CanalModels models, LandmarkMaterials materials, float cellSize)
+        public CanalBuilder(Canal canal, CanalModels models, WaterBodies water, float cellSize)
         {
             _canal = canal ?? throw new ArgumentNullException(nameof(canal));
             _models = models ?? throw new ArgumentNullException(nameof(models));
-            _materials = materials ?? throw new ArgumentNullException(nameof(materials));
+            _water = water ?? throw new ArgumentNullException(nameof(water));
             _cellSize = cellSize;
         }
 
@@ -68,19 +65,14 @@ namespace Stilargo.Gameplay.City
             }
         }
 
+        // The water covers exactly the band between the banks, under the quay walls, so none shows outside the canal.
         private void BuildBedAndWater(Transform root, float mapWidthMetres)
         {
-            var props = new PropFactory(root);
             float width = NorthBank - SouthBank;
             var centre = new Vector3(mapWidthMetres * Half, 0f, (SouthBank + NorthBank) * Half);
-            GameObject bed = props.Box(centre + (Vector3.down * (_models.BedDepthMetres + (BedThicknessMetres * Half))),
-                new Vector3(mapWidthMetres, BedThicknessMetres, width), _materials.Stone);
-            var modifier = bed.AddComponent<NavMeshModifier>();
-            modifier.overrideArea = true;
-            modifier.area = NotWalkableArea;
-            GameObject water = props.Box(centre + (Vector3.down * _models.WaterDepthMetres), new Vector3(mapWidthMetres, WaterThicknessMetres, width),
-                _materials.Water);
-            PropFactory.IgnoredByNavigation(water);
+            _water.Bed(new PropFactory(root), centre + (Vector3.down * (_models.BedDepthMetres + (BedThicknessMetres * Half))),
+                new Vector3(mapWidthMetres, BedThicknessMetres, width));
+            _water.Canal(root, new Rect(0f, SouthBank, mapWidthMetres, width), -_models.WaterDepthMetres);
         }
 
         // Quay segments along one bank, left out where a bridge street meets the water.

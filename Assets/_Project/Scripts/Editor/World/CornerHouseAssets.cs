@@ -9,17 +9,21 @@ namespace Stilargo.Editor.World
     /// </summary>
     public static class CornerHouseAssets
     {
+        // Poly Haven CC0 scan of weathered ochre plaster; the brick under it is modelled.
+        private const string PlasterTextures = "yellow_plaster";
+        private const float PlasterMetresPerTile = 3f;
+
         private static readonly Dictionary<string, HouseMaterialLook> Looks = new Dictionary<string, HouseMaterialLook>
         {
-            { "Plaster", HouseMaterialLook.Plastered(new Color(0.66f, 0.48f, 0.27f), 0.2f) },
+            { "Plaster", HouseMaterialLook.Scanned(new Color(0.95f, 0.85f, 0.68f), PlasterTextures, PlasterMetresPerTile).Worn() },
             { "Mortar", HouseMaterialLook.Plastered(new Color(0.55f, 0.5f, 0.42f), 0.1f) },
             { "BrickA", HouseMaterialLook.Painted(new Color(0.46f, 0.22f, 0.14f), 0.15f) },
             { "BrickB", HouseMaterialLook.Painted(new Color(0.54f, 0.28f, 0.17f), 0.15f) },
             { "BrickC", HouseMaterialLook.Painted(new Color(0.38f, 0.19f, 0.14f), 0.15f) },
             { "Stone", HouseMaterialLook.Plastered(new Color(0.72f, 0.67f, 0.57f), 0.2f) },
-            { "RoofTileA", HouseMaterialLook.Painted(new Color(0.52f, 0.22f, 0.12f), 0.25f) },
-            { "RoofTileB", HouseMaterialLook.Painted(new Color(0.6f, 0.28f, 0.15f), 0.25f) },
-            { "RoofTileC", HouseMaterialLook.Painted(new Color(0.43f, 0.2f, 0.12f), 0.25f) },
+            { "RoofTileA", HouseMaterialLook.Weathered(new Color(0.6f, 0.27f, 0.14f), 0.25f) },
+            { "RoofTileB", HouseMaterialLook.Weathered(new Color(0.64f, 0.3f, 0.16f), 0.25f) },
+            { "RoofTileC", HouseMaterialLook.Weathered(new Color(0.56f, 0.25f, 0.13f), 0.25f) },
             { "RoofUnder", HouseMaterialLook.Painted(new Color(0.12f, 0.08f, 0.06f), 0.1f) },
             { "Zinc", HouseMaterialLook.Painted(new Color(0.55f, 0.57f, 0.58f), 0.55f) },
             { "Glass", HouseMaterialLook.Painted(new Color(0.05f, 0.06f, 0.07f), 0.92f) },

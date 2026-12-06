@@ -19,16 +19,22 @@ namespace Stilargo.Editor.World
         private const string CobbleTextures = "cobblestone_pavement";
         private const float PlasterMetresPerTile = 3f;
         private const float CobbleMetresPerTile = 3f;
-        private const float PaintSmoothness = 0.4f;
 
         private static readonly Color GroundTint = new Color(0.95f, 0.9f, 0.82f);
-        private static readonly Color WoodColor = new Color(0.36f, 0.23f, 0.14f);
 
         // Open spaces: weathered limestone, Mediterranean greens and dark water.
-        private const float WaterSmoothness = 0.95f;
+        // The canal and pond beds: wet silt seen through the HDRP water, so only slightly glossy.
+        private const float WaterBedSmoothness = 0.3f;
         private static readonly Color StoneColor = new Color(0.74f, 0.7f, 0.62f);
-        private static readonly Color GrassColor = new Color(0.3f, 0.42f, 0.19f);
         private static readonly Color WaterColor = new Color(0.07f, 0.17f, 0.19f);
+
+        // Lawns and field earth are CC0 scans (ambientCG Grass004, Poly Haven farm_soil), tinted near white.
+        private const string GrassTextures = "Grass004";
+        private const float GrassMetresPerTile = 2.5f;
+        private static readonly Color GrassTint = new Color(0.9f, 0.9f, 0.82f);
+        private const string SoilTextures = "farm_soil";
+        private const float SoilMetresPerTile = 2f;
+        private static readonly Color SoilTint = new Color(0.9f, 0.85f, 0.8f);
 
         public static Material GroundMaterial()
         {
@@ -52,9 +58,16 @@ namespace Stilargo.Editor.World
         {
             const string Field = "_landmarkMaterials.";
             SerializedFields.Assign(spawner, Field + "_stone", PlasteredMaterial("LandmarkStone", StoneColor, plaster));
-            SerializedFields.Assign(spawner, Field + "_grass", LoadOrCreateMaterial("LandmarkGrass", GrassColor));
-            SerializedFields.Assign(spawner, Field + "_water", KitMaterial("Water", WaterColor, WaterSmoothness));
-            SerializedFields.Assign(spawner, Field + "_wood", KitMaterial("Wood", WoodColor, PaintSmoothness));
+            SerializedFields.Assign(spawner, Field + "_grass", ScannedMaterial("LandmarkGrass", GrassTint, GrassTextures, GrassMetresPerTile));
+            SerializedFields.Assign(spawner, Field + "_water", KitMaterial("Water", WaterColor, WaterBedSmoothness));
+            SerializedFields.Assign(spawner, Field + "_wood", ScannedMaterial("LandmarkSoil", SoilTint, SoilTextures, SoilMetresPerTile));
+        }
+
+        private static Material ScannedMaterial(string name, Color tint, string textureSet, float metresPerTile)
+        {
+            Material material = LoadOrCreateMaterial(name, tint);
+            HdrpMaterials.ApplyTriplanarTextures(material, SurfaceTextures.Load(textureSet), metresPerTile);
+            return material;
         }
 
         private static Material PlasteredMaterial(string name, Color color, SurfaceTextures plaster)

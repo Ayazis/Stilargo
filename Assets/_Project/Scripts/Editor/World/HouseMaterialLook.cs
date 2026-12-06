@@ -76,6 +76,12 @@ namespace Stilargo.Editor.World
             return new HouseMaterialLook(Scanned(Color.white, textureSet, GenericMetresPerTile), SurfaceMapping.ScannedFoliage, 0f);
         }
 
+        /// <summary>An alpha-cut card atlas (leaves or wheat stalks), tinted, for crowns, shrubs and crops built from cards.</summary>
+        public static HouseMaterialLook LeafCards(Color tint, string textureSet)
+        {
+            return new HouseMaterialLook(Scanned(tint, textureSet, GenericMetresPerTile), SurfaceMapping.LeafCards, 0f);
+        }
+
         public Color Color { get; }
 
         public float Smoothness { get; }

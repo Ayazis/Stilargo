@@ -91,6 +91,7 @@ namespace Stilargo.Editor.Scenes
         private const string CameraName = "Main Camera";
         private const string MainCameraTag = "MainCamera";
         private const string LightName = "Sun";
+        private const string BounceFillName = "Sun Bounce Fill";
         private const string UnitWorldName = "Unit World Links";
         private const string UnitName = "Unit";
         private const string SelectionMarkerName = "Selection Marker";
@@ -126,9 +127,11 @@ namespace Stilargo.Editor.Scenes
         private const string CameraBoundsMaxField = "_boundsMax";
 
         private const float StartHeight = 30f;
-        // Higher sun: shorter shadows keep streets lit and the light reads as late morning, not dusk.
-        private const float SunPitchDegrees = 52f;
-        private const float SunYawDegrees = -30f;
+        // Golden hour: a low sun rakes across the facades and throws long shadows down the streets. At the camera's
+        // starting yaw (0°) it stands behind the player's left shoulder, so the view never faces into it and the
+        // facades turned towards the camera are lit, as in the concept art.
+        private const float SunPitchDegrees = 25f;
+        private const float SunYawDegrees = 60f;
 
         // A small squad in a loose grid on the street through home. The roads are 4 m wide, so rows stay within ±1 m.
         private const int UnitColumns = 3;
@@ -174,7 +177,7 @@ namespace Stilargo.Editor.Scenes
 
             // Makes sure the unit animator has its run-speed parameter before any unit is built from it.
             UnitAnimatorAsset.LoadOrCreate();
-            CreateSun();
+            CreateSunlight();
             PhotorealSceneDefaults.CreateGlobalVolume();
             WorldInstaller world = CreateWorld();
             CitySite site = CitySite.Of(world);
@@ -207,10 +210,11 @@ namespace Stilargo.Editor.Scenes
             Debug.Log($"Created {ScenePath}.");
         }
 
-        private static void CreateSun()
+        private static void CreateSunlight()
         {
             Light sun = PhotorealSceneDefaults.CreateSun(LightName);
             sun.transform.rotation = Quaternion.Euler(SunPitchDegrees, SunYawDegrees, 0f);
+            PhotorealSceneDefaults.CreateBounceFill(BounceFillName, sun);
         }
 
         /// <summary>

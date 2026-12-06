@@ -15,11 +15,12 @@ namespace Stilargo.Gameplay.City
         [SerializeField] private Material _water;
         [SerializeField] private Material _wood;
 
-        /// <summary>Paving, gravel, kerbs and the canal bed.</summary>
+        /// <summary>Paving, gravel and kerbs.</summary>
         public Material Stone => _stone;
 
         public Material Grass => _grass;
 
+        /// <summary>The dark bed of the canal and the pond, seen through their HDRP water surfaces.</summary>
         public Material Water => _water;
 
         /// <summary>The bare earth of fields.</summary>

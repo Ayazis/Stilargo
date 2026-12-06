@@ -19,6 +19,9 @@ namespace Stilargo.Editor.World
         // The grime is painted at about house scale, so dirt patches and run-off don't visibly repeat across a facade.
         private const float WearMetresPerTile = 5f;
 
+        // Leaf coverage below this is cut away; the texture's mipmaps keep the same coverage at this threshold.
+        private const float LeafAlphaCutoff = 0.45f;
+
         private readonly string _name;
         private readonly string _modelPath;
         private readonly string _blenderScript;
@@ -75,7 +78,7 @@ namespace Stilargo.Editor.World
                 Material material = LoadOrCreateMaterial(look.Key, look.Value);
                 if (look.Value.IsTextured)
                 {
-                    ApplyTextures(material, look.Value, LoadCached(textureSets, look.Value.TextureSet));
+                    ApplyTextures(material, look.Value, LoadCached(textureSets, look.Value));
                     ApplyWear(material, look.Value);
                 }
 
@@ -105,6 +108,10 @@ namespace Stilargo.Editor.World
                     HdrpMaterials.ApplyUvTextures(material, textures);
                     HdrpMaterials.MakeDoubleSided(material);
                     return;
+                case SurfaceMapping.LeafCards:
+                    HdrpMaterials.ApplyUvTextures(material, textures);
+                    HdrpMaterials.MakeFoliageCards(material, LeafAlphaCutoff);
+                    return;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(look), look.Mapping, "Unknown surface mapping.");
             }
@@ -121,12 +128,14 @@ namespace Stilargo.Editor.World
             HdrpMaterials.ApplyParallax(material, textures.Height, look.ParallaxCentimetres);
         }
 
-        private static SurfaceTextures LoadCached(Dictionary<string, SurfaceTextures> loaded, string name)
+        private static SurfaceTextures LoadCached(Dictionary<string, SurfaceTextures> loaded, HouseMaterialLook look)
         {
-            if (!loaded.TryGetValue(name, out SurfaceTextures textures))
+            if (!loaded.TryGetValue(look.TextureSet, out SurfaceTextures textures))
             {
-                textures = SurfaceTextures.Load(name);
-                loaded.Add(name, textures);
+                textures = look.Mapping == SurfaceMapping.LeafCards
+                    ? SurfaceTextures.LoadCutout(look.TextureSet, LeafAlphaCutoff)
+                    : SurfaceTextures.Load(look.TextureSet);
+                loaded.Add(look.TextureSet, textures);
             }
 
             return textures;

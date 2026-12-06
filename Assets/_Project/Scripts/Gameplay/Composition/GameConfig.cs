@@ -271,6 +271,24 @@ namespace Stilargo.Gameplay.Composition
             return this;
         }
 
+        /// <summary>From <c>Water.json</c>; defaults until <see cref="WithWater"/> is called.</summary>
+        public WaterSettings Water { get; private set; } = new WaterSettings();
+
+        public GameConfig WithWater(WaterSettings water)
+        {
+            Water = water ?? throw new ArgumentNullException(nameof(water));
+            return this;
+        }
+
+        /// <summary>From <c>PhotoTour.json</c> when the exe is started with <c>-photoTour</c>; off otherwise.</summary>
+        public PhotoTourSettings PhotoTour { get; private set; } = PhotoTourSettings.Off;
+
+        public GameConfig WithPhotoTour(PhotoTourSettings photoTour)
+        {
+            PhotoTour = photoTour ?? throw new ArgumentNullException(nameof(photoTour));
+            return this;
+        }
+
         public GameConfig WithAudio(AudioSettings audio)
         {
             Audio = audio ?? throw new ArgumentNullException(nameof(audio));
