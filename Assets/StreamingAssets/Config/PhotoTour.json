@@ -9,6 +9,7 @@
         { "name": "04_canal", "focusEastMetres": 150, "focusNorthMetres": 116, "heightMetres": 8, "pitchDegrees": 20, "yawDegrees": 90 },
         { "name": "05_low_tilt", "focusEastMetres": 90, "focusNorthMetres": 120, "heightMetres": 18, "pitchDegrees": 25, "yawDegrees": 90 },
         { "name": "06_rooftops", "focusEastMetres": 180, "focusNorthMetres": 100, "heightMetres": 28, "pitchDegrees": 40, "yawDegrees": 30 },
-        { "name": "07_countryside", "focusEastMetres": 30, "focusNorthMetres": 60, "heightMetres": 30, "pitchDegrees": 50, "yawDegrees": 45 }
+        { "name": "07_countryside", "focusEastMetres": 30, "focusNorthMetres": 60, "heightMetres": 30, "pitchDegrees": 50, "yawDegrees": 45 },
+        { "name": "08_reference_three_quarter", "focusEastMetres": 130, "focusNorthMetres": 105, "heightMetres": 45, "pitchDegrees": 45, "yawDegrees": 35 }
     ]
 }

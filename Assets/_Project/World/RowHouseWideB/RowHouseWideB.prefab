@@ -58,17 +58,17 @@ PrefabInstance:
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 6d31693ea5dcb114a9aed47c145d3112, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 7352437254301752884}
+      addedObject: {fileID: 6987811481952751701}
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 6d31693ea5dcb114a9aed47c145d3112, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 306747124936202584}
+      addedObject: {fileID: 4935136063383805179}
   m_SourcePrefab: {fileID: 100100000, guid: 6d31693ea5dcb114a9aed47c145d3112, type: 3}
 --- !u!1 &6394791064446239120 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 6d31693ea5dcb114a9aed47c145d3112, type: 3}
   m_PrefabInstance: {fileID: 6088784535445847233}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &7352437254301752884
+--- !u!114 &6987811481952751701
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1713,7 +1713,7 @@ MonoBehaviour:
   - NaN
   - NaN
   - NaN
---- !u!114 &306747124936202584
+--- !u!114 &4935136063383805179
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
