@@ -668,3 +668,12 @@ Opening the project in Unity 6000.6.10f1 (batch test/build) rewrote `GraphicsSet
 - New `Vegetation.json` (`VegetationSettings`): park tree spacing (7 → 14 m) and garden area per tree (40 → 120 m²),
   passed to `ParkDressing` / `GardenDressing` via `CityPlan.WithVegetation`. `Town.json` → `treeSpacingCells` 3 → 8.
   `CitySpawner` and `WorldInstaller` changed (only the dressing wiring).
+
+## 2026-12-07 (FL/Claude) — new AAA assets plan, decisions for Ci
+
+- New `docs/aaa-assets-plan.md`: raise asset quality with code-built assets and free CC0 sources only (no paid
+  assets, no artist for now): detailed bevelled geometry, a second UV set with baked masks (AO, curvature, drip,
+  wall foot), layered HDRP materials. It replaces Phase 1 and "asset quality" in `aaa-graphics-plan.md`.
+- **@Ci: two shared decisions before Phase 1:** D1, use HDRP `LayeredLit` next to `HDRP/Lit`/`HDRP/Unlit` (built in,
+  no new package; needs a `CLAUDE.md` rule change); D2, every building model gets a UV1 set and a baked mask
+  texture, assigned on import. Details and alternatives are in the plan.
