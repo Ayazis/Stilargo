@@ -29,7 +29,7 @@ UPPER_STOREY = 3.1
 EAVES = GROUND_STOREY + 2 * UPPER_STOREY
 CORNICE = 0.3
 PLINTH = 0.7
-PLINTH_PROUD = 0.06
+PLINTH_PROUD = 0.09
 CORE_INSET = 0.26
 BAY_FRACTIONS = (0.29, 0.71)
 
@@ -40,11 +40,60 @@ DOOR = (0.22, 2.15, 0.6)
 DOOR_W = 1.2
 REVEAL = 0.22
 ARCH_THICK = 0.3
-SURROUND_PROUD = 0.05
+SURROUND_PROUD = 0.08  # deep enough for the masonry bevel; the clamp caps a bevel at about half the depth
 
-BEVEL_WIDTH = 0.012
+# Joinery and fittings: rounded just enough to catch a highlight; the overlap clamp keeps thin parts whole.
+BEVEL_WIDTH = 0.025
+BEVEL_SEGMENTS = 3
+# Masonry (quoins, surrounds, arches, plinth, cornice): worn, rounded stone edges wide enough to read from the RTS
+# camera, 10 m and more away.
+MASONRY_BEVEL_WIDTH = 0.045
+MASONRY_BEVEL_SEGMENTS = 3
+# Worn stone is irregular: each edge is rounded by its own share of the masonry bevel, each corner sits a little off
+# true, and some corners are chipped in. Uniform rounding reads as soap, not stone.
+EDGE_WEAR_RANGE = (0.5, 1.0)
+CORNER_JITTER = 0.008
+CHIP_CHANCE = 0.18
+CHIP_DEPTH = (0.02, 0.04)
+BEVEL_WEIGHT_LAYER = "bevel_weight_edge"
+# After rounding, a fine noise pushes the masonry in and out along its normals: the bevelled edges (where the
+# vertices are) break into chips and dips, the big flat faces stay flat.
+EDGE_BREAKUP_METRES = 0.035
+EDGE_BREAKUP_SCALE = 0.04
+# The noise can only move vertices, so hard edges get one about this often along their length before rounding.
+EDGE_BREAKUP_SPACING = 0.06
+# Shutters hang at the edges of the opening, so the two leaves can close over it; opened, they fold back over the stone
+# surround, rest just in front of it, and stand off at their own angle (degrees), as open shutters rarely lie flush.
+SHUTTER_OPEN_DEGREES = (5.0, 25.0)
+SHUTTER_CLEARANCE = 0.01  # between the opened leaf and the surround stones
+SHUTTER_OVERLAP = 0.02  # each leaf is this much wider than half the opening, so closed leaves meet
+SHUTTER_BOARD_BACK = 0.0275  # the leaf's back face, measured from its frame in build_shutters
+DOORSTEP_BLOCKS = 3
+# Window frame layers (metres): outer frame, casement sash, glazing bar widths; panes per casement; how far each
+# pane of old glass may tip (degrees).
+FRAME_CASING = 0.07
+FRAME_SASH = 0.045
+FRAME_GLAZING_BAR = 0.022
+FRAME_MEETING_GAP = 0.004
+FRAME_PANE_ROWS = 3
+GLASS_WOBBLE_DEGREES = 1.5
+# Old roofs settle between the rafters: each face dips by up to this much in its middle (metres; below ROOF_COVER so
+# the tiles never meet the deck), on a grid of this many cells along the eave and up the slope.
+ROOF_SAG = (0.025, 0.05)
+ROOF_SAG_GRID = (12, 8)
+WELD_DISTANCE = 1e-5
+DOORSTEP_SETTLE = 0.012  # each step block has sunk or lifted by up to this much
+# Its own stream, so wearing the stones doesn't shift the random choices of the parts built after them (roof tiles).
+wear_rng = random.Random(7)
 BEVEL_ANGLE = math.radians(50)  # bevels boxes, leaves the rounder leaves, flowers and pipes alone
+# Edges sharper than this keep a hard crease; gentler ones (round tiles, pipes, arches) are shaded smooth.
+SMOOTH_ANGLE = math.radians(50)
 STONE_JITTER = 0.012
+# Gap between masonry blocks: wide enough that the rough edges don't close it and blocks don't merge into a strip.
+MORTAR_JOINT = 0.03
+# Each block sits in a mortar bed this share of its depth, so a joint reads as mortar set back from the stone face,
+# not as a slit into the wall.
+MORTAR_BED_SHARE = 0.55
 
 ROOF_PITCH = math.radians(34)
 OVERHANG = 0.4
@@ -113,7 +162,7 @@ PLANT_DECIMATE = 0.22  # the scans are dense; at window-box distance a fifth of 
 BOX_CENTRE_PROUD = 0.22
 BOX_DEPTH = 0.24
 BOX_HEIGHT = 0.22
-BOX_EXTRA_LENGTH = 0.45  # beyond the window width
+BOX_EXTRA_LENGTH = 0.0  # beyond the window width: none, so the box sits between the opened shutters
 SOIL_TOP = 0.21  # above the box bottom
 
 window_boxes = []  # (side, s, base) of every flower box, planted once the house mesh is built
@@ -154,6 +203,12 @@ class Mesh:
             face.normal_flip()
         for loop in face.loops:
             loop[self.uv].uv = uv_of[loop.vert]
+        return face
+
+    def weld(self, faces):
+        """Joins the faces' corners that meet, so a surface built cell by cell shades as one smooth sheet."""
+        verts = list({v for face in faces for v in face.verts})
+        bmesh.ops.remove_doubles(self.bm, verts=verts, dist=WELD_DISTANCE)
 
     def hexahedron(self, front, back, material):
         """Two matching quads (counter-clockwise seen from the front) joined into a closed block."""
@@ -192,7 +247,63 @@ class Mesh:
         for face in {f for v in verts for f in v.link_faces}:
             face.material_index = MATERIAL_INDEX[material]
 
-    def to_object(self, name, bevel=0.0):
+    def wear_blocks(self):
+        """Knocks every block off true and gives each of its hard edges its own wear (read by a weighted bevel)."""
+        for island in self._islands():
+            if self._is_mortar(island[0].link_faces[0]):
+                continue
+            centre = sum((v.co for v in island), Vector()) / len(island)
+            for vert in island:
+                vert.co += Vector([wear_rng.uniform(-CORNER_JITTER, CORNER_JITTER) for _ in range(3)])
+            if wear_rng.random() < CHIP_CHANCE:
+                chipped = wear_rng.choice(island)
+                chipped.co += (centre - chipped.co).normalized() * wear_rng.uniform(*CHIP_DEPTH)
+        self._split_hard_edges()
+        weights = self.bm.edges.layers.float.get(BEVEL_WEIGHT_LAYER) or self.bm.edges.layers.float.new(BEVEL_WEIGHT_LAYER)
+        for edge in self.bm.edges:
+            edge[weights] = wear_rng.uniform(*EDGE_WEAR_RANGE) if self._is_hard(edge) else 0.0
+
+    @staticmethod
+    def _is_mortar(face):
+        return face.material_index == MATERIAL_INDEX["Mortar"]
+
+    @classmethod
+    def _is_hard(cls, edge):
+        """A stone edge sharp enough to wear; mortar beds stay plain, as they only fill the joints."""
+        angle = edge.calc_face_angle(None)
+        return angle is not None and angle >= BEVEL_ANGLE and not any(cls._is_mortar(face) for face in edge.link_faces)
+
+    def _split_hard_edges(self):
+        """Vertices along every hard edge, so the edge breakup has something to push in and out."""
+        by_cuts = {}
+        for edge in self.bm.edges:
+            cuts = int(edge.calc_length() / EDGE_BREAKUP_SPACING)
+            if cuts > 0 and self._is_hard(edge):
+                by_cuts.setdefault(cuts, []).append(edge)
+        for cuts, edges in by_cuts.items():
+            bmesh.ops.subdivide_edges(self.bm, edges=edges, cuts=cuts)
+
+    def _islands(self):
+        """The mesh's separate pieces (each block is its own), as lists of vertices."""
+        seen, islands = set(), []
+        for start in self.bm.verts:
+            if start in seen:
+                continue
+            island, stack = [], [start]
+            seen.add(start)
+            while stack:
+                vert = stack.pop()
+                island.append(vert)
+                for edge in vert.link_edges:
+                    other = edge.other_vert(vert)
+                    if other not in seen:
+                        seen.add(other)
+                        stack.append(other)
+            islands.append(island)
+        return islands
+
+    def to_object(self, name, bevel=0.0, segments=BEVEL_SEGMENTS, limit="ANGLE", breakup=0.0):
+        self._shade_smooth_with_creases()
         mesh = bpy.data.meshes.new(name)
         self.bm.to_mesh(mesh)
         self.bm.free()
@@ -203,11 +314,40 @@ class Mesh:
         if bevel > 0.0:
             modifier = obj.modifiers.new("Bevel", "BEVEL")
             modifier.width = bevel
-            modifier.segments = 2
-            modifier.limit_method = "ANGLE"
+            modifier.segments = segments
+            # "ANGLE": every edge sharper than BEVEL_ANGLE alike; "WEIGHT": each edge by its own wear (wear_blocks).
+            modifier.limit_method = limit
             modifier.angle_limit = BEVEL_ANGLE
             modifier.use_clamp_overlap = True
+            # Rounded bevels between flat faces: the bevel shades smooth, the faces either side stay flat.
+            modifier.harden_normals = breakup == 0.0
+        if breakup > 0.0:
+            add_edge_breakup(obj, breakup)
         return obj
+
+    def _shade_smooth_with_creases(self):
+        """Flat shading makes every part a hard-edged block; smooth shading with creases keeps boxes boxy."""
+        for face in self.bm.faces:
+            face.smooth = True
+        for edge in self.bm.edges:
+            angle = edge.calc_face_angle(None)
+            edge.smooth = angle is not None and angle < SMOOTH_ANGLE
+
+
+def add_edge_breakup(obj, metres):
+    """Noise along the normals breaks up the bevelled edges; weighted normals then keep the big faces flat."""
+    texture = bpy.data.textures.new(f"{obj.name}Breakup", type="CLOUDS")
+    texture.noise_scale = EDGE_BREAKUP_SCALE
+    texture.noise_depth = 2
+    displace = obj.modifiers.new("Breakup", "DISPLACE")
+    displace.texture = texture
+    displace.texture_coords = "GLOBAL"
+    displace.direction = "NORMAL"
+    displace.strength = metres
+    displace.mid_level = 0.5
+    weighted = obj.modifiers.new("WeightedNormal", "WEIGHTED_NORMAL")
+    weighted.mode = "FACE_AREA"
+    weighted.keep_sharp = True
 
 
 class Side:
@@ -224,9 +364,21 @@ class Side:
         return self.origin + self.along * s + self.outward * d + Vector((0, 0, h))
 
     def box(self, mesh, s, h, d, size, material):
-        """size = (along, up, out) around the local centre (s, h, d)."""
-        world = self.along * size[0] + self.outward * size[2]
-        mesh.box(self.point(s, h, d), (abs(world.x), abs(world.y), size[1]), material)
+        """size = (along, up, out) around the local centre (s, h, d); square to this frame, so it turns with it."""
+        hs, hh, hd = size[0] / 2, size[1] / 2, size[2] / 2
+        front = [self.point(s - hs, h - hh, d + hd), self.point(s + hs, h - hh, d + hd),
+                 self.point(s + hs, h + hh, d + hd), self.point(s - hs, h + hh, d + hd)]
+        back = [self.point(s - hs, h - hh, d - hd), self.point(s + hs, h - hh, d - hd),
+                self.point(s + hs, h + hh, d - hd), self.point(s - hs, h + hh, d - hd)]
+        mesh.hexahedron(front, back, material)
+
+    def swung(self, s, d, sign, angle):
+        """A frame hinged at (s, d) on this facade: its s runs away from the hinge (sign -1: to the left) and it is
+        turned off the wall by angle (radians), like a shutter swung not quite flat."""
+        away = self.along * sign
+        along = away * math.cos(angle) + self.outward * math.sin(angle)
+        outward = self.outward * math.cos(angle) - away * math.sin(angle)
+        return Side(self.index, self.point(s, 0.0, d), along, outward, self.length)
 
     def quad(self, mesh, s0, s1, h0, h1, d, material):
         mesh.poly([self.point(s0, h0, d), self.point(s1, h0, d), self.point(s1, h1, d), self.point(s0, h1, d)], material, self.outward)
@@ -385,12 +537,12 @@ def build_core(mesh):
     mesh.box((0, 0, EAVES / 2), (WIDTH - inset, DEPTH - inset, EAVES), "Mortar")
 
 
-def build_wall(mesh, side, holes):
+def build_wall(mesh, masonry, side, holes):
     build_backing(mesh, side, holes)
-    build_plinth(mesh, side, holes)
+    build_plinth(masonry, side, holes)
     build_weathering(mesh, side, holes)
-    build_quoins(mesh, side)
-    build_cornice(mesh, side)
+    build_quoins(masonry, side)
+    build_cornice(masonry, side)
 
 
 def build_backing(mesh, side, holes):
@@ -418,7 +570,8 @@ def build_plinth(mesh, side, holes):
                 continue
             material = stone_material((h0 + h1) / 2)
             proud = PLINTH_PROUD + rng.uniform(-STONE_JITTER, STONE_JITTER) * 0.5
-            side.box(mesh, (s0 + s1) / 2, (h0 + h1) / 2, proud / 2, (s1 - s0 - 0.015, h1 - h0 - 0.015, proud), material)
+            side.box(mesh, (s0 + s1) / 2, (h0 + h1) / 2, proud / 2, (s1 - s0 - MORTAR_JOINT, h1 - h0 - MORTAR_JOINT, proud), material)
+            bed_in_mortar(mesh, side, ((s0 + s1) / 2, (h0 + h1) / 2), (s1 - s0, h1 - h0, PLINTH_PROUD))
 
 
 def build_quoins(mesh, side):
@@ -426,14 +579,21 @@ def build_quoins(mesh, side):
     while h + QUOIN_COURSE <= EAVES - CORNICE + 0.01:
         # Offsetting the course by side alternates long and short stones around each corner.
         width = quoin_course_width(course + side.index)
-        height = QUOIN_COURSE - 0.015
+        height = QUOIN_COURSE - MORTAR_JOINT
         overrun = corner_overrun(side, SURROUND_PROUD)
         for s in (width / 2 - overrun, side.length - width / 2 + overrun):
             material = stone_material(h)
             proud = SURROUND_PROUD + rng.uniform(-STONE_JITTER, STONE_JITTER)
             side.box(mesh, s, h + height / 2, proud / 2, (width + rng.uniform(-0.03, 0.0), height, proud), material)
+            bed_in_mortar(mesh, side, (s, h + QUOIN_COURSE / 2), (width, QUOIN_COURSE, SURROUND_PROUD))
         h += QUOIN_COURSE
         course += 1
+
+
+def bed_in_mortar(mesh, side, centre, size):
+    """The mortar a block is laid in: its course's full size (s, h), set back from the stone's depth."""
+    depth = size[2] * MORTAR_BED_SHARE
+    side.box(mesh, centre[0], centre[1], depth / 2, (size[0], size[1], depth), "Mortar")
 
 
 def build_cornice(mesh, side):
@@ -446,11 +606,12 @@ def build_cornice(mesh, side):
 
 # ---------------------------------------------------------------- windows and doors
 
-def build_opening(mesh, side, opening):
+def build_opening(mesh, masonry, side, opening):
     build_reveal(mesh, side, opening)
-    build_surround(mesh, side, opening)
+    build_surround(masonry, side, opening)
     if opening.kind == "door":
         build_door(mesh, side, opening)
+        build_doorstep(masonry, side, opening)
         return
     build_glazing(mesh, side, opening)
     build_shutters(mesh, side, opening)
@@ -473,11 +634,12 @@ def build_reveal(mesh, side, opening):
 
 def build_surround(mesh, side, opening):
     for bottom, top, width in opening.jamb_courses():
-        height = top - bottom - 0.012
+        height = top - bottom - MORTAR_JOINT
         material = stone_material(bottom)
         for edge, sign in ((opening.left, -1), (opening.right, 1)):
-            side.box(mesh, edge + sign * width / 2, bottom + 0.006 + height / 2, SURROUND_PROUD / 2,
+            side.box(mesh, edge + sign * width / 2, bottom + MORTAR_JOINT / 2 + height / 2, SURROUND_PROUD / 2,
                      (width, height, SURROUND_PROUD), material)
+            bed_in_mortar(mesh, side, (edge + sign * width / 2, (bottom + top) / 2), (width, top - bottom, SURROUND_PROUD))
     build_arch(mesh, side, opening)
     if opening.kind != "door":
         side.box(mesh, opening.s, opening.bottom - 0.07, 0.07, (opening.width + 0.5, 0.12, 0.14), "Stone")
@@ -508,10 +670,6 @@ def build_arch(mesh, side, opening):
 
 def build_glazing(mesh, side, opening):
     back = -REVEAL + 0.07
-    arc = opening.arc(opening.radius, 10)
-    outline = [(opening.left, opening.bottom), (opening.right, opening.bottom)] + [(s, h) for s, h, _ in reversed(arc)]
-    # Arc runs left to right; reversed walks back over the top so the polygon stays counter-clockwise.
-    mesh.poly([side.point(s, h, back) for s, h in outline], "Glass", side.outward)
     curtain = back - 0.05
     drape = opening.width * 0.3
     side.quad(mesh, opening.left, opening.left + drape, opening.bottom + 0.1, opening.spring, curtain, "Curtain")
@@ -520,49 +678,83 @@ def build_glazing(mesh, side, opening):
 
 
 def build_frame(mesh, side, opening, back):
-    bar, depth = 0.055, 0.05
-    d = back + depth / 2
-    mid = opening.bottom + opening.height / 2
+    """A window in layers, each at its own depth: a deep outer frame, two casement sashes standing proud of it, thin
+    glazing bars across the glass, and every pane of old glass tipped a little so each catches the light differently."""
+    casing, sash, glazing_bar = FRAME_CASING, FRAME_SASH, FRAME_GLAZING_BAR
     transom = opening.spring - 0.05
-    for s in (opening.left + bar / 2, opening.right - bar / 2):
-        side.box(mesh, s, mid, d, (bar, opening.height, depth), "Frame")
-    side.box(mesh, opening.s, (opening.bottom + opening.top) / 2, d, (bar * 1.3, opening.top - opening.bottom, depth), "Frame")
-    side.box(mesh, opening.s, opening.bottom + bar / 2, d, (opening.width, bar, depth), "Frame")
-    side.box(mesh, opening.s, transom, d, (opening.width, bar, depth), "Frame")
-    panes = 3
-    for k in range(1, panes):
-        h = opening.bottom + (transom - opening.bottom) * k / panes
-        side.box(mesh, opening.s, h, d, (opening.width, bar * 0.5, depth * 0.7), "Frame")
-    arc = opening.arc(opening.radius - bar / 2, 8)
+    inner_left, inner_right = opening.left + casing, opening.right - casing
+    casing_d = back + 0.025
+    # Outer frame: jambs full height, rails spanning between them, the arched head above the transom.
+    # The jambs run up into the arched head (and sit a few mm behind its face) so no gap opens where the two meet.
+    jamb_top = opening.spring + casing
+    for s in (opening.left + casing / 2, opening.right - casing / 2):
+        side.box(mesh, s, (opening.bottom + jamb_top) / 2, casing_d - 0.004, (casing, jamb_top - opening.bottom, 0.062), "Frame")
+    for h in (opening.bottom + casing / 2, transom):
+        side.box(mesh, opening.s, h, casing_d, (inner_right - inner_left, casing, 0.07), "Frame")
+    arc = opening.arc(opening.radius - casing / 2, 8)
     for (s0, h0, _), (s1, h1, _) in zip(arc, arc[1:]):
-        side.block(mesh, [(s0, h0 - bar / 2), (s1, h1 - bar / 2), (s1, h1 + bar / 2), (s0, h0 + bar / 2)],
-                   back, back + depth, "Frame")
+        side.block(mesh, [(s0, h0 - casing / 2), (s1, h1 - casing / 2), (s1, h1 + casing / 2), (s0, h0 + casing / 2)],
+                   back - 0.01, back + 0.06, "Frame")
+    # Two casements meeting in the middle, their frames a step in front of the outer frame.
+    sash_bottom, sash_top = opening.bottom + casing, transom - casing / 2
+    sash_d = back + 0.045
+    for s0, s1 in ((inner_left, opening.s - FRAME_MEETING_GAP / 2), (opening.s + FRAME_MEETING_GAP / 2, inner_right)):
+        middle = (sash_bottom + sash_top) / 2
+        for s in (s0 + sash / 2, s1 - sash / 2):
+            side.box(mesh, s, middle, sash_d, (sash, sash_top - sash_bottom, 0.045), "Frame")
+        for h in (sash_bottom + sash / 2, sash_top - sash / 2):
+            side.box(mesh, (s0 + s1) / 2, h, sash_d, (s1 - s0 - 2 * sash, sash, 0.045), "Frame")
+        build_panes(mesh, side, (s0 + sash, s1 - sash), (sash_bottom + sash, sash_top - sash), back + 0.012)
+        rows = FRAME_PANE_ROWS
+        for k in range(1, rows):
+            h = sash_bottom + sash + (sash_top - sash_bottom - 2 * sash) * k / rows
+            side.box(mesh, (s0 + s1) / 2, h, back + 0.015, (s1 - s0 - 2 * sash, glazing_bar, 0.03), "Frame")
+    fan = [(inner_left, transom + casing / 2), (inner_right, transom + casing / 2)]
+    fan += [(s, h) for s, h, _ in reversed(opening.arc(opening.radius - casing, 8)) if h > transom + casing / 2]
+    mesh.poly([side.point(s, h, back + 0.012) for s, h in fan], "Glass", side.outward)
+
+
+def build_panes(mesh, side, s_range, h_range, d):
+    """One sheet of glass per pane, each tipped by a fraction of a degree: old glass is never quite flat."""
+    rows = FRAME_PANE_ROWS
+    (s0, s1), (h0, h1) = s_range, h_range
+    step = (h1 - h0) / rows
+    tilt = math.tan(math.radians(GLASS_WOBBLE_DEGREES))
+    for k in range(rows):
+        b, t = h0 + k * step, h0 + (k + 1) * step
+        tilt_s, tilt_h = wear_rng.uniform(-tilt, tilt), wear_rng.uniform(-tilt, tilt)
+        sc, hc = (s0 + s1) / 2, (b + t) / 2
+        corners = [(s0, b), (s1, b), (s1, t), (s0, t)]
+        mesh.poly([side.point(s, h, d + tilt_s * (s - sc) + tilt_h * (h - hc)) for s, h in corners], "Glass", side.outward)
 
 
 def build_shutters(mesh, side, opening):
-    width = opening.width / 2 + 0.06
-    height = opening.top - opening.bottom + 0.05
-    mid = opening.bottom + height / 2 - 0.03
+    width = opening.width / 2 + SHUTTER_OVERLAP
+    height = opening.top - opening.bottom
+    mid = opening.bottom + height / 2
     rail = 0.06
     paint = "ShutterFaded" if rng.random() < 0.15 else "Shutter"
+    hinge_d = SURROUND_PROUD + SHUTTER_CLEARANCE - SHUTTER_BOARD_BACK
     for sign in (-1, 1):
-        centre = opening.s + sign * (opening.width / 2 + 0.34 + width / 2)
+        hinge = opening.s + sign * opening.width / 2
+        leaf = side.swung(hinge, hinge_d, sign, math.radians(wear_rng.uniform(*SHUTTER_OPEN_DEGREES)))
+        centre = width / 2
         jitter = rng.uniform(-0.008, 0.008)
-        side.box(mesh, centre, mid, 0.04 + jitter, (width, height, 0.025), paint)
+        leaf.box(mesh, centre, mid, 0.04 + jitter, (width, height, 0.025), paint)
         for h in (mid - height / 2 + rail / 2, mid, mid + height / 2 - rail / 2):
-            side.box(mesh, centre, h, 0.065 + jitter, (width, rail, 0.025), paint)
-        for s in (centre - width / 2 + rail / 2, centre + width / 2 - rail / 2):
-            side.box(mesh, s, mid, 0.065 + jitter, (rail, height, 0.025), paint)
-        build_louvres(mesh, side, centre, mid, (width - 2 * rail, height - 3 * rail), paint)
+            leaf.box(mesh, centre, h, 0.065 + jitter, (width, rail, 0.025), paint)
+        for s in (rail / 2, width - rail / 2):
+            leaf.box(mesh, s, mid, 0.065 + jitter, (rail, height, 0.025), paint)
+        build_louvres(mesh, leaf, centre, mid, (width - 2 * rail, height - 3 * rail), paint)
         for h in (mid - height * 0.32, mid + height * 0.32):
-            side.box(mesh, centre - sign * width / 2, h, 0.06, (0.04, 0.025, 0.03), "Iron")
+            leaf.box(mesh, 0.0, h, 0.06, (0.04, 0.025, 0.03), "Iron")
 
 
 def build_louvres(mesh, side, centre, mid, size, paint):
     """Slats tilted about 45 degrees, front edge low, so each casts a dark shadow line like real louvred shutters."""
     width, span = size
     pitch = 0.075
-    drop, depth, thickness = 0.045, 0.04, 0.01
+    drop, depth, thickness = 0.06, 0.05, 0.01
     front, back = 0.075, 0.075 - depth
     for half in (-1, 1):
         base = mid + half * (span / 4 + 0.015)
@@ -711,10 +903,29 @@ def build_door(mesh, side, opening):
                      (s1 - s0, h1 - h0, leaf), "Wood")
     side.box(mesh, opening.s, opening.bottom + opening.height / 2 + opening.rise / 2, back + 0.03,
              (0.05, opening.height + opening.rise, 0.06), "Wood")
-    knocker = side.point(opening.s + 0.22, opening.bottom + 1.15, back + 0.09)
-    mesh.cylinder(knocker - side.outward * 0.01, knocker + side.outward * 0.01, 0.08, "Iron", segments=12)
-    side.box(mesh, opening.s, 0.11, 0.18, (opening.width + 0.7, 0.22, 0.36), "Stone")
+    build_knocker(mesh, side.point(opening.s + 0.22, opening.bottom + 1.15, back + 0.07), side)
     side.box(mesh, opening.s, 0.11, -REVEAL / 2, (opening.width + 0.04, 0.22, REVEAL), "StoneDark")
+
+
+def build_knocker(mesh, centre, side):
+    """An iron ring hanging from a boss, not a flat disc."""
+    radius, thickness, links = 0.075, 0.014, 12
+    middle = centre - Vector((0, 0, radius))
+    ring = [middle + side.along * (radius * math.cos(2 * math.pi * k / links)) + Vector((0, 0, radius * math.sin(2 * math.pi * k / links)))
+            for k in range(links)]
+    for a, b in zip(ring, ring[1:] + ring[:1]):
+        mesh.cylinder(a, b, thickness, "Iron", segments=6)
+    mesh.cylinder(centre - side.outward * 0.03, centre + side.outward * 0.01, 0.028, "Iron", segments=10)
+
+
+def build_doorstep(masonry, side, opening):
+    """A few worn stone blocks, each settled a little differently, instead of one slab."""
+    length = opening.width + 0.7
+    piece = length / DOORSTEP_BLOCKS
+    for k in range(DOORSTEP_BLOCKS):
+        s = opening.s - length / 2 + (k + 0.5) * piece
+        height = 0.22 + wear_rng.uniform(-DOORSTEP_SETTLE, DOORSTEP_SETTLE)
+        side.box(masonry, s, height / 2, 0.18, (piece - MORTAR_JOINT, height, 0.36), "Stone")
 
 
 # ---------------------------------------------------------------- roof
@@ -759,12 +970,30 @@ def build_roof(mesh):
 
 
 def build_tiled_surface(mesh, at, normal, inward, length, run, slope_len):
-    """The tiles as one UV-mapped face (scanned clay tiles, parallax in HDRP) plus their visible edge at the eaves.
+    """The tiles as one UV-mapped sheet (scanned clay tiles, parallax in HDRP), sagging a little in the middle between
+    eave, hips and ridge, plus their visible edge at the eaves.
 
     UVs are metres: u along the eave, v up the slope, so the tile courses run level and the barrels run downhill.
     """
-    corners = [(0, 0), (length, 0), (length - run, run), (run, run)]
-    mesh.poly_uv([at(u, p, ROOF_COVER) for u, p in corners], [(u, p * slope_len) for u, p in corners], "RoofTiles", normal)
+    sag = wear_rng.uniform(*ROOF_SAG)
+    cells_u, cells_p = ROOF_SAG_GRID
+
+    def plan(i, j):
+        """Grid point i along the eave, j up the slope; the face narrows to the hips, so u spans [p, length - p]."""
+        p = run * j / cells_p
+        return p + (length - 2 * p) * i / cells_u, p
+
+    def lift(i, j):
+        return ROOF_COVER - sag * math.sin(math.pi * i / cells_u) * math.sin(math.pi * j / cells_p)
+
+    cells = []
+    for i in range(cells_u):
+        for j in range(cells_p):
+            cell = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
+            points = [plan(a, b) for a, b in cell]
+            cells.append(mesh.poly_uv([at(u, p, lift(a, b)) for (u, p), (a, b) in zip(points, cell)],
+                                      [(u, p * slope_len) for u, p in points], "RoofTiles", normal))
+    mesh.weld(cells)
     edge = [at(0, 0, ROOF_COVER - EAVE_EDGE), at(length, 0, ROOF_COVER - EAVE_EDGE), at(length, 0, ROOF_COVER), at(0, 0, ROOF_COVER)]
     mesh.poly_uv(edge, [(0, 0), (length, 0), (length, EAVE_EDGE), (0, EAVE_EDGE)], "RoofTiles", -inward)
 
@@ -984,22 +1213,25 @@ def add_box_projected_texture(material, texture_set, metres_per_tile):
 
 
 def build_house():
-    stone, detail, roof = Mesh(), Mesh(), Mesh()
+    stone, detail, masonry, roof = Mesh(), Mesh(), Mesh(), Mesh()
     build_core(detail)
     number = None
     for side in sides():
         holes = openings(side)
-        build_wall(detail, side, holes)
+        build_wall(detail, masonry, side, holes)
         for opening in holes:
-            build_opening(stone if opening.kind == "door" else detail, side, opening)
+            build_opening(stone if opening.kind == "door" else detail, masonry, side, opening)
         if side.index == FRONT:
             door = next(o for o in holes if o.kind == "door")
             number = (build_lantern_and_plaque(detail, side, door), side.outward)
+    masonry.wear_blocks()
     build_roof(roof)
     build_chimney(detail)
     build_drainpipes(detail)
     # Real masonry and joinery have worn edges; perfectly sharp boxes are what make a model read as a toy.
     parts = [stone.to_object("Stone", bevel=BEVEL_WIDTH), detail.to_object("Detail", bevel=BEVEL_WIDTH),
+             masonry.to_object("Masonry", bevel=MASONRY_BEVEL_WIDTH, segments=MASONRY_BEVEL_SEGMENTS, limit="WEIGHT",
+                              breakup=EDGE_BREAKUP_METRES),
              roof.to_object("Roof"), build_house_number(*number), build_plants()]
     apply_modifiers(parts)
     bpy.ops.object.select_all(action="DESELECT")
@@ -1033,7 +1265,7 @@ def export(house):
         axis_forward="-Z",
         axis_up="Y",
         bake_space_transform=True,
-        mesh_smooth_type="FACE",
+        mesh_smooth_type="OFF",  # writes the corner normals as built (smooth, creased, hardened bevels)
         add_leaf_bones=False,
         path_mode="STRIP",
     )

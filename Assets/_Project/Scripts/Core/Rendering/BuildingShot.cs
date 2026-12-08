@@ -8,7 +8,8 @@ namespace Stilargo.Core.Rendering
     /// <summary>
     /// A photo tour shot framed on one building of the town, so a review can look at a facade or roof without
     /// knowing map coordinates. The camera looks at the building from its street side: at the middle of its front, or
-    /// at its roof from above. Heights are counted from the aimed-at point, not from the ground.
+    /// at its roof from above. Heights are counted from the aimed-at point, not from the ground. It frames either a
+    /// building of the town by index or the showcase house in the countryside (<see cref="ShowcaseHouse"/>).
     /// </summary>
     public sealed class BuildingShot : IPhotoShot
     {
@@ -22,27 +23,37 @@ namespace Stilargo.Core.Rendering
         // Only aims the camera; the models' real storey height may differ a little.
         private const float TypicalStoreyMetres = 3f;
 
+        private readonly Func<CityLayout, Plot> _plotIn;
+
         private float _heightMetres = DefaultHeightMetres;
         private float _pitchDegrees = DefaultPitchDegrees;
         private float _yawOffsetDegrees;
 
+        /// <param name="buildingIndex">Index into <see cref="BuildingsOf"/>: the town's plots that carry a building, in layout order.</param>
         public BuildingShot(string name, int buildingIndex, PhotoSubject subject)
+            : this(name, subject, layout => BuildingAt(layout, name, buildingIndex))
         {
             if (buildingIndex < 0)
             {
                 throw new ArgumentOutOfRangeException(nameof(buildingIndex), buildingIndex, "Must not be negative.");
             }
+        }
 
+        private BuildingShot(string name, PhotoSubject subject, Func<CityLayout, Plot> plotIn)
+        {
             PhotoPose.RequireName(name);
             Name = name;
-            BuildingIndex = buildingIndex;
             Subject = subject;
+            _plotIn = plotIn;
+        }
+
+        /// <summary>A shot of the showcase house, the test house that stands on its own outside the town's streets.</summary>
+        public static BuildingShot OfShowcaseHouse(string name, PhotoSubject subject)
+        {
+            return new BuildingShot(name, subject, layout => ShowcaseHouse.Place(layout).House);
         }
 
         public string Name { get; }
-
-        /// <summary>Index into <see cref="BuildingsOf"/>: the town's plots that carry a building, in layout order.</summary>
-        public int BuildingIndex { get; }
 
         public PhotoSubject Subject { get; }
 
@@ -95,13 +106,12 @@ namespace Stilargo.Core.Rendering
 
         public PhotoPose PoseIn(CityLayout layout)
         {
-            IReadOnlyList<Plot> buildings = BuildingsOf(layout);
-            if (BuildingIndex >= buildings.Count)
+            if (layout == null)
             {
-                throw new InvalidOperationException($"Shot '{Name}' asks for building {BuildingIndex}, but the town has {buildings.Count} (0 to {buildings.Count - 1}).");
+                throw new ArgumentNullException(nameof(layout));
             }
 
-            Plot plot = buildings[BuildingIndex];
+            Plot plot = _plotIn(layout);
             FrontEdge front = FrontEdge.Of(plot, layout.CellSize);
             bool isFront = Subject == PhotoSubject.Front;
             (float focusX, float focusZ) = isFront ? (front.CentreX, front.CentreZ) : CentreOf(plot.Area, layout.CellSize);
@@ -109,6 +119,17 @@ namespace Stilargo.Core.Rendering
             float lookingAtFront = (((front.YawDegrees + HalfTurnDegrees + _yawOffsetDegrees) % FullTurnDegrees) + FullTurnDegrees) % FullTurnDegrees;
             return new PhotoPose(Name, focusX, focusZ, _heightMetres, _pitchDegrees, lookingAtFront)
                 .WithFocusHeight(isFront ? wallHeight * Half : wallHeight);
+        }
+
+        private static Plot BuildingAt(CityLayout layout, string name, int buildingIndex)
+        {
+            IReadOnlyList<Plot> buildings = BuildingsOf(layout);
+            if (buildingIndex >= buildings.Count)
+            {
+                throw new InvalidOperationException($"Shot '{name}' asks for building {buildingIndex}, but the town has {buildings.Count} (0 to {buildings.Count - 1}).");
+            }
+
+            return buildings[buildingIndex];
         }
 
         private static (float X, float Z) CentreOf(GridRect area, float cellSize)

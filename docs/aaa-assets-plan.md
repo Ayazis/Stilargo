@@ -57,25 +57,29 @@ baked mask texture (AO, curvature,       CC0 decal library for leaks, posters,
 |---|---|---|
 | D1 | Which shader does the layering? | **HDRP `LayeredLit`**: built into HDRP 17.6, no new package, 4 layers, height-based blending, blend mask on UV1 or vertex colour. Shader Graph (new package) only if LayeredLit can't do something we need. Either way, `CLAUDE.md` must allow it next to `HDRP/Lit`/`HDRP/Unlit`. |
 | D2 | Where do the masks come from? | A **baked mask texture per building model** on UV1 (AO, curvature, drip, wall-foot gradient), plus vertex colour for per-part hints from the scripts. Textures give sharp, detailed wear; vertex colour alone is too coarse on our low-density walls. |
-| D3 | Closest camera zoom and texel density? | Measure the closest zoom (`CameraSettings` → `_minHeight`) and set texel density from it: proposal ~512 px/m for tileables, 64–128 px/m for baked masks. |
+| D3 | Closest camera zoom and texel density? | **Decided 2026-12-07.** Closest zoom is 10 m high (`CameraSettings._minHeight`), 60° vertical field of view, tilt 25–85°: surfaces are 10–24 m away, 85–190 screen px/m at 4K. Tileables 256 px/m (512 only for close-up trim if the budget allows); baked masks 64 px/m. |
 | D4 | Budget | Unchanged from aaa-graphics decision 2: RTX 4070, 4K, 60 fps. LayeredLit costs more per pixel than Lit; measure on the test house before rolling out. |
 
 D1 and D2 change shared architecture (materials, model import, `CLAUDE.md`): agree them with Ci first.
 
-## Phase 0: test house and street segment
+## Phase 0: test house and street segment (done 2026-12-07)
 
-Prove the method on **one row-house variant and the street in front of it** before touching the town.
+The test house is the **showcase house** (`House1`, `Tools/Art/build_house_1.py`), which stands on its own cobble pad
+in the southernmost field (`ShowcaseHouse`). Decided 2026-12-07 (FL): focus on this one house; it doesn't have to be in
+the town. Phases 1–6 are proved on it first, and Phase 7 carries what works over to `canal_kit.py` and the town.
 
-1. PhotoTour poses for that house: closest zoom, front, and the 45 m reference three-quarter view.
-2. Baseline screenshots of those poses (`docs/screenshots/<date>-assets-baseline/`).
-3. Matching crops from the CoH3 board at the same scale, side by side.
-4. Fix D3 (texel density) from the closest pose.
-
-Done when: baseline set and reference crops are in the repo.
+- PhotoTour shots of it: `Tools/PhotoTours/AssetsTestHouse.json` (tour entries with `isShowcaseHouse`). Run with
+  `Stilargo.exe -photoTour <folder> -photoTourFile Tools/PhotoTours/AssetsTestHouse.json`. The house is near the south
+  map edge, so the high view (`a3`) shows a little of the grey edge.
+- Baseline: `docs/screenshots/2026-12-07-assets-baseline/`.
+- Reference crops and side-by-sides: `Tools/Art/crop_quality_reference.py <tour folder> <output>`, baseline pairs in
+  `docs/screenshots/2026-12-07-assets-baseline/reference/`.
+- D3 decided (table above).
 
 ## Phase 1: geometry
 
-In `canal_kit.py` and the building scripts; the same changes then apply to every building that uses the kit.
+In `build_house_1.py` first (the test house); Phase 7 moves what works into `canal_kit.py`, so every building that
+uses the kit gets it.
 
 1. **Shading:** smooth shading with weighted normals on bevelled parts, so edges catch light instead of reading as
    boxes. Bevels sized for RTS distance (proposal 2–4 cm on stone trim, more on kerbs and copings).
@@ -88,6 +92,21 @@ In `canal_kit.py` and the building scripts; the same changes then apply to every
 6. **Doors:** panelled leaves, a proper step with worn edges.
 
 Done when: the test house reads as modelled, not as boxes, in untextured clay renders and in the exe.
+
+Status (2026-12-08, on `House1`): **done**, checked by FL in the exe.
+- Masonry (quoins, surrounds, arches, plinth, cornice, doorstep) is its own part: 4.5 cm bevels weighted per edge,
+  blocks knocked off true with chipped corners, edges broken up by noise (vertices every 6 cm along hard edges),
+  3 cm joints with a set-back mortar bed. Reads as worn stone, not boxes or soap.
+- Shutters hinge at the edges of the opening, fold back over the surround and stand off it at 5–25°, deeper louvres.
+  Window boxes sit between them (window width).
+- Windows in layers: outer frame, two casements proud of it, thin glazing bars; every pane of glass tipped up to 1.5°.
+- Iron ring knocker; roof faces sag 2.5–5 cm between eave, hips and ridge (barely visible in game).
+- Not done, on purpose: wall bulge (invisible on a brick wall at RTS distance, would open gaps behind the stones).
+- Cost: 313k → 570k faces for this house; frame rate not measured yet.
+- What still reads as CG is material, for Phase 3: one flat beige for all stone, flat pale green moss stones, one even
+  saturated orange over the roof.
+- Review tools: `Tools/Art/compare_closeups.py` (before/after close-ups per element from two tour runs). The PhotoTour
+  now keeps running when its window loses focus.
 
 ## Phase 2: unique UVs and baked masks
 
