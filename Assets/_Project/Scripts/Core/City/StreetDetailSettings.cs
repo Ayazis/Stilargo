@@ -19,6 +19,7 @@ namespace Stilargo.Core.City
         public const float DefaultClutterChancePerHouse = 0.45f;
         public const float DefaultClutterOffsetMetres = 0.8f;
         public const float DefaultChimneySmokeShare = 0.25f;
+        public const float DefaultWallFootReachMetres = 0.7f;
 
         private List<string> _clutterKinds = new List<string>();
 
@@ -45,6 +46,9 @@ namespace Stilargo.Core.City
         public IReadOnlyList<string> ClutterKinds => _clutterKinds;
 
         public float ChimneySmokeShare { get; private set; } = DefaultChimneySmokeShare;
+
+        /// <summary>How far dirt and moss spread over the ground from the foot of a wall; 0 places none.</summary>
+        public float WallFootReachMetres { get; private set; } = DefaultWallFootReachMetres;
 
         public StreetDetailSettings Disabled()
         {
@@ -99,6 +103,17 @@ namespace Stilargo.Core.City
         public StreetDetailSettings WithChimneySmoke(float share)
         {
             ChimneySmokeShare = RequireChance(share, nameof(share));
+            return this;
+        }
+
+        public StreetDetailSettings WithWallFoot(float reachMetres)
+        {
+            if (!(reachMetres >= 0f) || float.IsInfinity(reachMetres))
+            {
+                throw new ArgumentOutOfRangeException(nameof(reachMetres), reachMetres, "Must be zero (none) or a positive number.");
+            }
+
+            WallFootReachMetres = reachMetres;
             return this;
         }
 

@@ -51,6 +51,9 @@ namespace Stilargo.Gameplay.Rendering
             }
 
             _layout = layout ?? throw new ArgumentNullException(nameof(layout));
+
+            // The tour runs unattended; without this the player pauses whenever its window loses focus and never finishes.
+            Application.runInBackground = true;
             LogBuildings();
             StartCoroutine(Run());
         }

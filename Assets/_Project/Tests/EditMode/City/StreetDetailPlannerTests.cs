@@ -33,6 +33,44 @@ namespace Stilargo.Tests.EditMode.City
         }
 
         [Test]
+        public void WallFoot_OneStripAlongEachWallFacingAway()
+        {
+            var planner = new StreetDetailPlanner(Everything());
+            StreetDetailPlan plan = planner.Plan(Street(), 1);
+
+            planner.AddWallFoot(plan, new Footprint(10f, 20f, 16.8f, 27.2f));
+
+            Assert.AreEqual(4, plan.WallFoot.Count);
+            CollectionAssert.AreEquivalent(new[] { 0f, 90f, 180f, 270f }, plan.WallFoot.ConvertAll(spot => spot.YawDegrees));
+            StreetDetailSpot north = plan.WallFoot.Find(spot => spot.YawDegrees == 0f);
+            Assert.AreEqual(13.4f, north.X, 0.001f);
+            Assert.AreEqual(27.2f, north.Z, 0.001f);
+            Assert.AreEqual(6.8f, north.SizeMetres, 0.001f);
+            StreetDetailSpot east = plan.WallFoot.Find(spot => spot.YawDegrees == 90f);
+            Assert.AreEqual(16.8f, east.X, 0.001f);
+            Assert.AreEqual(23.6f, east.Z, 0.001f);
+            Assert.AreEqual(7.2f, east.SizeMetres, 0.001f);
+            Assert.AreEqual(StreetDetailSettings.DefaultWallFootReachMetres, plan.WallFootReachMetres);
+        }
+
+        [Test]
+        public void WallFoot_NoneWhenItsReachIsZero()
+        {
+            var planner = new StreetDetailPlanner(Everything().WithWallFoot(0f));
+            StreetDetailPlan plan = planner.Plan(Street(), 1);
+
+            planner.AddWallFoot(plan, new Footprint(0f, 0f, 5f, 5f));
+
+            Assert.IsEmpty(plan.WallFoot);
+        }
+
+        [Test]
+        public void WallFoot_NegativeReachIsRejected()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => new StreetDetailSettings().WithWallFoot(-0.1f));
+        }
+
+        [Test]
         public void HouseFront_GetsGrimeFacingTheStreet()
         {
             StreetDetailPlan plan = new StreetDetailPlanner(Everything()).Plan(Street(), 1);

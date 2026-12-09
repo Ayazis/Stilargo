@@ -16,6 +16,11 @@ namespace Stilargo.Gameplay.Rendering
         private const float WallStandOffMetres = 1f;
         private const float Half = 0.5f;
         private const float DownwardPitchDegrees = 90f;
+
+        // The wall-foot strip starts this far under the wall, so no gap of clean ground shows at the joint. Its box only
+        // reaches a little way up and down, so the walls take just a splash of it at their foot instead of long streaks.
+        private const float WallFootUnderWallMetres = 0.1f;
+        private const float WallFootProjectionDepthMetres = 0.3f;
         private const float HalfTurnDegrees = 180f;
 
         private readonly AtmosphereAssets _assets;
@@ -38,6 +43,11 @@ namespace Stilargo.Gameplay.Rendering
             {
                 PlaceGroundDecal(spot);
             }
+
+            foreach (StreetDetailSpot spot in plan.WallFoot)
+            {
+                PlaceWallFoot(spot, plan.WallFootReachMetres);
+            }
         }
 
         // The projector stands on the street a metre out from the plot edge and looks back at the building front.
@@ -48,6 +58,18 @@ namespace Stilargo.Gameplay.Rendering
             Vector3 position = new Vector3(spot.X, WallGrimeHeightMetres * Half, spot.Z) + (outwards * WallStandOffMetres);
             Quaternion lookingAtWall = Quaternion.Euler(0f, spot.YawDegrees + HalfTurnDegrees, 0f);
             _decals.Place(_assets.WallGrime, new Pose(position, lookingAtWall), new Vector3(spot.SizeMetres, WallGrimeHeightMetres, WallProjectionDepthMetres));
+        }
+
+        // Projected straight down, the texture's top edge (its wall side) towards the wall, stretched once along the
+        // wall and on past both corners, where its faded ends overlap the neighbouring strips' into one soft patch.
+        private void PlaceWallFoot(StreetDetailSpot spot, float reachMetres)
+        {
+            Vector3 outwards = Quaternion.Euler(0f, spot.YawDegrees, 0f) * Vector3.forward;
+            float width = reachMetres + WallFootUnderWallMetres;
+            Vector3 centre = new Vector3(spot.X, 0f, spot.Z) + (outwards * ((reachMetres - WallFootUnderWallMetres) * Half));
+            Quaternion downwardsWallUp = Quaternion.Euler(DownwardPitchDegrees, spot.YawDegrees + HalfTurnDegrees, 0f);
+            float length = spot.SizeMetres + (2f * reachMetres);
+            _decals.Place(_assets.WallFoot, new Pose(centre, downwardsWallUp), new Vector3(length, width, WallFootProjectionDepthMetres));
         }
 
         private void PlaceGroundDecal(StreetDetailSpot spot)

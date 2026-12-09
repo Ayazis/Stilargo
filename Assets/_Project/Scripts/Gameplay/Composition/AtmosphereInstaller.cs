@@ -70,12 +70,24 @@ namespace Stilargo.Gameplay.Composition
 
         private void InstallStreetDetail(StreetDetailSettings settings)
         {
-            StreetDetailPlan plan = new StreetDetailPlanner(settings).Plan(_world.CityLayout, _world.Seed);
+            var planner = new StreetDetailPlanner(settings);
+            StreetDetailPlan plan = planner.Plan(_world.CityLayout, _world.Seed);
+            AddShowcaseWallFoot(planner, plan);
             Debug.Log($"Street detail: {plan.WallGrime.Count + plan.GroundDecals.Count} decals planned.");
             Transform holder = new GameObject("Street Detail").transform;
             new StreetDecals(_assets, new DecalPlacer(holder)).Place(plan);
             StreetClutter.Place(plan, settings.ClutterKinds, _world.City.Props, holder);
             new ChimneySmoke(_assets.Smoke, holder).Place(plan, _world.Roofs, _world.City.Chimneys);
+        }
+
+        // So far only the showcase house (the assets plan's test house) gets dirt along the foot of its walls.
+        private void AddShowcaseWallFoot(StreetDetailPlanner planner, StreetDetailPlan plan)
+        {
+            GameObject showcase = _world.City.ShowcaseBuilding;
+            if (showcase != null && showcase.TryGetComponent(out BuildingFootprint footprint))
+            {
+                planner.AddWallFoot(plan, footprint.InWorld());
+            }
         }
 
         private void InstallBuildingWear(BuildingWearSettings settings)

@@ -25,6 +25,13 @@ namespace Stilargo.Tests.EditMode.Rendering
             return new CityLayout(grid, new List<GridRect>(), new List<Plot> { house });
         }
 
+        // A 20 x 20 grid with one field, where the showcase house goes.
+        private static CityLayout Countryside()
+        {
+            var field = new Plot(new GridRect(new GridPosition(2, 4), 10, 8), 1, PlotUse.Field);
+            return new CityLayout(new CityGrid(20, 20, CellSize), new List<GridRect>(), new List<Plot> { field });
+        }
+
         [Test]
         public void Front_LooksNorthAtTheMiddleOfTheSouthFront()
         {
@@ -85,6 +92,38 @@ namespace Stilargo.Tests.EditMode.Rendering
             PhotoPose pose = settings.Shots[0].PoseIn(Street());
             Assert.AreEqual(2f * CellSize, pose.FocusNorthMetres, 0.001f);
             Assert.AreEqual(12f, pose.HeightMetres);
+        }
+
+        [Test]
+        public void ShowcaseHouse_LooksNorthAtItsSouthFront()
+        {
+            PhotoPose pose = BuildingShot.OfShowcaseHouse("showcase", PhotoSubject.Front).PoseIn(Countryside());
+
+            // The 10 x 8 field at (2, 4) gets the 6 x 5 house centred at (4, 5).
+            Assert.AreEqual(7f * CellSize, pose.FocusEastMetres, 0.001f);
+            Assert.AreEqual(5f * CellSize, pose.FocusNorthMetres, 0.001f);
+            Assert.AreEqual(0f, pose.YawDegrees, 0.001f);
+        }
+
+        [Test]
+        public void TourEntryWithShowcaseHouse_BecomesAShowcaseShot()
+        {
+            var config = JsonUtility.FromJson<PhotoTourConfig>(
+                "{ \"poses\": [ { \"name\": \"a\", \"isShowcaseHouse\": true, \"subject\": \"roof\", \"heightMetres\": 12 } ] }");
+
+            PhotoPose pose = config.ToSettings("Shots").Shots[0].PoseIn(Countryside());
+
+            Assert.AreEqual(7f * CellSize, pose.FocusEastMetres, 0.001f);
+            Assert.AreEqual(7.5f * CellSize, pose.FocusNorthMetres, 0.001f);
+            Assert.AreEqual(12f, pose.HeightMetres);
+        }
+
+        [Test]
+        public void TourEntryWithShowcaseHouseAndBuildingIndex_IsRejected()
+        {
+            var config = JsonUtility.FromJson<PhotoTourConfig>("{ \"poses\": [ { \"name\": \"a\", \"isShowcaseHouse\": true, \"buildingIndex\": 0 } ] }");
+
+            Assert.Throws<InvalidOperationException>(() => config.ToSettings("Shots"));
         }
 
         [Test]

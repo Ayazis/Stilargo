@@ -11,6 +11,7 @@ namespace Stilargo.Editor.World
 
         // Scanned sets carry smoothness in their mask map, which HDRP reads instead of this value.
         private const float ScannedSmoothness = 1f;
+        private const float Opaque = 1f;
 
         private HouseMaterialLook(Color color, float smoothness, string textureSet, float metresPerTile)
         {
@@ -21,6 +22,7 @@ namespace Stilargo.Editor.World
             Mapping = SurfaceMapping.Projected;
             ParallaxCentimetres = 0f;
             IsWorn = false;
+            Opacity = Opaque;
         }
 
         private HouseMaterialLook(HouseMaterialLook basis, SurfaceMapping mapping, float parallaxCentimetres)
@@ -29,6 +31,7 @@ namespace Stilargo.Editor.World
             Mapping = mapping;
             ParallaxCentimetres = parallaxCentimetres;
             IsWorn = basis.IsWorn;
+            Opacity = basis.Opacity;
         }
 
         private HouseMaterialLook(HouseMaterialLook basis, bool isWorn)
@@ -37,10 +40,30 @@ namespace Stilargo.Editor.World
             IsWorn = isWorn;
         }
 
+        private HouseMaterialLook(Color color, float smoothness, float opacity)
+            : this(color, smoothness, null, GenericMetresPerTile)
+        {
+            Opacity = opacity;
+        }
+
         /// <summary>Plain colour, for paint, metal, glass and fired clay.</summary>
         public static HouseMaterialLook Painted(Color color, float smoothness)
         {
             return new HouseMaterialLook(color, smoothness, null, GenericMetresPerTile);
+        }
+
+        /// <summary>
+        /// Window glass: a tinted, smooth surface that lets <paramref name="opacity"/> of what is behind it through, so
+        /// curtains and a dark room show while the panes still reflect the sky.
+        /// </summary>
+        public static HouseMaterialLook Glazed(Color tint, float smoothness, float opacity)
+        {
+            if (!(opacity > 0f && opacity < Opaque))
+            {
+                throw new System.ArgumentOutOfRangeException(nameof(opacity), opacity, "Glass must be partly see-through: above 0 and below 1.");
+            }
+
+            return new HouseMaterialLook(tint, smoothness, opacity);
         }
 
         /// <summary>Colour over the plaster texture, for walls and stone.</summary>
@@ -76,6 +99,15 @@ namespace Stilargo.Editor.World
             return new HouseMaterialLook(Scanned(Color.white, textureSet, GenericMetresPerTile), SurfaceMapping.ScannedFoliage, 0f);
         }
 
+        /// <summary>
+        /// A texture sheet baked for one model (<c>Tools/Art/house_bake.py</c>), mapped through the model's own UVs. The
+        /// bake already holds the scans, wear and occlusion, so it is used as it is: untinted and not worn again.
+        /// </summary>
+        public static HouseMaterialLook Baked(string textureSet)
+        {
+            return new HouseMaterialLook(Scanned(Color.white, textureSet, GenericMetresPerTile), SurfaceMapping.UniqueUv, 0f);
+        }
+
         /// <summary>An alpha-cut card atlas (leaves or wheat stalks), tinted, for crowns, shrubs and crops built from cards.</summary>
         public static HouseMaterialLook LeafCards(Color tint, string textureSet)
         {
@@ -100,6 +132,11 @@ namespace Stilargo.Editor.World
         public float ParallaxCentimetres { get; }
 
         public bool IsTextured => TextureSet != null;
+
+        /// <summary>How much of the surface covers what is behind it: 1 for every look except <see cref="Glazed"/>.</summary>
+        public float Opacity { get; }
+
+        public bool IsSeeThrough => Opacity < Opaque;
 
         /// <summary>The same look with weathering over it, for old brick, stone and wood.</summary>
         public HouseMaterialLook Worn()

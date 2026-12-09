@@ -62,6 +62,10 @@ Known issue: block reflection probes (`BlockReflectionProbes`) are off by defaul
 
 ## Phase 1: wear and weathering (biggest impact)
 
+**Moved (2026-12-07):** asset quality, including this phase, is now planned in
+[aaa-assets-plan.md](aaa-assets-plan.md) (geometry, baked masks, layered materials). The notes below are kept as
+history.
+
 Every surface gets age. Clean, even colours are the main reason the town reads procedural.
 
 Status (2026-12-06): roof moss decals done (`BuildingWear.json`), visible but they read as stains; needs a better
@@ -128,8 +132,8 @@ houses leave.
 
 ## Ongoing: asset quality and performance
 
-- Blender scripts: trim sheets, bevels, random edge damage, vertex-colour blended materials.
-- More and better CC0 texture sets and scanned props.
+- Asset quality (Blender scripts, baked masks, layered materials, CC0 scans): see
+  [aaa-assets-plan.md](aaa-assets-plan.md).
 - Quality levels per GPU tier; profile after each phase against decision 2.
 
 ## Rules that apply to every step

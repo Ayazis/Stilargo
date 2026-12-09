@@ -67,6 +67,9 @@ namespace Stilargo.Gameplay.City
         /// <summary>The Blender-built props, for street clutter placed after the town is built.</summary>
         public PropModels Props => _propModels;
 
+        /// <summary>The spawned showcase house, the assets plan's test house; null before the city is built.</summary>
+        public GameObject ShowcaseBuilding { get; private set; }
+
         /// <summary>
         /// Every tree, shrub and reed bed in the built town. Props are found by their instance name, which Unity
         /// makes from the prefab's ("PlaneTree(Clone)").
@@ -235,7 +238,8 @@ namespace Stilargo.Gameplay.City
             GameObject pad = Instantiate(_groundPrefab, position, Quaternion.identity, transform);
             float margin = _showcasePadMarginMetres + _showcasePadMarginMetres;
             pad.transform.localScale = new Vector3(frame.Width + margin, _groundThickness, frame.Depth + margin);
-            PropFactory.IgnoredByNavigation(Instantiate(_showcaseHousePrefab, frame.GroundCentre, Quaternion.Euler(0f, _showcaseFacingDegrees, 0f), transform));
+            ShowcaseBuilding = Instantiate(_showcaseHousePrefab, frame.GroundCentre, Quaternion.Euler(0f, _showcaseFacingDegrees, 0f), transform);
+            PropFactory.IgnoredByNavigation(ShowcaseBuilding);
         }
 
         // A building's model carries everything its old dressing added (doors, towers, flags), so only open ground is dressed.

@@ -51,7 +51,11 @@ namespace Stilargo.Gameplay.Rendering
         {
             sun.transform.rotation = Quaternion.Euler(settings.PitchDegrees, settings.YawDegrees, 0f);
             SetPhysical(sun, settings.TemperatureKelvin, settings.IlluminanceLux);
-            sun.GetComponent<HDAdditionalLightData>().softnessScale = settings.ShadowSoftness;
+            HDAdditionalLightData data = sun.GetComponent<HDAdditionalLightData>();
+            data.softnessScale = settings.ShadowSoftness;
+            // Contact shadows are per light and off by default; without this the volume's contact shadows do nothing.
+            data.useContactShadow.useOverride = true;
+            data.useContactShadow.@override = true;
         }
 
         // The fill shines up from the side facing away from the sun, like light bounced off the sunlit street.

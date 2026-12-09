@@ -47,8 +47,23 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: BrickInfill
+    second: {fileID: 2100000, guid: a3d8b51b5c0094e4ea96f796438cd893, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Crack
+    second: {fileID: 2100000, guid: d983592e91b4482419751866b0e685c4, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Curtain
     second: {fileID: 2100000, guid: 7382cef31fcc4cb499df9b5807c81ae1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: CurtainRed
+    second: {fileID: 2100000, guid: e7c383f11abc62c4282a6043b82677d7, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -77,6 +92,16 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: FrameBrown
+    second: {fileID: 2100000, guid: 9cae5d5a1a4fccf439972ee2dd6a98d8, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: FrameGreen
+    second: {fileID: 2100000, guid: 3b5ba3e4f9ca1a24eb0582cb895f3b53, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Glass
     second: {fileID: 2100000, guid: aa123e892744ee842930fd66e97bca5a, type: 2}
   - first:
@@ -84,6 +109,16 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: Grime
     second: {fileID: 2100000, guid: 54105483e46d91a42b2471b605adab5e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: House1Baked
+    second: {fileID: 2100000, guid: 701621e250be1644ab848ab01e22c8b3, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Interior
+    second: {fileID: 2100000, guid: 927cc036d93179d43ab48296d8f8ccbd, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -159,6 +194,16 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: Shutter
     second: {fileID: 2100000, guid: fe4645249ede74644ba2de47134579de, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: ShutterBare
+    second: {fileID: 2100000, guid: 099c209044b7db242adb153d0e67742c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: ShutterBleached
+    second: {fileID: 2100000, guid: c9e9ee10e8d1b5447b0cff31bbcf17b7, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule

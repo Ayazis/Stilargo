@@ -1,0 +1,15 @@
+{
+    "warmupSeconds": 25,
+    "settleSeconds": 2.5,
+    "isFogLifted": true,
+    "isHudHidden": true,
+    "lightingPresetName": "clearAfternoon",
+    "poses": [
+        { "name": "a1_test_house_closest", "isShowcaseHouse": true, "subject": "front", "heightMetres": 5.5, "pitchDegrees": 50 },
+        { "name": "a1b_test_house_closest_angle", "isShowcaseHouse": true, "subject": "front", "heightMetres": 5.5, "pitchDegrees": 45, "yawDegrees": 35 },
+        { "name": "a2_test_house_front", "isShowcaseHouse": true, "subject": "front", "heightMetres": 10, "pitchDegrees": 45 },
+        { "name": "a3_test_house_reference", "isShowcaseHouse": true, "subject": "front", "heightMetres": 26, "pitchDegrees": 55, "yawDegrees": 35 },
+        { "name": "a4_test_ground", "isShowcaseHouse": true, "subject": "front", "heightMetres": 5.5, "pitchDegrees": 80, "yawDegrees": -20 },
+        { "name": "a5_test_house_roof", "isShowcaseHouse": true, "subject": "roof", "heightMetres": 10, "pitchDegrees": 50 }
+    ]
+}

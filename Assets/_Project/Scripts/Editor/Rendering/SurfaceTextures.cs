@@ -14,6 +14,10 @@ namespace Stilargo.Editor.Rendering
     {
         private const string Root = "Assets/_Project/Art/Textures";
 
+        // A sheet baked for one whole building spreads its pixels over hundreds of square metres; Unity's default cap
+        // (2048) would halve its detail.
+        private const int BakedMaxSize = 4096;
+
         private SurfaceTextures(Texture2D albedo, Texture2D normal, Texture2D mask)
         {
             Albedo = albedo;
@@ -52,6 +56,24 @@ namespace Stilargo.Editor.Rendering
             }
 
             return new SurfaceTextures(maps, LoadLinear(heightPath));
+        }
+
+        /// <summary>
+        /// Loads a texture sheet baked for one model (<c>Tools/Art/house_bake.py</c>), same file names as
+        /// <see cref="Load"/>, imported at full size.
+        /// </summary>
+        public static SurfaceTextures LoadBaked(string name)
+        {
+            string folder = $"{Root}/{name}";
+            string[] paths = { $"{folder}/{name}_albedo.jpg", $"{folder}/{name}_normal.jpg", $"{folder}/{name}_mask.png" };
+            foreach (string path in paths)
+            {
+                TextureImporter importer = RequireImporter(path);
+                importer.maxTextureSize = BakedMaxSize;
+                importer.SaveAndReimport();
+            }
+
+            return Load(name);
         }
 
         /// <summary>Loads an HDRP detail map, <c>&lt;name&gt;/&lt;name&gt;.png</c> under the texture root, as linear data.</summary>
