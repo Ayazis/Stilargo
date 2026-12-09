@@ -68,3 +68,6 @@ Points where it touches or conflicts with what exists:
 
    Infiltration, espionage, equipment profiles and ammunition fit later, once fatigue, light and alarms exist to detect against.
 3. **Write down the visual-priority decision** in the plan, so the time split between graphics and gameplay is a deliberate choice.
+
+## Update 2026-12-09
+Phase 3 is the stealth opening (`docs/phase-3-plan.md`): the match starts with one character in one room of a walkable start house. The phase 3 cut above (day-night, fatigue, stances, work assignments, alarms) moves after it.

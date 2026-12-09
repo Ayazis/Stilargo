@@ -171,9 +171,12 @@ Being fully connected to the main base should provide benefits.
 
 Buildings are divided into rooms and floors.
 
-The game does not need to simulate every interior object. The
-strategically relevant unit is the room, not individual objects such as
-cabinets or chairs.
+The room stays the strategic unit for capture, search and garrison.
+Since phase 3 (see `docs/phase-3-plan.md`), interiors are also walkable
+spaces: walls, doors, stairs, windows and furniture block movement and
+sight, so small teams can sneak and fight inside buildings. Furniture is
+simulated only as blocking (movement and sight), not as individual
+objects with their own state.
 
 ### 5.2 Breaching and Creating Openings
 
