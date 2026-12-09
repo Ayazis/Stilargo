@@ -12,6 +12,7 @@ Shader "Stilargo/FogOfWar"
         _EdgeSoftnessMetres("Edge Softness (m)", Float) = 1
         _FogMapWorldSize("Fog Map World Size (m)", Vector) = (1, 1, 0, 0)
         _OutsideColor("Outside Map Color", Color) = (0.02, 0.02, 0.025, 1)
+        _DepthScale("Depth Buffer Scale", Range(0.1, 1)) = 1
     }
 
     HLSLINCLUDE
@@ -29,6 +30,7 @@ Shader "Stilargo/FogOfWar"
     float4 _OutsideColor;
     float _FogBlend;
     float _EdgeSoftnessMetres;
+    float _DepthScale;
 
     #define SOFT_TAP_COUNT 8
 
@@ -54,7 +56,9 @@ Shader "Stilargo/FogOfWar"
     float4 FullScreenPass(Varyings varyings) : SV_Target
     {
         UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(varyings);
-        float depth = LoadCameraDepth(varyings.positionCS.xy);
+        // This pass runs at output resolution, but with an upscaler the depth buffer holds only the smaller render
+        // resolution in its corner, so the pixel is scaled down to find its depth.
+        float depth = LoadCameraDepth(uint2(varyings.positionCS.xy * _DepthScale));
 
         // Leave the sky alone: there is nothing on it to hide.
         if (depth == UNITY_RAW_FAR_CLIP_VALUE)
