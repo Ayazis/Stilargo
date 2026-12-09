@@ -23,6 +23,7 @@ namespace Stilargo.UI.Hud
         private Button _cameraPresetButton;
         private Button _fogButton;
         private Button _aiVsAiButton;
+        private readonly VisualElement _panel;
         private readonly VisualElement _mainPage = new VisualElement();
         private readonly VisualElement _settingsPage = new VisualElement();
         private readonly ScrollView _graphicsPage = new ScrollView(ScrollViewMode.Vertical);
@@ -38,15 +39,15 @@ namespace Stilargo.UI.Hud
             _menu = menu ?? throw new ArgumentNullException(nameof(menu));
             _options = options ?? throw new ArgumentNullException(nameof(options));
             StyleBackdrop();
-            VisualElement panel = _style.CreatePanel();
-            panel.style.width = _style.Settings.PauseMenuWidthPixels;
+            _panel = _style.CreatePanel();
+            _panel.style.width = _style.Settings.PauseMenuWidthPixels;
             BuildMainPage();
             BuildSettingsPage();
             BuildGraphicsPage();
-            panel.Add(_mainPage);
-            panel.Add(_settingsPage);
-            panel.Add(_graphicsPage);
-            Add(panel);
+            _panel.Add(_mainPage);
+            _panel.Add(_settingsPage);
+            _panel.Add(_graphicsPage);
+            Add(_panel);
             _menu.OpenChanged += OnOpenChanged;
             Refresh();
         }
@@ -57,6 +58,7 @@ namespace Stilargo.UI.Hud
             SetVisible(_mainPage, _menu.Page == PauseMenuPage.Main);
             SetVisible(_settingsPage, _menu.Page == PauseMenuPage.Settings);
             SetVisible(_graphicsPage, _menu.Page == PauseMenuPage.Graphics);
+            ShowGameBehindGraphicsPage(_menu.Page == PauseMenuPage.Graphics);
         }
 
         private void StyleBackdrop()
@@ -66,9 +68,16 @@ namespace Stilargo.UI.Hud
             style.right = 0;
             style.top = 0;
             style.bottom = 0;
-            style.alignItems = Align.Center;
             style.justifyContent = Justify.Center;
-            style.backgroundColor = HudStyle.ToColor(_style.Settings.Palette.Backdrop);
+        }
+
+        // Graphics changes apply at once, so on the graphics page the game shows undimmed and the panel moves to the
+        // right edge: the player sees each change as they make it. The backdrop still swallows clicks.
+        private void ShowGameBehindGraphicsPage(bool isGraphicsPage)
+        {
+            style.backgroundColor = isGraphicsPage ? Color.clear : HudStyle.ToColor(_style.Settings.Palette.Backdrop);
+            style.alignItems = isGraphicsPage ? Align.FlexEnd : Align.Center;
+            _panel.style.marginRight = isGraphicsPage ? _style.Settings.WidgetGapPixels : 0f;
         }
 
         private void BuildMainPage()

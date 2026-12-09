@@ -746,3 +746,6 @@ Plan: `docs/graphics-menu-plan.md`.
   `PlantRed`, `Flower*`, `Leaf`) are drawn at full detail only (`Editor/Rendering/HousePlants`).
 - PhotoTours now render with the default preset too (DLSS at 67 %), so compare new tours with each other, not with
   older baselines.
+- Follow-up (same branch, FL): the **right-mouse camera preset is now the default** (`CameraControlPreset.All` starts
+  with `RightMouse`; the menu cycles right mouse → middle mouse → right, no edge scroll → middle, no edge scroll).
+  On the Graphics page the backdrop is clear and the panel sits at the right edge, so changes show live.

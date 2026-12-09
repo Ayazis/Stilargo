@@ -82,12 +82,19 @@ namespace Stilargo.Tests.EditMode.Hud
         }
 
         [Test]
+        public void DefaultPreset_OrbitsWithTheRightMouse()
+        {
+            Assert.AreSame(CameraControlPreset.RightMouse, _controls.Current);
+            Assert.IsTrue(_options.CameraHints.Any(hint => hint.Keys.Contains("right mouse")));
+        }
+
+        [Test]
         public void CameraHints_FollowThePreset()
         {
             _options.NextCameraPreset();
 
-            Assert.IsTrue(_options.CameraHints.Any(hint => hint.Keys.Contains("right mouse")));
-            StringAssert.Contains(CameraControlPreset.RightMouse.Name, _options.CameraPresetLabel);
+            Assert.IsTrue(_options.CameraHints.Any(hint => hint.Keys.Contains("middle mouse")));
+            StringAssert.Contains(CameraControlPreset.Classic.Name, _options.CameraPresetLabel);
         }
 
         [Test]
