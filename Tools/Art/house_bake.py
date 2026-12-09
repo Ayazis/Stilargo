@@ -8,8 +8,8 @@ occlusion (creases under sills, behind shutters, in mortar joints). It writes th
 (Assets/_Project/Art/Textures/<name>/<name>_albedo.jpg, _normal.jpg, _mask.png: the HDRP mask map with occlusion in G
 and smoothness in A) and gives the slim model's baked faces one material named <name>.
 
-Faces whose materials are listed as kept (glass, foliage, glow, relief roof tiles) are not baked: they keep their own
-materials, which Unity maps on its own.
+Faces whose materials are listed as kept (glass, foliage, glow) are not baked: they keep their own materials, which
+Unity maps on its own. A spec can instead name the only materials it bakes, so a part (the roof) gets a sheet of its own.
 """
 from pathlib import Path
 
@@ -37,23 +37,51 @@ FULL_DETAIL_MASK = 1.0  # HDRP mask B: lets a detail map show everywhere if one 
 
 
 class BakeSpec:
-    """What to bake: the texture set's name, its sheet size in pixels, and the material slots left unbaked."""
+    """What to bake: the texture set's name, its sheet size in pixels, and which material slots go into it: every one
+    but the kept ones, or only the listed ones (a building can be baked into several sheets, one call each)."""
 
-    def __init__(self, name, size, kept_materials):
+    def __init__(self, name, size, kept_materials=(), only_materials=None):
         self.name = name
         self.size = size
         self.kept_materials = set(kept_materials)
+        self.only_materials = None if only_materials is None else set(only_materials)
+        # Box packing suits thousands of small, boxy islands; a few big triangles (roof faces) pack tighter by shape.
+        self.pack_shape = "AABB" if only_materials is None else "CONCAVE"
 
     @property
     def folder(self):
         return TEXTURE_ROOT / self.name
 
+    def bakes(self, material_name):
+        if self.only_materials is not None:
+            return material_name in self.only_materials
+        return material_name not in self.kept_materials
+
 
 def bake_onto(detailed, slim, spec):
-    """Bakes detailed's look onto slim's bakeable faces and joins them back into slim, now with one baked material."""
+    """Bakes detailed's look onto slim's bakeable faces and joins them back into slim, now with one baked material.
+    Bakes from a copy of detailed, which is left whole for the next sheet."""
+    source = copy_of(detailed)
+    # The original would shadow the slim house it overlaps in the occlusion pass, as the copy would (bake_occlusion).
+    detailed.hide_render = True
+    bake_sheet(source, slim, spec)
+    detailed.hide_render = False
+    mesh = source.data
+    bpy.data.objects.remove(source)
+    bpy.data.meshes.remove(mesh)
+
+
+def copy_of(obj):
+    copy = obj.copy()
+    copy.data = obj.data.copy()
+    bpy.context.collection.objects.link(copy)
+    return copy
+
+
+def bake_sheet(detailed, slim, spec):
     strip_kept(detailed, spec)
     target = split_bakeable(slim, spec)
-    unwrap(target)
+    unwrap(target, spec)
     images = {role: new_image(spec, role, colour) for role, colour in
               (("albedo", True), ("normal", False), ("roughness", False), ("occlusion", False))}
     material = baked_material(spec, images)
@@ -81,7 +109,7 @@ def strip_kept(detailed, spec):
 
 
 def kept_slots(obj, spec):
-    return {index for index, slot in enumerate(obj.material_slots) if slot.material and slot.material.name in spec.kept_materials}
+    return {index for index, slot in enumerate(obj.material_slots) if slot.material is None or not spec.bakes(slot.material.name)}
 
 
 def split_bakeable(slim, spec):
@@ -111,7 +139,7 @@ def report_area(target):
     print(f"Bake area {total:.0f} m2: " + ", ".join(f"{name} {value:.0f}" for name, value in sorted(area.items(), key=lambda item: -item[1])[:10]))
 
 
-def unwrap(target):
+def unwrap(target, spec):
     """One unique UV layout: islands at a single texel density, packed into the sheet."""
     activate(target)
     # With selection sync, every selected face counts as a selected UV, so packing scales all islands to fill the sheet.
@@ -120,8 +148,9 @@ def unwrap(target):
     bpy.ops.mesh.select_all(action="SELECT")
     bpy.ops.uv.smart_project(angle_limit=np.radians(SMART_PROJECT_ANGLE_DEGREES), island_margin=ISLAND_MARGIN,
                              scale_to_bounds=False)
-    # A fixed gap (not scaled by island size) and box-shaped packing: the house is thousands of small, boxy islands.
-    bpy.ops.uv.pack_islands(rotate=True, scale=True, margin_method="FRACTION", margin=ISLAND_MARGIN, shape_method="AABB")
+    # A fixed gap (not scaled by island size).
+    bpy.ops.uv.pack_islands(rotate=True, scale=True, margin_method="FRACTION", margin=ISLAND_MARGIN,
+                            shape_method=spec.pack_shape)
     bpy.ops.object.mode_set(mode="OBJECT")
 
 

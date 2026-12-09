@@ -117,6 +117,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: House1RoofBaked
+    second: {fileID: 2100000, guid: db02adc1a66ab81459b6c221f6c0ddaa, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Interior
     second: {fileID: 2100000, guid: 927cc036d93179d43ab48296d8f8ccbd, type: 2}
   - first:

@@ -25,9 +25,14 @@ import house_bake  # noqa: E402
 OUTPUT = Path("Assets/_Project/Art/Models/House1/House1.fbx")
 
 # Option A of docs/aaa-assets-plan.md: the house is built twice, once in full detail as the bake source and once slim,
-# and the full detail is baked into one texture sheet on the slim house. Glass, plants, the lamp's glow and the
-# relief roof tiles keep their own materials (see house_bake).
-BAKE = house_bake.BakeSpec("House1Baked", 4096, ("Glass", "PlantPink", "PlantRed", "LampGlow", "RoofTiles"))
+# and the full detail is baked onto the slim house: the tiled roof into a sheet of its own (73 m2 of tiles at ~220 px/m;
+# in the house's sheet they would get half that), everything else but glass, plants and the lamp's glow into the
+# house's sheet (see house_bake).
+# The dark deck between the tiles keeps a plain material of its own.
+ROOF_TILES = ("RoofTile", "RoofTileChannel")
+ROOF_BAKE = house_bake.BakeSpec("House1RoofBaked", 2048, only_materials=ROOF_TILES)
+BAKE = house_bake.BakeSpec("House1Baked", 4096, ("Glass", "PlantPink", "PlantRed", "LampGlow", "RoofUnder", ROOF_BAKE.name,
+                                                 *ROOF_TILES))
 # Faces the camera never sees get no room in the baked sheet: those lying flat against a wall (within this many metres)
 # and facing into it, like the backs of stones, and those at ground level facing down.
 HIDDEN_FACE_TOLERANCE = 0.015
@@ -58,6 +63,11 @@ class Fidelity:
     def has_plants(self):
         """The scans stay geometry in the exported house; the detailed copy only feeds the bake, so it needs none."""
         return not self.is_detailed
+
+    @property
+    def tile_arc_segments(self):
+        """Facets across each roof tile's curve: smooth for the bake source, coarse in the game."""
+        return TILE_ARC_SEGMENTS if self.is_detailed else SLIM_TILE_ARC_SEGMENTS
 
     @property
     def has_number(self):
@@ -203,6 +213,10 @@ GROUND_MATERIALS = ("Soil", "Grit")
 # Splash-back and damp darken the foot of every wall up to about this height (metres), raggedly, in the bake source.
 DAMP_HEIGHT = 0.35
 DAMP_DARKENING = 0.45
+# Moss on the plinth's ledge grows as low, spreading cushions: (along the wall, out, tall) as shares of a drawn size,
+# a quarter sunk into the stone.
+MOSS_CUSHION_SHAPE = (4.0, 2.2, 1.0)
+MOSS_CUSHION_SINK = 0.25
 block_rng = random.Random(BLOCK_SEED)
 BEVEL_ANGLE = math.radians(50)  # bevels boxes, leaves the rounder leaves, flowers and pipes alone
 # Edges sharper than this keep a hard crease; gentler ones (round tiles, pipes, arches) are shaded smooth.
@@ -217,7 +231,33 @@ MORTAR_BED_SHARE = 0.55
 ROOF_PITCH = math.radians(34)
 OVERHANG = 0.4
 ROOF_COVER = 0.06  # the tiled surface sits this far above the roof deck
-EAVE_EDGE = 0.07  # visible thickness of the tile course at the eaves
+# The detailed build lays every tile, Roman style: rows of concave channel tiles with convex covers over their joints,
+# each course lapping the one below. The slim build lays the same tiles with coarser curves, and the roof bake
+# (ROOF_BAKE) carries the detailed tiles' colour and roundness onto them. Metres; "across" runs along the eave,
+# heights are off a sagging reference sheet at ROOF_COVER.
+TILE_PITCH = 0.21  # from one cover row to the next
+TILE_LENGTH = 0.45  # down the slope
+TILE_EXPOSURE = 0.36  # each course starts this far up the slope from the one below
+TILE_EAVE_OVERHANG = 0.03  # the first course reaches past the eave line
+COVER_RADIUS = 0.065
+COVER_BASE = -0.03
+CHANNEL_RADIUS = 0.1
+CHANNEL_HALF_ARC = math.radians(55)
+CHANNEL_RIM = -0.005
+TILE_ARC_SEGMENTS = 6
+# The slim build's tiles: few enough facets to keep the roof light (about 12 triangles a tile), and their chords stay
+# within a centimetre of the detailed arcs, well inside the bake's reach.
+SLIM_TILE_ARC_SEGMENTS = 3
+TILE_THICKNESS = 0.015
+TILE_DECK_DEPTH = 0.055  # the deck under the tiles, below the channels' bottoms and within the bake's reach
+TILE_TOE_LIFT = 0.012  # a tile's lower end rests on the course below
+SHORTEST_TILE = 0.1  # tiles cut shorter than this at a hip are left out
+TILE_SHIFT = (0.01, 0.015, 0.005)  # random offset per tile: across, down the slope, up
+TILE_TWIST_DEGREES = 1.5
+SLIPPED_TILE_CHANCE = 0.015
+SLIPPED_TILE_DROP = 0.07
+TILE_SEED = 17
+tile_rng = random.Random(TILE_SEED)
 
 CHIMNEY_XY = (1.5, -1.9)
 
@@ -227,8 +267,7 @@ MATERIALS = {
     "Stone": (0.95, 0.93, 0.88),
     "StoneDark": (0.84, 0.8, 0.72),
     "Moss": (0.9, 0.92, 0.85),
-    "RoofTiles": (1.0, 0.95, 0.9),
-    "RoofTileC": (0.5, 0.2, 0.11),
+    "RoofTileC": (1.0, 1.0, 1.0),
     "RoofUnder": (0.25, 0.1, 0.06),
     "Zinc": (0.55, 0.57, 0.58),
     "Glass": (0.04, 0.05, 0.06),
@@ -253,6 +292,10 @@ MATERIALS = {
     "Soil": (0.92, 0.86, 0.78),
     "Grit": (0.95, 0.92, 0.86),
     "FrameBrown": (1.0, 0.95, 0.9),
+    # Colour comes from BLOCK_PALETTES and MOSS_COVER for these.
+    "MossClump": (1.0, 1.0, 1.0),
+    "RoofTile": (1.0, 1.0, 1.0),
+    "RoofTileChannel": (1.0, 1.0, 1.0),
 }
 # Scanned CC0 textures (Poly Haven) under Assets/_Project/Art/Textures, with the metres one tile covers.
 # Unity applies the same sets in House1Assets; here they only make the .blend and previews honest.
@@ -261,7 +304,11 @@ TEXTURES = {
     "Stone": ("worn_rock_natural_01", 2.0),
     "StoneDark": ("worn_rock_natural_01", 2.0),
     "StoneGrime": ("worn_rock_natural_01", 2.0),
-    "Moss": ("rock_pitted_mossy", 1.0),
+    # Mossy stones are the same worn stone with moss grown over part of them (MOSS_COVER), not a separate scan.
+    "Moss": ("worn_rock_natural_01", 2.0),
+    "MossClump": ("rock_pitted_mossy", 0.5),
+    "RoofTile": ("weathered_grime", 0.8),
+    "RoofTileChannel": ("weathered_grime", 0.8),
     # As HouseMaterialLook.Plastered (Unity's mortar before the bake): the plaster scan under the mortar colour.
     "Mortar": ("white_plaster_rough_01", 2.5),
     # As HouseMaterialLook.Weathered (their Unity looks before the bake): blotchy dirt and run-off under the colour.
@@ -281,16 +328,35 @@ TEXTURES = {
     "Shutter": ("green_rough_planks", 1.5),
     "ShutterFaded": ("green_rough_planks", 1.5),
 }
-# Sets mapped through the mesh UVs (in metres) instead of projected, so their pattern follows the surface:
-# roof tiles must run down each slope whichever way the face points.
-UV_TEXTURES = {
-    "RoofTiles": ("clay_roof_tiles_02", 2.5),
-}
 TEXTURE_ROOT = Path("Assets/_Project/Art/Textures")
 # Large-scale dirt and run-off over every scanned set above (Tools/Art/make_wear_detail_map.py); Unity lays the same
 # map over House 1's worn materials as an HDRP detail map at this size.
 WEAR_DETAIL = TEXTURE_ROOT / "wear_detail" / "wear_detail.png"
 WEAR_METRES_PER_TILE = 5.0
+
+# No two stones or tiles came out of the quarry or kiln alike: each block (Cycles' random value per mesh island) gets
+# its own colour from a palette (position 0-1: colour, multiplied over the scan) and its own patch of the scan.
+STONE_PALETTE = ((0.0, (0.72, 0.74, 0.76)), (0.3, (1.0, 0.98, 0.94)), (0.6, (1.0, 0.88, 0.72)), (0.85, (0.8, 0.74, 0.64)),
+                 (1.0, (0.6, 0.58, 0.54)))
+# Linear clay colours over weathered_grime (mean albedo ~0.74): bright orange, common, brown, sun-bleached, sooty.
+TILE_PALETTE = ((0.0, (0.55, 0.18, 0.07)), (0.3, (0.48, 0.19, 0.09)), (0.55, (0.34, 0.15, 0.08)),
+                (0.8, (0.54, 0.3, 0.19)), (1.0, (0.25, 0.12, 0.08)))
+BLOCK_PALETTES = {"Stone": STONE_PALETTE, "StoneDark": STONE_PALETTE, "StoneGrime": STONE_PALETTE, "Moss": STONE_PALETTE,
+                  "RoofTile": TILE_PALETTE, "RoofTileChannel": TILE_PALETTE, "RoofTileC": TILE_PALETTE}
+# The stone scan alone is saturated ochre (mean linear 0.40, 0.28, 0.15); limestone reads greyer.
+BLOCK_SATURATION = {"Stone": 0.7, "StoneDark": 0.7, "StoneGrime": 0.7, "Moss": 0.7}
+BLOCK_SCAN_SHIFT = (0.37, 0.61, 0.83)  # scan tiles each block's patch is shifted by, per unit of its random value
+# Moss grows in patches where stone stays damp: (share of the surface, full below this height, gone above this one,
+# metres), with more on faces that look up. The roof's moss gathers towards the eaves, most in the channels.
+MOSS_COVER = {"Moss": (0.9, 0.0, 1.2), "StoneGrime": (0.3, 0.0, 1.0),
+              "RoofTile": (0.15, EAVES, EAVES + 0.9), "RoofTileChannel": (0.4, EAVES, EAVES + 1.5)}
+MOSS_COLOURS = ((0.06, 0.08, 0.025), (0.19, 0.23, 0.06))  # shaded and sunlit cushion (linear albedo)
+MOSS_PATCH_SCALE = 3.5  # noise scale over metres: patches a hand or two across
+MOSS_EDGE = 0.05  # how soft a patch's edge is (noise units)
+# Tiles shade each other where they overlap and between the barrels. The slim tiles' occlusion pass catches the
+# broad shade; this darkens the fine creases it can't see (the detailed arcs and lips) in the baked colour.
+TILE_CAVITY_METRES = 0.08
+TILE_CAVITY_STRENGTH = 0.5
 
 # Scanned Poly Haven periwinkle (CC0): six photo-textured plants. Tools/Art/make_flower_textures.py makes the HDRP sets,
 # including a copy with geranium-red petals. Material names must match House1Assets.
@@ -369,6 +435,21 @@ class Mesh:
         for loop in face.loops:
             loop[self.uv].uv = uv_of[loop.vert]
         return face
+
+    def tile(self, rows, material, facings, downhill):
+        """A curved tile as one piece: its top surface between the lower and upper end's cross-sections (facings: the
+        visible side of each strip) and the edge at its lower end, down to the underside's cross-section."""
+        low, high, under = ([self.bm.verts.new(c) for c in row] for row in rows)
+        for i, facing in enumerate(facings):
+            self._face([low[i], low[i + 1], high[i + 1], high[i]], material, facing)
+            self._face([low[i], under[i], under[i + 1], low[i + 1]], material, downhill)
+
+    def _face(self, verts, material, facing):
+        face = self.bm.faces.new(verts)
+        face.material_index = MATERIAL_INDEX[material]
+        face.normal_update()
+        if face.normal.dot(Vector(facing)) < 0:
+            face.normal_flip()
 
     def weld(self, faces):
         """Joins the faces' corners that meet, so a surface built cell by cell shades as one smooth sheet."""
@@ -717,13 +798,17 @@ def build_debris(mesh, side, holes):
 
 
 def build_weathering(mesh, side, holes):
-    """Moss along the top of the plinth; dirt and run-off come from the weathered_grime texture in Unity."""
+    """Moss cushions on the ledge of the plinth, flattened against the stone; dirt and run-off come from the bake."""
     for _ in range(rng.randint(10, 16)):
         s = rng.uniform(0.1, side.length - 0.1)
         if in_opening_column(holes, s, 0.0, PLINTH + 0.1):
             continue
-        mesh.sphere(side.point(s, PLINTH + 0.01, rng.uniform(0.02, 0.06)),
-                    rng.uniform(0.03, 0.07), "Moss")
+        out = rng.uniform(0.02, 0.06)
+        size = rng.uniform(0.03, 0.07)
+        along, across, tall = (size * share for share in MOSS_CUSHION_SHAPE)
+        world_size = side.along * along + side.outward * across
+        mesh.lump(side.point(s, PLINTH + tall * MOSS_CUSHION_SINK, out),
+                  (abs(world_size.x) + 0.01, abs(world_size.y) + 0.01, tall), "MossClump")
 
 
 # ---------------------------------------------------------------- walls
@@ -1321,10 +1406,7 @@ def build_roof(mesh):
         def at(u, p, lift=0.0):
             return start + along * u + inward * p + up * (base + p * rise) + normal * lift
 
-        if fidelity.is_detailed:
-            # The deck under the tiles is never seen; the slim house leaves it out so the bake wastes no space on it.
-            mesh.poly([at(0, 0), at(length, 0), at(length - run, run), at(run, run)], "RoofUnder", normal)
-        build_tiled_surface(mesh, at, normal, inward, length, run, slope_len)
+        build_tiled_surface(mesh, RoofFace(at, normal, along, slope, (length, run, slope_len)))
         build_hip(mesh, at(0, 0), at(run, run))
         build_hip(mesh, at(length, 0), at(length - run, run))
         build_gutter(mesh, at(0, 0) - inward * 0.08, at(length, 0) - inward * 0.08)
@@ -1334,33 +1416,123 @@ def build_roof(mesh):
     build_hip(mesh, Vector((0, -half, ridge_h)), Vector((0, half, ridge_h)))
 
 
-def build_tiled_surface(mesh, at, normal, inward, length, run, slope_len):
-    """The tiles as one UV-mapped sheet (scanned clay tiles, parallax in HDRP), sagging a little in the middle between
-    eave, hips and ridge, plus their visible edge at the eaves.
+class RoofFace:
+    """One roof face: at(u, p, lift) gives a point u along the eave, p up the slope in plan and lift off the deck; the
+    face's normal, along (eave) and slope (uphill) directions; and its eave length, run to the ridge in plan and slope
+    length per plan metre."""
 
-    UVs are metres: u along the eave, v up the slope, so the tile courses run level and the barrels run downhill.
-    """
+    def __init__(self, at, normal, along, slope, extent):
+        self.at = at
+        self.normal = normal
+        self.along = along
+        self.slope = slope
+        self.length, self.run, self.slope_len = extent
+
+    def facing(self, across, up):
+        """A direction in the face's cross-section (across the eave, off the deck) as a world vector."""
+        return self.along * across + self.normal * up
+
+
+def build_tiled_surface(mesh, face):
+    """The tiled surface, sagging a little in the middle between eave, hips and ridge: every tile on a dark deck that
+    shows in the gaps. Both builds lay the same tiles; the slim build's are coarser, and the roof bake carries the
+    detailed tiles' colour and roundness onto them. A flat sheet with the tiles baked on read as a picture from above:
+    real barrels catch the light along one side and shade the channel beside them."""
     sag = wear_rng.uniform(*ROOF_SAG)
+    length, run = face.length, face.run
+
+    def sheet_lift(u, p):
+        """Height of the sheet above the deck: ROOF_COVER, less the sag in the middle of the face."""
+        width = length - 2 * p
+        along = min(1.0, max(0.0, (u - p) / width)) if width > 0 else 0.5
+        return ROOF_COVER - sag * math.sin(math.pi * along) * math.sin(math.pi * min(1.0, max(0.0, p / run)))
+
+    build_sheet(mesh, face, lambda u, p: sheet_lift(u, p) - TILE_DECK_DEPTH, "RoofUnder")
+    build_tiles(mesh, face, sheet_lift)
+
+
+def build_sheet(mesh, face, lift, material):
+    """The face as one smooth sheet, lift(u, p) off the deck, on a grid fine enough to follow the sag."""
     cells_u, cells_p = ROOF_SAG_GRID
 
     def plan(i, j):
         """Grid point i along the eave, j up the slope; the face narrows to the hips, so u spans [p, length - p]."""
-        p = run * j / cells_p
-        return p + (length - 2 * p) * i / cells_u, p
-
-    def lift(i, j):
-        return ROOF_COVER - sag * math.sin(math.pi * i / cells_u) * math.sin(math.pi * j / cells_p)
+        p = face.run * j / cells_p
+        return p + (face.length - 2 * p) * i / cells_u, p
 
     cells = []
     for i in range(cells_u):
         for j in range(cells_p):
-            cell = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
-            points = [plan(a, b) for a, b in cell]
-            cells.append(mesh.poly_uv([at(u, p, lift(a, b)) for (u, p), (a, b) in zip(points, cell)],
-                                      [(u, p * slope_len) for u, p in points], "RoofTiles", normal))
+            points = [plan(a, b) for a, b in ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))]
+            cells.append(mesh.poly_uv([face.at(u, p, lift(u, p)) for u, p in points],
+                                      [(u, p * face.slope_len) for u, p in points], material, face.normal))
     mesh.weld(cells)
-    edge = [at(0, 0, ROOF_COVER - EAVE_EDGE), at(length, 0, ROOF_COVER - EAVE_EDGE), at(length, 0, ROOF_COVER), at(0, 0, ROOF_COVER)]
-    mesh.poly_uv(edge, [(0, 0), (length, 0), (length, EAVE_EDGE), (0, EAVE_EDGE)], "RoofTiles", -inward)
+
+
+def build_tiles(mesh, face, sheet_lift):
+    """Rows of channel tiles down the slope with cover rows over their joints, course by course from the eave; each
+    row stops at the hips (or the ridge), where the hip tiles cover its cut ends."""
+    rows = int(face.length / TILE_PITCH)
+    first = (face.length - (rows - 1) * TILE_PITCH) / 2
+    for row in range(-1, rows):
+        for kind, centre in (("cover", first + row * TILE_PITCH), ("channel", first + (row + 0.5) * TILE_PITCH)):
+            if kind == "cover" and row < 0:
+                continue
+            top = min(centre, face.length - centre, face.run) * face.slope_len
+            start = -TILE_EAVE_OVERHANG
+            while start < top - SHORTEST_TILE:
+                build_tile(mesh, face, sheet_lift, TilePlacement(kind, centre, (start, min(start + TILE_LENGTH, top))))
+                start += TILE_EXPOSURE
+
+
+class TilePlacement:
+    """Which tile ("cover" or "channel"), its row's centre along the eave and its span down the slope (metres from
+    the eave, lower end first)."""
+
+    def __init__(self, kind, centre, span):
+        self.kind = kind
+        self.centre = centre
+        self.low, self.high = span
+
+
+def tile_profile(kind):
+    """The tile's cross-section as (across, up, facing across, facing up) points from one rim to the other, and its
+    lower edge's underside, as many points: the tile's thickness towards its inside face."""
+    segments = fidelity.tile_arc_segments
+    if kind == "cover":
+        angles = [math.pi * k / segments for k in range(segments + 1)]
+        radius, centre_up, outward = COVER_RADIUS, COVER_BASE, 1.0
+    else:
+        low, high = 1.5 * math.pi - CHANNEL_HALF_ARC, 1.5 * math.pi + CHANNEL_HALF_ARC
+        angles = [low + (high - low) * k / segments for k in range(segments + 1)]
+        radius, centre_up, outward = CHANNEL_RADIUS, CHANNEL_RIM + CHANNEL_RADIUS * math.cos(CHANNEL_HALF_ARC), -1.0
+    top = [(radius * math.cos(a), centre_up + radius * math.sin(a), outward * math.cos(a), outward * math.sin(a))
+           for a in angles]
+    inner = radius - outward * TILE_THICKNESS
+    under = [(inner * math.cos(a), centre_up + inner * math.sin(a)) for a in angles]
+    return top, under
+
+
+def build_tile(mesh, face, sheet_lift, tile):
+    """One curved tile, a little out of line with its neighbours; now and then one has slipped down the slope."""
+    shift = [tile_rng.uniform(-limit, limit) for limit in TILE_SHIFT]
+    twist = math.radians(tile_rng.uniform(-TILE_TWIST_DEGREES, TILE_TWIST_DEGREES))
+    slipped = tile_rng.random() < SLIPPED_TILE_CHANCE
+    drop = SLIPPED_TILE_DROP if slipped else 0.0
+    middle = (tile.low + tile.high) / 2
+    top, under = tile_profile(tile.kind)
+
+    def point(across, up, along_slope, toe):
+        u = tile.centre + shift[0] + across + twist * (along_slope - middle)
+        p = (along_slope + shift[1] - drop) / face.slope_len
+        return face.at(u, p, sheet_lift(u, p) + up + shift[2] + toe)
+
+    low = [point(a, z, tile.low, TILE_TOE_LIFT) for a, z, _, _ in top]
+    high = [point(a, z, tile.high, 0.0) for a, z, _, _ in top]
+    lip = [point(a, z, tile.low, TILE_TOE_LIFT) for a, z in under]
+    facings = [face.facing((fa + fb) / 2, (ua + ub) / 2) for (_, _, fa, ua), (_, _, fb, ub) in zip(top, top[1:])]
+    material = "RoofTile" if tile.kind == "cover" else "RoofTileChannel"
+    mesh.tile((low, high, lip), material, facings, -face.slope)
 
 
 def build_hip(mesh, a, b):
@@ -1475,42 +1647,6 @@ def make_materials():
             bsdf.inputs["Emission Strength"].default_value = 6.0
         if name in TEXTURES:
             add_box_projected_texture(material, *TEXTURES[name])
-        if name in UV_TEXTURES:
-            add_uv_texture(material, *UV_TEXTURES[name])
-
-
-def add_uv_texture(material, texture_set, metres_per_tile):
-    """Albedo, normal and height through UVs in metres, the Blender counterpart of HDRP's UV0 mapping with parallax."""
-    nodes, links = material.node_tree.nodes, material.node_tree.links
-    bsdf = nodes.get("Principled BSDF")
-    coords = nodes.new("ShaderNodeTexCoord")
-    mapping = nodes.new("ShaderNodeMapping")
-    mapping.inputs["Scale"].default_value = (1 / metres_per_tile,) * 3
-    links.new(coords.outputs["UV"], mapping.inputs["Vector"])
-    folder = (TEXTURE_ROOT / texture_set).resolve()
-
-    def image(suffix, colour=True):
-        node = nodes.new("ShaderNodeTexImage")
-        node.image = bpy.data.images.load(str(folder / f"{texture_set}_{suffix}.jpg"))
-        if not colour:
-            node.image.colorspace_settings.name = "Non-Color"
-        links.new(mapping.outputs["Vector"], node.inputs["Vector"])
-        return node
-
-    tint = nodes.new("ShaderNodeMix")
-    tint.data_type = "RGBA"
-    tint.blend_type = "MULTIPLY"
-    tint.inputs["Factor"].default_value = 1.0
-    tint.inputs["A"].default_value = bsdf.inputs["Base Color"].default_value
-    links.new(image("albedo").outputs["Color"], tint.inputs["B"])
-    links.new(tint.outputs["Result"], bsdf.inputs["Base Color"])
-    normal_map = nodes.new("ShaderNodeNormalMap")
-    links.new(image("normal", colour=False).outputs["Color"], normal_map.inputs["Color"])
-    bump = nodes.new("ShaderNodeBump")
-    bump.inputs["Distance"].default_value = 0.04
-    links.new(image("height", colour=False).outputs["Color"], bump.inputs["Height"])
-    links.new(normal_map.outputs["Normal"], bump.inputs["Normal"])
-    links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
 
 
 def add_wear(nodes, links, coords, colour):
@@ -1572,6 +1708,136 @@ def add_damp(nodes, links, coords, colour):
     return damp.outputs["Result"]
 
 
+def random_per_block(nodes):
+    """Cycles' random value (0-1) per mesh island: every stone block and tile is its own island."""
+    return nodes.new("ShaderNodeNewGeometry").outputs["Random Per Island"]
+
+
+def shift_per_block(nodes, links, mapping):
+    """Moves each block's patch of the scan, so neighbouring stones don't repeat the same markings."""
+    random = random_per_block(nodes)
+    shift = nodes.new("ShaderNodeCombineXYZ")
+    for axis, scale in zip(("X", "Y", "Z"), BLOCK_SCAN_SHIFT):
+        product = nodes.new("ShaderNodeMath")
+        product.operation = "MULTIPLY"
+        product.inputs[1].default_value = scale
+        links.new(random, product.inputs[0])
+        links.new(product.outputs["Value"], shift.inputs[axis])
+    links.new(shift.outputs["Vector"], mapping.inputs["Location"])
+
+
+def desaturate(nodes, links, colour, saturation):
+    node = nodes.new("ShaderNodeHueSaturation")
+    node.inputs["Saturation"].default_value = saturation
+    links.new(colour, node.inputs["Color"])
+    return node.outputs["Color"]
+
+
+def colour_per_block(nodes, links, colour, palette):
+    """Multiplies `colour` by one palette colour per block."""
+    ramp = nodes.new("ShaderNodeValToRGB")
+    elements = ramp.color_ramp.elements
+    while len(elements) < len(palette):
+        elements.new(0.5)
+    for element, (position, rgb) in zip(elements, palette):
+        element.position = position
+        element.color = (*rgb, 1.0)
+    links.new(random_per_block(nodes), ramp.inputs["Fac"])
+    product = nodes.new("ShaderNodeMix")
+    product.data_type = "RGBA"
+    product.blend_type = "MULTIPLY"
+    product.inputs["Factor"].default_value = 1.0
+    links.new(colour, product.inputs["A"])
+    links.new(ramp.outputs["Color"], product.inputs["B"])
+    return product.outputs["Result"]
+
+
+def add_moss(nodes, links, coords, colour, cover):
+    """Grows moss over `colour` in ragged patches: `cover` is (share of the surface, full below this height, gone
+    above this one). Faces that look up hold more of it; the patches themselves come from noise over the object."""
+    share, full_height, bare_height = cover
+    split = nodes.new("ShaderNodeSeparateXYZ")
+    links.new(coords.outputs["Object"], split.inputs["Vector"])
+    by_height = nodes.new("ShaderNodeMapRange")
+    by_height.inputs["From Min"].default_value = full_height
+    by_height.inputs["From Max"].default_value = bare_height
+    by_height.inputs["To Min"].default_value = share
+    by_height.inputs["To Max"].default_value = 0.0
+    links.new(split.outputs["Z"], by_height.inputs["Value"])
+    facing = nodes.new("ShaderNodeSeparateXYZ")
+    links.new(nodes.new("ShaderNodeNewGeometry").outputs["Normal"], facing.inputs["Vector"])
+    by_facing = nodes.new("ShaderNodeMapRange")  # sideways faces keep half, faces looking up all of it
+    by_facing.inputs["From Min"].default_value = -0.3
+    by_facing.inputs["From Max"].default_value = 0.8
+    by_facing.inputs["To Min"].default_value = 0.5
+    by_facing.inputs["To Max"].default_value = 1.0
+    links.new(facing.outputs["Z"], by_facing.inputs["Value"])
+    amount = math_node(nodes, links, "MULTIPLY", by_height.outputs["Result"], by_facing.outputs["Result"])
+    # Noise sits mostly between 0.3 and 0.7: the threshold slides from 0.68 (no moss) to 0.32 (almost all moss).
+    threshold = nodes.new("ShaderNodeMath")
+    threshold.operation = "MULTIPLY_ADD"
+    threshold.inputs[1].default_value = -0.36
+    threshold.inputs[2].default_value = 0.68
+    links.new(amount, threshold.inputs[0])
+    patches = nodes.new("ShaderNodeTexNoise")
+    patches.inputs["Scale"].default_value = MOSS_PATCH_SCALE
+    patches.inputs["Detail"].default_value = 8.0
+    patches.inputs["Roughness"].default_value = 0.65
+    links.new(coords.outputs["Object"], patches.inputs["Vector"])
+    mask = nodes.new("ShaderNodeMapRange")
+    mask.interpolation_type = "SMOOTHSTEP"
+    links.new(patches.outputs["Fac"], mask.inputs["Value"])
+    links.new(math_node(nodes, links, "SUBTRACT", threshold.outputs["Value"], MOSS_EDGE), mask.inputs["From Min"])
+    links.new(math_node(nodes, links, "ADD", threshold.outputs["Value"], MOSS_EDGE), mask.inputs["From Max"])
+    moss = moss_colour(nodes, links, coords)
+    grown = nodes.new("ShaderNodeMix")
+    grown.data_type = "RGBA"
+    links.new(mask.outputs["Result"], grown.inputs["Factor"])
+    links.new(colour, grown.inputs["A"])
+    links.new(moss, grown.inputs["B"])
+    return grown.outputs["Result"]
+
+
+def moss_colour(nodes, links, coords):
+    """Moss is never one flat green: shaded and sunlit cushions mixed by a finer noise."""
+    mottle = nodes.new("ShaderNodeTexNoise")
+    mottle.inputs["Scale"].default_value = MOSS_PATCH_SCALE * 6
+    links.new(coords.outputs["Object"], mottle.inputs["Vector"])
+    mix = nodes.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    mix.inputs["A"].default_value = (*MOSS_COLOURS[0], 1.0)
+    mix.inputs["B"].default_value = (*MOSS_COLOURS[1], 1.0)
+    links.new(mottle.outputs["Fac"], mix.inputs["Factor"])
+    return mix.outputs["Result"]
+
+
+def add_cavity(nodes, links, colour):
+    """Darkens `colour` where the tiles shade each other (laps, the gaps between barrels)."""
+    occlusion = nodes.new("ShaderNodeAmbientOcclusion")
+    occlusion.only_local = True
+    occlusion.samples = 16
+    occlusion.inputs["Distance"].default_value = TILE_CAVITY_METRES
+    shaded = nodes.new("ShaderNodeMix")
+    shaded.data_type = "RGBA"
+    shaded.blend_type = "MULTIPLY"
+    shaded.inputs["Factor"].default_value = TILE_CAVITY_STRENGTH
+    links.new(colour, shaded.inputs["A"])
+    links.new(occlusion.outputs["AO"], shaded.inputs["B"])
+    return shaded.outputs["Result"]
+
+
+def math_node(nodes, links, operation, a, b):
+    """a (socket) <operation> b (socket or number)."""
+    node = nodes.new("ShaderNodeMath")
+    node.operation = operation
+    links.new(a, node.inputs[0])
+    if isinstance(b, float):
+        node.inputs[1].default_value = b
+    else:
+        links.new(b, node.inputs[1])
+    return node.outputs["Value"]
+
+
 def add_box_projected_texture(material, texture_set, metres_per_tile):
     """World-scale box projection, the Blender counterpart of Unity's triplanar mapping."""
     nodes, links = material.node_tree.nodes, material.node_tree.links
@@ -1580,6 +1846,9 @@ def add_box_projected_texture(material, texture_set, metres_per_tile):
     mapping = nodes.new("ShaderNodeMapping")
     mapping.inputs["Scale"].default_value = (1 / metres_per_tile,) * 3
     links.new(coords.outputs["Object"], mapping.inputs["Vector"])
+    name = material.name
+    if name in BLOCK_PALETTES:
+        shift_per_block(nodes, links, mapping)
     folder = (TEXTURE_ROOT / texture_set).resolve()
     albedo = nodes.new("ShaderNodeTexImage")
     albedo.image = bpy.data.images.load(str(folder / f"{texture_set}_albedo.jpg"))
@@ -1592,7 +1861,18 @@ def add_box_projected_texture(material, texture_set, metres_per_tile):
     tint.inputs["Factor"].default_value = 1.0
     tint.inputs["A"].default_value = bsdf.inputs["Base Color"].default_value
     links.new(albedo.outputs["Color"], tint.inputs["B"])
-    colour = add_wear(nodes, links, coords, tint.outputs["Result"])
+    colour = tint.outputs["Result"]
+    if name in BLOCK_SATURATION:
+        colour = desaturate(nodes, links, colour, BLOCK_SATURATION[name])
+    if name in BLOCK_PALETTES:
+        colour = colour_per_block(nodes, links, colour, BLOCK_PALETTES[name])
+    if name in MOSS_COVER:
+        colour = add_moss(nodes, links, coords, colour, MOSS_COVER[name])
+    if name == "MossClump":
+        colour = moss_colour(nodes, links, coords)
+    if name in ("RoofTile", "RoofTileChannel"):
+        colour = add_cavity(nodes, links, colour)
+    colour = add_wear(nodes, links, coords, colour)
     if material.name not in GROUND_MATERIALS:
         colour = add_damp(nodes, links, coords, colour)
     links.new(colour, bsdf.inputs["Base Color"])
@@ -1680,7 +1960,7 @@ def remove_hidden_faces(house):
 def reset_random_streams():
     """Every stream back to its seed, and no flower boxes yet, so a second build repeats the first one's draws."""
     for stream, seed in ((rng, RNG_SEED), (wear_rng, WEAR_SEED), (look_rng, LOOK_SEED), (block_rng, BLOCK_SEED),
-                         (debris_rng, DEBRIS_SEED)):
+                         (debris_rng, DEBRIS_SEED), (tile_rng, TILE_SEED)):
         stream.seed(seed)
     window_boxes.clear()
 
@@ -1764,6 +2044,7 @@ def main():
     detailed = build_house(DETAILED)
     house = build_house(SLIM)
     remove_hidden_faces(house)
+    house_bake.bake_onto(detailed, house, ROOF_BAKE)
     house_bake.bake_onto(detailed, house, BAKE)
     bpy.data.objects.remove(detailed)
     export(house)
