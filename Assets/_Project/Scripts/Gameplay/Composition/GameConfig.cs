@@ -10,6 +10,7 @@ using Stilargo.Core.Hill;
 using Stilargo.Core.Healing;
 using Stilargo.Core.Hud;
 using Stilargo.Core.Income;
+using Stilargo.Core.Interiors;
 using Stilargo.Core.Match;
 using Stilargo.Core.Recruitment;
 using Stilargo.Core.Rival;
@@ -211,6 +212,19 @@ namespace Stilargo.Gameplay.Composition
         public GameConfig WithCapture(CaptureSettings capture)
         {
             Capture = capture ?? throw new ArgumentNullException(nameof(capture));
+            return this;
+        }
+
+        /// <summary>From <c>Interiors.json</c>; defaults until <see cref="WithInteriors"/> is called. Both sides use it.</summary>
+        public InteriorSettings Interiors { get; private set; } = new InteriorSettings();
+
+        /// <summary>The building panel's room line wording, from <c>Interiors.json</c>.</summary>
+        public RoomSearchText RoomSearchText { get; private set; } = new RoomSearchText();
+
+        public GameConfig WithInteriors(InteriorSettings interiors, RoomSearchText roomSearchText)
+        {
+            Interiors = interiors ?? throw new ArgumentNullException(nameof(interiors));
+            RoomSearchText = roomSearchText ?? throw new ArgumentNullException(nameof(roomSearchText));
             return this;
         }
 

@@ -11,7 +11,6 @@ namespace Stilargo.Core.Capture
         public const float DefaultSearchSecondsPerRoom = 5f;
         public const float DefaultSpeedSharePerExtraSearcher = 0.5f;
         public const int DefaultMaxSearchers = 3;
-        public const int DefaultFloorCellsPerRoom = 4;
         public const float DefaultLootChancePerRoom = 0.3f;
         public const int DefaultLootMinMoney = 10;
         public const int DefaultLootMaxMoney = 40;
@@ -25,9 +24,6 @@ namespace Stilargo.Core.Capture
 
         /// <summary>Searchers beyond this many add no speed.</summary>
         public int MaxSearchers { get; private set; } = DefaultMaxSearchers;
-
-        /// <summary>Placeholder interiors: one room per this many floor cells on every storey.</summary>
-        public int FloorCellsPerRoom { get; private set; } = DefaultFloorCellsPerRoom;
 
         public float LootChancePerRoom { get; private set; } = DefaultLootChancePerRoom;
 
@@ -58,17 +54,6 @@ namespace Stilargo.Core.Capture
             SearchSecondsPerRoom = secondsPerRoom;
             SpeedSharePerExtraSearcher = speedSharePerExtraSearcher;
             MaxSearchers = maxSearchers;
-            return this;
-        }
-
-        public CaptureSettings WithFloorCellsPerRoom(int cells)
-        {
-            if (cells < 1)
-            {
-                throw new ArgumentOutOfRangeException(nameof(cells), cells, "Floor cells per room must be at least 1.");
-            }
-
-            FloorCellsPerRoom = cells;
             return this;
         }
 

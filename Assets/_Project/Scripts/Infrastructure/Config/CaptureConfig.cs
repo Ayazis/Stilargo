@@ -14,7 +14,6 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private float searchSecondsPerRoom = CaptureSettings.DefaultSearchSecondsPerRoom;
         [SerializeField] private float speedSharePerExtraSearcher = CaptureSettings.DefaultSpeedSharePerExtraSearcher;
         [SerializeField] private int maxSearchers = CaptureSettings.DefaultMaxSearchers;
-        [SerializeField] private int floorCellsPerRoom = CaptureSettings.DefaultFloorCellsPerRoom;
         [SerializeField] private float lootChancePerRoom = CaptureSettings.DefaultLootChancePerRoom;
         [SerializeField] private int lootMinMoney = CaptureSettings.DefaultLootMinMoney;
         [SerializeField] private int lootMaxMoney = CaptureSettings.DefaultLootMaxMoney;
@@ -31,7 +30,6 @@ namespace Stilargo.Infrastructure.Config
             {
                 return new CaptureSettings()
                     .WithSearch(searchSecondsPerRoom, speedSharePerExtraSearcher, maxSearchers)
-                    .WithFloorCellsPerRoom(floorCellsPerRoom)
                     .WithLoot(lootChancePerRoom, lootMinMoney, lootMaxMoney)
                     .WithStreetLootCacheShare(streetLootCacheShare);
             }

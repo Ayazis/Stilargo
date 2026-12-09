@@ -4,6 +4,7 @@ using System.Globalization;
 using Stilargo.Core.Capture;
 using Stilargo.Core.Fortification;
 using Stilargo.Core.Garrison;
+using Stilargo.Core.Interiors;
 using Stilargo.Core.Intel;
 
 namespace Stilargo.Core.Hud
@@ -21,6 +22,7 @@ namespace Stilargo.Core.Hud
         private readonly BuildingCapture _capture;
         private readonly TerritoryReport _territory;
         private OwnershipIntel _intel;
+        private RoomSearchLines _roomLines = new RoomSearchLines(new RoomSearchText());
 
         public BuildingReport(ClaimTarget target, BuildingCapture capture, TerritoryReport territory)
         {
@@ -38,17 +40,24 @@ namespace Stilargo.Core.Hud
             return this;
         }
 
+        /// <summary>The wording of the room lines; defaults until called.</summary>
+        public BuildingReport WithRoomSearchText(RoomSearchText text)
+        {
+            _roomLines = new RoomSearchLines(text);
+            return this;
+        }
+
         public string StatusText()
         {
             GarrisonBuilding building = RequireBuilding();
             BuildingSearch search = _capture.SearchOf(building, _target.Team);
-            return string.Format(CultureInfo.InvariantCulture, StatusFormat, _capture.StatusOf(building, _target.Team), FloorsOf(building), search.RoomCount);
+            return string.Format(CultureInfo.InvariantCulture, StatusFormat, _capture.StatusOf(building, _target.Team), FloorsWithRooms(_capture.InteriorOf(building)), search.RoomCount);
         }
 
         public IReadOnlyList<string> RoomLines()
         {
             GarrisonBuilding building = RequireBuilding();
-            return RoomSearchLines.Describe(_capture.SearchOf(building, _target.Team), FloorsOf(building));
+            return _roomLines.Describe(_capture.SearchOf(building, _target.Team), _capture.InteriorOf(building));
         }
 
         public IReadOnlyList<string> TerritoryLines()
@@ -73,9 +82,18 @@ namespace Stilargo.Core.Hud
             return !_target.TryGetFocusedRecord(out ClaimedHouse house) || (house.IsAlive && house.IsUnoccupied);
         }
 
-        private static int FloorsOf(GarrisonBuilding building)
+        private static int FloorsWithRooms(BuildingInterior interior)
         {
-            return Math.Max(1, building.Plot.Storeys);
+            int floors = 0;
+            foreach (InteriorFloor floor in interior.Floors)
+            {
+                if (floor.Rooms.Count > 0)
+                {
+                    floors++;
+                }
+            }
+
+            return floors;
         }
 
         private GarrisonBuilding RequireBuilding()
