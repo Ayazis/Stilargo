@@ -121,5 +121,17 @@ namespace Stilargo.Tests.EditMode.Hud
                 WasQuitCalled = true;
             }
         }
+
+        [Test]
+        public void HandleEscape_OnGraphics_GoesBackToMainAndStaysOpen()
+        {
+            _menu.HandleEscape();
+            _menu.ShowGraphics();
+
+            _menu.HandleEscape();
+
+            Assert.IsTrue(_menu.IsOpen);
+            Assert.AreEqual(PauseMenuPage.Main, _menu.Page);
+        }
     }
 }

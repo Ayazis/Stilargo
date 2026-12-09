@@ -36,3 +36,7 @@ sysinfo.txt
 *.unitypackage
 crashlytics-build.properties
 /[Aa]ssets/[Ss]treamingAssets/aa/*
+
+# Python bytecode caches
+__pycache__/
+*.pyc

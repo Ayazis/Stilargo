@@ -1,3 +1,57 @@
 {
-    "renderScalePercent": 100
+    "defaultPresetName": "High",
+    "presets": [
+        {
+            "name": "Low",
+            "quality": {
+                "upscaler": "dlss",
+                "renderScalePercent": 50,
+                "shadowQuality": "low",
+                "isBounceLightOn": false,
+                "isVolumetricFogOn": false,
+                "areContactShadowsOn": false,
+                "isAmbientOcclusionOn": false,
+                "areReflectionsOn": false
+            }
+        },
+        {
+            "name": "Medium",
+            "quality": {
+                "upscaler": "dlss",
+                "renderScalePercent": 58,
+                "shadowQuality": "medium",
+                "isBounceLightOn": false,
+                "isVolumetricFogOn": false,
+                "areContactShadowsOn": true,
+                "isAmbientOcclusionOn": true,
+                "areReflectionsOn": false
+            }
+        },
+        {
+            "name": "High",
+            "quality": {
+                "upscaler": "dlss",
+                "renderScalePercent": 67,
+                "shadowQuality": "high",
+                "isBounceLightOn": true,
+                "isVolumetricFogOn": true,
+                "areContactShadowsOn": true,
+                "isAmbientOcclusionOn": true,
+                "areReflectionsOn": true
+            }
+        },
+        {
+            "name": "Ultra",
+            "quality": {
+                "upscaler": "dlss",
+                "renderScalePercent": 100,
+                "shadowQuality": "high",
+                "isBounceLightOn": true,
+                "isVolumetricFogOn": true,
+                "areContactShadowsOn": true,
+                "isAmbientOcclusionOn": true,
+                "areReflectionsOn": true
+            }
+        }
+    ]
 }

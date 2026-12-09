@@ -343,12 +343,12 @@ namespace Stilargo.Gameplay.Composition
             return this;
         }
 
-        /// <summary>From <c>Graphics.json</c>; defaults until <see cref="WithRenderScale"/> is called.</summary>
-        public RenderScaleSettings RenderScale { get; private set; } = RenderScaleSettings.Native;
+        /// <summary>The graphics menu's presets from <c>Graphics.json</c>; a single default until <see cref="WithGraphicsPresets"/> is called.</summary>
+        public GraphicsPresets GraphicsPresets { get; private set; } = GraphicsPresets.Fallback;
 
-        public GameConfig WithRenderScale(RenderScaleSettings renderScale)
+        public GameConfig WithGraphicsPresets(GraphicsPresets graphicsPresets)
         {
-            RenderScale = renderScale ?? throw new ArgumentNullException(nameof(renderScale));
+            GraphicsPresets = graphicsPresets ?? throw new ArgumentNullException(nameof(graphicsPresets));
             return this;
         }
 

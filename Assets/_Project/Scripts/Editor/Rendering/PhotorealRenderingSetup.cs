@@ -24,6 +24,7 @@ namespace Stilargo.Editor.Rendering
 
         // Shadows: the RTS camera sees far, so cascades reach the whole city at a sharp resolution.
         private const int DirectionalShadowResolutionLow = 1024;
+        private const int DirectionalShadowResolutionMedium = 2048;
         private const int DirectionalShadowResolutionHigh = 4096;
         private const float MaxShadowDistanceMeters = 600f;
         private const int ShadowCascadeCount = 4;
@@ -63,6 +64,8 @@ namespace Stilargo.Editor.Rendering
         private const int MaxDecalsOnScreen = 2048;
         private const float MinRenderScalePercent = 50f;
         private const float MaxRenderScalePercent = 100f;
+        private const string DlssUpscalerName = "DLSS";
+        private const string Fsr2UpscalerName = "FSR2";
         private const float ExposureLimitMinEv100 = 10f;
         private const float ExposureLimitMaxEv100 = 15f;
 
@@ -159,7 +162,9 @@ namespace Stilargo.Editor.Rendering
             settings.lightLoopSettings.maxDecalsOnScreen = MaxDecalsOnScreen;
         }
 
-        // Graphics.json's renderScalePercent below 100 renders smaller and upscales: DLSS first, then FSR 2, then STP.
+        // The graphics menu's render scale renders smaller and upscales: DLSS on NVIDIA cards, FSR 2 elsewhere. STP is
+        // left out: with software dynamic resolution HDRP never runs it. DLSS's own "optimal settings" would ignore
+        // the menu's render scale, so they are off.
         private static void ApplyUpscaling(ref RenderPipelineSettings settings)
         {
             GlobalDynamicResolutionSettings dynamicResolution = settings.dynamicResolutionSettings;
@@ -167,19 +172,19 @@ namespace Stilargo.Editor.Rendering
             dynamicResolution.dynResType = DynamicResolutionType.Software;
             dynamicResolution.minPercentage = MinRenderScalePercent;
             dynamicResolution.maxPercentage = MaxRenderScalePercent;
-            dynamicResolution.advancedUpscalersByPriority = new System.Collections.Generic.List<AdvancedUpscalers>
-            {
-                AdvancedUpscalers.DLSS, AdvancedUpscalers.FSR2, AdvancedUpscalers.STP
-            };
+            dynamicResolution.advancedUpscalerNames = new System.Collections.Generic.List<string> { DlssUpscalerName, Fsr2UpscalerName };
+            dynamicResolution.DLSSUseOptimalSettings = false;
+            dynamicResolution.FSR2UseOptimalSettings = false;
             settings.dynamicResolutionSettings = dynamicResolution;
         }
 
+        // One sun shadow map size per level; the graphics menu's shadow quality picks Low, Medium or High.
         private static void ApplyShadowQuality(ref RenderPipelineSettings settings)
         {
             settings.hdShadowInitParams.directionalShadowFilteringQuality = HDShadowFilteringQuality.High;
             settings.hdShadowInitParams.maxDirectionalShadowMapResolution = DirectionalShadowResolutionHigh;
             settings.hdShadowInitParams.shadowResolutionDirectional = new IntScalableSetting(
-                new[] { DirectionalShadowResolutionLow, DirectionalShadowResolutionHigh, DirectionalShadowResolutionHigh, DirectionalShadowResolutionHigh },
+                new[] { DirectionalShadowResolutionLow, DirectionalShadowResolutionMedium, DirectionalShadowResolutionHigh, DirectionalShadowResolutionHigh },
                 ScalableSettingSchemaId.With4Levels);
         }
 

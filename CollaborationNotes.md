@@ -724,3 +724,28 @@ Opening the project in Unity 6000.6.10f1 (batch test/build) rewrote `GraphicsSet
   0.15 m / 1 / default). FL's other session ("Graphics quality improvements", same checkout) re-applied it along with
   sun contact shadows in `MatchLighting.cs`; this session reverted the profile by mistake and then re-applied it with
   `Apply Photoreal Rendering Settings`. Both files are left for that session to commit.
+
+## 2026-12-09 (FL/Claude) — graphics menu, DLSS, plant LODs (branch `feature/graphics-menu`)
+
+Plan: `docs/graphics-menu-plan.md`.
+
+- **@Ci: new package module** `com.unity.modules.nvidia` (built-in, DLSS for HDRP) in `Packages/manifest.json`.
+- **@Ci: pipeline asset changed** by `Apply Photoreal Rendering Settings`: upscalers are now `DLSS`, `FSR2` (STP never
+  ran with software dynamic resolution), DLSS/FSR 2 "optimal settings" off so our render scale drives them; sun shadow
+  levels 1024 / 2048 / 4096 / 4096 (Medium was 4096).
+- **`Graphics.json` changed shape:** `renderScalePercent` is gone; it now lists quality presets (Low, Medium, High,
+  Ultra) and `defaultPresetName` (High: DLSS at 67 %, all effects on). `RenderScaleSettings` and `RenderScale` were
+  replaced by `Core/Rendering` `GraphicsPresets`, `GraphicsOptions` etc. and `Gameplay/Rendering/GraphicsView`.
+- **Each player's choices** are saved to `GraphicsChoices.json` in their AppData folder (`Application.persistentDataPath`),
+  never to `StreamingAssets`. Delete it to get the defaults back.
+- **New Esc menu page "Graphics":** preset, upscaler, render scale, shadow quality, five effect switches (SSGI,
+  volumetric fog, contact shadows, SSAO, SSR) and resolution, window mode and frame-rate limit. Effects are switched
+  off by a priority-1100 runtime volume; when on, the lighting preset and profile still decide.
+  `GameContext.WithGraphics`, `GameOptions.WithGraphics`, `PauseMenuPage.Graphics`. No scene or prefab changes.
+- **Model import rule version 11** (all town models re-import, ~10 min): plant slots on buildings (`PlantPink`,
+  `PlantRed`, `Flower*`, `Leaf`) are drawn at full detail only (`Editor/Rendering/HousePlants`).
+- PhotoTours now render with the default preset too (DLSS at 67 %), so compare new tours with each other, not with
+  older baselines.
+- Follow-up (same branch, FL): the **right-mouse camera preset is now the default** (`CameraControlPreset.All` starts
+  with `RightMouse`; the menu cycles right mouse → middle mouse → right, no edge scroll → middle, no edge scroll).
+  On the Graphics page the backdrop is clear and the panel sits at the right edge, so changes show live.

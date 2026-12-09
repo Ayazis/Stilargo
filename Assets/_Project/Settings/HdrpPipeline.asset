@@ -334,7 +334,7 @@ MonoBehaviour:
       cachedAreaLightShadowAtlas: 1024
       allowDirectionalMixedCachedShadows: 0
       shadowResolutionDirectional:
-        m_Values: 00040000001000000010000000100000i
+        m_Values: 00040000000800000010000000100000i
         m_SchemaId:
           m_Id: With4Levels
       shadowResolutionPunctual:
@@ -370,13 +370,14 @@ MonoBehaviour:
       useMipBias: 0
       advancedUpscalersByPriority: 000102y
       advancedUpscalerNames:
-      - STP
+      - DLSS
+      - FSR2
       DLSSPerfQualitySetting: 0
       DLSSInjectionPoint: 0
       TAAUInjectionPoint: 0
       STPInjectionPoint: 0
       defaultInjectionPoint: 2
-      DLSSUseOptimalSettings: 1
+      DLSSUseOptimalSettings: 0
       DLSSSharpness: 0.5
       DLSSRenderPresetForQuality: 0
       DLSSRenderPresetForBalanced: 0
