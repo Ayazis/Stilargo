@@ -55,7 +55,7 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _BaseColorMap:
-        m_Texture: {fileID: 2800000, guid: bf9c4eafe09901242bd2cc9b690665a2, type: 3}
+        m_Texture: {fileID: 2800000, guid: 4e8be7055d0ae2a4a9c9276daf4e843b, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _BentNormalMap:
@@ -91,15 +91,15 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _MainTex:
-        m_Texture: {fileID: 2800000, guid: bf9c4eafe09901242bd2cc9b690665a2, type: 3}
+        m_Texture: {fileID: 2800000, guid: 4e8be7055d0ae2a4a9c9276daf4e843b, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _MaskMap:
-        m_Texture: {fileID: 2800000, guid: 8de3e2d1ee06d1e4a8a684f14639d0b0, type: 3}
+        m_Texture: {fileID: 2800000, guid: 5971cecabb9eada4ba5e911230ae71ab, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _NormalMap:
-        m_Texture: {fileID: 2800000, guid: 00e0b3b77337efa4b8688293c1637030, type: 3}
+        m_Texture: {fileID: 2800000, guid: b31ff1278dddc5e43a32803011e60b72, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _NormalMapOS:

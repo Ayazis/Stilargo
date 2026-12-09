@@ -22,6 +22,7 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private float clutterOffsetMetres = StreetDetailSettings.DefaultClutterOffsetMetres;
         [SerializeField] private string[] clutterKinds = Array.Empty<string>();
         [SerializeField] private float chimneySmokeShare = StreetDetailSettings.DefaultChimneySmokeShare;
+        [SerializeField] private float wallFootReachMetres = StreetDetailSettings.DefaultWallFootReachMetres;
 
         public static StreetDetailSettings Load()
         {
@@ -37,7 +38,8 @@ namespace Stilargo.Infrastructure.Config
                     .WithGroundDecalChances(puddleChancePerRoadCell, stainChancePerRoadCell, mossChancePerRoadCell)
                     .WithGroundDecalSize(minGroundDecalMetres, maxGroundDecalMetres)
                     .WithClutter(clutterChancePerHouse, clutterOffsetMetres, clutterKinds)
-                    .WithChimneySmoke(chimneySmokeShare);
+                    .WithChimneySmoke(chimneySmokeShare)
+                    .WithWallFoot(wallFootReachMetres);
                 return isEnabled ? settings : settings.Disabled();
             }
             catch (ArgumentException exception)

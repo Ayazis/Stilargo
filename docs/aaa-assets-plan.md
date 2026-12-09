@@ -101,12 +101,51 @@ Status (2026-12-08, on `House1`): **done**, checked by FL in the exe.
   Window boxes sit between them (window width).
 - Windows in layers: outer frame, two casements proud of it, thin glazing bars; every pane of glass tipped up to 1.5°.
 - Iron ring knocker; roof faces sag 2.5–5 cm between eave, hips and ridge (barely visible in game).
+- After FL's review (2026-12-08): trailing plants spill over the box lip instead of hanging under it; the facade
+  varies in its big shapes (French window with balcony over the door, smaller attic windows with a near-flat head,
+  per-window shutter states and curtains, pane rows by window height); stone uses the `worn_rock_natural_01` scan and
+  the low stones `rock_pitted_mossy` (pulled forward from Phase 3 at FL's request).
+- Second review (2026-12-08): balcony sized so the opened shutters fold inside the railing; see-through glass (45%)
+  with pleated curtains and a dark room behind; per window: shutter paint (green, faded, bleached grey, bare wood),
+  curtains, two without shutters, one bricked up, two broken (missing panes and a shutter, stair-step cracks with
+  fallen bricks, kept inside the brick field and on different walls).
+- Third review (2026-12-08): the balcony's flowers hang in a planter over the outside of its railing; windows look
+  older: fewer, larger panes (about 62 cm tall), chunkier sashes and glazing bars, weathered wood frames per window
+  (chipped off-white, green, bare brown) instead of clean white.
 - Not done, on purpose: wall bulge (invisible on a brick wall at RTS distance, would open gaps behind the stones).
 - Cost: 313k → 570k faces for this house; frame rate not measured yet.
 - What still reads as CG is material, for Phase 3: one flat beige for all stone, flat pale green moss stones, one even
   saturated orange over the roof.
 - Review tools: `Tools/Art/compare_closeups.py` (before/after close-ups per element from two tour runs). The PhotoTour
   now keeps running when its window loses focus.
+
+## Decision 2026-12-09 (FL): bake the whole look (option A)
+
+Measured on House1 at 4K (RTX 4070): 805k triangles, 59% of them chipped stone edges, cost ~5 ms per frame more than
+a kit house at the closest zoom and a 7-minute import per change; that does not scale to the town. So the small
+detail moves from geometry into one baked texture sheet per building, on plain `HDRP/Lit` (no new shader):
+
+- `Tools/Art/house_bake.py` (used by `build_house_1.py`): the house is built twice from the same random streams, in
+  full detail (bake source) and slim (no edge breakup, no slats, no hidden core or roof deck, plain edges). Hidden
+  faces (backs against the wall, undersides at the ground) are dropped. The slim house's faces get one unique UV
+  layout (smart project, fixed 0.0006 gap, box packing) and Cycles (OptiX) bakes colour, normal and roughness from the
+  detailed copy and occlusion (0.4 m reach) from the slim one into `Art/Textures/House1Baked` (4096, `_mask.png` =
+  HDRP mask). Glass, plants, lamp glow and the relief roof tiles keep their own materials.
+- Unity: `HouseMaterialLook.Baked`, `SurfaceMapping.UniqueUv`, `SurfaceTextures.LoadBaked` (imports at 4096).
+  House1 went from ~35 material slots to 6.
+- Result: 805k → 90k triangles (59k of them the balcony plants); whole script incl. bake ~40 s; Unity import
+  ~40 s instead of 7 min. 4K GPU time: closest zoom 47.8 → 36.8 ms, 26 m view 33.0 → 27.0 ms. Sheet: 66% used,
+  ~111 px/m (below D3's 256 px/m for tileables; looks fine at the closest zoom so far; a tiling detail map or a second
+  sheet are the options if it reads soft).
+- Gotcha: the Blender preview materials are now the source of the look, so they must match what Unity showed
+  (plaster under mortar, grime under weathered parts were missing at first and baked too pale).
+
+- Wall foot (2026-12-09, FL's review): the hard line where the house met the cobbles is gone. A downward HDRP decal
+  along each wall (dirt, damp joint, a little moss, fading out with a ragged edge over ~0.7 m) sits on the house's
+  measured footprint (`BuildingFootprint`), not its plot. Pulled forward from Phase 5 item 3 for the test house. The
+  decal alone still left a straight, crisp junction, so the bake also got: a ground plane during the occlusion bake
+  (walls darken towards the ground), a ragged damp/splash band on the wall's lowest ~35 cm (`add_damp`, not on the
+  debris), and a low bank of soil and grit lumps along the plinth (`build_debris`, own random stream).
 
 ## Phase 2: unique UVs and baked masks
 

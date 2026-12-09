@@ -677,3 +677,50 @@ Opening the project in Unity 6000.6.10f1 (batch test/build) rewrote `GraphicsSet
 - **@Ci: two shared decisions before Phase 1:** D1, use HDRP `LayeredLit` next to `HDRP/Lit`/`HDRP/Unlit` (built in,
   no new package; needs a `CLAUDE.md` rule change); D2, every building model gets a UV1 set and a baked mask
   texture, assigned on import. Details and alternatives are in the plan.
+
+## 2026-12-08 (FL/Claude) — House 1 test house: stone scans, rebuild menu
+
+- New Poly Haven CC0 sets in `Art/Textures`: `worn_rock_natural_01` (House 1 stone: `Stone`, `StoneDark`, `StoneGrime`;
+  replaces the smooth `beige_wall_001` plaster scan there) and `rock_pitted_mossy` (House 1 `Moss` stones, was flat
+  colour). Only House 1's materials changed; other buildings still use `beige_wall_001`.
+- New `Stilargo → Rebuild House 1` (`House1Assets.Rebuild`, batch `-executeMethod`) refreshes House 1's materials
+  and prefab without regenerating `World.prefab`.
+- House 1 (the showcase/test house for `docs/aaa-assets-plan.md`) now has a balcony and French window over the door,
+  smaller top-floor windows and per-window shutter states. Model only; no prefab or scene change.
+- **@Ci: see-through glass.** `HdrpMaterials.MakeTransparent(material, opacity)` (HDRP/Lit, alpha blend, specular kept)
+  and `HouseMaterialLook.Glazed(tint, smoothness, opacity)`; `BlenderHouseAssets` applies it to see-through looks.
+  Only House 1's `Glass` uses it (45%), so its curtains and a dark room show. Other houses keep opaque glass.
+- House 1 slots added: `Interior`, `CurtainRed`, `BrickInfill`, `Crack`, `ShutterBleached` (`distressed_painted_planks`),
+  `ShutterBare` (`weathered_planks`). One window is bricked up, two are broken (missing panes and a shutter, a
+  stair-step crack); the balcony is wide enough for its opened shutters. House 1's `Frame` is now scanned painted wood
+  (`distressed_painted_planks`) with new `FrameGreen` and `FrameBrown`; other houses' `Frame` is unchanged.
+
+## 2026-12-09 (FL/Claude) — House 1 baked (assets plan option A), new lighting preset
+
+- **@Ci: House 1 is now one baked texture sheet on plain `HDRP/Lit`** (details: `docs/aaa-assets-plan.md`, "Decision
+  2026-12-09"). New `Tools/Art/house_bake.py`; `build_house_1.py` builds the house twice and bakes. Editor additions:
+  `HouseMaterialLook.Baked`, `SurfaceMapping.UniqueUv`, `SurfaceTextures.LoadBaked`, a `UniqueUv` case in
+  `BlenderHouseAssets`. New texture set `Art/Textures/House1Baked`. House 1's old per-part materials
+  (`World/House1/*.mat`) are no longer used by the model. Other buildings unchanged.
+- **New lighting preset `clearAfternoon`** in `Lighting.json` (sun 45°, from the south-south-west, 5600 K, no haze),
+  used by the test-house PhotoTour. Matches with `presetName: random` can now draw it too.
+- Measured at 4K: the whole game is GPU-bound at ~30 fps (33 ms GPU in the town overview), far above the 6–10 ms
+  recorded on 2026-12-04. Not caused by House 1; worth a profiling pass.
+- **Contact shadows actually on now** (volume profile change). They were enabled in the volume, but the sun's
+  per-light contact-shadow flag was off, so they never rendered. `MatchLighting` and `PhotorealSceneDefaults.CreateSun`
+  now switch it on, and `PhotorealRenderingSetup` tunes them for the RTS camera: 0.6 m rays, out to 200 m, High
+  quality. Costs a little GPU; check it in the profiling pass.
+- **Wall foot (dirt where a wall meets the ground):** `StreetDetail.json` → new `wallFootReachMetres` (0.7; 0 turns it
+  off). `StreetDetailPlanner.AddWallFoot(plan, Footprint)` adds one strip per wall; `StreetDecals` projects it down
+  as an HDRP decal (new `WallFoot.png` from `make_atmosphere_textures.py`, made from the farm_soil and
+  rock_pitted_mossy scans). `AtmosphereAssets` gained `WallFoot` (`AssignBuildingWear(roofMoss, wallFoot)`), so
+  `Settings/AtmosphereAssets.asset` was rebuilt (`Build Atmosphere Assets`; only the new material added). So far only
+  the showcase house gets it (`AtmosphereInstaller`, `CitySpawner.ShowcaseBuilding`).
+- **New `BuildingFootprint` component:** `BlenderHouseAssets` now measures each house's footprint from its mesh when
+  it builds the prefab (`Core/City/GroundFootprint`: the outermost wall line at ground level, ignoring doorsteps and
+  pipes) and stores it on the prefab. Other Blender houses get it the next time their prefab is rebuilt.
+- **Heads-up (profile):** `Settings/PhotorealVolumeProfile.asset` in git is older than `PhotorealRenderingSetup.cs`
+  (since 2026-12-06 the code sets contact shadows to 0.6 m, opacity 0.9, quality High; the committed profile has
+  0.15 m / 1 / default). FL's other session ("Graphics quality improvements", same checkout) re-applied it along with
+  sun contact shadows in `MatchLighting.cs`; this session reverted the profile by mistake and then re-applied it with
+  `Apply Photoreal Rendering Settings`. Both files are left for that session to commit.

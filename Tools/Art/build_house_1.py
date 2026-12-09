@@ -4,8 +4,8 @@ Run headless from the repo root:
     blender --background --factory-startup --python Tools/Art/build_house_1.py -- [--preview <folder>]
 
 The concept: a narrow three-storey brick townhouse, two bays per facade, stone quoins, a mossy stone plinth,
-segmental stone window heads with keystones, olive louvred shutters, flower boxes, an arched front door with a
-lantern and a "24" plaque, a hipped terracotta roof with a skylight, a brick chimney and zinc gutters.
+segmental stone window heads with keystones, olive louvred shutters, a balcony with a planter, an arched front door with a
+lantern and a "24" plaque, a hipped terracotta roof, a brick chimney and zinc gutters.
 
 Conventions (Blender space, metres): origin at the bottom centre of the footprint, Z up, the front facade faces -Y,
 the "right side" of the concept faces +X. Material names are meant to be remapped to HDRP materials in Unity.
@@ -19,7 +19,55 @@ import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
+sys.path.append(str(Path(__file__).resolve().parent))
+import house_bake  # noqa: E402
+
 OUTPUT = Path("Assets/_Project/Art/Models/House1/House1.fbx")
+
+# Option A of docs/aaa-assets-plan.md: the house is built twice, once in full detail as the bake source and once slim,
+# and the full detail is baked into one texture sheet on the slim house. Glass, plants, the lamp's glow and the
+# relief roof tiles keep their own materials (see house_bake).
+BAKE = house_bake.BakeSpec("House1Baked", 4096, ("Glass", "PlantPink", "PlantRed", "LampGlow", "RoofTiles"))
+# Faces the camera never sees get no room in the baked sheet: those lying flat against a wall (within this many metres)
+# and facing into it, like the backs of stones, and those at ground level facing down.
+HIDDEN_FACE_TOLERANCE = 0.015
+FACING_INTO = -0.9
+
+
+class Fidelity:
+    """Which small detail a build carries as geometry: the detailed build everything, the slim one only the shapes."""
+
+    def __init__(self, is_detailed):
+        self.is_detailed = is_detailed
+
+    @property
+    def has_edge_breakup(self):
+        """Ragged, chipped masonry edges (most of the detailed house's triangles)."""
+        return self.is_detailed
+
+    @property
+    def has_louvres(self):
+        return self.is_detailed
+
+    @property
+    def has_core(self):
+        """The solid block inside the walls: never seen, so the slim house leaves it out and the bake wastes no space on it."""
+        return self.is_detailed
+
+    @property
+    def has_plants(self):
+        """The scans stay geometry in the exported house; the detailed copy only feeds the bake, so it needs none."""
+        return not self.is_detailed
+
+    @property
+    def has_number(self):
+        """The plaque's "24" is baked into the plaque, so only the detailed copy builds it."""
+        return self.is_detailed
+
+
+DETAILED = Fidelity(True)
+SLIM = Fidelity(False)
+fidelity = DETAILED
 BLEND_OUTPUT = Path("Tools/Art/Blend/House1.blend")
 
 WIDTH = 6.8
@@ -36,6 +84,11 @@ BAY_FRACTIONS = (0.29, 0.71)
 WINDOW_W = 0.95
 GROUND_WINDOW = (0.85, 1.95, 0.1)  # bottom, height to the arch spring, arch rise
 UPPER_WINDOW = (0.85, 1.55, 0.09)
+# The house's storeys differ like a real townhouse's: a full-height French window with a balcony above the door, and
+# smaller attic windows with an almost flat stone head on the top floor.
+BALCONY_WINDOW = (0.12, 2.28, 0.09)
+TOP_WINDOW = (0.8, 1.1, 0.04)
+TOP_WINDOW_NARROWER = 0.1
 DOOR = (0.22, 2.15, 0.6)
 DOOR_W = 1.2
 REVEAL = 0.22
@@ -72,11 +125,58 @@ DOORSTEP_BLOCKS = 3
 # Window frame layers (metres): outer frame, casement sash, glazing bar widths; panes per casement; how far each
 # pane of old glass may tip (degrees).
 FRAME_CASING = 0.07
-FRAME_SASH = 0.045
-FRAME_GLAZING_BAR = 0.022
+FRAME_SASH = 0.06
+FRAME_GLAZING_BAR = 0.032
 FRAME_MEETING_GAP = 0.004
-FRAME_PANE_ROWS = 3
+FRAME_PANE_HEIGHT = 0.62  # old casements: few, large panes, as many rows as fit about this tall
 GLASS_WOBBLE_DEGREES = 1.5
+# Each window is lived in differently: its shutters (weights of open, ajar, one leaf closed, both closed) and how far
+# its curtains are drawn (share of the window width per side). Picked from look_rng, so the house stays the same.
+SHUTTER_STATES = {"open": 0.55, "ajar": 0.15, "one_closed": 0.15, "closed": 0.15}
+SHUTTER_AJAR_DEGREES = (60.0, 110.0)
+SHUTTER_CLOSED_DEGREES = (176.0, 179.5)
+CURTAIN_DRAPE = (0.12, 0.5)
+# Pleated curtains (slot: weight; None = no curtain): a fold every CURTAIN_FOLD metres, CURTAIN_FOLD_DEPTH deep.
+CURTAINS = {None: 0.2, "Curtain": 0.55, "CurtainRed": 0.25}
+CURTAIN_FOLD = 0.06
+CURTAIN_FOLD_DEPTH = 0.025
+# Behind the glass a dark room, just in front of the house's solid core, so the glass shows curtains and depth.
+INTERIOR_DEPTH = 0.215
+GLASS_PREVIEW_OPACITY = 0.45
+# Shutter paint per window (slot: weight): fresh green, faded, sun-bleached grey, or bare wood with the paint gone.
+SHUTTER_PAINTS = {"Shutter": 0.5, "ShutterFaded": 0.2, "ShutterBleached": 0.2, "ShutterBare": 0.1}
+# Window frame paint per window (slot: weight): chipped off-white, green like the shutters, or bare brown wood.
+FRAME_PAINTS = {"Frame": 0.45, "FrameGreen": 0.3, "FrameBrown": 0.25}
+# How many windows (never the balcony's) are bricked up, broken, or have lost their shutters.
+BRICKED_UP_WINDOWS = 1
+BROKEN_WINDOWS = 2
+SHUTTERLESS_WINDOWS = 2
+INFILL_RECESS = 0.03  # a bricked-up window's infill sits this far behind the wall face
+BROKEN_PANE_KEEP = 0.45  # share of a broken window's panes still in place
+# Cracks step up (or down) through the brick joints from a damaged window: one course high and one or two half
+# bricks across per step, tapering from the widest to the narrowest width (metres).
+CRACK_STEPS = (9, 15)
+CRACK_COURSE = 0.075
+CRACK_HALF_BRICK = 0.11
+CRACK_WIDTH = (0.015, 0.045)
+CRACK_FALLEN_BRICK = 0.3  # chance per step that a brick beside the crack has fallen out
+CRACK_BRICK = (0.2, 0.06)  # a fallen brick's gap (along, up)
+CRACK_CLEARANCE = 0.75  # cracks stay this far from the corners (the quoins) and off the plinth and cornice
+CRACK_PROUD = 0.003
+CRACK_START_OUT = 0.4  # beyond the opening's edge, clear of its stone surround
+CRACK_DOWN_CHANCE = 0.5  # chance a damaged window also has a crack running down from its sill
+# Balcony: a stone slab on stepped corbels with an iron railing (metres), wide enough that the opened shutters fold
+# back inside the railing with this much room to spare.
+BALCONY_SHUTTER_ROOM = 0.12
+BALCONY_PLANTER_GAP = 0.03  # between the railing and the planter hooked over it
+BALCONY_PLANTER_RISE = 0.03  # the planter's top above the rail
+BALCONY_PLANTER_INSET = 0.25  # each end of the planter short of the balcony's ends
+BALCONY_DEPTH = 0.6
+BALCONY_SLAB = 0.12
+BALCONY_RAIL_HEIGHT = 0.95
+BALCONY_BAR_SPACING = 0.12
+LOOK_SEED = 5
+look_rng = random.Random(LOOK_SEED)
 # Old roofs settle between the rafters: each face dips by up to this much in its middle (metres; below ROOF_COVER so
 # the tiles never meet the deck), on a grid of this many cells along the eave and up the slope.
 ROOF_SAG = (0.025, 0.05)
@@ -84,7 +184,26 @@ ROOF_SAG_GRID = (12, 8)
 WELD_DISTANCE = 1e-5
 DOORSTEP_SETTLE = 0.012  # each step block has sunk or lifted by up to this much
 # Its own stream, so wearing the stones doesn't shift the random choices of the parts built after them (roof tiles).
-wear_rng = random.Random(7)
+WEAR_SEED = 7
+wear_rng = random.Random(WEAR_SEED)
+# The masonry wear's own stream: only the detailed build splits the stone's edges, which draws on it, so it must not
+# shift the draws of the parts built after it (roof sag, plants) between the two builds.
+BLOCK_SEED = 9
+DEBRIS_SEED = 13
+debris_rng = random.Random(DEBRIS_SEED)
+# Soil and grit piled against the foot of the walls, so the house doesn't meet the street along one clean line: this
+# many lumps per metre of wall, each this wide (along, out) and tall (metres), up to this far out from the plinth.
+DEBRIS_PER_METRE = 22
+DEBRIS_LUMP_WIDTH = (0.08, 0.3)
+DEBRIS_LUMP_HEIGHT = (0.008, 0.03)
+DEBRIS_REACH = 0.2
+DEBRIS_GRIT_SHARE = 0.25
+# The debris is ground, not wall: it takes no damp band (it would turn black against the street).
+GROUND_MATERIALS = ("Soil", "Grit")
+# Splash-back and damp darken the foot of every wall up to about this height (metres), raggedly, in the bake source.
+DAMP_HEIGHT = 0.35
+DAMP_DARKENING = 0.45
+block_rng = random.Random(BLOCK_SEED)
 BEVEL_ANGLE = math.radians(50)  # bevels boxes, leaves the rounder leaves, flowers and pipes alone
 # Edges sharper than this keep a hard crease; gentler ones (round tiles, pipes, arches) are shaded smooth.
 SMOOTH_ANGLE = math.radians(50)
@@ -101,20 +220,19 @@ ROOF_COVER = 0.06  # the tiled surface sits this far above the roof deck
 EAVE_EDGE = 0.07  # visible thickness of the tile course at the eaves
 
 CHIMNEY_XY = (1.5, -1.9)
-SKYLIGHT = (2, 5.0, 5.85, 1.4, 2.3)  # roof face, u range along the eave, p range up the slope (plan metres)
 
 MATERIALS = {
     "Mortar": (0.6, 0.55, 0.47),
     "Brick": (1.0, 0.97, 0.94),
     "Stone": (0.95, 0.93, 0.88),
     "StoneDark": (0.84, 0.8, 0.72),
-    "Moss": (0.3, 0.32, 0.17),
+    "Moss": (0.9, 0.92, 0.85),
     "RoofTiles": (1.0, 0.95, 0.9),
     "RoofTileC": (0.5, 0.2, 0.11),
     "RoofUnder": (0.25, 0.1, 0.06),
     "Zinc": (0.55, 0.57, 0.58),
     "Glass": (0.04, 0.05, 0.06),
-    "Frame": (0.78, 0.75, 0.68),
+    "Frame": (0.95, 0.93, 0.88),
     "Shutter": (1.0, 0.92, 0.55),
     "Curtain": (0.75, 0.72, 0.64),
     "Wood": (0.75, 0.7, 0.65),
@@ -125,14 +243,39 @@ MATERIALS = {
     "StoneGrime": (0.7, 0.65, 0.56),
     "ShutterFaded": (1.0, 1.0, 0.72),
     "BoxWood": (0.9, 0.82, 0.72),
+    "Interior": (0.03, 0.025, 0.02),
+    "CurtainRed": (0.42, 0.13, 0.1),
+    "BrickInfill": (0.86, 0.8, 0.76),
+    "Crack": (0.04, 0.035, 0.03),
+    "ShutterBleached": (0.95, 0.95, 0.93),
+    "ShutterBare": (0.95, 0.93, 0.9),
+    "FrameGreen": (0.85, 0.9, 0.85),
+    "Soil": (0.92, 0.86, 0.78),
+    "Grit": (0.95, 0.92, 0.86),
+    "FrameBrown": (1.0, 0.95, 0.9),
 }
 # Scanned CC0 textures (Poly Haven) under Assets/_Project/Art/Textures, with the metres one tile covers.
 # Unity applies the same sets in House1Assets; here they only make the .blend and previews honest.
 TEXTURES = {
     "Brick": ("brick_4", 1.05),
-    "Stone": ("beige_wall_001", 2.0),
-    "StoneDark": ("beige_wall_001", 2.0),
-    "StoneGrime": ("beige_wall_001", 2.0),
+    "Stone": ("worn_rock_natural_01", 2.0),
+    "StoneDark": ("worn_rock_natural_01", 2.0),
+    "StoneGrime": ("worn_rock_natural_01", 2.0),
+    "Moss": ("rock_pitted_mossy", 1.0),
+    # As HouseMaterialLook.Plastered (Unity's mortar before the bake): the plaster scan under the mortar colour.
+    "Mortar": ("white_plaster_rough_01", 2.5),
+    # As HouseMaterialLook.Weathered (their Unity looks before the bake): blotchy dirt and run-off under the colour.
+    "RoofTileC": ("weathered_grime", 2.5),
+    "Zinc": ("weathered_grime", 2.5),
+    "Terracotta": ("weathered_grime", 2.5),
+    "BrickInfill": ("brick_4", 1.05),
+    "ShutterBleached": ("distressed_painted_planks", 1.5),
+    "ShutterBare": ("weathered_planks", 1.5),
+    "Frame": ("distressed_painted_planks", 2.5),
+    "Soil": ("farm_soil", 1.0),
+    "Grit": ("worn_rock_natural_01", 0.5),
+    "FrameGreen": ("green_rough_planks", 2.5),
+    "FrameBrown": ("weathered_planks", 2.5),
     "Wood": ("weathered_planks", 2.0),
     "BoxWood": ("worn_planks", 1.4),
     "Shutter": ("green_rough_planks", 1.5),
@@ -157,19 +300,41 @@ UPRIGHT_PLANTS = 24
 HANGING_PLANTS = 14
 PLANT_SCALE = (1.1, 1.6)
 PLANT_SINK = 0.12  # plants start below the soil so their bare lower stems are hidden
+# Trailing plants spill over the box's front lip and hang down its face: rooted this far in front of it, mostly
+# pointing down (outward share of their axis), smaller than the upright ones, cut off this far below the box.
+HANGING_OUT = 0.03
+HANGING_LEAN = (0.15, 0.35)
+HANGING_SCALE = 0.75
+HANGING_MAX_DROP = 0.35
+# Nothing may show behind the box's front below the soil: not inside the box, not under it, not just past its ends.
+BOX_CLIP_END_MARGIN = 0.3
 PLANT_DECIMATE = 0.22  # the scans are dense; at window-box distance a fifth of the triangles reads the same
 
-BOX_CENTRE_PROUD = 0.22
 BOX_DEPTH = 0.24
 BOX_HEIGHT = 0.22
-BOX_EXTRA_LENGTH = 0.0  # beyond the window width: none, so the box sits between the opened shutters
 SOIL_TOP = 0.21  # above the box bottom
 
-window_boxes = []  # (side, s, base) of every flower box, planted once the house mesh is built
+window_boxes = []  # every FlowerBox, planted once the house mesh is built
+
+
+class FlowerBox:
+    """Where a flower box stands: its facade, centre along it (s), bottom height, half length and centre depth."""
+
+    def __init__(self, side, s, base, half_length, depth):
+        self.side = side
+        self.s = s
+        self.base = base
+        self.half_length = half_length
+        self.depth = depth
+
+    @property
+    def front(self):
+        return self.depth + BOX_DEPTH / 2
 
 MATERIAL_INDEX = {name: index for index, name in enumerate(MATERIALS)}
 
-rng = random.Random(24)
+RNG_SEED = 24
+rng = random.Random(RNG_SEED)
 
 
 # ---------------------------------------------------------------- mesh helpers
@@ -239,6 +404,12 @@ class Mesh:
                                        depth=axis.length, matrix=matrix)
         self._paint(result["verts"], material)
 
+    def lump(self, centre, size, material):
+        """A squashed icosphere of size (x, y, z), for soil and pebbles."""
+        matrix = Matrix.Translation(centre) @ Matrix.Diagonal((*size, 1.0))
+        result = bmesh.ops.create_icosphere(self.bm, subdivisions=1, radius=0.5, matrix=matrix)
+        self._paint(result["verts"], material)
+
     def sphere(self, centre, radius, material):
         result = bmesh.ops.create_icosphere(self.bm, subdivisions=1, radius=radius, matrix=Matrix.Translation(centre))
         self._paint(result["verts"], material)
@@ -254,14 +425,15 @@ class Mesh:
                 continue
             centre = sum((v.co for v in island), Vector()) / len(island)
             for vert in island:
-                vert.co += Vector([wear_rng.uniform(-CORNER_JITTER, CORNER_JITTER) for _ in range(3)])
-            if wear_rng.random() < CHIP_CHANCE:
-                chipped = wear_rng.choice(island)
-                chipped.co += (centre - chipped.co).normalized() * wear_rng.uniform(*CHIP_DEPTH)
-        self._split_hard_edges()
+                vert.co += Vector([block_rng.uniform(-CORNER_JITTER, CORNER_JITTER) for _ in range(3)])
+            if block_rng.random() < CHIP_CHANCE:
+                chipped = block_rng.choice(island)
+                chipped.co += (centre - chipped.co).normalized() * block_rng.uniform(*CHIP_DEPTH)
+        if fidelity.has_edge_breakup:
+            self._split_hard_edges()
         weights = self.bm.edges.layers.float.get(BEVEL_WEIGHT_LAYER) or self.bm.edges.layers.float.new(BEVEL_WEIGHT_LAYER)
         for edge in self.bm.edges:
-            edge[weights] = wear_rng.uniform(*EDGE_WEAR_RANGE) if self._is_hard(edge) else 0.0
+            edge[weights] = block_rng.uniform(*EDGE_WEAR_RANGE) if self._is_hard(edge) else 0.0
 
     @staticmethod
     def _is_mortar(face):
@@ -412,12 +584,18 @@ def jamb_width(course):
 class Opening:
     """A window or door with a segmental (or round) arch head."""
 
-    def __init__(self, s, spec, width, kind, flowers=False):
+    def __init__(self, s, spec, width, kind, balcony=False):
         self.s = s
         self.bottom, self.height, self.rise = spec
         self.width = width
         self.kind = kind
-        self.flowers = flowers
+        self.balcony = balcony
+        # How the window has fared and is kept; assign_window_looks sets these for the house as a whole.
+        self.fate = "whole"
+        self.has_shutters = True
+        self.paint = "Shutter"
+        self.curtain = "Curtain"
+        self.frame = "Frame"
         half = width / 2
         self.radius = (half * half + self.rise * self.rise) / (2 * self.rise)
         self.centre_h = self.spring + self.rise - self.radius
@@ -468,10 +646,11 @@ def openings(side):
             result.append(Opening(s, DOOR, DOOR_W, "door"))
         else:
             result.append(Opening(s, GROUND_WINDOW, WINDOW_W + 0.1, "window"))
-        first_floor_flowers = side.index == FRONT or (side.index == RIGHT and k == 1)
-        bottom, height, rise = UPPER_WINDOW
-        result.append(Opening(s, (GROUND_STOREY + bottom, height, rise), WINDOW_W, "window", first_floor_flowers))
-        result.append(Opening(s, (GROUND_STOREY + UPPER_STOREY + bottom, height, rise), WINDOW_W, "window"))
+        has_balcony = side.index == FRONT and k == 1
+        bottom, height, rise = BALCONY_WINDOW if has_balcony else UPPER_WINDOW
+        result.append(Opening(s, (GROUND_STOREY + bottom, height, rise), WINDOW_W, "window", has_balcony))
+        bottom, height, rise = TOP_WINDOW
+        result.append(Opening(s, (GROUND_STOREY + UPPER_STOREY + bottom, height, rise), WINDOW_W - TOP_WINDOW_NARROWER, "window"))
     return result
 
 
@@ -520,6 +699,23 @@ def in_opening_column(holes, s, h0, h1):
     return any(o.left - 0.4 < s < o.right + 0.4 and h0 < o.top + ARCH_THICK and h1 > o.bottom - 0.2 for o in holes)
 
 
+def build_debris(mesh, side, holes):
+    """Soil and grit piled against the plinth, half sunk into the street, so the wall meets the ground along a ragged
+    edge. None in front of the door, where the step stands."""
+    doors = [o for o in holes if o.kind == "door"]
+    for _ in range(int(side.length * DEBRIS_PER_METRE)):
+        s = debris_rng.uniform(-PLINTH_PROUD, side.length + PLINTH_PROUD)
+        along, out = debris_rng.uniform(*DEBRIS_LUMP_WIDTH), debris_rng.uniform(*DEBRIS_LUMP_WIDTH)
+        height = debris_rng.uniform(*DEBRIS_LUMP_HEIGHT)
+        d = PLINTH_PROUD + debris_rng.uniform(-0.02, DEBRIS_REACH) * debris_rng.random()
+        material = "Grit" if debris_rng.random() < DEBRIS_GRIT_SHARE else "Soil"
+        if any(door.left - 0.4 < s < door.right + 0.4 for door in doors):
+            continue
+        centre = side.point(s, 0.0, d)
+        world_size = side.along * along + side.outward * out
+        mesh.lump(centre, (abs(world_size.x) + 0.01, abs(world_size.y) + 0.01, height * 2), material)
+
+
 def build_weathering(mesh, side, holes):
     """Moss along the top of the plinth; dirt and run-off come from the weathered_grime texture in Unity."""
     for _ in range(rng.randint(10, 16)):
@@ -533,6 +729,8 @@ def build_weathering(mesh, side, holes):
 # ---------------------------------------------------------------- walls
 
 def build_core(mesh):
+    if not fidelity.has_core:
+        return
     inset = 2 * CORE_INSET
     mesh.box((0, 0, EAVES / 2), (WIDTH - inset, DEPTH - inset, EAVES), "Mortar")
 
@@ -540,6 +738,7 @@ def build_core(mesh):
 def build_wall(mesh, masonry, side, holes):
     build_backing(mesh, side, holes)
     build_plinth(masonry, side, holes)
+    build_debris(mesh, side, holes)
     build_weathering(mesh, side, holes)
     build_quoins(masonry, side)
     build_cornice(masonry, side)
@@ -613,10 +812,16 @@ def build_opening(mesh, masonry, side, opening):
         build_door(mesh, side, opening)
         build_doorstep(masonry, side, opening)
         return
+    if opening.fate == "bricked":
+        build_infill(mesh, side, opening)
+        return
     build_glazing(mesh, side, opening)
-    build_shutters(mesh, side, opening)
-    if opening.flowers:
-        build_flower_box(mesh, side, opening)
+    if opening.has_shutters:
+        build_shutters(mesh, side, opening)
+    if opening.balcony:
+        build_balcony(mesh, masonry, side, opening)
+    if opening.fate == "broken":
+        build_cracks(mesh, side, opening)
 
 
 def build_reveal(mesh, side, opening):
@@ -641,7 +846,7 @@ def build_surround(mesh, side, opening):
                      (width, height, SURROUND_PROUD), material)
             bed_in_mortar(mesh, side, (edge + sign * width / 2, (bottom + top) / 2), (width, top - bottom, SURROUND_PROUD))
     build_arch(mesh, side, opening)
-    if opening.kind != "door":
+    if opening.kind != "door" and not opening.balcony:
         side.box(mesh, opening.s, opening.bottom - 0.07, 0.07, (opening.width + 0.5, 0.12, 0.14), "Stone")
         side.box(mesh, opening.s, opening.bottom - 0.16, 0.035, (opening.width + 0.38, 0.06, 0.07), "StoneDark")
 
@@ -670,11 +875,81 @@ def build_arch(mesh, side, opening):
 
 def build_glazing(mesh, side, opening):
     back = -REVEAL + 0.07
-    curtain = back - 0.05
-    drape = opening.width * 0.3
-    side.quad(mesh, opening.left, opening.left + drape, opening.bottom + 0.1, opening.spring, curtain, "Curtain")
-    side.quad(mesh, opening.right - drape, opening.right, opening.bottom + 0.1, opening.spring, curtain, "Curtain")
+    mesh.poly([side.point(s, h, -INTERIOR_DEPTH) for s, h in opening_outline(opening)], "Interior", side.outward)
+    if opening.curtain is not None:
+        build_curtains(mesh, side, opening, back - 0.05)
     build_frame(mesh, side, opening, back)
+
+
+def opening_outline(opening):
+    """The hole's outline (s, h), counter-clockwise: its sill, then back over the arched head."""
+    arc = opening.arc(opening.radius, 10)
+    return [(opening.left, opening.bottom), (opening.right, opening.bottom)] + [(s, h) for s, h, _ in reversed(arc)]
+
+
+def build_curtains(mesh, side, opening, d):
+    """Two pleated curtains drawn in from the sides, each as far as this household leaves them."""
+    drape = opening.width * look_rng.uniform(*CURTAIN_DRAPE)
+    h0, h1 = opening.bottom + 0.1, opening.spring
+    for s0, s1 in ((opening.left, opening.left + drape), (opening.right - drape, opening.right)):
+        folds = max(2, int((s1 - s0) / CURTAIN_FOLD))
+        xs = [s0 + (s1 - s0) * k / folds for k in range(folds + 1)]
+        for k, (a, b) in enumerate(zip(xs, xs[1:])):
+            da, db = (d, d + CURTAIN_FOLD_DEPTH) if k % 2 == 0 else (d + CURTAIN_FOLD_DEPTH, d)
+            mesh.poly([side.point(a, h0, da), side.point(b, h0, db), side.point(b, h1, db), side.point(a, h1, da)],
+                      opening.curtain, side.outward)
+
+
+def build_infill(mesh, side, opening):
+    """A window bricked up long ago: newer brick fills the hole a little behind the wall face; the stone stays."""
+    mesh.poly([side.point(s, h, -INFILL_RECESS) for s, h in opening_outline(opening)], "BrickInfill", side.outward)
+
+
+def build_cracks(mesh, side, opening):
+    """Damage: a crack stepping up through the brick joints from one top corner and, sometimes, one down from the sill
+    on the same side, both running away from the window."""
+    sign = look_rng.choice((-1, 1))
+    corner = opening.s + sign * (opening.width / 2 + CRACK_START_OUT)
+    field = ((CRACK_CLEARANCE, side.length - CRACK_CLEARANCE), (PLINTH + 0.15, EAVES - CORNICE - 0.15))
+    build_crack(mesh, side, (corner, opening.top + 0.1), ((sign, 1), field))
+    if look_rng.random() < CRACK_DOWN_CHANCE:
+        build_crack(mesh, side, (corner, opening.bottom - 0.2), ((sign, -1), field))
+
+
+def build_crack(mesh, side, start, course):
+    """A stair-step crack from start, narrowing as it runs; course = ((along, up) as signs, the brick field
+    ((s_min, s_max), (h_min, h_max)) it must stay inside). Where a brick beside it has fallen out, a dark gap shows."""
+    (s, h), ((along, up), ((s_min, s_max), (h_min, h_max))) = start, course
+
+    def inside(cs, ch):
+        return s_min <= cs <= s_max and h_min <= ch <= h_max
+
+    if not inside(s, h):
+        return
+    points = [(s, h)]
+    for _ in range(look_rng.randint(*CRACK_STEPS)):
+        step_h = h + up * CRACK_COURSE
+        step_s = s + along * CRACK_HALF_BRICK * look_rng.choice((1, 1, 2))
+        if not (inside(s, step_h) and inside(step_s, step_h)):
+            break
+        h = step_h
+        points.append((s, h))
+        s = step_s
+        points.append((s, h))
+        if look_rng.random() < CRACK_FALLEN_BRICK:
+            width, height = CRACK_BRICK
+            side.quad(mesh, s - along * width, s, h, h + up * height, CRACK_PROUD, "Crack")
+    if len(points) < 2:
+        return
+    widest, narrowest = CRACK_WIDTH[1], CRACK_WIDTH[0]
+    for k, ((s0, h0), (s1, h1)) in enumerate(zip(points, points[1:])):
+        half = (widest + (narrowest - widest) * k / (len(points) - 1)) / 2
+        length = math.hypot(s1 - s0, h1 - h0)
+        # Offsets across the segment, extended by half a width along it so the steps join without gaps.
+        ns, nh = -(h1 - h0) / length * half, (s1 - s0) / length * half
+        es, eh = (s1 - s0) / length * half, (h1 - h0) / length * half
+        corners = [(s0 - es - ns, h0 - eh - nh), (s1 + es - ns, h1 + eh - nh), (s1 + es + ns, h1 + eh + nh), (s0 - es + ns, h0 - eh + nh)]
+        mesh.poly([side.point(cs, ch, CRACK_PROUD) for cs, ch in corners], "Crack", side.outward)
 
 
 def build_frame(mesh, side, opening, back):
@@ -688,41 +963,47 @@ def build_frame(mesh, side, opening, back):
     # The jambs run up into the arched head (and sit a few mm behind its face) so no gap opens where the two meet.
     jamb_top = opening.spring + casing
     for s in (opening.left + casing / 2, opening.right - casing / 2):
-        side.box(mesh, s, (opening.bottom + jamb_top) / 2, casing_d - 0.004, (casing, jamb_top - opening.bottom, 0.062), "Frame")
+        side.box(mesh, s, (opening.bottom + jamb_top) / 2, casing_d - 0.004, (casing, jamb_top - opening.bottom, 0.062), opening.frame)
     for h in (opening.bottom + casing / 2, transom):
-        side.box(mesh, opening.s, h, casing_d, (inner_right - inner_left, casing, 0.07), "Frame")
+        side.box(mesh, opening.s, h, casing_d, (inner_right - inner_left, casing, 0.07), opening.frame)
     arc = opening.arc(opening.radius - casing / 2, 8)
     for (s0, h0, _), (s1, h1, _) in zip(arc, arc[1:]):
         side.block(mesh, [(s0, h0 - casing / 2), (s1, h1 - casing / 2), (s1, h1 + casing / 2), (s0, h0 + casing / 2)],
-                   back - 0.01, back + 0.06, "Frame")
+                   back - 0.01, back + 0.06, opening.frame)
     # Two casements meeting in the middle, their frames a step in front of the outer frame.
     sash_bottom, sash_top = opening.bottom + casing, transom - casing / 2
     sash_d = back + 0.045
     for s0, s1 in ((inner_left, opening.s - FRAME_MEETING_GAP / 2), (opening.s + FRAME_MEETING_GAP / 2, inner_right)):
         middle = (sash_bottom + sash_top) / 2
         for s in (s0 + sash / 2, s1 - sash / 2):
-            side.box(mesh, s, middle, sash_d, (sash, sash_top - sash_bottom, 0.045), "Frame")
+            side.box(mesh, s, middle, sash_d, (sash, sash_top - sash_bottom, 0.045), opening.frame)
         for h in (sash_bottom + sash / 2, sash_top - sash / 2):
-            side.box(mesh, (s0 + s1) / 2, h, sash_d, (s1 - s0 - 2 * sash, sash, 0.045), "Frame")
-        build_panes(mesh, side, (s0 + sash, s1 - sash), (sash_bottom + sash, sash_top - sash), back + 0.012)
-        rows = FRAME_PANE_ROWS
+            side.box(mesh, (s0 + s1) / 2, h, sash_d, (s1 - s0 - 2 * sash, sash, 0.045), opening.frame)
+        rows = max(2, round((sash_top - sash_bottom) / FRAME_PANE_HEIGHT))
+        keep = BROKEN_PANE_KEEP if opening.fate == "broken" else 1.0
+        build_panes(mesh, side, (s0 + sash, s1 - sash), (sash_bottom + sash, sash_top - sash), (back + 0.012, rows, keep))
         for k in range(1, rows):
             h = sash_bottom + sash + (sash_top - sash_bottom - 2 * sash) * k / rows
-            side.box(mesh, (s0 + s1) / 2, h, back + 0.015, (s1 - s0 - 2 * sash, glazing_bar, 0.03), "Frame")
+            side.box(mesh, (s0 + s1) / 2, h, back + 0.017, (s1 - s0 - 2 * sash, glazing_bar, 0.035), opening.frame)
     fan = [(inner_left, transom + casing / 2), (inner_right, transom + casing / 2)]
     fan += [(s, h) for s, h, _ in reversed(opening.arc(opening.radius - casing, 8)) if h > transom + casing / 2]
-    mesh.poly([side.point(s, h, back + 0.012) for s, h in fan], "Glass", side.outward)
+    # A flat-headed window has no room above its transom for a fanlight; a broken one may have lost it.
+    if len(fan) >= 3 and (opening.fate != "broken" or look_rng.random() < BROKEN_PANE_KEEP):
+        mesh.poly([side.point(s, h, back + 0.012) for s, h in fan], "Glass", side.outward)
 
 
-def build_panes(mesh, side, s_range, h_range, d):
-    """One sheet of glass per pane, each tipped by a fraction of a degree: old glass is never quite flat."""
-    rows = FRAME_PANE_ROWS
+def build_panes(mesh, side, s_range, h_range, layout):
+    """One sheet of glass per pane, each tipped by a fraction of a degree: old glass is never quite flat.
+    layout = (depth, rows, share of panes still in place)."""
+    d, rows, keep = layout
     (s0, s1), (h0, h1) = s_range, h_range
     step = (h1 - h0) / rows
     tilt = math.tan(math.radians(GLASS_WOBBLE_DEGREES))
     for k in range(rows):
         b, t = h0 + k * step, h0 + (k + 1) * step
         tilt_s, tilt_h = wear_rng.uniform(-tilt, tilt), wear_rng.uniform(-tilt, tilt)
+        if look_rng.random() >= keep:
+            continue
         sc, hc = (s0 + s1) / 2, (b + t) / 2
         corners = [(s0, b), (s1, b), (s1, t), (s0, t)]
         mesh.poly([side.point(s, h, d + tilt_s * (s - sc) + tilt_h * (h - hc)) for s, h in corners], "Glass", side.outward)
@@ -733,11 +1014,13 @@ def build_shutters(mesh, side, opening):
     height = opening.top - opening.bottom
     mid = opening.bottom + height / 2
     rail = 0.06
-    paint = "ShutterFaded" if rng.random() < 0.15 else "Shutter"
+    paint = opening.paint
     hinge_d = SURROUND_PROUD + SHUTTER_CLEARANCE - SHUTTER_BOARD_BACK
-    for sign in (-1, 1):
+    for sign, degrees in zip((-1, 1), shutter_angles(opening)):
+        if degrees is None:
+            continue
         hinge = opening.s + sign * opening.width / 2
-        leaf = side.swung(hinge, hinge_d, sign, math.radians(wear_rng.uniform(*SHUTTER_OPEN_DEGREES)))
+        leaf = side.swung(hinge, hinge_d, sign, math.radians(degrees))
         centre = width / 2
         jitter = rng.uniform(-0.008, 0.008)
         leaf.box(mesh, centre, mid, 0.04 + jitter, (width, height, 0.025), paint)
@@ -745,9 +1028,88 @@ def build_shutters(mesh, side, opening):
             leaf.box(mesh, centre, h, 0.065 + jitter, (width, rail, 0.025), paint)
         for s in (rail / 2, width - rail / 2):
             leaf.box(mesh, s, mid, 0.065 + jitter, (rail, height, 0.025), paint)
-        build_louvres(mesh, leaf, centre, mid, (width - 2 * rail, height - 3 * rail), paint)
+        if fidelity.has_louvres:
+            build_louvres(mesh, leaf, centre, mid, (width - 2 * rail, height - 3 * rail), paint)
         for h in (mid - height * 0.32, mid + height * 0.32):
             leaf.box(mesh, 0.0, h, 0.06, (0.04, 0.025, 0.03), "Iron")
+
+
+def shutter_angles(opening):
+    """How far each leaf (left, right) stands open, in degrees from lying back against the wall (0) to shut (180).
+"""
+    if opening.balcony:
+        # The balcony is in use: its shutters stand open, folded back inside the railing.
+        return [look_rng.uniform(*SHUTTER_OPEN_DEGREES) for _ in range(2)]
+    state = weighted_choice(SHUTTER_STATES)
+    opened = [look_rng.uniform(*SHUTTER_OPEN_DEGREES) for _ in range(2)]
+    if state == "ajar":
+        opened[look_rng.randrange(2)] = look_rng.uniform(*SHUTTER_AJAR_DEGREES)
+    if state == "one_closed":
+        opened[look_rng.randrange(2)] = look_rng.uniform(*SHUTTER_CLOSED_DEGREES)
+    if state == "closed":
+        opened = [look_rng.uniform(*SHUTTER_CLOSED_DEGREES) for _ in range(2)]
+    if opening.fate == "broken":
+        opened[look_rng.randrange(2)] = None  # torn off
+    return opened
+
+
+def assign_window_looks(facades):
+    """Decides for the whole house which windows are bricked up, broken or without shutters, and every window's
+    shutter paint and curtains. facades: (side, openings) pairs. The balcony window stays whole; broken
+    windows are on different walls, the first on one the camera sees (front or right)."""
+    windows = [(side, o) for side, holes in facades for o in holes if o.kind == "window"]
+    for _, opening in windows:
+        opening.paint = weighted_choice(SHUTTER_PAINTS)
+        opening.curtain = weighted_choice(CURTAINS)
+        opening.frame = weighted_choice(FRAME_PAINTS)
+    plain = [(side, o) for side, o in windows if not o.balcony]
+    look_rng.shuffle(plain)
+    plain.sort(key=lambda pair: pair[0].index not in (FRONT, RIGHT))
+    damaged_sides = set()
+    for side, opening in plain:
+        if len(damaged_sides) < BROKEN_WINDOWS and side.index not in damaged_sides:
+            opening.fate = "broken"
+            damaged_sides.add(side.index)
+    rest = [(side, o) for side, o in plain if o.fate == "whole"]
+    look_rng.shuffle(rest)
+    for _, opening in rest[:BRICKED_UP_WINDOWS]:
+        opening.fate = "bricked"
+    for _, opening in rest[BRICKED_UP_WINDOWS:BRICKED_UP_WINDOWS + SHUTTERLESS_WINDOWS]:
+        opening.has_shutters = False
+
+
+def weighted_choice(weights):
+    return look_rng.choices(list(weights), weights=list(weights.values()))[0]
+
+
+def build_balcony(mesh, masonry, side, opening):
+    """A stone slab on stepped corbels in front of the French window, with an iron railing round its edge."""
+    leaf = opening.width / 2 + SHUTTER_OVERLAP
+    width = opening.width + 2 * (leaf + BALCONY_SHUTTER_ROOM)
+    top = opening.bottom - 0.01
+    side.box(masonry, opening.s, top - BALCONY_SLAB / 2, BALCONY_DEPTH / 2, (width, BALCONY_SLAB, BALCONY_DEPTH), "Stone")
+    for s in (opening.s - width / 2 + 0.15, opening.s + width / 2 - 0.15):
+        for k, depth in enumerate((0.45, 0.32, 0.2)):
+            side.box(masonry, s, top - BALCONY_SLAB - 0.06 - 0.12 * k, depth / 2, (0.18, 0.12, depth), "Stone")
+    rail_top = top + BALCONY_RAIL_HEIGHT
+    front = BALCONY_DEPTH - 0.04
+    side.box(mesh, opening.s, rail_top, front, (width - 0.04, 0.045, 0.05), "Iron")
+    side.box(mesh, opening.s, top + 0.08, front, (width - 0.04, 0.025, 0.025), "Iron")
+    bars = int((width - 0.04) / BALCONY_BAR_SPACING)
+    for i in range(bars + 1):
+        s = opening.s - (width - 0.04) / 2 + i * (width - 0.04) / bars
+        side.box(mesh, s, (top + rail_top) / 2, front, (0.018, rail_top - top, 0.018), "Iron")
+    for edge in (opening.s - width / 2 + 0.02, opening.s + width / 2 - 0.02):
+        side.box(mesh, edge, rail_top, front / 2, (0.05, 0.045, front), "Iron")
+        side.box(mesh, edge, top + 0.08, front / 2, (0.025, 0.025, front), "Iron")
+        d = BALCONY_BAR_SPACING
+        while d < front:
+            side.box(mesh, edge, (top + rail_top) / 2, d, (0.018, rail_top - top, 0.018), "Iron")
+            d += BALCONY_BAR_SPACING
+    # A planter hooked over the outside of the railing, its top just above the rail, as balcony boxes hang.
+    planter_depth = front + BALCONY_PLANTER_GAP + BOX_DEPTH / 2
+    place_flower_box(mesh, FlowerBox(side, opening.s, rail_top + BALCONY_PLANTER_RISE - BOX_HEIGHT,
+                                     width / 2 - BALCONY_PLANTER_INSET, planter_depth))
 
 
 def build_louvres(mesh, side, centre, mid, size, paint):
@@ -768,18 +1130,17 @@ def build_louvres(mesh, side, centre, mid, size, paint):
             mesh.hexahedron(top, under, paint)
 
 
-def build_flower_box(mesh, side, opening):
-    """A wooden window box; the scanned plants are added after the house mesh is built (see build_plants)."""
-    base = opening.bottom - 0.12
-    length = opening.width + BOX_EXTRA_LENGTH
-    side.box(mesh, opening.s, base + BOX_HEIGHT / 2, BOX_CENTRE_PROUD, (length, BOX_HEIGHT, BOX_DEPTH), "BoxWood")
-    side.box(mesh, opening.s, base + SOIL_TOP - 0.005, BOX_CENTRE_PROUD, (length - 0.08, 0.01, BOX_DEPTH - 0.06), "Wood")  # soil
-    window_boxes.append((side, opening.s, base, length / 2))
+def place_flower_box(mesh, box):
+    """A wooden box with its soil; the plants go in once the house mesh is built (see build_plants)."""
+    length = 2 * box.half_length
+    box.side.box(mesh, box.s, box.base + BOX_HEIGHT / 2, box.depth, (length, BOX_HEIGHT, BOX_DEPTH), "BoxWood")
+    box.side.box(mesh, box.s, box.base + SOIL_TOP - 0.005, box.depth, (length - 0.08, 0.01, BOX_DEPTH - 0.06), "Wood")  # soil
+    window_boxes.append(box)
 
 
 def import_plant_templates():
     bpy.ops.import_scene.gltf(filepath=str(PLANT_SOURCE.resolve()))
-    # The two smallest scans are single shoots; only the bushy ones build a full window box.
+    # The two smallest scans are single shoots; only the bushy ones fill a planter.
     templates = sorted((o for o in bpy.context.scene.objects if o.type == "MESH" and o.name.startswith("periwinkle_plant")),
                        key=lambda o: len(o.data.polygons))[2:]
     if not templates:
@@ -821,18 +1182,20 @@ def plant(template, material, matrix):
     return obj
 
 
-def clip_outside_box(obj, side, s, base, half_length):
+def clip_outside_box(obj, box):
     """Deletes the parts of a plant that would show through the box or the wall: below the soil inside the box, or
     behind the facade. The scans are whole plants, so whatever is sunk into the soil would poke out of the box sides."""
-    front = BOX_CENTRE_PROUD + BOX_DEPTH / 2
+    side, s, base, half_length, front = box.side, box.s, box.base, box.half_length, box.front
     soil = base + SOIL_TOP
     to_world = obj.matrix_world
 
     def hidden(co):
         offset = to_world @ co - side.origin
         d, h = offset.dot(side.outward), offset.z
-        inside_box = abs(offset.dot(side.along) - s) < half_length + 0.02 and d < front + 0.01 and h < soil
-        return d < 0.0 or inside_box
+        near_box = abs(offset.dot(side.along) - s) < half_length + BOX_CLIP_END_MARGIN
+        behind_box_front = near_box and d < front + 0.01 and h < soil
+        too_long = h < base - HANGING_MAX_DROP
+        return d < 0.0 or behind_box_front or too_long
 
     bm = bmesh.new()
     bm.from_mesh(obj.data)
@@ -852,29 +1215,31 @@ def plant_matrix(position, up, along, scale):
 
 
 def build_plants():
-    """Scanned plants in every window box: a row standing in the soil and a row hanging over the front edge."""
+    """Scanned plants in every flower box (the balcony's planter): a row standing in the soil and a row hanging over
+    the front edge."""
     templates, materials = import_plant_templates()
     up = Vector((0, 0, 1))
     planted = []
     for box in window_boxes:
-        side, s, base, half_length = box
-        span = half_length - 0.04
+        side, s, base, span = box.side, box.s, box.base, box.half_length - 0.04
         for k in range(UPRIGHT_PLANTS):
             u = -span + (k + rng.uniform(0.2, 0.8)) * 2 * span / UPRIGHT_PLANTS
-            where = side.point(s + u, base + SOIL_TOP - PLANT_SINK, BOX_CENTRE_PROUD + rng.uniform(-0.07, 0.07))
+            where = side.point(s + u, base + SOIL_TOP - PLANT_SINK, box.depth + rng.uniform(-0.07, 0.07))
             planted.append((box, where, up))
         for k in range(HANGING_PLANTS):
             u = -span + (k + rng.uniform(0.2, 0.8)) * 2 * span / HANGING_PLANTS
-            # Rooted on the box's top front edge, so they spill over it instead of growing out through its front.
-            where = side.point(s + u, base + SOIL_TOP, BOX_CENTRE_PROUD + BOX_DEPTH / 2)
-            droop = side.outward * rng.uniform(0.7, 1.0) - up * rng.uniform(0.4, 0.75)
+            # Rooted just in front of the box's top front edge and pointing mostly down, so they spill over the lip
+            # and hang down its face instead of sticking out like a bush.
+            where = side.point(s + u, base + SOIL_TOP, box.front + HANGING_OUT)
+            droop = side.outward * rng.uniform(*HANGING_LEAN) - up
             planted.append((box, where, droop))
     objects = []
     for box, where, direction in planted:
-        side, s, base, half_length = box
+        side = box.side
         material = materials["PlantRed" if rng.random() < 0.55 else "PlantPink"]
-        obj = plant(rng.choice(templates), material, plant_matrix(where, direction, side.along, rng.uniform(*PLANT_SCALE)))
-        clip_outside_box(obj, side, s, base, half_length)
+        scale = rng.uniform(*PLANT_SCALE) * (HANGING_SCALE if direction.z < 0 else 1.0)
+        obj = plant(rng.choice(templates), material, plant_matrix(where, direction, side.along, scale))
+        clip_outside_box(obj, box)
         objects.append(obj)
     for template in templates:
         bpy.data.objects.remove(template)
@@ -956,13 +1321,13 @@ def build_roof(mesh):
         def at(u, p, lift=0.0):
             return start + along * u + inward * p + up * (base + p * rise) + normal * lift
 
-        mesh.poly([at(0, 0), at(length, 0), at(length - run, run), at(run, run)], "RoofUnder", normal)
+        if fidelity.is_detailed:
+            # The deck under the tiles is never seen; the slim house leaves it out so the bake wastes no space on it.
+            mesh.poly([at(0, 0), at(length, 0), at(length - run, run), at(run, run)], "RoofUnder", normal)
         build_tiled_surface(mesh, at, normal, inward, length, run, slope_len)
         build_hip(mesh, at(0, 0), at(run, run))
         build_hip(mesh, at(length, 0), at(length - run, run))
         build_gutter(mesh, at(0, 0) - inward * 0.08, at(length, 0) - inward * 0.08)
-        if face == SKYLIGHT[0]:
-            build_skylight(mesh, at, normal)
     run = min(WIDTH, DEPTH) / 2 + OVERHANG
     half = (max(WIDTH, DEPTH) - min(WIDTH, DEPTH)) / 2
     ridge_h = base + run * rise
@@ -1009,15 +1374,6 @@ def build_hip(mesh, a, b):
 def build_gutter(mesh, a, b):
     drop = Vector((0, 0, -0.06))
     mesh.cylinder(a + drop, b + drop, 0.07, "Zinc", segments=8)
-
-
-def build_skylight(mesh, at, normal):
-    _, u0, u1, p0, p1 = SKYLIGHT
-    lift = 0.12
-    mesh.poly([at(u0, p0, lift), at(u1, p0, lift), at(u1, p1, lift), at(u0, p1, lift)], "Glass", normal)
-    frame = 0.07
-    for (ua, pa), (ub, pb) in (((u0, p0), (u1, p0)), ((u1, p0), (u1, p1)), ((u1, p1), (u0, p1)), ((u0, p1), (u0, p0))):
-        mesh.cylinder(at(ua, pa, lift), at(ub, pb, lift), frame, "Zinc", segments=4)
 
 
 def roof_height_at(x, y):
@@ -1111,6 +1467,9 @@ def make_materials():
         bsdf.inputs["Roughness"].default_value = 0.1 if name == "Glass" else (0.45 if name in ("Zinc", "Iron") else 0.85)
         if name == "Zinc":
             bsdf.inputs["Metallic"].default_value = 0.8
+        if name == "Glass":
+            # As see-through as Unity's glass (House1Assets), so previews show the curtains and room behind it.
+            bsdf.inputs["Alpha"].default_value = GLASS_PREVIEW_OPACITY
         if name == "LampGlow":
             bsdf.inputs["Emission Color"].default_value = (*colour, 1.0)
             bsdf.inputs["Emission Strength"].default_value = 6.0
@@ -1180,6 +1539,39 @@ def add_wear(nodes, links, coords, colour):
     return worn.outputs["Result"]
 
 
+def add_damp(nodes, links, coords, colour):
+    """Darkens `colour` towards the ground, up to about DAMP_HEIGHT with a ragged top edge: splash-back and rising damp,
+    so the wall's foot is as dark as the ground beside it instead of meeting it along a bright line."""
+    split = nodes.new("ShaderNodeSeparateXYZ")
+    links.new(coords.outputs["Object"], split.inputs["Vector"])
+    noise = nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 2.5
+    links.new(coords.outputs["Object"], noise.inputs["Vector"])
+    edge = nodes.new("ShaderNodeMapRange")  # the band's top: DAMP_HEIGHT, raised or lowered by the noise
+    edge.inputs["To Min"].default_value = DAMP_HEIGHT * 0.5
+    edge.inputs["To Max"].default_value = DAMP_HEIGHT * 1.5
+    links.new(noise.outputs["Fac"], edge.inputs["Value"])
+    height = nodes.new("ShaderNodeMath")
+    height.operation = "DIVIDE"
+    links.new(split.outputs["Z"], height.inputs[0])
+    links.new(edge.outputs["Result"], height.inputs[1])
+    dryness = nodes.new("ShaderNodeMapRange")  # 1 - DAMP_DARKENING at the ground, 1 at the band's top and above
+    dryness.inputs["To Min"].default_value = 1.0 - DAMP_DARKENING
+    dryness.inputs["To Max"].default_value = 1.0
+    dryness.interpolation_type = "SMOOTHSTEP"
+    links.new(height.outputs["Value"], dryness.inputs["Value"])
+    damp = nodes.new("ShaderNodeMix")
+    damp.data_type = "RGBA"
+    damp.blend_type = "MULTIPLY"
+    damp.inputs["Factor"].default_value = 1.0
+    links.new(colour, damp.inputs["A"])
+    grey = nodes.new("ShaderNodeCombineColor")
+    for channel in ("Red", "Green", "Blue"):
+        links.new(dryness.outputs["Result"], grey.inputs[channel])
+    links.new(grey.outputs["Color"], damp.inputs["B"])
+    return damp.outputs["Result"]
+
+
 def add_box_projected_texture(material, texture_set, metres_per_tile):
     """World-scale box projection, the Blender counterpart of Unity's triplanar mapping."""
     nodes, links = material.node_tree.nodes, material.node_tree.links
@@ -1200,7 +1592,10 @@ def add_box_projected_texture(material, texture_set, metres_per_tile):
     tint.inputs["Factor"].default_value = 1.0
     tint.inputs["A"].default_value = bsdf.inputs["Base Color"].default_value
     links.new(albedo.outputs["Color"], tint.inputs["B"])
-    links.new(add_wear(nodes, links, coords, tint.outputs["Result"]), bsdf.inputs["Base Color"])
+    colour = add_wear(nodes, links, coords, tint.outputs["Result"])
+    if material.name not in GROUND_MATERIALS:
+        colour = add_damp(nodes, links, coords, colour)
+    links.new(colour, bsdf.inputs["Base Color"])
     normal_image = nodes.new("ShaderNodeTexImage")
     normal_image.image = bpy.data.images.load(str(folder / f"{texture_set}_normal.jpg"))
     normal_image.image.colorspace_settings.name = "Non-Color"
@@ -1212,12 +1607,17 @@ def add_box_projected_texture(material, texture_set, metres_per_tile):
     links.new(normal_map.outputs["Normal"], bsdf.inputs["Normal"])
 
 
-def build_house():
+def build_house(build_fidelity):
+    """Builds the house at the given fidelity; both builds draw the same random numbers, so they match part for part."""
+    global fidelity
+    fidelity = build_fidelity
+    reset_random_streams()
     stone, detail, masonry, roof = Mesh(), Mesh(), Mesh(), Mesh()
     build_core(detail)
     number = None
-    for side in sides():
-        holes = openings(side)
+    facades = [(side, openings(side)) for side in sides()]
+    assign_window_looks(facades)
+    for side, holes in facades:
         build_wall(detail, masonry, side, holes)
         for opening in holes:
             build_opening(stone if opening.kind == "door" else detail, masonry, side, opening)
@@ -1228,11 +1628,11 @@ def build_house():
     build_roof(roof)
     build_chimney(detail)
     build_drainpipes(detail)
-    # Real masonry and joinery have worn edges; perfectly sharp boxes are what make a model read as a toy.
-    parts = [stone.to_object("Stone", bevel=BEVEL_WIDTH), detail.to_object("Detail", bevel=BEVEL_WIDTH),
-             masonry.to_object("Masonry", bevel=MASONRY_BEVEL_WIDTH, segments=MASONRY_BEVEL_SEGMENTS, limit="WEIGHT",
-                              breakup=EDGE_BREAKUP_METRES),
-             roof.to_object("Roof"), build_house_number(*number), build_plants()]
+    parts = [*bevelled_parts(stone, detail, masonry), roof.to_object("Roof")]
+    if fidelity.has_number:
+        parts.append(build_house_number(*number))
+    if fidelity.has_plants:
+        parts.append(build_plants())
     apply_modifiers(parts)
     bpy.ops.object.select_all(action="DESELECT")
     for part in parts:
@@ -1240,8 +1640,49 @@ def build_house():
     bpy.context.view_layer.objects.active = parts[1]
     bpy.ops.object.join()
     house = bpy.context.view_layer.objects.active
-    house.name = "House1"
+    house.name = "House1" if not fidelity.is_detailed else "House1Detailed"
     return house
+
+
+def bevelled_parts(stone, detail, masonry):
+    """Real masonry and joinery have worn edges; perfectly sharp boxes are what make a model read as a toy. The
+    detailed build models the wear; the slim one has plain edges and the bake carries the wear over as a normal map.
+    (Chamfers on the slim house would be slivers a pixel or two wide in the baked sheet, and bleed their neighbours'
+    colour along every edge.)"""
+    if not fidelity.is_detailed:
+        return [mesh.to_object(name) for name, mesh in (("Stone", stone), ("Detail", detail), ("Masonry", masonry))]
+    return [stone.to_object("Stone", bevel=BEVEL_WIDTH), detail.to_object("Detail", bevel=BEVEL_WIDTH),
+            masonry.to_object("Masonry", bevel=MASONRY_BEVEL_WIDTH, segments=MASONRY_BEVEL_SEGMENTS, limit="WEIGHT",
+                              breakup=EDGE_BREAKUP_METRES)]
+
+
+def remove_hidden_faces(house):
+    """Deletes the slim house's faces nobody can see, so the bake spends its pixels on the visible ones."""
+    walls = [(side.outward, side.origin.dot(side.outward)) for side in sides()]
+    down = Vector((0, 0, -1))
+    mesh = bmesh.new()
+    mesh.from_mesh(house.data)
+
+    def is_hidden(face):
+        centre, normal = face.calc_center_median(), face.normal
+        against_wall = any(abs(centre.dot(out) - plane) < HIDDEN_FACE_TOLERANCE and normal.dot(out) < FACING_INTO
+                           for out, plane in walls)
+        under = centre.z < HIDDEN_FACE_TOLERANCE and normal.dot(down) > -FACING_INTO
+        return against_wall or under
+
+    hidden = [face for face in mesh.faces if is_hidden(face)]
+    bmesh.ops.delete(mesh, geom=hidden, context="FACES")
+    mesh.to_mesh(house.data)
+    mesh.free()
+    print(f"Removed {len(hidden)} hidden faces")
+
+
+def reset_random_streams():
+    """Every stream back to its seed, and no flower boxes yet, so a second build repeats the first one's draws."""
+    for stream, seed in ((rng, RNG_SEED), (wear_rng, WEAR_SEED), (look_rng, LOOK_SEED), (block_rng, BLOCK_SEED),
+                         (debris_rng, DEBRIS_SEED)):
+        stream.seed(seed)
+    window_boxes.clear()
 
 
 def apply_modifiers(parts):
@@ -1320,7 +1761,11 @@ def main():
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     bpy.ops.wm.read_factory_settings(use_empty=True)
     make_materials()
-    house = build_house()
+    detailed = build_house(DETAILED)
+    house = build_house(SLIM)
+    remove_hidden_faces(house)
+    house_bake.bake_onto(detailed, house, BAKE)
+    bpy.data.objects.remove(detailed)
     export(house)
     BLEND_OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=str(BLEND_OUTPUT.resolve()))

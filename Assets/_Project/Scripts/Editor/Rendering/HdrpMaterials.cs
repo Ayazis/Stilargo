@@ -38,6 +38,11 @@ namespace Stilargo.Editor.Rendering
         private const float DoubleSidedNormalFlip = 0f;
         private const float DoubleSidedNormalNone = 2f;
         private const string ThicknessProperty = "_Thickness";
+        private const string SurfaceTypeProperty = "_SurfaceType";
+        private const float SurfaceTransparent = 1f;
+        private const string BlendModeProperty = "_BlendMode";
+        private const float BlendAlpha = 0f;
+        private const string PreserveSpecularProperty = "_EnableBlendModePreserveSpecularLighting";
 
         // Leaves are thin: light passes through them (0 = fully transmissive, 1 = none).
         private const float LeafThickness = 0.25f;
@@ -194,6 +199,26 @@ namespace Stilargo.Editor.Rendering
             material.SetFloat(DetailAlbedoScaleProperty, 1f);
             material.SetFloat(DetailNormalScaleProperty, 0f);
             material.SetFloat(DetailSmoothnessScaleProperty, 1f);
+            HDMaterial.ValidateMaterial(material);
+        }
+
+        /// <summary>
+        /// See-through surfaces such as window glass: alpha-blended at <paramref name="opacity"/>, with reflections kept
+        /// at full strength so the pane still mirrors the sky where you can see into the room.
+        /// </summary>
+        public static void MakeTransparent(Material material, float opacity)
+        {
+            if (!(opacity > 0f && opacity < 1f))
+            {
+                throw new ArgumentOutOfRangeException(nameof(opacity), opacity, "Opacity must lie between 0 and 1.");
+            }
+
+            material.SetFloat(SurfaceTypeProperty, SurfaceTransparent);
+            material.SetFloat(BlendModeProperty, BlendAlpha);
+            material.SetFloat(PreserveSpecularProperty, 1f);
+            Color color = material.GetColor(LitColorProperty);
+            color.a = opacity;
+            material.SetColor(LitColorProperty, color);
             HDMaterial.ValidateMaterial(material);
         }
 

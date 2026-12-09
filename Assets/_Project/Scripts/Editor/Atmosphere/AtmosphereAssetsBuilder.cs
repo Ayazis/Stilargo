@@ -40,7 +40,7 @@ namespace Stilargo.Editor.Atmosphere
                 Save(HdrpMaterials.CreateDecal(LoadDecalTexture("Puddle"), PuddleSmoothness), "Puddle"),
                 Save(HdrpMaterials.CreateDecal(LoadDecalTexture("Stain"), DrySurface), "Stain"),
                 Save(HdrpMaterials.CreateDecal(LoadDecalTexture("Moss"), DrySurface), "Moss"));
-            assets.AssignBuildingWear(Save(WearDecal("RoofMoss"), "RoofMoss"));
+            assets.AssignBuildingWear(Save(WearDecal("RoofMoss"), "RoofMoss"), Save(WearDecal("WallFoot"), "WallFoot"));
             assets.AssignEffects(
                 Save(HdrpMaterials.CreateParticle(LoadDecalTexture("SmokePuff")), "SmokePuff"),
                 Save(HdrpMaterials.CreateParticle(LoadDecalTexture("DustPuff")), "DustPuff"),

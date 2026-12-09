@@ -16,6 +16,12 @@ namespace Stilargo.Editor.World
         /// Through the leaf-card atlas UVs (<c>Tools/Art/make_leaf_cards.py</c>): alpha-clipped, double-sided and
         /// translucent, so tree crowns have a leafy outline and glow where the sun shines through.
         /// </summary>
-        LeafCards
+        LeafCards,
+
+        /// <summary>
+        /// Through the model's own unique UVs, once: a texture sheet baked for this one model (colour, normal, occlusion
+        /// and smoothness), as <c>Tools/Art/house_bake.py</c> writes it.
+        /// </summary>
+        UniqueUv
     }
 }

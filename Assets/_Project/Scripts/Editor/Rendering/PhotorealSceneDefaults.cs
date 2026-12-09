@@ -58,6 +58,9 @@ namespace Stilargo.Editor.Rendering
             HDAdditionalLightData data = sunObject.AddHDLight(LightType.Directional);
             data.softnessScale = SunShadowSoftnessScale;
             data.dirLightPCSSMaxPenumbraSize = SunMaxPenumbraMeters;
+            // Contact shadows are per light and off by default; the volume's contact shadows need the sun to opt in.
+            data.useContactShadow.useOverride = true;
+            data.useContactShadow.@override = true;
             Light sun = sunObject.GetComponent<Light>();
             ConfigurePhysicalLight(sun, SunTemperatureKelvin, SunIlluminanceLux);
             sun.shadows = LightShadows.Soft;

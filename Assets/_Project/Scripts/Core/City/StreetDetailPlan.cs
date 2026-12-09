@@ -14,6 +14,15 @@ namespace Stilargo.Core.City
         /// <summary>Props by house fronts; variant indexes the configured clutter kinds.</summary>
         public List<StreetDetailSpot> Clutter { get; } = new List<StreetDetailSpot>();
 
+        /// <summary>
+        /// Dirt and moss on the ground along the foot of a wall; one per wall: size is the wall's length, yaw faces away
+        /// from the building. Added per building by <see cref="StreetDetailPlanner.AddWallFoot"/>.
+        /// </summary>
+        public List<StreetDetailSpot> WallFoot { get; } = new List<StreetDetailSpot>();
+
+        /// <summary>How far each <see cref="WallFoot"/> strip reaches out over the ground, in metres.</summary>
+        public float WallFootReachMetres { get; internal set; }
+
         /// <summary>Plot centres of houses with a smoking chimney.</summary>
         public List<StreetDetailSpot> ChimneySmoke { get; } = new List<StreetDetailSpot>();
     }

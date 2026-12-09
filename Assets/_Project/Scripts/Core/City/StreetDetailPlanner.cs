@@ -44,6 +44,8 @@ namespace Stilargo.Core.City
                 PlanRoadCell(cell, layout.CellSize, random, plan);
             }
 
+            plan.WallFootReachMetres = _settings.WallFootReachMetres;
+
             return plan;
         }
 
@@ -61,6 +63,31 @@ namespace Stilargo.Core.City
                 default:
                     return 0f;
             }
+        }
+
+        /// <summary>
+        /// Adds dirt along the foot of each of a building's four walls to <paramref name="plan"/>: one strip per wall,
+        /// centred on it and facing away. The footprint comes from the built model (its walls, not its plot).
+        /// Nothing when the wall foot is turned off or the planner is disabled.
+        /// </summary>
+        public void AddWallFoot(StreetDetailPlan plan, Footprint footprint)
+        {
+            if (plan == null)
+            {
+                throw new ArgumentNullException(nameof(plan));
+            }
+
+            if (!_settings.IsEnabled || _settings.WallFootReachMetres <= 0f)
+            {
+                return;
+            }
+
+            float midX = (footprint.MinX + footprint.MaxX) * Half;
+            float midZ = (footprint.MinZ + footprint.MaxZ) * Half;
+            plan.WallFoot.Add(new StreetDetailSpot(midX, footprint.MaxZ, YawOf(Facing.North), footprint.Width, 0));
+            plan.WallFoot.Add(new StreetDetailSpot(footprint.MaxX, midZ, YawOf(Facing.East), footprint.Depth, 0));
+            plan.WallFoot.Add(new StreetDetailSpot(midX, footprint.MinZ, YawOf(Facing.South), footprint.Width, 0));
+            plan.WallFoot.Add(new StreetDetailSpot(footprint.MinX, midZ, YawOf(Facing.West), footprint.Depth, 0));
         }
 
         private void PlanBuilding(Plot plot, float cellSize, Random random, StreetDetailPlan plan)

@@ -73,6 +73,14 @@ namespace Stilargo.Editor.Rendering
         private const float FogMaximumHeightMeters = 120f;
         private const float FilmGrainIntensity = 0.12f;
 
+        // Contact shadows ground kerbs, props, sills and wall bases where the cascades are too coarse. HDRP's
+        // defaults (0.15 m rays, gone beyond 50 m) are tuned for first-person; the RTS camera sits 10-60 m up and
+        // tilts down to 25 degrees, so rays are longer (HDRP caps them at 1 m) and they reach the whole play view.
+        private const float ContactShadowLengthMeters = 0.6f;
+        private const float ContactShadowMaxDistanceMeters = 200f;
+        private const float ContactShadowFadeDistanceMeters = 40f;
+        private const float ContactShadowOpacity = 0.9f;
+
         // Only the far horizon softens, so zooming never blurs the play area.
         private const float FarBlurStartMeters = 300f;
         private const float FarBlurEndMeters = 900f;
@@ -275,7 +283,18 @@ namespace Stilargo.Editor.Rendering
             ScreenSpaceReflection reflection = GetOrAdd<ScreenSpaceReflection>(profile);
             reflection.enabled.Override(true);
             reflection.enabledTransparent.Override(IsWaterScreenSpaceReflectionEnabled);
-            GetOrAdd<ContactShadows>(profile).enable.Override(true);
+            ApplyContactShadows(profile);
+        }
+
+        private static void ApplyContactShadows(VolumeProfile profile)
+        {
+            ContactShadows contactShadows = GetOrAdd<ContactShadows>(profile);
+            contactShadows.enable.Override(true);
+            contactShadows.length.Override(ContactShadowLengthMeters);
+            contactShadows.maxDistance.Override(ContactShadowMaxDistanceMeters);
+            contactShadows.fadeDistance.Override(ContactShadowFadeDistanceMeters);
+            contactShadows.opacity.Override(ContactShadowOpacity);
+            contactShadows.quality.Override((int)ScalableSettingLevelParameter.Level.High);
         }
 
         private static void ApplyWater(VolumeProfile profile)

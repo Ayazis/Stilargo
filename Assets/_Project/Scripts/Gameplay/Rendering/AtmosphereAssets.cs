@@ -15,6 +15,7 @@ namespace Stilargo.Gameplay.Rendering
         [SerializeField] private Material _stain;
         [SerializeField] private Material _moss;
         [SerializeField] private Material _roofMoss;
+        [SerializeField] private Material _wallFoot;
         [SerializeField] private Material _smoke;
         [SerializeField] private Material _dust;
         [SerializeField] private Material _hills;
@@ -29,13 +30,16 @@ namespace Stilargo.Gameplay.Rendering
 
         public Material RoofMoss => _roofMoss;
 
+        /// <summary>Dirt and moss on the ground at the foot of a wall, fading out from it (wall side at the texture's top).</summary>
+        public Material WallFoot => _wallFoot;
+
         public Material Smoke => _smoke;
 
         public Material Dust => _dust;
 
         public Material Hills => _hills;
 
-        public bool IsComplete => _wallGrime != null && _puddle != null && _stain != null && _moss != null && _roofMoss != null && _smoke != null && _dust != null && _hills != null;
+        public bool IsComplete => _wallGrime != null && _puddle != null && _stain != null && _moss != null && _roofMoss != null && _wallFoot != null && _smoke != null && _dust != null && _hills != null;
 
         public void Assign(Material wallGrime, Material puddle, Material stain, Material moss)
         {
@@ -45,9 +49,10 @@ namespace Stilargo.Gameplay.Rendering
             _moss = moss;
         }
 
-        public void AssignBuildingWear(Material roofMoss)
+        public void AssignBuildingWear(Material roofMoss, Material wallFoot)
         {
             _roofMoss = roofMoss;
+            _wallFoot = wallFoot;
         }
 
         public void AssignEffects(Material smoke, Material dust, Material hills)

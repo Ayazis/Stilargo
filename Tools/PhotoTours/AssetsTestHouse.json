@@ -3,7 +3,7 @@
     "settleSeconds": 2.5,
     "isFogLifted": true,
     "isHudHidden": true,
-    "lightingPresetName": "goldenHour",
+    "lightingPresetName": "clearAfternoon",
     "poses": [
         { "name": "a1_test_house_closest", "isShowcaseHouse": true, "subject": "front", "heightMetres": 5.5, "pitchDegrees": 50 },
         { "name": "a1b_test_house_closest_angle", "isShowcaseHouse": true, "subject": "front", "heightMetres": 5.5, "pitchDegrees": 45, "yawDegrees": 35 },

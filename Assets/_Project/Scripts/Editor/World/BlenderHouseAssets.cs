@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using Stilargo.Core.City;
 using Stilargo.Editor.Rendering;
+using Stilargo.Gameplay.City;
 using UnityEditor;
 using UnityEngine;
 
@@ -15,6 +17,9 @@ namespace Stilargo.Editor.World
     {
         private const string WorldRoot = "Assets/_Project/World";
         private const string WearDetailMap = "wear_detail";
+
+        // Model points below this height count as standing on the ground when the footprint is measured.
+        private const float GroundLevelMetres = 0.02f;
 
         // The grime is painted at about house scale, so dirt patches and run-off don't visibly repeat across a facade.
         private const float WearMetresPerTile = 5f;
@@ -58,9 +63,35 @@ namespace Stilargo.Editor.World
 
             var instance = (GameObject)PrefabUtility.InstantiatePrefab(model);
             instance.name = _name;
+            instance.AddComponent<BuildingFootprint>().Assign(MeasureFootprint(instance));
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(instance, $"{Root}/{_name}.prefab");
             UnityEngine.Object.DestroyImmediate(instance);
             return prefab;
+        }
+
+        // The model's points at ground level (in its own space), from every mesh, for GroundFootprint to find the walls.
+        private static Footprint MeasureFootprint(GameObject instance)
+        {
+            var groundPoints = new List<(float X, float Z)>();
+            foreach (MeshFilter filter in instance.GetComponentsInChildren<MeshFilter>())
+            {
+                if (filter.sharedMesh == null)
+                {
+                    continue;
+                }
+
+                Matrix4x4 toModel = instance.transform.worldToLocalMatrix * filter.transform.localToWorldMatrix;
+                foreach (Vector3 vertex in filter.sharedMesh.vertices)
+                {
+                    Vector3 point = toModel.MultiplyPoint3x4(vertex);
+                    if (point.y < GroundLevelMetres)
+                    {
+                        groundPoints.Add((point.x, point.z));
+                    }
+                }
+            }
+
+            return GroundFootprint.Find(groundPoints);
         }
 
         private void RemapMaterials()
@@ -80,6 +111,11 @@ namespace Stilargo.Editor.World
                 {
                     ApplyTextures(material, look.Value, LoadCached(textureSets, look.Value));
                     ApplyWear(material, look.Value);
+                }
+
+                if (look.Value.IsSeeThrough)
+                {
+                    HdrpMaterials.MakeTransparent(material, look.Value.Opacity);
                 }
 
                 importer.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), look.Key), material);
@@ -112,6 +148,9 @@ namespace Stilargo.Editor.World
                     HdrpMaterials.ApplyUvTextures(material, textures);
                     HdrpMaterials.MakeFoliageCards(material, LeafAlphaCutoff);
                     return;
+                case SurfaceMapping.UniqueUv:
+                    HdrpMaterials.ApplyUvTextures(material, textures);
+                    return;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(look), look.Mapping, "Unknown surface mapping.");
             }
@@ -132,13 +171,24 @@ namespace Stilargo.Editor.World
         {
             if (!loaded.TryGetValue(look.TextureSet, out SurfaceTextures textures))
             {
-                textures = look.Mapping == SurfaceMapping.LeafCards
-                    ? SurfaceTextures.LoadCutout(look.TextureSet, LeafAlphaCutoff)
-                    : SurfaceTextures.Load(look.TextureSet);
+                textures = LoadTextureSet(look);
                 loaded.Add(look.TextureSet, textures);
             }
 
             return textures;
+        }
+
+        private static SurfaceTextures LoadTextureSet(HouseMaterialLook look)
+        {
+            switch (look.Mapping)
+            {
+                case SurfaceMapping.LeafCards:
+                    return SurfaceTextures.LoadCutout(look.TextureSet, LeafAlphaCutoff);
+                case SurfaceMapping.UniqueUv:
+                    return SurfaceTextures.LoadBaked(look.TextureSet);
+                default:
+                    return SurfaceTextures.Load(look.TextureSet);
+            }
         }
 
         private Material LoadOrCreateMaterial(string name, HouseMaterialLook look)

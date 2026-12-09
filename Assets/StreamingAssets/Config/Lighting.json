@@ -20,6 +20,20 @@
             "areCloudsEnabled": false
         },
         {
+            "name": "clearAfternoon",
+            "sunPitchDegrees": 45,
+            "sunYawDegrees": 25,
+            "sunTemperatureKelvin": 5600,
+            "sunIlluminanceLux": 100000,
+            "sunShadowSoftness": 1.5,
+            "fillIlluminanceLux": 0,
+            "fillTemperatureKelvin": 7000,
+            "exposureCompensationEv": 0.3,
+            "fogMeanFreePathMetres": 1500,
+            "isVolumetricFogEnabled": false,
+            "areCloudsEnabled": false
+        },
+        {
             "name": "morning",
             "sunPitchDegrees": 15,
             "sunYawDegrees": 100,

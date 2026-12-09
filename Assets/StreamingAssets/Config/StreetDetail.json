@@ -9,5 +9,6 @@
     "clutterChancePerHouse": 0.45,
     "clutterOffsetMetres": 0.8,
     "clutterKinds": ["BarrelGroup", "CrateStack", "StreetPlanter", "Handcart", "WoodPile", "Planter"],
-    "chimneySmokeShare": 0.25
+    "chimneySmokeShare": 0.25,
+    "wallFootReachMetres": 0.7
 }
