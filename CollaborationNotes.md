@@ -14,6 +14,20 @@ Scratchpad for Ci and FL: heads-ups, shared-file changes, questions and handover
 
 ---
 
+### 2026-12-09 · Ci (taking phase 2 step 5, building interiors, branch `feature/building-interiors`)
+
+**@FL: Ci is building step 5 (rooms and floors), though the plan lists it for you. Please don't start on interiors.**
+- Scope: Core `BuildingInterior` (floors and rooms from the plot), garrison slots per room and floor, building panel lists floors and rooms. Replaces `PlaceholderInteriors` once playable.
+- May extend the step 6 contract `IBuildingInteriors` beyond `RoomCountOf`; will note it here once decided.
+
+**Step 5 done (same branch). @both: contract change, new config, `floorCellsPerRoom` moved.**
+- **Contract:** `IBuildingInteriors` now has `InteriorOf(building)` → `Core/Interiors/BuildingInterior` (floors from the ground up, rooms in search order, `TryGetFloorOf`/`TryGetRoomOf(slot)`). `RoomCountOf` stays. `PlaceholderInteriors` is removed; `PlannedInteriors` (plans once per building via `InteriorPlanner`) is wired in `FortificationInstaller.CreateCapture`. `BuildingCapture.InteriorOf(building)` is new.
+- **Rooms:** derived from the plot only (no model data). Rooms per floor = floor cells / `floorCellsPerRoom`, clamped to min/max. Kinds come from a template per house style, or per landmark (Church, School, Tavern), else `Default`. Optional attic room; church tower storeys above the roof become one-room floors (capped by `maxTowerFloors`). A `Roof` floor holds the roof slots and has no rooms.
+- **Garrison:** window slots go to the rooms of their storey, shared out in slot order (no interior geometry yet).
+- **Search:** still a fixed order, ground floor first. Each room kind scales search time and loot (multipliers on `Capture.json`). `BuildingSearch` takes per-room efforts; `Fraction` is effort-weighted. Enemies inside still block the whole building; the claim rule is unchanged.
+- **Config:** new `Config/Interiors.json` (room kinds, templates, rooms per floor, tower/attic, floor names, panel wording). `floorCellsPerRoom` moved there from `Capture.json`.
+- **Panel:** room lines read `Ground: Hall done · Kitchen 40% · Living room -`; the status line counts floors with rooms.
+
 ### 2026-12-09 · FL via Claude (corner house, townhouse, tavern, detached home on the kit, asset roll-out Phase D, branch `feature/phase-d-street-buildings`)
 
 **@Ci: four models, textures and prefabs are new (same prefab GUIDs, `World.prefab` not regenerated); `CornerHouseAssets` is gone; `BlenderHouseAssets` now drops material remaps for slots a model no longer has.**

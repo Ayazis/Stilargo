@@ -89,7 +89,7 @@ Same split as phase 1: **Ci** takes soldiers, combat and AI; **FL** takes the wo
 
 | Order | Ci: soldiers, combat, AI | Status | FL: world, territory, economy | Status |
 |---|---|---|---|---|
-| 1 | 1. Soldier identity | Done | 5. Building interiors | |
+| 1 | 1. Soldier identity | Done | 5. Building interiors (by Ci) | Done |
 | 2 | 2. Experience from actions | Done | 6. Capture process (by Ci) | Done (PR #35) |
 | 3 | 3. Injuries and downed state | Done | 7. Ownership and last known positions (by Ci) | Done (PR #36) |
 | 4 | 4. Suppression and automatic cover | Done | 8. Blocks and connectivity (by Ci) | Done |

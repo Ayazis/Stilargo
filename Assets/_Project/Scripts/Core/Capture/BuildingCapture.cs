@@ -4,6 +4,7 @@ using Stilargo.Core.Combat;
 using Stilargo.Core.Economy;
 using Stilargo.Core.Fortification;
 using Stilargo.Core.Garrison;
+using Stilargo.Core.Interiors;
 
 namespace Stilargo.Core.Capture
 {
@@ -111,11 +112,17 @@ namespace Stilargo.Core.Capture
 
             if (!_searches.TryGetValue((building, team), out BuildingSearch search))
             {
-                search = new BuildingSearch(_interiors.RoomCountOf(building));
+                search = new BuildingSearch(RoomEffortsOf(_interiors.InteriorOf(building)));
                 _searches.Add((building, team), search);
             }
 
             return search;
+        }
+
+        /// <summary>The building's floors and rooms; the same for every team.</summary>
+        public BuildingInterior InteriorOf(GarrisonBuilding building)
+        {
+            return _interiors.InteriorOf(building ?? throw new ArgumentNullException(nameof(building)));
         }
 
         public int UnitsInside(GarrisonBuilding building, Team team)
@@ -199,15 +206,27 @@ namespace Stilargo.Core.Capture
 
             float speed = 1f + (_settings.SpeedSharePerExtraSearcher * (searchers - 1));
             int finished = search.Advance(deltaSeconds * speed / _settings.SearchSecondsPerRoom);
-            for (int room = 0; room < finished; room++)
+            IReadOnlyList<InteriorRoom> rooms = _interiors.InteriorOf(building).Rooms;
+            for (int room = search.RoomsSearched - finished; room < search.RoomsSearched; room++)
             {
-                PayLoot(building, team);
+                PayLoot(building, team, rooms[room].Kind);
             }
         }
 
-        private void PayLoot(GarrisonBuilding building, Team team)
+        private static float[] RoomEffortsOf(BuildingInterior interior)
         {
-            int money = _walletByTeam.TryGetValue(team, out Wallet wallet) ? _loot.Roll() : 0;
+            var efforts = new float[interior.RoomCount];
+            for (int room = 0; room < efforts.Length; room++)
+            {
+                efforts[room] = interior.Rooms[room].Kind.SearchTimeMultiplier;
+            }
+
+            return efforts;
+        }
+
+        private void PayLoot(GarrisonBuilding building, Team team, RoomKind kind)
+        {
+            int money = _walletByTeam.TryGetValue(team, out Wallet wallet) ? _loot.Roll(kind) : 0;
             if (money > 0)
             {
                 wallet.Deposit(money);

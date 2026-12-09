@@ -3,70 +3,85 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 using Stilargo.Core.Capture;
+using Stilargo.Core.Interiors;
 
 namespace Stilargo.Core.Hud
 {
     /// <summary>
-    /// One line per floor listing its rooms in search order: searched, the one being searched (with its progress) and
-    /// the ones still to do. Rooms are searched one after another, so the first <see cref="BuildingSearch.RoomsSearched"/>
-    /// are done. Until step 5 brings real interiors, rooms are spread evenly over the storeys.
+    /// One line per floor with rooms, listing them in search order by name with their state: searched, being searched
+    /// (with its progress) or still to do. Rooms are searched one after another, so the first
+    /// <see cref="BuildingSearch.RoomsSearched"/> are done. The roof has no rooms and gets no line.
     /// </summary>
-    public static class RoomSearchLines
+    public sealed class RoomSearchLines
     {
-        public const string Searched = "done";
-        public const string NotSearched = "-";
-        private const string FloorFormat = "Floor {0}: {1}";
-        private const string RoomSeparator = " · ";
         private const string PercentFormat = "0%";
 
-        public static IReadOnlyList<string> Describe(BuildingSearch search, int floors)
+        private readonly RoomSearchText _text;
+
+        public RoomSearchLines(RoomSearchText text)
+        {
+            _text = text ?? throw new ArgumentNullException(nameof(text));
+        }
+
+        public IReadOnlyList<string> Describe(BuildingSearch search, BuildingInterior interior)
         {
             if (search == null)
             {
                 throw new ArgumentNullException(nameof(search));
             }
 
-            if (floors < 1)
+            if (interior == null)
             {
-                throw new ArgumentOutOfRangeException(nameof(floors), floors, "A building has at least one floor.");
+                throw new ArgumentNullException(nameof(interior));
             }
 
-            int roomsPerFloor = (int)Math.Ceiling(search.RoomCount / (double)floors);
-            var lines = new List<string>();
-            for (int firstRoom = 0; firstRoom < search.RoomCount; firstRoom += roomsPerFloor)
+            if (search.RoomCount != interior.RoomCount)
             {
-                int lastRoom = Math.Min(firstRoom + roomsPerFloor, search.RoomCount);
-                lines.Add(string.Format(CultureInfo.InvariantCulture, FloorFormat, lines.Count + 1, Rooms(search, firstRoom, lastRoom)));
+                throw new ArgumentException($"The search has {search.RoomCount} rooms but the interior {interior.RoomCount}.", nameof(search));
+            }
+
+            var lines = new List<string>();
+            int firstRoom = 0;
+            foreach (InteriorFloor floor in interior.Floors)
+            {
+                if (floor.Rooms.Count == 0)
+                {
+                    continue;
+                }
+
+                lines.Add(string.Format(CultureInfo.InvariantCulture, _text.FloorLineFormat, floor.Name, Rooms(search, floor, firstRoom)));
+                firstRoom += floor.Rooms.Count;
             }
 
             return lines;
         }
 
-        private static string Rooms(BuildingSearch search, int firstRoom, int lastRoom)
+        private string Rooms(BuildingSearch search, InteriorFloor floor, int firstRoom)
         {
             var text = new StringBuilder();
-            for (int room = firstRoom; room < lastRoom; room++)
+            for (int index = 0; index < floor.Rooms.Count; index++)
             {
-                if (room > firstRoom)
+                if (index > 0)
                 {
-                    text.Append(RoomSeparator);
+                    text.Append(_text.RoomSeparator);
                 }
 
-                text.Append(RoomText(search, room));
+                string state = StateOf(search, firstRoom + index);
+                text.AppendFormat(CultureInfo.InvariantCulture, _text.RoomFormat, floor.Rooms[index].Kind.DisplayName, state);
             }
 
             return text.ToString();
         }
 
-        private static string RoomText(BuildingSearch search, int room)
+        private string StateOf(BuildingSearch search, int room)
         {
             if (room < search.RoomsSearched)
             {
-                return Searched;
+                return _text.Searched;
             }
 
             bool isBeingSearched = room == search.RoomsSearched && search.CurrentRoomFraction > 0f;
-            return isBeingSearched ? search.CurrentRoomFraction.ToString(PercentFormat, CultureInfo.InvariantCulture) : NotSearched;
+            return isBeingSearched ? search.CurrentRoomFraction.ToString(PercentFormat, CultureInfo.InvariantCulture) : _text.NotSearched;
         }
     }
 }

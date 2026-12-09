@@ -2,7 +2,6 @@
     "searchSecondsPerRoom": 5,
     "speedSharePerExtraSearcher": 0.5,
     "maxSearchers": 3,
-    "floorCellsPerRoom": 4,
     "lootChancePerRoom": 0.3,
     "lootMinMoney": 10,
     "lootMaxMoney": 40,

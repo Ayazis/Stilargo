@@ -4,6 +4,7 @@ using Stilargo.Core.Capture;
 using Stilargo.Core.City;
 using Stilargo.Core.Garrison;
 using Stilargo.Core.Hud;
+using Stilargo.Core.Interiors;
 using Stilargo.Core.Fortification;
 using Stilargo.Tests.EditMode.Combat;
 using Stilargo.Tests.EditMode.Fortification;
@@ -12,13 +13,14 @@ namespace Stilargo.Tests.EditMode.Capture
 {
     public sealed class CaptureSettingsTests
     {
+        private static readonly RoomKind Standard = new RoomKind(RoomKind.DefaultId, RoomKind.DefaultId);
+
         [Test]
         public void Settings_Invalid_Throw()
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => new CaptureSettings().WithSearch(0f, 0.5f, 3));
             Assert.Throws<ArgumentOutOfRangeException>(() => new CaptureSettings().WithSearch(8f, -1f, 3));
             Assert.Throws<ArgumentOutOfRangeException>(() => new CaptureSettings().WithSearch(8f, 0.5f, 0));
-            Assert.Throws<ArgumentOutOfRangeException>(() => new CaptureSettings().WithFloorCellsPerRoom(0));
             Assert.Throws<ArgumentOutOfRangeException>(() => new CaptureSettings().WithLoot(1.5f, 10, 40));
             Assert.Throws<ArgumentOutOfRangeException>(() => new CaptureSettings().WithLoot(0.3f, 40, 10));
             Assert.Throws<ArgumentOutOfRangeException>(() => new CaptureSettings().WithStreetLootCacheShare(-0.1f));
@@ -29,15 +31,6 @@ namespace Stilargo.Tests.EditMode.Capture
         {
             Assert.AreEqual(6, new CaptureSettings().StreetCachesOutOf(12));
             Assert.AreEqual(0, new CaptureSettings().WithStreetLootCacheShare(0f).StreetCachesOutOf(12));
-        }
-
-        [Test]
-        public void PlaceholderInteriors_RoomsPerStoreyFromFloorArea()
-        {
-            var building = new GarrisonBuilding(new Plot(new GridRect(new GridPosition(0, 0), 2, 3), 2), Array.Empty<GarrisonSlot>(), System.Numerics.Vector3.Zero);
-
-            // 6 floor cells / 4 per room = 2 rooms (rounded up) on each of 2 storeys.
-            Assert.AreEqual(4, new PlaceholderInteriors(new CaptureSettings()).RoomCountOf(building));
         }
 
         [Test]
@@ -57,9 +50,9 @@ namespace Stilargo.Tests.EditMode.Capture
         {
             var settings = new CaptureSettings().WithLoot(0.3f, 10, 40);
 
-            Assert.AreEqual(0, new RoomLoot(settings, new FakeRandomSource(0.5f)).Roll());
-            Assert.AreEqual(10, new RoomLoot(settings, new FakeRandomSource(0f)).Roll());
-            Assert.AreEqual(40, new RoomLoot(settings, new FakeRandomSource(0.1f, 0.1f, 0.999f)).Roll());
+            Assert.AreEqual(0, new RoomLoot(settings, new FakeRandomSource(0.5f)).Roll(Standard));
+            Assert.AreEqual(10, new RoomLoot(settings, new FakeRandomSource(0f)).Roll(Standard));
+            Assert.AreEqual(40, new RoomLoot(settings, new FakeRandomSource(0.1f, 0.1f, 0.999f)).Roll(Standard));
         }
 
         [Test]
