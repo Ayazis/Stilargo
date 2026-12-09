@@ -7,7 +7,9 @@ from mathutils import Vector
 from kit import state
 from kit.masonry import ARCH_THICK, REVEAL, SURROUND_PROUD, build_doorstep, build_reveal, build_surround, jamb_width
 from kit.mesh import FRONT, RIGHT
+from kit.plaster import build_band_surround
 from kit.plants import BOX_DEPTH, BOX_HEIGHT, FlowerBox, place_flower_box
+from kit.state import Ledge
 
 # Shutters hang at the edges of the opening, so the two leaves can close over it; opened, they fold back over the stone
 # surround, rest just in front of it, and stand off at their own angle (degrees), as open shutters rarely lie flush.
@@ -63,6 +65,13 @@ BALCONY_DEPTH = 0.6
 BALCONY_SLAB = 0.12
 BALCONY_RAIL_HEIGHT = 0.95
 BALCONY_BAR_SPACING = 0.12
+# A Juliet railing: this much wider than the window, this tall, standing this far off the wall.
+JULIET_REACH = 0.1
+JULIET_HEIGHT = 0.95
+JULIET_DEPTH = 0.08
+# A window box: this much shorter than the window at each end, its back this far off the wall.
+WINDOW_BOX_SHORTER = 0.03
+WINDOW_BOX_WALL_GAP = 0.04
 
 
 class Opening:
@@ -80,6 +89,11 @@ class Opening:
         self.paint = "Shutter"
         self.curtain = "Curtain"
         self.frame = "Frame"
+        # How it is dressed, set by the building's layout: "stone" surround (kit.masonry) or stucco "band"
+        # (kit.plaster), a Juliet railing across a French window, a flower box on the sill.
+        self.surround = "stone"
+        self.has_railing = False
+        self.has_flower_box = False
         half = width / 2
         self.radius = (half * half + self.rise * self.rise) / (2 * self.rise)
         self.centre_h = self.spring + self.rise - self.radius
@@ -124,7 +138,10 @@ def in_opening_column(holes, s, h0, h1):
 
 def build_opening(mesh, masonry, side, opening):
     build_reveal(mesh, side, opening)
-    build_surround(masonry, side, opening)
+    if opening.surround == "band":
+        build_band_surround(mesh, side, opening)
+    else:
+        build_surround(masonry, side, opening)
     if opening.kind == "door":
         build_door(mesh, side, opening)
         build_doorstep(masonry, side, opening)
@@ -135,6 +152,10 @@ def build_opening(mesh, masonry, side, opening):
     build_glazing(mesh, side, opening)
     if opening.has_shutters:
         build_shutters(mesh, side, opening)
+    if opening.has_railing:
+        build_juliet_railing(mesh, side, opening)
+    if opening.has_flower_box:
+        build_window_box(mesh, side, opening)
     if opening.balcony:
         build_balcony(mesh, masonry, side, opening)
     if opening.fate == "broken":
@@ -357,6 +378,7 @@ def build_balcony(mesh, masonry, side, opening):
     width = opening.width + 2 * (leaf + BALCONY_SHUTTER_ROOM)
     top = opening.bottom - 0.01
     side.box(masonry, opening.s, top - BALCONY_SLAB / 2, BALCONY_DEPTH / 2, (width, BALCONY_SLAB, BALCONY_DEPTH), "Stone")
+    state.ledges.append(Ledge(side.index, (opening.s - width / 2, opening.s + width / 2), top - BALCONY_SLAB))
     for s in (opening.s - width / 2 + 0.15, opening.s + width / 2 - 0.15):
         for k, depth in enumerate((0.45, 0.32, 0.2)):
             side.box(masonry, s, top - BALCONY_SLAB - 0.06 - 0.12 * k, depth / 2, (0.18, 0.12, depth), "Stone")
@@ -379,6 +401,31 @@ def build_balcony(mesh, masonry, side, opening):
     planter_depth = front + BALCONY_PLANTER_GAP + BOX_DEPTH / 2
     place_flower_box(mesh, FlowerBox(side, opening.s, rail_top + BALCONY_PLANTER_RISE - BOX_HEIGHT,
                                      width / 2 - BALCONY_PLANTER_INSET, planter_depth))
+
+
+def build_juliet_railing(mesh, side, opening):
+    """An iron railing across a French window at its foot, in front of the frame: a balcony without a slab."""
+    width = opening.width + JULIET_REACH
+    bottom, top = opening.bottom + 0.05, opening.bottom + JULIET_HEIGHT
+    d = JULIET_DEPTH
+    side.box(mesh, opening.s, top, d, (width, 0.04, 0.045), "Iron")
+    side.box(mesh, opening.s, bottom + 0.08, d, (width, 0.025, 0.025), "Iron")
+    bars = int(width / BALCONY_BAR_SPACING)
+    for i in range(bars + 1):
+        s = opening.s - width / 2 + i * width / bars
+        side.box(mesh, s, (bottom + top) / 2, d, (0.018, top - bottom, 0.018), "Iron")
+    for s in (opening.s - width / 2, opening.s + width / 2):
+        side.box(mesh, s, top, d / 2, (0.04, 0.04, d), "Iron")
+
+
+def build_window_box(mesh, side, opening):
+    """A flower box standing on the sill between the shutters, held by two iron brackets."""
+    half = opening.width / 2 - WINDOW_BOX_SHORTER
+    base = opening.bottom - 0.01
+    depth = WINDOW_BOX_WALL_GAP + BOX_DEPTH / 2
+    for s in (opening.s - half + 0.1, opening.s + half - 0.1):
+        side.box(mesh, s, base - 0.06, depth, (0.03, 0.12, BOX_DEPTH), "Iron")
+    place_flower_box(mesh, FlowerBox(side, opening.s, base, half, depth))
 
 
 def build_louvres(mesh, side, centre, mid, size, paint):

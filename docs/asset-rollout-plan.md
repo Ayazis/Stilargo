@@ -58,7 +58,25 @@ noise), so its FBX, sheets and prefab were left as committed. Unity: `BakedBuild
 
 Done when: House 1 looks the same and `canal_kit.py` is no longer needed by the scripts moved so far.
 
-## Phase B: pilot, one row house
+## Phase B: pilot, one row house — built 2026-12-09, awaiting FL's review
+
+Built on `feature/row-house-mid-a` (`Tools/Art/build_row_house_mid_a.py`): render over brick (`kit.plaster`) with
+fallen patches (brick or the lime core showing), stucco bands, a string course, Juliet railings, window boxes, a
+gable roof with flush verges, and plain party walls left out of the bake. Grime (streaks under every ledge, rising
+damp with a tide mark, patch repairs, hairline cracks) is painted per facade into an image the render reads.
+
+Measured (PhotoTour frame timing, same exe code with the old and new model, RTX 4070, 1080p):
+
+| | Old `RowHouseMidA` | New |
+|---|---|---|
+| Triangles | 145k | 106k (plants on the full-detail LOD only) |
+| Material slots | 71 | 8 |
+| Texture memory (whole game) | 537 MB | 564 MB (+27 MB: a 2048 house and roof sheet) |
+| Row-house views / town tour | 7.1–7.9 / 12.3–22.1 ms | 7.3–8.0 / 11.9–22.0 ms (no change) |
+
+So per type: ~27 MB of sheets at 2048 (R3 holds: about 0.5 GB for the 17 types at this size), and the new triangle
+count is below the old one (R7 holds). The town tour's overview, canal and low views already run at 20–22 ms
+(below 60 fps) before this change; that is not the houses and needs its own look.
 
 `RowHouseMidA` (most row-house plots, 3 storeys, plaster, balconies).
 

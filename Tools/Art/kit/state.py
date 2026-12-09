@@ -22,9 +22,15 @@ block_rng = random.Random()
 debris_rng = random.Random()
 # Every roof tile's offset, twist and slip.
 tile_rng = random.Random()
-SEEDS = ((rng, 24), (wear_rng, 7), (look_rng, 5), (block_rng, 9), (debris_rng, 13), (tile_rng, 17))
+# Where plaster has fallen off: only the detailed build cuts the patches out, so they draw on their own stream.
+plaster_rng = random.Random()
+SEEDS = ((rng, 24), (wear_rng, 7), (look_rng, 5), (block_rng, 9), (debris_rng, 13), (tile_rng, 17), (plaster_rng, 19))
 
 window_boxes = []  # every FlowerBox, planted once the house mesh is built
+chimney_tops = []  # (x, y, z) of every chimney pot's rim, for the town's smoke (kit.build.write_chimney_tops)
+# Every ledge rain runs off down a facade (sills, balcony slabs, cornices, string courses) as a Ledge, for the streaks
+# kit.plaster paints below them.
+ledges = []
 
 
 def begin(build_layout, build_fidelity, seed_offset=0):
@@ -36,3 +42,14 @@ def begin(build_layout, build_fidelity, seed_offset=0):
     for stream, seed in SEEDS:
         stream.seed(seed + seed_offset)
     window_boxes.clear()
+    chimney_tops.clear()
+    ledges.clear()
+
+
+class Ledge:
+    """Where rain runs off a ledge onto a facade: its side, extent (s0, s1) along the wall and height."""
+
+    def __init__(self, side_index, extent, h):
+        self.side_index = side_index
+        self.s0, self.s1 = extent
+        self.h = h

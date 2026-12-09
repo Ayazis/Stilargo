@@ -29,6 +29,10 @@ namespace Stilargo.Editor.World
         private static readonly Color GlassTint = new Color(0.04f, 0.05f, 0.06f);
         private const float GlassSmoothness = 0.92f;
 
+        // A row house's side walls, hidden by its neighbours, are plain render left out of the bake.
+        private static readonly Color PartyWallColour = new Color(1f, 0.95f, 0.85f);
+        private const float PartyWallSmoothness = 0.1f;
+
         private static readonly Color LampGlowColour = new Color(0.9f, 0.7f, 0.4f);
         private const float LampGlowSmoothness = 0.8f;
 
@@ -51,6 +55,7 @@ namespace Stilargo.Editor.World
                 { "PlantPink", HouseMaterialLook.ScannedFoliage(PlantTextures) },
                 { "PlantRed", HouseMaterialLook.ScannedFoliage(RedPlantTextures) },
                 { "RoofUnder", HouseMaterialLook.Painted(RoofDeckColour, RoofDeckSmoothness) },
+                { "PartyWall", HouseMaterialLook.Plastered(PartyWallColour, PartyWallSmoothness) },
             };
         }
     }

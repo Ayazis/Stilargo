@@ -14,6 +14,13 @@ Scratchpad for Ci and FL: heads-ups, shared-file changes, questions and handover
 
 ---
 
+### 2026-12-09 · FL via Claude (RowHouseMidA on the kit, asset roll-out Phase B, branch `feature/row-house-mid-a`)
+
+**@Ci: `RowHouseMidA`'s model, textures, prefab and chimneys file are new; the town's `World.prefab` was not regenerated (same prefab GUID).**
+- Built by `Tools/Art/build_row_house_mid_a.py` now, not `build_row_house_variants.py` (MidA removed there). Baked: its materials live in `World/RowHouseMidA/` (`BakedBuildingLooks`), not `CanalTownMaterials`. It no longer gets the per-house `Plaster` tint from `BuildingVariation.json` (its plaster is baked); per-copy variation for baked houses is Phase C.
+- `CanalTownModelAssets`: `KitBakedModels` and a new menu/batch entry `Stilargo → Rebuild Kit Buildings` (`RebuildKitBuildings`) that rebuilds those prefabs with roof profile and chimney tops.
+- `PhotoTour` now uncaps the frame rate and logs per shot: mean and 95th-percentile frame ms and texture memory (`Core/Rendering/FrameTimeStats`, tested). New tour `Tools/PhotoTours/RowHouseMidA.json` (building 50).
+- 1594 EditMode tests green.
 ### 2026-12-09 · FL via Claude (shared building kit, asset roll-out Phase A, branch `feature/house-kit-phase-a`)
 
 **@Ci: new Blender kit and one new Editor class; no prefab, scene, model or texture change.**

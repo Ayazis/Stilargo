@@ -20,6 +20,12 @@ namespace Stilargo.Gameplay.Rendering
 
         private const int ColourDepthBits = 24;
 
+        // Frame times are sampled after this much of each shot's settle, once exposure and streaming have caught up.
+        private const float TimingStartShare = 0.4f;
+        private const float TimingPercentile = 0.95f;
+        private const float BytesPerMegabyte = 1024f * 1024f;
+        private const int Uncapped = -1;
+
         private PhotoTourSettings _settings;
         private RtsCameraRig _rig;
         private Camera _camera;
@@ -54,6 +60,9 @@ namespace Stilargo.Gameplay.Rendering
 
             // The tour runs unattended; without this the player pauses whenever its window loses focus and never finishes.
             Application.runInBackground = true;
+            // Uncapped, so the frame times it logs are what each view costs, not the frame cap.
+            QualitySettings.vSyncCount = 0;
+            Application.targetFrameRate = Uncapped;
             LogBuildings();
             StartCoroutine(Run());
         }
@@ -73,7 +82,15 @@ namespace Stilargo.Gameplay.Rendering
             foreach (IPhotoShot shot in _settings.Shots)
             {
                 Place(view, shot.PoseIn(_layout));
-                yield return new WaitForSecondsRealtime(_settings.SettleSeconds);
+                yield return new WaitForSecondsRealtime(_settings.SettleSeconds * TimingStartShare);
+                var frames = new FrameTimeStats();
+                float timingEnd = Time.realtimeSinceStartup + (_settings.SettleSeconds * (1f - TimingStartShare));
+                while (Time.realtimeSinceStartup < timingEnd)
+                {
+                    yield return null;
+                    frames.Add(Time.unscaledDeltaTime);
+                }
+
                 yield return new WaitForEndOfFrame();
                 string path = Path.Combine(_settings.OutputFolder, shot.Name + ScreenshotExtension);
                 if (sceneOnly == null)
@@ -85,13 +102,22 @@ namespace Stilargo.Gameplay.Rendering
                     SaveTexture(sceneOnly, path);
                 }
 
-                Debug.Log($"[PhotoTour] {shot.Name}");
+                LogShot(shot.Name, frames);
             }
 
             // The last capture is written at the end of the next frame.
             yield return null;
             yield return null;
             Application.Quit();
+        }
+
+        // Frame cost of the view (mean and 95th percentile) and the texture memory loaded, for budget checks.
+        private static void LogShot(string name, FrameTimeStats frames)
+        {
+            float textureMegabytes = Texture.currentTextureMemory / BytesPerMegabyte;
+            Debug.Log($"[PhotoTour] {name}: {frames.MeanMilliseconds:0.0} ms mean, " +
+                $"{frames.PercentileMilliseconds(TimingPercentile):0.0} ms p95 over {frames.Count} frames, " +
+                $"textures {textureMegabytes:0} MB");
         }
 
         private void LogBuildings()

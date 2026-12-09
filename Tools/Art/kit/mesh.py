@@ -73,6 +73,28 @@ class Mesh:
             face.normal_flip()
         return face
 
+    def fill(self, loops, material, facing):
+        """A flat surface bounded by loops[0], with the other loops (inside it, not touching) cut out as holes,
+        triangulated; returns its faces."""
+        edges = []
+        for loop in loops:
+            verts = [self.bm.verts.new(c) for c in loop]
+            edges += [self.bm.edges.new((a, b)) for a, b in zip(verts, verts[1:] + verts[:1])]
+        result = bmesh.ops.triangle_fill(self.bm, use_beauty=True, use_dissolve=False, edges=edges, normal=Vector(facing))
+        faces = [element for element in result["geom"] if isinstance(element, bmesh.types.BMFace)]
+        for face in faces:
+            face.material_index = MATERIAL_INDEX[material]
+            face.normal_update()
+            if face.normal.dot(Vector(facing)) < 0:
+                face.normal_flip()
+        return faces
+
+    def set_uvs(self, faces, uv_of):
+        """Gives every corner of the faces the UV uv_of(position) returns."""
+        for face in faces:
+            for loop in face.loops:
+                loop[self.uv].uv = uv_of(loop.vert.co)
+
     def weld(self, faces):
         """Joins the faces' corners that meet, so a surface built cell by cell shades as one smooth sheet."""
         verts = list({v for face in faces for v in face.verts})

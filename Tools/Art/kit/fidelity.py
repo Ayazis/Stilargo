@@ -37,6 +37,12 @@ class Fidelity:
         return TILE_ARC_SEGMENTS if self.is_detailed else SLIM_TILE_ARC_SEGMENTS
 
     @property
+    def has_plaster_damage(self):
+        """Fallen plaster patches with the brick behind them: a 2.5 cm step the bake carries onto the slim build's
+        flat render."""
+        return self.is_detailed
+
+    @property
     def has_lettering(self):
         """Lettering (a house number) is baked into its plaque, so only the detailed copy builds it."""
         return self.is_detailed

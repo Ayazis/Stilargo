@@ -54,6 +54,13 @@ Built from the House 1 sessions and reviews of 2026-11-26 to 2026-12-09 and from
 - [ ] Bank of soil and grit lumps along the plinth (own random stream).
 - [ ] Ragged damp and splash band on the lowest ~35 cm of wall (not on the debris).
 
+**Plastered walls** (`HouseLayout(wall="plaster")`, `kit.plaster`):
+- [ ] Render 2.5 cm proud of brick; fallen patches (brick, or the lime core where only the top coat went) in the
+      detailed build, clear of openings; party walls plain (`build_party_wall`, not baked).
+- [ ] Stucco band surrounds (`opening.surround = "band"`) or stone; a string course between storeys.
+- [ ] Plaster colour checked against the scan: the scan is already beige, the wear map darkens ~14%.
+- [ ] Facade grime image painted (`paint_facade_grime`): streaks under every ledge, damp and tide mark, repairs, cracks.
+
 **Skip:** wall bulge (invisible at RTS distance, opens gaps behind the stones).
 
 ### 3. Bake (option A)

@@ -43,6 +43,14 @@ MATERIALS = {
     "MossClump": (1.0, 1.0, 1.0),
     "RoofTile": (1.0, 1.0, 1.0),
     "RoofTileChannel": (1.0, 1.0, 1.0),
+    # Render (kit.plaster): the house colour, the broken core where it has fallen off, the smoother trim bands. The
+    # plaster scan is already a warm beige (mean linear 0.49, 0.44, 0.34) and the wear map darkens it by ~14%, so these
+    # lift it: to a pale lime render (~0.6 linear), the grey lime core (~0.5) and cream trim (~0.65).
+    "Plaster": (1.4, 1.3, 1.2),
+    "PlasterCore": (1.3, 1.38, 1.65),
+    "PlasterTrim": (1.65, 1.68, 1.8),
+    # A row house's side walls, hidden by its neighbours: plain render, left out of the bake.
+    "PartyWall": (0.9, 0.8, 0.64),
 }
 MATERIAL_INDEX = {name: index for index, name in enumerate(MATERIALS)}
 GLASS_PREVIEW_OPACITY = 0.45
@@ -77,6 +85,10 @@ TEXTURES = {
     "BoxWood": ("worn_planks", 1.4),
     "Shutter": ("green_rough_planks", 1.5),
     "ShutterFaded": ("green_rough_planks", 1.5),
+    "Plaster": ("white_plaster_rough_01", 2.0),
+    "PlasterCore": ("white_plaster_rough_01", 0.8),
+    "PlasterTrim": ("white_plaster_rough_01", 3.0),
+    "PartyWall": ("white_plaster_rough_01", 2.5),
 }
 TEXTURE_ROOT = Path("Assets/_Project/Art/Textures")
 # Large-scale dirt and run-off over every scanned set above (Tools/Art/make_wear_detail_map.py); Unity lays the same
@@ -106,6 +118,10 @@ TILE_CAVITY_STRENGTH = 0.5
 # Splash-back and damp darken the foot of every wall up to about this height (metres), raggedly, in the bake source.
 DAMP_HEIGHT = 0.35
 DAMP_DARKENING = 0.45
+# Render darkened and streaked per facade (kit.plaster.paint_facade_grime): a colour multiplier image read through the
+# render's facade UVs.
+FACADE_GRIME_SLOTS = ("Plaster",)
+FACADE_GRIME_IMAGE = "FacadeGrime"
 # The wall-foot debris is ground, not wall: it takes no damp band (it would turn black against the street).
 GROUND_MATERIALS = ("Soil", "Grit")
 
@@ -118,9 +134,10 @@ def moss_cover(eaves):
             "RoofTile": (0.15, eaves, eaves + 0.9), "RoofTileChannel": (0.4, eaves, eaves + 1.5)}
 
 
-def make_materials(layout):
+def make_materials(layout, colours=None):
+    """Every slot's Blender look; colours: the building's own colour for some slots (e.g. its plaster)."""
     cover = moss_cover(layout.eaves)
-    for name, colour in MATERIALS.items():
+    for name, colour in {**MATERIALS, **(colours or {})}.items():
         material = bpy.data.materials.new(name)
         material.diffuse_color = (*colour, 1.0)
         material.use_nodes = True
@@ -165,6 +182,8 @@ def add_box_projected_texture(material, texture, moss):
     tint.inputs["A"].default_value = bsdf.inputs["Base Color"].default_value
     links.new(albedo.outputs["Color"], tint.inputs["B"])
     colour = tint.outputs["Result"]
+    if name in FACADE_GRIME_SLOTS:
+        colour = add_facade_grime(nodes, links, colour)
     if name in BLOCK_SATURATION:
         colour = desaturate(nodes, links, colour, BLOCK_SATURATION[name])
     if name in BLOCK_PALETTES:
@@ -188,6 +207,34 @@ def add_box_projected_texture(material, texture, moss):
     normal_map = nodes.new("ShaderNodeNormalMap")
     links.new(normal_image.outputs["Color"], normal_map.inputs["Color"])
     links.new(normal_map.outputs["Normal"], bsdf.inputs["Normal"])
+
+
+def facade_grime_image():
+    """The image the render's grime is painted into; neutral (1) until kit.plaster paints it."""
+    image = bpy.data.images.get(FACADE_GRIME_IMAGE)
+    if image is None:
+        image = bpy.data.images.new(FACADE_GRIME_IMAGE, 4, 4, alpha=False, float_buffer=True)
+        image.colorspace_settings.name = "Non-Color"
+        image.pixels.foreach_set([1.0] * (4 * 4 * 4))
+    return image
+
+
+def add_facade_grime(nodes, links, colour):
+    """Multiplies `colour` by the facade grime image, read through the faces' facade UVs."""
+    uv = nodes.new("ShaderNodeUVMap")
+    uv.uv_map = "UVMap"
+    grime = nodes.new("ShaderNodeTexImage")
+    grime.image = facade_grime_image()
+    grime.interpolation = "Linear"
+    grime.extension = "EXTEND"
+    links.new(uv.outputs["UV"], grime.inputs["Vector"])
+    product = nodes.new("ShaderNodeMix")
+    product.data_type = "RGBA"
+    product.blend_type = "MULTIPLY"
+    product.inputs["Factor"].default_value = 1.0
+    links.new(colour, product.inputs["A"])
+    links.new(grime.outputs["Color"], product.inputs["B"])
+    return product.outputs["Result"]
 
 
 def add_wear(nodes, links, coords, colour):

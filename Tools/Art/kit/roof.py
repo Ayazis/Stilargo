@@ -44,6 +44,8 @@ VERGE_BED_THICKNESS = 0.1
 VERGE_BED_DEPTH = 0.16
 DRAINPIPE_BRACKETS = (1.6, 3.8, 6.2, 8.6)  # heights of the iron brackets holding each downpipe to the wall
 DRAINPIPE_FROM_CORNER = 0.3
+CHIMNEY_POT_TOP = 0.58  # the pot's rim above the stack's top, where the smoke starts
+GABLE_SIDES = (LEFT, RIGHT)
 DRAINPIPE_OFF_WALL = 0.1
 
 
@@ -155,7 +157,7 @@ class GableRoof:
     @staticmethod
     def faces():
         layout = state.layout
-        w, d = layout.width / 2 + layout.overhang, layout.depth / 2 + layout.overhang
+        w, d = layout.width / 2 + layout.verge, layout.depth / 2 + layout.overhang
         return [
             FacePlan((-w, -d, 0), (1, 0, 0), (0, 1, 0), (2 * w, d)),
             FacePlan((w, d, 0), (-1, 0, 0), (0, -1, 0), (2 * w, d)),
@@ -167,12 +169,14 @@ class GableRoof:
             build_gutter(mesh, face.at(0, 0) - plan.inward * 0.08, face.at(plan.length, 0) - plan.inward * 0.08)
             for u, inward in ((0.0, 1.0), (plan.length, -1.0)):
                 build_verge(mesh, face, u, inward)
-        w = state.layout.width / 2 + state.layout.overhang
+        w = state.layout.width / 2 + state.layout.verge
         ridge_h = eave_height() + self.ridge_run() * math.tan(state.layout.roof_pitch)
         build_ridge_tiles(mesh, Vector((-w, 0, ridge_h)), Vector((w, 0, ridge_h)))
+        if state.layout.is_plastered:
+            return  # kit.plaster renders the gables with the walls below them
         for side in sides():
-            if side.index in (LEFT, RIGHT):
-                build_gable_wall(mesh, side, self)
+            if side.index in GABLE_SIDES:
+                build_gable_wall(mesh, side)
 
     @staticmethod
     def ridge_run():
@@ -350,14 +354,21 @@ def build_verge(mesh, face, u, inward):
     build_ridge_tiles(mesh, face.at(u + width / 2, 0.0, ROOF_COVER - 0.1), face.at(u + width / 2, face.run, ROOF_COVER - 0.1))
 
 
-def build_gable_wall(mesh, side, shape):
-    """The brick gable above the eaves on a side wall, up to the roof deck (the verge's mortar bed covers its top)."""
+def gable_outline(side):
+    """The gable on a side wall under a gable roof, as (s, h) points above the eaves from the wall's right end to its
+    left one (up to the roof deck; the verge's mortar bed covers the top), or none where the wall has no gable."""
     layout = state.layout
+    if layout.roof != "gable" or side.index not in GABLE_SIDES:
+        return []
     rise = math.tan(layout.roof_pitch)
     corner_h = eave_height() + layout.overhang * rise
-    apex_h = eave_height() + shape.ridge_run() * rise
-    outline = [(0.0, layout.eaves), (side.length, layout.eaves), (side.length, corner_h), (side.length / 2, apex_h),
-               (0.0, corner_h)]
+    apex_h = eave_height() + GableRoof.ridge_run() * rise
+    return [(side.length, corner_h), (side.length / 2, apex_h), (0.0, corner_h)]
+
+
+def build_gable_wall(mesh, side):
+    """The brick gable above the eaves on a side wall."""
+    outline = [(0.0, state.layout.eaves), (side.length, state.layout.eaves), *gable_outline(side)]
     mesh.poly([side.point(s, h, 0.0) for s, h in outline], "Brick", side.outward)
 
 
@@ -376,14 +387,16 @@ def build_chimney(mesh, position, size):
     cap and a terracotta pot."""
     layout = state.layout
     (x, y), (size_x, size_y) = position, size
-    bottom = roof_height_at(x + size_x / 2, y - size_y / 2) - 0.3
+    corners = [(x + sx * size_x / 2, y + sy * size_y / 2) for sx in (-1, 1) for sy in (-1, 1)]
+    bottom = min(roof_height_at(cx, cy) for cx, cy in corners) - 0.3
     ridge = layout.eaves + roof_shape().ridge_run() * math.tan(layout.roof_pitch)
     top = ridge + 0.45
     mesh.box((x, y, (bottom + top) / 2), (size_x, size_y, top - bottom), "Brick")
     mesh.box((x, y, top + 0.06), (size_x + 0.14, size_y + 0.14, 0.12), "Stone")
     mesh.box((x, y, top + 0.16), (size_x - 0.1, size_y - 0.1, 0.08), "Stone")
     mesh.cylinder((x, y, top + 0.2), (x, y, top + 0.55), 0.13, "Terracotta", segments=12)
-    mesh.cylinder((x, y, top + 0.5), (x, y, top + 0.58), 0.16, "Terracotta", segments=12)
+    mesh.cylinder((x, y, top + 0.5), (x, y, top + CHIMNEY_POT_TOP), 0.16, "Terracotta", segments=12)
+    state.chimney_tops.append((x, y, top + CHIMNEY_POT_TOP))
 
 
 def build_drainpipes(mesh):

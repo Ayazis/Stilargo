@@ -48,7 +48,7 @@ class Variant:
 VARIANTS = {
     "RowHouseNarrowA": Variant(6.0, 3, "PlasterCream", pitch=32, door_bay=0, chimneys=(-0.3,)),
     "RowHouseNarrowB": Variant(6.0, 4, "PlasterRose", roof="hip", pitch=26, door_bay=-1, shutters="ShutterFaded"),
-    "RowHouseMidA": Variant(8.0, 3, "PlasterSand", pitch=24, door_bay=-1, balconies=True, chimneys=(0.35, -0.3)),
+    # RowHouseMidA is built on the shared kit now: Tools/Art/build_row_house_mid_a.py.
     "RowHouseMidB": Variant(8.0, 4, "PlasterTerracotta", roof="hip", pitch=30, door_bay=0, surround="stone"),
     "RowHouseMidShop": Variant(8.0, 3, "PlasterOchre", pitch=34, door_bay=-1, shop=True),
     "RowHouseWideA": Variant(10.0, 3, "PlasterRose", roof="hip", pitch=25, door_bay=1, surround="stone",

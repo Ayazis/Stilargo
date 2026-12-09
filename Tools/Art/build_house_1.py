@@ -12,12 +12,10 @@ This script is the house's layout; the techniques are the shared kit's (Tools/Ar
 Conventions (Blender space, metres): origin at the bottom centre of the footprint, Z up, the front facade faces -Y,
 the "right side" of the concept faces +X. Material names are meant to be remapped to HDRP materials in Unity.
 """
-import math
 import sys
 from pathlib import Path
 
 import bpy
-from mathutils import Vector
 
 sys.path.append(str(Path(__file__).resolve().parent))
 from kit import state  # noqa: E402
@@ -26,8 +24,9 @@ from kit.build import (bake, bake_specs, bevelled_parts, export, join, remove_hi
 from kit.fidelity import DETAILED, SLIM  # noqa: E402
 from kit.layout import HouseLayout  # noqa: E402
 from kit.masonry import build_backing, build_core, build_cornice, build_plinth, build_quoins  # noqa: E402
-from kit.materials import MATERIAL_INDEX, make_materials  # noqa: E402
-from kit.mesh import FRONT, Mesh, add_material_slots, sides  # noqa: E402
+from kit.fittings import build_lantern, build_lettering, build_plaque  # noqa: E402
+from kit.materials import make_materials  # noqa: E402
+from kit.mesh import FRONT, Mesh, sides  # noqa: E402
 from kit.openings import Opening, WindowFates, assign_window_looks, build_opening  # noqa: E402
 from kit.plants import build_plants  # noqa: E402
 from kit.roof import build_chimney, build_drainpipes, build_roof  # noqa: E402
@@ -60,6 +59,8 @@ FATES = WindowFates(bricked_up=1, broken=2, shutterless=2)
 CHIMNEY_XY = (1.5, -1.9)
 CHIMNEY_SIZE = (0.9, 0.75)
 HOUSE_NUMBER = "24"
+LANTERN_BRACKET_H = 2.95
+PLAQUE_H = 2.05
 
 
 def openings(side):
@@ -90,47 +91,8 @@ def build_wall(mesh, masonry, side, holes):
 
 def build_lantern_and_plaque(mesh, side, door):
     s = door.right + 0.55
-    bracket_h = 2.95
-    mesh.cylinder(side.point(s, bracket_h, 0.0), side.point(s, bracket_h, 0.35), 0.018, "Iron", segments=6)
-    mesh.cylinder(side.point(s, bracket_h - 0.25, 0.0), side.point(s, bracket_h, 0.25), 0.014, "Iron", segments=6)
-    side.box(mesh, s, bracket_h - 0.03, 0.02, (0.1, 0.3, 0.04), "Iron")
-    lamp = side.point(s, bracket_h - 0.25, 0.38)
-    mesh.box(lamp, (0.2, 0.2, 0.3), "LampGlow")
-    for dx in (-0.1, 0.1):
-        for dy in (-0.1, 0.1):
-            mesh.cylinder(lamp + Vector((dx, dy, -0.16)), lamp + Vector((dx, dy, 0.16)), 0.012, "Iron", segments=4)
-    mesh.box(lamp + Vector((0, 0, -0.18)), (0.24, 0.24, 0.05), "Iron")
-    mesh.cylinder(lamp + Vector((0, 0, 0.16)), lamp + Vector((0, 0, 0.3)), 0.16, "Iron", segments=8)
-    mesh.sphere(lamp + Vector((0, 0, 0.34)), 0.04, "Iron")
-    side.box(mesh, s, 2.05, 0.03, (0.36, 0.28, 0.03), "Iron")
-    side.box(mesh, s, 2.05, 0.035, (0.32, 0.24, 0.03), "Plaque")
-    return side.point(s, 2.05, 0.055)
-
-
-def build_house_number(position, facing):
-    """The "24" on the plaque, as real extruded text."""
-    curve = bpy.data.curves.new("HouseNumber", "FONT")
-    curve.body = HOUSE_NUMBER
-    curve.size = 0.17
-    curve.extrude = 0.004
-    curve.align_x = "CENTER"
-    curve.align_y = "CENTER"
-    text = bpy.data.objects.new("HouseNumber", curve)
-    bpy.context.collection.objects.link(text)
-    text.rotation_euler = (math.radians(90), 0, math.atan2(facing.y, facing.x) + math.radians(90))
-    text.location = position
-    bpy.context.view_layer.update()
-    evaluated = text.evaluated_get(bpy.context.evaluated_depsgraph_get())
-    mesh = bpy.data.meshes.new_from_object(evaluated)
-    mesh.transform(text.matrix_world)
-    bpy.data.objects.remove(text)
-    obj = bpy.data.objects.new("HouseNumberMesh", mesh)
-    bpy.context.collection.objects.link(obj)
-    add_material_slots(obj)
-    for polygon in mesh.polygons:
-        polygon.material_index = MATERIAL_INDEX["Iron"]
-    return obj
-
+    build_lantern(mesh, side, s, LANTERN_BRACKET_H)
+    return build_plaque(mesh, side, s, PLAQUE_H)
 
 def build_house(fidelity):
     """Builds the house at the given fidelity; both builds draw the same random numbers, so they match part for part."""
@@ -153,7 +115,7 @@ def build_house(fidelity):
     build_drainpipes(detail)
     parts = [*bevelled_parts(stone, detail, masonry), roof.to_object("Roof")]
     if fidelity.has_lettering:
-        parts.append(build_house_number(*number))
+        parts.append(build_lettering(HOUSE_NUMBER, *number))
     if fidelity.has_plants:
         parts.append(build_plants())
     return join(parts, parts[1], MODEL + "Detailed" if fidelity.is_detailed else MODEL)

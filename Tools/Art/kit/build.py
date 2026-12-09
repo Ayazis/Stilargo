@@ -1,4 +1,5 @@
 """Turning a build's meshes into one object: bevels, joining, hidden-face removal, export and preview renders."""
+import json
 import math
 from pathlib import Path
 
@@ -15,9 +16,11 @@ from kit.mesh import BEVEL_WIDTH, EDGE_BREAKUP_METRES, MASONRY_BEVEL_SEGMENTS, M
 # and the detail is baked onto the slim model in two sheets named after it: the modelled roof tiles into one of their
 # own (they need the pixels), everything else into the house sheet. These slots stay out of both and keep their own
 # material; Unity's BakedBuildingLooks gives them (and the two sheets) their looks, so the names must match.
-UNBAKED_SLOTS = ("Glass", "PlantPink", "PlantRed", "LampGlow", "RoofUnder")
+UNBAKED_SLOTS = ("Glass", "PlantPink", "PlantRed", "LampGlow", "RoofUnder", "PartyWall")
 HOUSE_SHEET_SUFFIX = "Baked"
 ROOF_SHEET_SUFFIX = "RoofBaked"
+
+MODEL_ROOT = Path("Assets/_Project/Art/Models")
 
 # Faces the camera never sees get no room in the baked sheet: those lying flat against a wall (within this many metres)
 # and facing into it, like the backs of stones, and those at ground level facing down.
@@ -111,6 +114,15 @@ def export(house, output):
         path_mode="STRIP",
     )
     print(f"Exported {output} with {len(house.data.polygons)} faces")
+
+
+def write_chimney_tops(model):
+    """The chimney pots' rims (Blender space) beside the model's FBX, where Unity's ChimneyTopsBaker reads them for the
+    smoke."""
+    path = MODEL_ROOT / model / f"{model}.chimneys.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    # Flat x, y, z triples: Unity's JsonUtility cannot read nested arrays.
+    path.write_text(json.dumps({"topsBlender": [value for top in state.chimney_tops for value in top]}))
 
 
 def save_blend(path):

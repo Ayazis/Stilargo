@@ -23,6 +23,7 @@ namespace Stilargo.Tests.EditMode.World
         [TestCase("PlantPink")]
         [TestCase("PlantRed")]
         [TestCase("RoofUnder")]
+        [TestCase("PartyWall")]
         public void For_CoversEverySlotTheBakeLeavesOut(string slot)
         {
             Assert.IsTrue(BakedBuildingLooks.For("House1").ContainsKey(slot));

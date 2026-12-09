@@ -3,6 +3,7 @@ import math
 
 from kit import state
 from kit.mesh import BACK, FRONT
+from kit.state import Ledge
 
 STONE_JITTER = 0.012
 # Gap between masonry blocks: wide enough that the rough edges don't close it and blocks don't merge into a strip.
@@ -127,13 +128,14 @@ def build_cornice(mesh, side):
 
 def build_reveal(mesh, side, opening):
     """The opening goes back into the wall; its sides and arched head are lined with stone."""
+    lining = "StoneDark" if opening.surround == "stone" else "PlasterTrim"
     mid = opening.bottom + opening.height / 2
     for s in (opening.left - 0.02, opening.right + 0.02):
-        side.box(mesh, s, mid, -REVEAL / 2, (0.04, opening.height, REVEAL), "StoneDark")
+        side.box(mesh, s, mid, -REVEAL / 2, (0.04, opening.height, REVEAL), lining)
     arc = opening.arc(opening.radius, 10)
     for (s0, h0, _), (s1, h1, _) in zip(arc, arc[1:]):
         mesh.poly([side.point(s0, h0, 0.0), side.point(s1, h1, 0.0), side.point(s1, h1, -REVEAL), side.point(s0, h0, -REVEAL)],
-                  "StoneDark", side.point(opening.s, opening.centre_h, 0.0) - side.point(s0, h0, 0.0))
+                  lining, side.point(opening.s, opening.centre_h, 0.0) - side.point(s0, h0, 0.0))
     if opening.kind != "door":
         side.box(mesh, opening.s, opening.bottom - 0.02, -REVEAL / 2, (opening.width + 0.04, 0.04, REVEAL), "Stone")
 
@@ -151,6 +153,8 @@ def build_surround(mesh, side, opening):
     if opening.kind != "door" and not opening.balcony:
         side.box(mesh, opening.s, opening.bottom - 0.07, 0.07, (opening.width + 0.5, 0.12, 0.14), "Stone")
         side.box(mesh, opening.s, opening.bottom - 0.16, 0.035, (opening.width + 0.38, 0.06, 0.07), "StoneDark")
+        state.ledges.append(Ledge(side.index, (opening.s - opening.width / 2 - 0.25, opening.s + opening.width / 2 + 0.25),
+                                  opening.bottom - 0.19))
 
 
 def build_arch(mesh, side, opening):

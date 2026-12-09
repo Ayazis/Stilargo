@@ -13,8 +13,9 @@ from kit.materials import TEXTURE_ROOT
 # including a copy with geranium-red petals. Material names must match the Unity looks.
 PLANT_SOURCE = Path("Tools/Art/Sources/periwinkle_plant/periwinkle_plant_2k.gltf")
 PLANT_MATERIALS = {"PlantPink": "periwinkle_plant", "PlantRed": "periwinkle_plant_red"}
-UPRIGHT_PLANTS = 24
-HANGING_PLANTS = 14
+# Plants per metre of box (House 1's 1.6 m balcony planter holds 24 upright and 14 hanging).
+UPRIGHT_PLANTS_PER_METRE = 15.0
+HANGING_PLANTS_PER_METRE = 8.75
 PLANT_SCALE = (1.1, 1.6)
 PLANT_SINK = 0.12  # plants start below the soil so their bare lower stems are hidden
 # Trailing plants spill over the box's front lip and hang down its face: rooted this far in front of it, mostly
@@ -131,20 +132,23 @@ def plant_matrix(position, up, along, scale):
     return Matrix.Translation(position) @ basis @ spin @ Matrix.Scale(scale, 4)
 
 
-def build_plants():
-    """Scanned plants in every flower box: a row standing in the soil and a row hanging over the front edge."""
+def build_plants(decimate=PLANT_DECIMATE):
+    """Scanned plants in every flower box: a row standing in the soil and a row hanging over the front edge, thinned
+    to decimate of their triangles."""
     templates, materials = import_plant_templates()
     rng = state.rng
     up = Vector((0, 0, 1))
     planted = []
     for box in state.window_boxes:
         side, s, base, span = box.side, box.s, box.base, box.half_length - 0.04
-        for k in range(UPRIGHT_PLANTS):
-            u = -span + (k + rng.uniform(0.2, 0.8)) * 2 * span / UPRIGHT_PLANTS
+        upright, hanging = (max(1, round(2 * span * per_metre)) for per_metre in
+                            (UPRIGHT_PLANTS_PER_METRE, HANGING_PLANTS_PER_METRE))
+        for k in range(upright):
+            u = -span + (k + rng.uniform(0.2, 0.8)) * 2 * span / upright
             where = side.point(s + u, base + SOIL_TOP - PLANT_SINK, box.depth + rng.uniform(-0.07, 0.07))
             planted.append((box, where, up))
-        for k in range(HANGING_PLANTS):
-            u = -span + (k + rng.uniform(0.2, 0.8)) * 2 * span / HANGING_PLANTS
+        for k in range(hanging):
+            u = -span + (k + rng.uniform(0.2, 0.8)) * 2 * span / hanging
             # Rooted just in front of the box's top front edge and pointing mostly down, so they spill over the lip
             # and hang down its face instead of sticking out like a bush.
             where = side.point(s + u, base + SOIL_TOP, box.front + HANGING_OUT)
@@ -168,6 +172,6 @@ def build_plants():
     plants = bpy.context.view_layer.objects.active
     plants.name = "Plants"
     plants.data.uv_layers[0].name = "UVMap"
-    decimate = plants.modifiers.new("Decimate", "DECIMATE")
-    decimate.ratio = PLANT_DECIMATE
+    thinning = plants.modifiers.new("Decimate", "DECIMATE")
+    thinning.ratio = decimate
     return plants
