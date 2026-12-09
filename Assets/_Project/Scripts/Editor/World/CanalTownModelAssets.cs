@@ -43,9 +43,20 @@ namespace Stilargo.Editor.World
         private const string SoilTextures = "farm_soil";
         private const float SoilMetresPerTile = 2f;
 
-        private const string RowHouseVariantScript = "Tools/Art/build_row_house_variants.py";
+        private const string RowHouseScript = "Tools/Art/build_row_houses.py";
+        private const string StreetBuildingScript = "Tools/Art/build_street_buildings.py";
 
-        /// <summary>Row-house variants and the plot they fit; keep in step with VARIANTS in the script.</summary>
+        /// <summary>
+        /// Models rebuilt on the Blender building kit (<c>Tools/Art/kit</c>, docs/asset-rollout-plan.md): baked into
+        /// sheets of their own, so they use <see cref="BakedBuildingLooks"/> and keep their materials beside the prefab.
+        /// </summary>
+        private static readonly HashSet<string> KitBakedModels = new HashSet<string>
+        {
+            "RowHouse", "RowHouseNarrowA", "RowHouseNarrowB", "RowHouseMidA", "RowHouseMidB", "RowHouseMidShop",
+            "RowHouseWideA", "RowHouseWideB", "RowHouseWideShop", "CornerHouse", "Townhouse", "Tavern", "DetachedHome",
+        };
+
+        /// <summary>Row-house variants and the plot they fit; keep in step with VARIANTS in build_row_houses.py.</summary>
         private static readonly (string Name, float FrontageMetres, int Storeys)[] RowHouseVariants =
         {
             ("RowHouseNarrowA", 6f, 3),
@@ -64,22 +75,23 @@ namespace Stilargo.Editor.World
         /// <summary>Model name and the Blender script that builds it.</summary>
         private static readonly (string Name, string Script)[] Models =
         {
-            ("RowHouse", "Tools/Art/build_row_house.py"),
-            ("RowHouseNarrowA", RowHouseVariantScript),
-            ("RowHouseNarrowB", RowHouseVariantScript),
-            ("RowHouseMidA", RowHouseVariantScript),
-            ("RowHouseMidB", RowHouseVariantScript),
-            ("RowHouseMidShop", RowHouseVariantScript),
-            ("RowHouseWideA", RowHouseVariantScript),
-            ("RowHouseWideB", RowHouseVariantScript),
-            ("RowHouseWideShop", RowHouseVariantScript),
-            ("Townhouse", "Tools/Art/build_townhouse.py"),
-            ("DetachedHome", "Tools/Art/build_detached_home.py"),
+            ("RowHouse", RowHouseScript),
+            ("RowHouseNarrowA", RowHouseScript),
+            ("RowHouseNarrowB", RowHouseScript),
+            ("RowHouseMidA", RowHouseScript),
+            ("RowHouseMidB", RowHouseScript),
+            ("RowHouseMidShop", RowHouseScript),
+            ("RowHouseWideA", RowHouseScript),
+            ("RowHouseWideB", RowHouseScript),
+            ("RowHouseWideShop", RowHouseScript),
+            ("CornerHouse", StreetBuildingScript),
+            ("Townhouse", StreetBuildingScript),
+            ("DetachedHome", StreetBuildingScript),
             ("Farmhouse", "Tools/Art/build_farmhouse.py"),
             ("Workshop", "Tools/Art/build_workshop.py"),
             ("Church", "Tools/Art/build_church.py"),
             ("School", "Tools/Art/build_school.py"),
-            ("Tavern", "Tools/Art/build_tavern.py"),
+            ("Tavern", StreetBuildingScript),
             ("QuayWall", "Tools/Art/build_quay.py"),
             ("QuaySteps", "Tools/Art/build_quay.py"),
             ("Bridge", "Tools/Art/build_bridge.py"),
@@ -211,8 +223,25 @@ namespace Stilargo.Editor.World
         {
             foreach ((string name, string script) in Models)
             {
-                GameObject prefab = new BlenderHouseAssets(name, script, Looks, MaterialFolder).LoadOrCreatePrefab();
+                GameObject prefab = AssetsFor(name, script).LoadOrCreatePrefab();
                 Debug.Log($"Built canal-town prefab {AssetDatabase.GetAssetPath(prefab)}");
+            }
+
+            AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>
+        /// Rebuilds the kit-built buildings' prefabs after their models change, with the roof profile and chimney tops
+        /// the town needs, without regenerating the shared <c>World.prefab</c>
+        /// (batch: <c>-executeMethod Stilargo.Editor.World.CanalTownModelAssets.RebuildKitBuildings</c>).
+        /// </summary>
+        [MenuItem("Stilargo/Rebuild Kit Buildings")]
+        public static void RebuildKitBuildings()
+        {
+            foreach (string name in KitBakedModels)
+            {
+                GameObject prefab = BakeBuilding(Prefab(name));
+                Debug.Log($"Rebuilt kit building {AssetDatabase.GetAssetPath(prefab)}");
             }
 
             AssetDatabase.SaveAssets();
@@ -228,7 +257,7 @@ namespace Stilargo.Editor.World
 
             const string Buildings = "_buildingModels.";
             SerializedFields.Assign(spawner, Buildings + "_rowHouse", BakeBuilding(Prefab("RowHouse")));
-            SerializedFields.Assign(spawner, Buildings + "_cornerHouse", BakeBuilding(CornerHouseAssets.LoadOrCreatePrefab()));
+            SerializedFields.Assign(spawner, Buildings + "_cornerHouse", BakeBuilding(Prefab("CornerHouse")));
             SerializedFields.Assign(spawner, Buildings + "_townhouse", BakeBuilding(Prefab("Townhouse")));
             SerializedFields.Assign(spawner, Buildings + "_detachedHome", BakeBuilding(Prefab("DetachedHome")));
             SerializedFields.Assign(spawner, Buildings + "_farmhouse", BakeBuilding(Prefab("Farmhouse")));
@@ -301,7 +330,14 @@ namespace Stilargo.Editor.World
         private static GameObject Prefab(string name)
         {
             string script = Models.Single(model => model.Name == name).Script;
-            return new BlenderHouseAssets(name, script, Looks, MaterialFolder).LoadOrCreatePrefab();
+            return AssetsFor(name, script).LoadOrCreatePrefab();
+        }
+
+        private static BlenderHouseAssets AssetsFor(string name, string script)
+        {
+            return KitBakedModels.Contains(name)
+                ? new BlenderHouseAssets(name, script, BakedBuildingLooks.For(name))
+                : new BlenderHouseAssets(name, script, Looks, MaterialFolder);
         }
     }
 }

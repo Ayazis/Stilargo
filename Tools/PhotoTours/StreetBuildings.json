@@ -1,0 +1,19 @@
+{
+    "warmupSeconds": 25,
+    "settleSeconds": 2.5,
+    "isFogLifted": true,
+    "isHudHidden": true,
+    "lightingPresetName": "clearAfternoon",
+    "poses": [
+        { "name": "d_corner", "buildingIndex": 8, "subject": "front", "heightMetres": 13, "pitchDegrees": 42, "yawDegrees": 25 },
+        { "name": "d_corner_close", "buildingIndex": 8, "subject": "front", "heightMetres": 6, "pitchDegrees": 45, "yawDegrees": 30 },
+        { "name": "d_corner_tall", "buildingIndex": 22, "subject": "front", "heightMetres": 13, "pitchDegrees": 42, "yawDegrees": 25 },
+        { "name": "d_corner_tall_close", "buildingIndex": 22, "subject": "front", "heightMetres": 6, "pitchDegrees": 45, "yawDegrees": 30 },
+        { "name": "d_townhouse", "buildingIndex": 72, "subject": "front", "heightMetres": 13, "pitchDegrees": 42, "yawDegrees": 25 },
+        { "name": "d_townhouse_close", "buildingIndex": 72, "subject": "front", "heightMetres": 6, "pitchDegrees": 45, "yawDegrees": 30 },
+        { "name": "d_tavern", "buildingIndex": 77, "subject": "front", "heightMetres": 13, "pitchDegrees": 42, "yawDegrees": 25 },
+        { "name": "d_tavern_close", "buildingIndex": 77, "subject": "front", "heightMetres": 6, "pitchDegrees": 45, "yawDegrees": 30 },
+        { "name": "d_detached", "buildingIndex": 39, "subject": "front", "heightMetres": 13, "pitchDegrees": 42, "yawDegrees": 25 },
+        { "name": "d_detached_close", "buildingIndex": 39, "subject": "front", "heightMetres": 6, "pitchDegrees": 45, "yawDegrees": 30 }
+    ]
+}

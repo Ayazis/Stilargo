@@ -104,6 +104,7 @@ namespace Stilargo.Editor.World
             var textureSets = new Dictionary<string, SurfaceTextures>();
             importer.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
             importer.addCollider = false;
+            RemoveStaleRemaps(importer);
             foreach (KeyValuePair<string, HouseMaterialLook> look in _looks)
             {
                 Material material = LoadOrCreateMaterial(look.Key, look.Value);
@@ -122,6 +123,25 @@ namespace Stilargo.Editor.World
             }
 
             importer.SaveAndReimport();
+        }
+
+        // A rebuilt model can drop slots (a building moved to a baked sheet): their old materials must not stay
+        // referenced from the import settings, or they could never be deleted.
+        private void RemoveStaleRemaps(ModelImporter importer)
+        {
+            var stale = new List<AssetImporter.SourceAssetIdentifier>();
+            foreach (KeyValuePair<AssetImporter.SourceAssetIdentifier, UnityEngine.Object> remap in importer.GetExternalObjectMap())
+            {
+                if (remap.Key.type == typeof(Material) && !_looks.ContainsKey(remap.Key.name))
+                {
+                    stale.Add(remap.Key);
+                }
+            }
+
+            foreach (AssetImporter.SourceAssetIdentifier identifier in stale)
+            {
+                importer.RemoveRemap(identifier);
+            }
         }
 
         private static void ApplyWear(Material material, HouseMaterialLook look)

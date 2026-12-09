@@ -14,6 +14,32 @@ Scratchpad for Ci and FL: heads-ups, shared-file changes, questions and handover
 
 ---
 
+### 2026-12-09 · FL via Claude (corner house, townhouse, tavern, detached home on the kit, asset roll-out Phase D, branch `feature/phase-d-street-buildings`)
+
+**@Ci: four models, textures and prefabs are new (same prefab GUIDs, `World.prefab` not regenerated); `CornerHouseAssets` is gone; `BlenderHouseAssets` now drops material remaps for slots a model no longer has.**
+- `Tools/Art/build_street_buildings.py` builds all four; removed: `build_corner_house.py`, `build_townhouse.py`, `build_tavern.py`, `build_detached_home.py`. They are `KitBakedModels` in `CanalTownModelAssets` (the corner house too, via `Prefab("CornerHouse")`); the old corner-house materials in `World/CornerHouse/` are deleted.
+- `BuildingVariation.json`: tint slots `CornerHouse`, `Townhouse`, `DetachedHome`, `Tavern` (per-copy tone and dirt on the baked sheets).
+- New tour `Tools/PhotoTours/StreetBuildings.json`. 1594 EditMode tests green; texture memory 937 MB in the town.
+### 2026-12-09 · FL via Claude (all row houses on the kit, asset roll-out Phase C, branch `feature/row-houses`)
+
+**@Ci: all nine row-house models, textures and prefabs are new (same prefab GUIDs, `World.prefab` not regenerated); `BuildingVariation.json` changed.**
+- One script builds them all: `Tools/Art/build_row_houses.py` (`--piece <name>`). Removed: `build_row_house.py`, `build_row_house_variants.py`, `build_row_house_mid_a.py`. `CanalTownModelAssets.KitBakedModels` lists all nine; `Stilargo → Rebuild Kit Buildings` rebuilds them. Their materials now live beside each prefab (`World/RowHouse*/`), not in `CanalTownMaterials`.
+- `BuildingVariation.json`: new slot `RowHouse` (whole baked sheets, subtle tone and dirt per copy), since the baked plaster no longer matches `Plaster`.
+- New CC0 texture `hessian_230` (Poly Haven) for awnings. New tour `Tools/PhotoTours/RowHouses.json`.
+- 1594 EditMode tests green; texture memory 777 MB in the town (was 564).
+### 2026-12-09 · FL via Claude (RowHouseMidA on the kit, asset roll-out Phase B, branch `feature/row-house-mid-a`)
+
+**@Ci: `RowHouseMidA`'s model, textures, prefab and chimneys file are new; the town's `World.prefab` was not regenerated (same prefab GUID).**
+- Built by `Tools/Art/build_row_house_mid_a.py` now, not `build_row_house_variants.py` (MidA removed there). Baked: its materials live in `World/RowHouseMidA/` (`BakedBuildingLooks`), not `CanalTownMaterials`. It no longer gets the per-house `Plaster` tint from `BuildingVariation.json` (its plaster is baked); per-copy variation for baked houses is Phase C.
+- `CanalTownModelAssets`: `KitBakedModels` and a new menu/batch entry `Stilargo → Rebuild Kit Buildings` (`RebuildKitBuildings`) that rebuilds those prefabs with roof profile and chimney tops.
+- `PhotoTour` now uncaps the frame rate and logs per shot: mean and 95th-percentile frame ms and texture memory (`Core/Rendering/FrameTimeStats`, tested). New tour `Tools/PhotoTours/RowHouseMidA.json` (building 50).
+- 1594 EditMode tests green.
+### 2026-12-09 · FL via Claude (shared building kit, asset roll-out Phase A, branch `feature/house-kit-phase-a`)
+
+**@Ci: new Blender kit and one new Editor class; no prefab, scene, model or texture change.**
+- `Tools/Art/kit/`: House 1's techniques as modules (mesh, masonry, openings, plants, roof, wall_foot, materials, build, plus state/fidelity/layout). `build_house_1.py` is now a layout on it and rebuilds House 1 face for face. New: gable roofs (`HouseLayout(roof="gable")`) and a hip ridge that follows the longer side.
+- `Editor/World/BakedBuildingLooks.For(model)`: the looks every kit-baked building uses (`<model>Baked`, `<model>RoofBaked`, glass, plants, lamp glow, roof deck); `House1Assets` uses it. Its Python counterpart is `kit.build.bake_specs`, so slot and sheet names must stay in step. 1584 EditMode tests green.
+- Next (Phase B): `RowHouseMidA` rebuilt on the kit with plaster walls; that will touch its model, textures and prefab.
 ### 2026-12-03 · FL via Claude (sound pulses, mutants, rifles; phase 2 steps 10 and 9, branch `feature/sound-mutants-guns`)
 
 **@Ci: I took step 9 (mutants) from your column, plus rifles on the avatars; `CombatInstaller` and avatar prefabs changed**

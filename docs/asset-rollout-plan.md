@@ -35,7 +35,14 @@ this document is the order, the shared work and the decisions.
 
 (R2, the pilot, and R6, House 1's material flaws, are settled: the pilot is Phase B, and the flaws are fixed.)
 
-## Phase A: shared kit (no visual change)
+## Phase A: shared kit (no visual change) — done 2026-12-09
+
+Done on `feature/house-kit-phase-a`: the kit is `Tools/Art/kit` (`state`, `fidelity`, `layout` added to the modules
+below; window and door builders are in `openings`, chimney and downpipes in `roof`). The rebuilt House 1 matches
+today's face for face (detailed 410,303 and slim 94,474 faces, same geometry and slots; bake sheets equal up to bake
+noise), so its FBX, sheets and prefab were left as committed. Unity: `BakedBuildingLooks.For(model)`. Gable roofs
+(`HouseLayout(roof="gable")`) were checked on a test build of House 1's facades under a gable roof.
+
 
 1. Split `build_house_1.py` into kit modules under `Tools/Art/kit/`: `mesh` (Mesh, Side, wear_blocks, edge
    breakup), `masonry` (quoins, surrounds, arches, plinth, cornice, mortar beds), `openings` (frames, panes, curtains,
@@ -51,7 +58,25 @@ this document is the order, the shared work and the decisions.
 
 Done when: House 1 looks the same and `canal_kit.py` is no longer needed by the scripts moved so far.
 
-## Phase B: pilot, one row house
+## Phase B: pilot, one row house — done 2026-12-09
+
+Built on `feature/row-house-mid-a` (now `Tools/Art/build_row_houses.py`): render over brick (`kit.plaster`) with
+fallen patches (brick or the lime core showing), stucco bands, a string course, Juliet railings, window boxes, a
+gable roof with flush verges, and plain party walls left out of the bake. Grime (streaks under every ledge, rising
+damp with a tide mark, patch repairs, hairline cracks) is painted per facade into an image the render reads.
+
+Measured (PhotoTour frame timing, same exe code with the old and new model, RTX 4070, 1080p):
+
+| | Old `RowHouseMidA` | New |
+|---|---|---|
+| Triangles | 145k | 106k (plants on the full-detail LOD only) |
+| Material slots | 71 | 8 |
+| Texture memory (whole game) | 537 MB | 564 MB (+27 MB: a 2048 house and roof sheet) |
+| Row-house views / town tour | 7.1–7.9 / 12.3–22.1 ms | 7.3–8.0 / 11.9–22.0 ms (no change) |
+
+So per type: ~27 MB of sheets at 2048 (R3 holds: about 0.5 GB for the 17 types at this size), and the new triangle
+count is below the old one (R7 holds). The town tour's overview, canal and low views already run at 20–22 ms
+(below 60 fps) before this change; that is not the houses and needs its own look.
 
 `RowHouseMidA` (most row-house plots, 3 storeys, plaster, balconies).
 
@@ -64,13 +89,29 @@ Done when: House 1 looks the same and `canal_kit.py` is no longer needed by the 
 
 Gate: FL approves the look, and the measurement fits the budget (or the plan changes before Phase C).
 
-## Phase C: the other row houses
+## Phase C: the other row houses — done 2026-12-09
+
+Done on `feature/row-houses`: all nine row houses (the old `RowHouse` too) come from one layout script,
+`Tools/Art/build_row_houses.py` (`VARIANTS`), on the kit; `build_row_house.py` and `build_row_house_variants.py` are
+gone. New kit technique: shopfronts (`kit.shopfront`: pilasters, fascia with the shop's name, display window with
+goods, glazed door, striped awning). Hip roofs on row houses stop flush at the party walls. R4: a `RowHouse` tint slot
+in `BuildingVariation.json` tints each copy's baked sheets (render tone and dirt); mirroring was left out (it would
+mirror the lettering). 35k–97k triangles per variant; texture memory 564 → 777 MB (+27 MB per type); town tour frame
+times unchanged (11.8–21.6 ms).
 
 `RowHouseNarrowA/B`, `RowHouseMidB`, `RowHouseMidShop`, `RowHouseWideA/B`, `RowHouseWideShop`, plus the old
 `RowHouse` (replace or retire). New elements: shopfronts (glazed shop windows, painted fascia with a name, awning
 cloth), hip and gable variants. R4's per-copy variation goes in here, as row houses repeat most.
 
-## Phase D: the corner house and street-facing buildings
+## Phase D: the corner house and street-facing buildings — built 2026-12-09, awaiting FL's review
+
+Done on `feature/phase-d-street-buildings`: `Tools/Art/build_street_buildings.py` builds all four on the kit, through
+the new `kit.house` (a building = `Building` + `openings(side)` + optional extras; the row houses use it too and
+rebuild face for face). The corner house follows `stilargo-finished-gameplay.png` (weathered ochre render over brick,
+wide fallen patches, quoins, stone architraves) with a 4096 sheet, as the town's most common building (56 plots).
+New kit parts: `kit.arcade` (arches with rusticated piers into a vaulted gallery with shops), hanging sign, café
+tables, per-building plaster damage and plant thinning. Triangles vs the old models: corner 149k (153k), townhouse
+118k (329k), tavern 91k (224k), detached 108k (192k). Texture memory 777 → 937 MB; town frame times unchanged.
 
 1. `CornerHouse` (already bespoke; rebuild it on the kit), two street facades.
 2. `Townhouse`: arcade of shops on the ground floor (vaults, piers, deep shade), balconies.
