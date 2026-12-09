@@ -4,6 +4,7 @@ namespace Stilargo.Core.Hud
     public enum PauseMenuPage
     {
         Main,
-        Settings
+        Settings,
+        Graphics
     }
 }

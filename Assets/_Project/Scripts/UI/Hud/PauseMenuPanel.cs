@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Stilargo.Core.Hud;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -6,12 +7,14 @@ using UnityEngine.UIElements;
 namespace Stilargo.UI.Hud
 {
     /// <summary>
-    /// Full-screen Esc menu: a dimmed backdrop that swallows clicks, with the main page and the settings page.
+    /// Full-screen Esc menu: a dimmed backdrop that swallows clicks, with the main page, the settings page and the
+    /// graphics page.
     /// While open it stops game time, so units and timers freeze.
     /// </summary>
     internal sealed class PauseMenuPanel : VisualElement
     {
         private const float PausedTimeScale = 0f;
+        private const float GraphicsPageMaxHeightPercent = 80f;
 
         private readonly HudStyle _style;
         private readonly PauseMenu _menu;
@@ -22,6 +25,8 @@ namespace Stilargo.UI.Hud
         private Button _aiVsAiButton;
         private readonly VisualElement _mainPage = new VisualElement();
         private readonly VisualElement _settingsPage = new VisualElement();
+        private readonly ScrollView _graphicsPage = new ScrollView(ScrollViewMode.Vertical);
+        private readonly List<(Button Button, GraphicsMenuItem Item)> _graphicsButtons = new List<(Button Button, GraphicsMenuItem Item)>();
         private readonly TextField _moneyField = new TextField(PauseMenu.MoneyFieldLabel);
         private readonly Label _settingsMessage;
         private float _timeScaleBeforePause = 1f;
@@ -37,8 +42,10 @@ namespace Stilargo.UI.Hud
             panel.style.width = _style.Settings.PauseMenuWidthPixels;
             BuildMainPage();
             BuildSettingsPage();
+            BuildGraphicsPage();
             panel.Add(_mainPage);
             panel.Add(_settingsPage);
+            panel.Add(_graphicsPage);
             Add(panel);
             _menu.OpenChanged += OnOpenChanged;
             Refresh();
@@ -49,6 +56,7 @@ namespace Stilargo.UI.Hud
             style.display = _menu.IsOpen ? DisplayStyle.Flex : DisplayStyle.None;
             SetVisible(_mainPage, _menu.Page == PauseMenuPage.Main);
             SetVisible(_settingsPage, _menu.Page == PauseMenuPage.Settings);
+            SetVisible(_graphicsPage, _menu.Page == PauseMenuPage.Graphics);
         }
 
         private void StyleBackdrop()
@@ -68,6 +76,11 @@ namespace Stilargo.UI.Hud
             _mainPage.Add(_style.CreateLabel(PauseMenu.Title));
             _mainPage.Add(_style.CreateButton(PauseMenu.ResumeLabel, _menu.Resume));
             _mainPage.Add(_style.CreateButton(PauseMenu.SettingsLabel, OpenSettings));
+            if (_options.HasGraphics)
+            {
+                _mainPage.Add(_style.CreateButton(PauseMenu.GraphicsLabel, OpenGraphics));
+            }
+
             _mainPage.Add(_style.CreateButton(PauseMenu.QuitLabel, _menu.Quit));
         }
 
@@ -83,6 +96,40 @@ namespace Stilargo.UI.Hud
             AddAiProfileButtons();
             AddCameraControls();
             _settingsPage.Add(_style.CreateButton(PauseMenu.BackLabel, _menu.ShowMain));
+        }
+
+        // The graphics page is taller than the screen at small resolutions, so it scrolls.
+        private void BuildGraphicsPage()
+        {
+            if (!_options.HasGraphics)
+            {
+                return;
+            }
+
+            _graphicsPage.style.maxHeight = Length.Percent(GraphicsPageMaxHeightPercent);
+            _graphicsPage.Add(_style.CreateLabel(GraphicsMenu.Title));
+            foreach (GraphicsMenuSection section in _options.Graphics.Sections)
+            {
+                _graphicsPage.Add(_style.CreateSmallLabel(section.Title));
+                foreach (GraphicsMenuItem item in section.Items)
+                {
+                    AddGraphicsButton(item);
+                }
+            }
+
+            _graphicsPage.Add(_style.CreateButton(PauseMenu.BackLabel, _menu.ShowMain));
+        }
+
+        // Every graphics button is relabelled after a click: a preset changes several settings at once.
+        private void AddGraphicsButton(GraphicsMenuItem item)
+        {
+            Button button = _style.CreateButton(item.Label, () =>
+            {
+                item.Activate();
+                RefreshGraphicsLabels();
+            });
+            _graphicsButtons.Add((button, item));
+            _graphicsPage.Add(button);
         }
 
         private void AddCameraControls()
@@ -163,6 +210,22 @@ namespace Stilargo.UI.Hud
             _menu.ShowSettings();
             _moneyField.value = _menu.CurrentMoney.ToString();
             _settingsMessage.text = string.Empty;
+        }
+
+        // Labels are refreshed on opening: a preset changes several settings, and the upscalers are detected only
+        // once the pipeline renders.
+        private void OpenGraphics()
+        {
+            _menu.ShowGraphics();
+            RefreshGraphicsLabels();
+        }
+
+        private void RefreshGraphicsLabels()
+        {
+            foreach ((Button button, GraphicsMenuItem item) in _graphicsButtons)
+            {
+                button.text = item.Label;
+            }
         }
 
         private void ApplyMoney()

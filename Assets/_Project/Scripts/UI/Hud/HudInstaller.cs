@@ -94,6 +94,11 @@ namespace Stilargo.UI.Hud
         private GameOptions CreateOptions(GameContext context)
         {
             var options = new GameOptions(context.CameraControls, _world.VisibilityGrid);
+            if (context.Graphics != null)
+            {
+                options.WithGraphics(new GraphicsMenu(context.Graphics));
+            }
+
             if (_aiVsAi != null)
             {
                 options.WithAiVsAi(_aiVsAi);

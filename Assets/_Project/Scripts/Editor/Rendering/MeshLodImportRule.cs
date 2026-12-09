@@ -8,7 +8,8 @@ namespace Stilargo.Editor.Rendering
     /// mortar in one plane flickered). Then each mesh gets Mesh LODs: the buildings carry hundreds of thousands of
     /// triangles and were drawn at full detail into every shadow cascade, however far away. Models whose faces all
     /// meet at hard edges get their levels from <see cref="GeometryOnlyMeshLods"/>, as Unity's generator stops there.
-    /// Characters (skinned) are left alone; meshes with leaf cards (<see cref="FoliageCards"/>) get no LODs.
+    /// Characters (skinned) are left alone; meshes with leaf cards (<see cref="FoliageCards"/>) get no LODs, and the
+    /// plants on houses (<see cref="HousePlants"/>) are drawn at full detail only.
     /// </summary>
     public sealed class MeshLodImportRule : AssetPostprocessor
     {
@@ -16,7 +17,7 @@ namespace Stilargo.Editor.Rendering
         private const string CharactersFolder = "Assets/_Project/Art/Models/Units/";
 
         // Raise when the rule changes, so Unity re-imports the models it covers.
-        private const uint RuleVersion = 10;
+        private const uint RuleVersion = 11;
 
         public override uint GetVersion()
         {
@@ -60,6 +61,7 @@ namespace Stilargo.Editor.Rendering
                     }
 
                     GenerateLods(mesh, earlierGeometry, importer);
+                    DropHousePlants(filter);
                 }
                 finally
                 {
@@ -74,6 +76,21 @@ namespace Stilargo.Editor.Rendering
         {
             Renderer renderer = filter.GetComponent<Renderer>();
             return renderer != null && FoliageCards.AreDrawnBy(renderer);
+        }
+
+        private void DropHousePlants(MeshFilter filter)
+        {
+            Renderer renderer = filter.GetComponent<Renderer>();
+            if (renderer == null || !HousePlants.IsBuilding(assetPath))
+            {
+                return;
+            }
+
+            int dropped = HousePlants.DropBelowFullDetail(filter.sharedMesh, renderer.sharedMaterials);
+            if (dropped > 0)
+            {
+                Debug.Log($"{assetPath}: {dropped} plant sub-meshes drawn at full detail only.");
+            }
         }
 
         private void FixFaces(Mesh mesh)

@@ -26,6 +26,17 @@ namespace Stilargo.Core.Hud
 
         public string FogLabel => _fog.IsFogEnabled ? "Fog of war: on" : "Fog of war: off";
 
+        /// <summary>The graphics page of the Esc menu; null when the match has none.</summary>
+        public GraphicsMenu Graphics { get; private set; }
+
+        public bool HasGraphics => Graphics != null;
+
+        public GameOptions WithGraphics(GraphicsMenu graphics)
+        {
+            Graphics = graphics ?? throw new ArgumentNullException(nameof(graphics));
+            return this;
+        }
+
         /// <summary>True when the match can hand the player's side to the AI.</summary>
         public bool HasAiVsAi => _aiVsAi != null;
 

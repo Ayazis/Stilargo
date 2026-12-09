@@ -35,13 +35,6 @@ namespace Stilargo.Tests.EditMode.Rendering
         public void ShippedFiles_Load()
         {
             Assert.IsTrue(WindConfig.Load().IsEnabled);
-            Assert.IsFalse(GraphicsConfig.Load().IsUpscaled);
-        }
-
-        [Test]
-        public void RenderScaleBelowHalf_IsInvalid()
-        {
-            Assert.Throws<ArgumentOutOfRangeException>(() => new RenderScaleSettings(30f));
         }
 
         [Test]

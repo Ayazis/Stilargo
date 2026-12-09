@@ -10,7 +10,7 @@ namespace Stilargo.Gameplay.Composition
 {
     /// <summary>
     /// Dresses the built town for the look: the match's lighting preset, bounce-light probes, street and facade
-    /// decals, roof moss, clutter, chimney smoke, swaying plants, the hills beyond the map and impact dust for combat. Runs
+    /// decals, roof moss, clutter, the player's graphics choices, chimney smoke, swaying plants, the hills beyond the map and impact dust for combat. Runs
     /// right after the world installer and before combat, which hands its units the impact dust.
     /// </summary>
     public sealed class AtmosphereInstaller : Installer
@@ -38,7 +38,7 @@ namespace Stilargo.Gameplay.Composition
             InstallBuildingWear(config.BuildingWear);
             InstallWind(config.Wind);
             InstallSkyline(config.Skyline);
-            RenderScale.Apply(config.RenderScale, _camera);
+            InstallGraphics(context.Graphics);
             ImpactDust = new GameObject("Impact Dust").AddComponent<ImpactDust>();
             ImpactDust.Construct(_assets.Dust);
         }
@@ -66,6 +66,16 @@ namespace Stilargo.Gameplay.Composition
                 var probes = new GameObject("Block Reflection Probes").AddComponent<BlockReflectionProbes>();
                 probes.Construct(_world.CityLayout, settings.ProbeHeightMetres, settings.ProbeBlendDistanceMetres);
             }
+        }
+
+        private void InstallGraphics(GraphicsOptions graphics)
+        {
+            if (graphics == null)
+            {
+                throw new InvalidOperationException($"{nameof(AtmosphereInstaller)} needs the player's graphics choices; the bootstrapper sets them on the game context.");
+            }
+
+            gameObject.AddComponent<GraphicsView>().Construct(graphics, _camera, _sun);
         }
 
         private void InstallStreetDetail(StreetDetailSettings settings)

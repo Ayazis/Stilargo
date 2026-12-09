@@ -40,7 +40,7 @@ namespace Stilargo.Infrastructure.Config
                 .WithBuildingWear(BuildingWearConfig.Load())
                 .WithVegetation(VegetationConfig.Load())
                 .WithSkyline(SkylineConfig.Load())
-                .WithRenderScale(GraphicsConfig.Load())
+                .WithGraphicsPresets(GraphicsConfig.Load())
                 .WithPhotoTour(PhotoTourConfig.Load());
             RequireLevelsWithinSkillCap(config);
             PinTourLighting(config);

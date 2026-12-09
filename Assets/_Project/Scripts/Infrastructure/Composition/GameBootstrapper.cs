@@ -1,6 +1,8 @@
 using System;
 using Stilargo.Core.Input;
+using Stilargo.Core.Rendering;
 using Stilargo.Gameplay.Composition;
+using Stilargo.Gameplay.Rendering;
 using Stilargo.Infrastructure.Config;
 using Stilargo.Infrastructure.Input;
 using UnityEngine;
@@ -31,7 +33,8 @@ namespace Stilargo.Infrastructure.Composition
             GameConfig config = GameConfigLoader.Load();
             var cameraControls = new CameraControlChoice();
             _playerInput = new InputSystemPlayerInput(cameraControls);
-            GameContext context = new GameContext(_playerInput, config, cameraControls);
+            GameContext context = new GameContext(_playerInput, config, cameraControls)
+                .WithGraphics(new GraphicsOptions(config.GraphicsPresets, GraphicsHardware.Detect(), new GraphicsChoicesFile()));
 
             foreach (Installer installer in _installers)
             {
