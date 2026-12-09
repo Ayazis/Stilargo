@@ -14,6 +14,13 @@ Scratchpad for Ci and FL: heads-ups, shared-file changes, questions and handover
 
 ---
 
+### 2026-12-09 · FL via Claude (all row houses on the kit, asset roll-out Phase C, branch `feature/row-houses`)
+
+**@Ci: all nine row-house models, textures and prefabs are new (same prefab GUIDs, `World.prefab` not regenerated); `BuildingVariation.json` changed.**
+- One script builds them all: `Tools/Art/build_row_houses.py` (`--piece <name>`). Removed: `build_row_house.py`, `build_row_house_variants.py`, `build_row_house_mid_a.py`. `CanalTownModelAssets.KitBakedModels` lists all nine; `Stilargo → Rebuild Kit Buildings` rebuilds them. Their materials now live beside each prefab (`World/RowHouse*/`), not in `CanalTownMaterials`.
+- `BuildingVariation.json`: new slot `RowHouse` (whole baked sheets, subtle tone and dirt per copy), since the baked plaster no longer matches `Plaster`.
+- New CC0 texture `hessian_230` (Poly Haven) for awnings. New tour `Tools/PhotoTours/RowHouses.json`.
+- 1594 EditMode tests green; texture memory 777 MB in the town (was 564).
 ### 2026-12-09 · FL via Claude (RowHouseMidA on the kit, asset roll-out Phase B, branch `feature/row-house-mid-a`)
 
 **@Ci: `RowHouseMidA`'s model, textures, prefab and chimneys file are new; the town's `World.prefab` was not regenerated (same prefab GUID).**

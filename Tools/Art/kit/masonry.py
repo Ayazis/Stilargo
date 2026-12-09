@@ -41,6 +41,11 @@ def quoin_course_width(course):
     return 0.6 if course % 2 == 0 else 0.34
 
 
+def reaching_below_plinth(holes):
+    """The openings that come down through the plinth (doors, shopfronts): it stops either side of them."""
+    return [o for o in holes if o.bottom < state.layout.plinth]
+
+
 def owns_corners(side):
     """Front and back run past the corners; the sides stop flush against them.
 
@@ -76,7 +81,7 @@ def build_backing(mesh, side, holes):
 def build_plinth(mesh, side, holes):
     """Two courses of stone blocks along the wall's foot, broken for doors."""
     plinth_proud = state.layout.plinth_proud
-    doors = [o for o in holes if o.kind == "door"]
+    doors = reaching_below_plinth(holes)
     courses = (0.0, 0.38, state.layout.plinth)
     for row, (h0, h1) in enumerate(zip(courses, courses[1:])):
         overrun = corner_overrun(side, plinth_proud)

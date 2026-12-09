@@ -51,6 +51,10 @@ MATERIALS = {
     "PlasterTrim": (1.65, 1.68, 1.8),
     # A row house's side walls, hidden by its neighbours: plain render, left out of the bake.
     "PartyWall": (0.9, 0.8, 0.64),
+    # Shopfronts (kit.shopfront): painted joinery, and awning canvas in two stripes, all overridable per building.
+    "ShopPaint": (0.35, 0.52, 0.42),
+    "CanvasA": (1.25, 1.2, 1.05),
+    "CanvasB": (1.1, 0.35, 0.28),
 }
 MATERIAL_INDEX = {name: index for index, name in enumerate(MATERIALS)}
 GLASS_PREVIEW_OPACITY = 0.45
@@ -89,6 +93,9 @@ TEXTURES = {
     "PlasterCore": ("white_plaster_rough_01", 0.8),
     "PlasterTrim": ("white_plaster_rough_01", 3.0),
     "PartyWall": ("white_plaster_rough_01", 2.5),
+    "ShopPaint": ("distressed_painted_planks", 1.5),
+    "CanvasA": ("hessian_230", 0.8),
+    "CanvasB": ("hessian_230", 0.8),
 }
 TEXTURE_ROOT = Path("Assets/_Project/Art/Textures")
 # Large-scale dirt and run-off over every scanned set above (Tools/Art/make_wear_detail_map.py); Unity lays the same

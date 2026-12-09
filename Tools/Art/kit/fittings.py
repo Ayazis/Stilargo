@@ -34,11 +34,12 @@ def build_plaque(mesh, side, s, h, d=0.0):
     return side.point(s, h, d + 0.055)
 
 
-def build_lettering(text, position, facing):
-    """`text` as real extruded letters at `position`, facing along `facing` (a horizontal direction), in iron."""
+def build_lettering(text, position, facing, size=LETTER_SIZE):
+    """`text` as real extruded letters `size` tall at `position`, facing along `facing` (a horizontal direction), in
+    iron."""
     curve = bpy.data.curves.new("Lettering", "FONT")
     curve.body = text
-    curve.size = LETTER_SIZE
+    curve.size = size
     curve.extrude = LETTER_DEPTH
     curve.align_x = "CENTER"
     curve.align_y = "CENTER"

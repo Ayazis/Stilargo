@@ -31,6 +31,8 @@ chimney_tops = []  # (x, y, z) of every chimney pot's rim, for the town's smoke 
 # Every ledge rain runs off down a facade (sills, balcony slabs, cornices, string courses) as a Ledge, for the streaks
 # kit.plaster paints below them.
 ledges = []
+# Raised lettering to add to the detailed build as (text, position, facing, size): signs and house numbers.
+lettering = []
 
 
 def begin(build_layout, build_fidelity, seed_offset=0):
@@ -44,6 +46,7 @@ def begin(build_layout, build_fidelity, seed_offset=0):
     window_boxes.clear()
     chimney_tops.clear()
     ledges.clear()
+    lettering.clear()
 
 
 class Ledge:

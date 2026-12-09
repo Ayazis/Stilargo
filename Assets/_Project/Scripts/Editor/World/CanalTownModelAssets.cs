@@ -43,15 +43,19 @@ namespace Stilargo.Editor.World
         private const string SoilTextures = "farm_soil";
         private const float SoilMetresPerTile = 2f;
 
-        private const string RowHouseVariantScript = "Tools/Art/build_row_house_variants.py";
+        private const string RowHouseScript = "Tools/Art/build_row_houses.py";
 
         /// <summary>
         /// Models rebuilt on the Blender building kit (<c>Tools/Art/kit</c>, docs/asset-rollout-plan.md): baked into
         /// sheets of their own, so they use <see cref="BakedBuildingLooks"/> and keep their materials beside the prefab.
         /// </summary>
-        private static readonly HashSet<string> KitBakedModels = new HashSet<string> { "RowHouseMidA" };
+        private static readonly HashSet<string> KitBakedModels = new HashSet<string>
+        {
+            "RowHouse", "RowHouseNarrowA", "RowHouseNarrowB", "RowHouseMidA", "RowHouseMidB", "RowHouseMidShop",
+            "RowHouseWideA", "RowHouseWideB", "RowHouseWideShop",
+        };
 
-        /// <summary>Row-house variants and the plot they fit; keep in step with VARIANTS in the script.</summary>
+        /// <summary>Row-house variants and the plot they fit; keep in step with VARIANTS in build_row_houses.py.</summary>
         private static readonly (string Name, float FrontageMetres, int Storeys)[] RowHouseVariants =
         {
             ("RowHouseNarrowA", 6f, 3),
@@ -70,15 +74,15 @@ namespace Stilargo.Editor.World
         /// <summary>Model name and the Blender script that builds it.</summary>
         private static readonly (string Name, string Script)[] Models =
         {
-            ("RowHouse", "Tools/Art/build_row_house.py"),
-            ("RowHouseNarrowA", RowHouseVariantScript),
-            ("RowHouseNarrowB", RowHouseVariantScript),
-            ("RowHouseMidA", "Tools/Art/build_row_house_mid_a.py"),
-            ("RowHouseMidB", RowHouseVariantScript),
-            ("RowHouseMidShop", RowHouseVariantScript),
-            ("RowHouseWideA", RowHouseVariantScript),
-            ("RowHouseWideB", RowHouseVariantScript),
-            ("RowHouseWideShop", RowHouseVariantScript),
+            ("RowHouse", RowHouseScript),
+            ("RowHouseNarrowA", RowHouseScript),
+            ("RowHouseNarrowB", RowHouseScript),
+            ("RowHouseMidA", RowHouseScript),
+            ("RowHouseMidB", RowHouseScript),
+            ("RowHouseMidShop", RowHouseScript),
+            ("RowHouseWideA", RowHouseScript),
+            ("RowHouseWideB", RowHouseScript),
+            ("RowHouseWideShop", RowHouseScript),
             ("Townhouse", "Tools/Art/build_townhouse.py"),
             ("DetachedHome", "Tools/Art/build_detached_home.py"),
             ("Farmhouse", "Tools/Art/build_farmhouse.py"),

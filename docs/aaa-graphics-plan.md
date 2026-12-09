@@ -44,7 +44,7 @@ gap is hand-crafted signature pieces (hero buildings), see Phase 8.
 - HDRP water for canal and ponds (`Config/Water.json`), rippling.
 - Trees with branching skeletons and scanned leaf cards; wind (`Wind.json`, whole-plant lean).
 - Houses: per-copy colour tints (`BuildingVariation.json`, `BuildingTinter`); 8 row-house variants
-  (`Tools/Art/build_row_house_variants.py`, `HouseVariantPicker`).
+  (`Tools/Art/build_row_houses.py`, `HouseVariantPicker`).
 - Street detail first pass (`StreetDetail.json`, `StreetDetailPlanner`): grime decals at wall feet (procedural
   placeholders), clutter props by house fronts; puddle, stain and moss decals on streets.
 - Chimney smoke from chimney pots (`ChimneyTopsBaker`), impact dust (`ImpactDust`), hills ring (`DistantHills`).

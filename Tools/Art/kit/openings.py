@@ -9,6 +9,7 @@ from kit.masonry import ARCH_THICK, REVEAL, SURROUND_PROUD, build_doorstep, buil
 from kit.mesh import FRONT, RIGHT
 from kit.plaster import build_band_surround
 from kit.plants import BOX_DEPTH, BOX_HEIGHT, FlowerBox, place_flower_box
+from kit.shopfront import build_shopfront
 from kit.state import Ledge
 
 # Shutters hang at the edges of the opening, so the two leaves can close over it; opened, they fold back over the stone
@@ -94,6 +95,7 @@ class Opening:
         self.surround = "stone"
         self.has_railing = False
         self.has_flower_box = False
+        self.shop_name = None  # a shopfront's sign (kind "shop")
         half = width / 2
         self.radius = (half * half + self.rise * self.rise) / (2 * self.rise)
         self.centre_h = self.spring + self.rise - self.radius
@@ -137,6 +139,9 @@ def in_opening_column(holes, s, h0, h1):
 
 
 def build_opening(mesh, masonry, side, opening):
+    if opening.kind == "shop":
+        build_shopfront(mesh, side, opening)
+        return
     build_reveal(mesh, side, opening)
     if opening.surround == "band":
         build_band_surround(mesh, side, opening)
@@ -348,6 +353,8 @@ def assign_window_looks(facades, fates):
     every window's shutter paint and curtains. facades: (side, openings) pairs. The balcony window stays whole; broken
     windows are on different walls, the first on one the camera sees (front or right)."""
     windows = [(side, o) for side, holes in facades for o in holes if o.kind == "window"]
+    if not windows:
+        return
     for _, opening in windows:
         opening.paint = weighted_choice(SHUTTER_PAINTS)
         opening.curtain = weighted_choice(CURTAINS)

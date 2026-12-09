@@ -98,7 +98,7 @@ ModelImporter:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: Glass
-    second: {fileID: 2100000, guid: 81b38461c1c074b48b93000f3f9dd343, type: 2}
+    second: {fileID: 2100000, guid: 32b2be86808c98649acf6a1792eaf692, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -133,7 +133,7 @@ ModelImporter:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: LampGlow
-    second: {fileID: 2100000, guid: 02dc391cbbc7d9d4e9575d871f6064c9, type: 2}
+    second: {fileID: 2100000, guid: 727ae0005b6603942b9dee07980b0ca9, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -187,6 +187,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: PartyWall
+    second: {fileID: 2100000, guid: 4c86d1339c588b04ca3a72e35bce5127, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: PineCard
     second: {fileID: 2100000, guid: 3e02f6979c10d284ea07f6381806342d, type: 2}
   - first:
@@ -194,6 +199,16 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: PineNeedles
     second: {fileID: 2100000, guid: 1f6fcbedb9495c94996d7d4acf10d727, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: PlantPink
+    second: {fileID: 2100000, guid: 417f2b67626f2d34a9541f038b1ddb59, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: PlantRed
+    second: {fileID: 2100000, guid: 838a98ca8722cb645bec09f12bb5e7c1, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -253,12 +268,22 @@ ModelImporter:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: RoofUnder
-    second: {fileID: 2100000, guid: c0436f2f91c06a945ad0da84f850d1aa, type: 2}
+    second: {fileID: 2100000, guid: a11545951c6b9bf42b3bea282efde52f, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: Rope
     second: {fileID: 2100000, guid: 333a3c174b9778e46b1edc662c21b59a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: RowHouseWideBBaked
+    second: {fileID: 2100000, guid: 11a317ae5186ad34c984e3b3d3fb4b30, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: RowHouseWideBRoofBaked
+    second: {fileID: 2100000, guid: 66ac7729eaa534f45a46f57bfd34918e, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule

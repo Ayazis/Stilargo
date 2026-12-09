@@ -1,0 +1,17 @@
+{
+    "warmupSeconds": 25,
+    "settleSeconds": 2.5,
+    "isFogLifted": true,
+    "isHudHidden": true,
+    "lightingPresetName": "clearAfternoon",
+    "poses": [
+        { "name": "r12", "buildingIndex": 12, "subject": "front", "heightMetres": 13, "pitchDegrees": 42, "yawDegrees": 20 },
+        { "name": "r13", "buildingIndex": 13, "subject": "front", "heightMetres": 13, "pitchDegrees": 42, "yawDegrees": 20 },
+        { "name": "r17", "buildingIndex": 17, "subject": "front", "heightMetres": 13, "pitchDegrees": 42, "yawDegrees": 20 },
+        { "name": "r25", "buildingIndex": 25, "subject": "front", "heightMetres": 13, "pitchDegrees": 42, "yawDegrees": 20 },
+        { "name": "r55", "buildingIndex": 55, "subject": "front", "heightMetres": 13, "pitchDegrees": 42, "yawDegrees": 20 },
+        { "name": "r57", "buildingIndex": 57, "subject": "front", "heightMetres": 13, "pitchDegrees": 42, "yawDegrees": 20 },
+        { "name": "r61", "buildingIndex": 61, "subject": "front", "heightMetres": 13, "pitchDegrees": 42, "yawDegrees": 20 },
+        { "name": "r68", "buildingIndex": 68, "subject": "front", "heightMetres": 13, "pitchDegrees": 42, "yawDegrees": 20 }
+    ]
+}

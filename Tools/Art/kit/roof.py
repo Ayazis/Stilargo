@@ -98,14 +98,15 @@ class FacePlan:
 
 
 class HipRoof:
-    """Four tiled faces meeting at hips and a ridge along the longer side, with gutters along every eave."""
+    """Four tiled faces meeting at hips and a ridge along the longer side, with gutters along every eave. Its left
+    and right faces reach past the side walls by the layout's verge overhang (a row house keeps them flush)."""
 
     is_hipped = True
 
     @staticmethod
     def faces():
         layout = state.layout
-        w, d = layout.width / 2 + layout.overhang, layout.depth / 2 + layout.overhang
+        w, d = layout.width / 2 + layout.verge, layout.depth / 2 + layout.overhang
         run = min(w, d)
         return [
             FacePlan((-w, -d, 0), (1, 0, 0), (0, 1, 0), (2 * w, run)),
@@ -121,22 +122,22 @@ class HipRoof:
             build_ridge_tiles(mesh, face.at(plan.length, 0), face.at(plan.length - plan.run, plan.run))
             build_gutter(mesh, face.at(0, 0) - plan.inward * 0.08, face.at(plan.length, 0) - plan.inward * 0.08)
         layout = state.layout
-        short, long = sorted((layout.width, layout.depth))
-        half = (long - short) / 2
-        ridge = Vector((0, half, 0)) if layout.depth >= layout.width else Vector((half, 0, 0))
+        w, d = layout.width / 2 + layout.verge, layout.depth / 2 + layout.overhang
+        half = abs(w - d)
+        ridge = Vector((0, half, 0)) if d >= w else Vector((half, 0, 0))
         ridge_h = Vector((0, 0, eave_height() + self.ridge_run() * math.tan(layout.roof_pitch)))
         build_ridge_tiles(mesh, ridge_h - ridge, ridge_h + ridge)
 
     @staticmethod
     def ridge_run():
         layout = state.layout
-        return min(layout.width, layout.depth) / 2 + layout.overhang
+        return min(layout.width / 2 + layout.verge, layout.depth / 2 + layout.overhang)
 
     @staticmethod
     def run_at(x, y):
         """Plan distance from a point to the nearest eave."""
         layout = state.layout
-        return min(layout.width / 2 + layout.overhang - abs(x), layout.depth / 2 + layout.overhang - abs(y))
+        return min(layout.width / 2 + layout.verge - abs(x), layout.depth / 2 + layout.overhang - abs(y))
 
     @staticmethod
     def downpipes():

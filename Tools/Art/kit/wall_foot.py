@@ -3,6 +3,7 @@
 The damp band at the wall's foot is in the materials (add_damp), baked into the sheet.
 """
 from kit import state
+from kit.masonry import reaching_below_plinth
 from kit.openings import in_opening_column
 
 # Soil and grit piled against the foot of the walls, so the house doesn't meet the street along one clean line: this
@@ -23,7 +24,7 @@ def build_debris(mesh, side, holes):
     edge. None in front of the door, where the step stands."""
     rng = state.debris_rng
     plinth_proud = state.layout.plinth_proud
-    doors = [o for o in holes if o.kind == "door"]
+    doors = reaching_below_plinth(holes)
     for _ in range(int(side.length * DEBRIS_PER_METRE)):
         s = rng.uniform(-plinth_proud, side.length + plinth_proud)
         along, out = rng.uniform(*DEBRIS_LUMP_WIDTH), rng.uniform(*DEBRIS_LUMP_WIDTH)
