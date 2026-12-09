@@ -1,6 +1,7 @@
 using System;
 using Stilargo.Core.Fog;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.Rendering.HighDefinition;
 
 namespace Stilargo.Gameplay.Fog
@@ -18,6 +19,7 @@ namespace Stilargo.Gameplay.Fog
         private static readonly int OutsideColorId = Shader.PropertyToID("_OutsideColor");
         private static readonly int PreviousFogMapId = Shader.PropertyToID("_PreviousFogMap");
         private static readonly int FogBlendId = Shader.PropertyToID("_FogBlend");
+        private static readonly int DepthScaleId = Shader.PropertyToID("_DepthScale");
         private static readonly int EdgeSoftnessId = Shader.PropertyToID("_EdgeSoftnessMetres");
 
         // Near-black rather than pure black, so the edge of the explored map reads as night, not a hole.
@@ -87,6 +89,7 @@ namespace Stilargo.Gameplay.Fog
             }
 
             _material.SetFloat(FogBlendId, _fade.FractionAt(Time.time));
+            _material.SetFloat(DepthScaleId, DynamicResolutionHandler.instance.GetCurrentScale());
         }
 
         private void OnDisable()
