@@ -41,6 +41,15 @@ namespace Stilargo.Tests.EditMode.Hud
         }
 
         [Test]
+        public void HillText_ForADisabledHill_IsEmpty()
+        {
+            var hill = new HillControl(new HillZone(Vector3.Zero, HillRadius), new HillSettings(0f, 0f, HillRadius).Disable());
+            var report = new MatchReport(_referee, hill, _rival);
+
+            Assert.IsEmpty(report.HillText());
+        }
+
+        [Test]
         public void TerritoryText_ShowsExactCountsWithoutIntel()
         {
             Claim(_claim, 2);

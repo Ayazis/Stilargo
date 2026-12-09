@@ -51,7 +51,8 @@ namespace Stilargo.Core.Rival
         private Vector3 Waypoint(RivalWorld world)
         {
             RivalMap map = world.Surroundings.Map;
-            return _waypoint % 2 == 0 ? map.PlayerEntry : map.Hill.Zone.Center;
+            bool isHillInPlay = map.Hill.Settings.IsEnabled;
+            return _waypoint % 2 == 0 || !isHillInPlay ? map.PlayerEntry : map.Hill.Zone.Center;
         }
     }
 }

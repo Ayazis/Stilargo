@@ -89,6 +89,14 @@ namespace Stilargo.Tests.EditMode.Rival
         }
 
         [Test]
+        public void HoldHill_WhenTheHillIsSwitchedOff_IsNotWanted()
+        {
+            _test.Hill.Settings.Disable();
+
+            Assert.AreEqual(0f, _test.Strategies.HoldHill.Score(_test.World));
+        }
+
+        [Test]
         public void HoldHill_FarFromHome_IsNotWanted()
         {
             _test.Settings.Territory.WithHillRadius(1f);

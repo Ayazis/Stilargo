@@ -45,6 +45,13 @@ namespace Stilargo.Gameplay.Animation
         private float _flashRemaining;
         private bool _isSubscribed;
 
+        /// <summary>Puts the rifle away for good, for a soldier who has no gun.</summary>
+        public void Stow()
+        {
+            _rifle.gameObject.SetActive(false);
+            enabled = false;
+        }
+
         /// <summary>The barrel tip, where tracers start.</summary>
         public Transform Muzzle => _muzzle;
 

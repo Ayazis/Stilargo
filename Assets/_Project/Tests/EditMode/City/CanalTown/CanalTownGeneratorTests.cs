@@ -54,9 +54,23 @@ namespace Stilargo.Tests.EditMode.City.CanalTown
         }
 
         [TestCaseSource(nameof(Seeds))]
-        public void Generate_ConnectsEveryRoad(int seed)
+        public void Generate_ConnectsEveryRoadWhenBridgesCrossTheCanal(int seed)
         {
-            Assert.IsTrue(CityRoads.AreConnected(Generate(seed).Layout));
+            var settings = new CanalTownSettings { BridgeCount = 3 };
+
+            Assert.IsTrue(CityRoads.AreConnected(new CanalTownGenerator(seed, settings).Generate().Layout));
+        }
+
+        [TestCaseSource(nameof(Seeds))]
+        public void Generate_ConnectsEveryRoadOnEachBankOfTheCanal(int seed)
+        {
+            Stilargo.Core.City.CanalTown.CanalTown town = Generate(seed);
+            List<GridPosition> roads = town.Layout.RoadCells().ToList();
+            int northRoads = roads.Count(cell => cell.Y >= town.Canal.Water.YMax);
+            int southRoads = roads.Count(cell => cell.Y < town.Canal.Water.Min.Y);
+
+            Assert.AreEqual(northRoads, CityRoads.CountReachableFrom(town.Layout, town.PlayerEntry));
+            Assert.AreEqual(southRoads, CityRoads.CountReachableFrom(town.Layout, town.RivalEntry));
         }
 
         [TestCaseSource(nameof(Seeds))]
@@ -68,6 +82,24 @@ namespace Stilargo.Tests.EditMode.City.CanalTown
             Assert.AreEqual(town.Layout.Width - 1, town.RivalEntry.X);
             Assert.IsTrue(town.Layout.IsRoad(town.PlayerEntry));
             Assert.IsTrue(town.Layout.IsRoad(town.RivalEntry));
+        }
+
+        [TestCaseSource(nameof(Seeds))]
+        public void Generate_PutsThePlayerNorthAndTheRivalSouthOfTheCanal(int seed)
+        {
+            Stilargo.Core.City.CanalTown.CanalTown town = Generate(seed);
+
+            Assert.GreaterOrEqual(town.PlayerEntry.Y, town.Canal.Water.YMax);
+            Assert.Less(town.RivalEntry.Y, town.Canal.Water.Min.Y);
+        }
+
+        [TestCaseSource(nameof(Seeds))]
+        public void Generate_LeavesNoRoadAcrossTheCanalByDefault(int seed)
+        {
+            Stilargo.Core.City.CanalTown.CanalTown town = Generate(seed);
+
+            Assert.IsEmpty(town.Canal.Bridges);
+            Assert.IsFalse(town.Canal.Water.Cells().Any(cell => town.Layout.IsRoad(cell)));
         }
 
         [TestCaseSource(nameof(Seeds))]
@@ -140,7 +172,7 @@ namespace Stilargo.Tests.EditMode.City.CanalTown
         [TestCaseSource(nameof(Seeds))]
         public void Generate_PutsEveryBridgeAcrossTheCanalOnARoad(int seed)
         {
-            Stilargo.Core.City.CanalTown.CanalTown town = Generate(seed);
+            Stilargo.Core.City.CanalTown.CanalTown town = new CanalTownGenerator(seed, new CanalTownSettings { BridgeCount = 3 }).Generate();
             Canal canal = town.Canal;
 
             Assert.IsNotEmpty(canal.Bridges);

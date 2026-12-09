@@ -7,6 +7,15 @@ namespace Stilargo.Tests.EditMode.Combat
     public sealed class CombatSettingsTests
     {
         [Test]
+        public void StartingSoldiers_AreArmedUntilTheStartIsUnarmed()
+        {
+            var settings = new CombatSettings();
+            Assert.IsTrue(settings.StartingSoldiersAreArmed);
+
+            Assert.IsFalse(settings.WithUnarmedStart().StartingSoldiersAreArmed);
+        }
+
+        [Test]
         public void Defaults_LetAnEnemyLastLongerThanTwentySecondsAgainstOneSoldier()
         {
             var settings = new CombatSettings();

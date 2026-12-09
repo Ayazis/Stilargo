@@ -1,7 +1,8 @@
 {
     "hill": {
+        "isEnabled": false,
         "centerXMetres": 143,
-        "centerZMetres": 137,
+        "centerZMetres": 128,
         "radiusMetres": 6,
         "holdDurationSeconds": 180,
         "holderMoneyPerSecond": 1,

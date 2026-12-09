@@ -16,5 +16,6 @@
         "sightRangeMetres": 20
     },
     "playerMoveSpeedMetresPerSecond": 3.8,
-    "corpseSeconds": 6
+    "corpseSeconds": 6,
+    "startingSoldiersAreArmed": false
 }

@@ -49,6 +49,14 @@ namespace Stilargo.Core.Combat
 
         public CombatProtection Protection => Bonus.Protection;
 
+        /// <summary>False for a soldier who has no gun: it still sees enemies but never fires at or chases them.</summary>
+        public bool IsArmed { get; private set; } = true;
+
+        public void Disarm()
+        {
+            IsArmed = false;
+        }
+
         public void SetPositionBonus(PositionBonus bonus)
         {
             _weapon.SetRangeBonus(bonus.RangeMetres);
@@ -83,6 +91,11 @@ namespace Stilargo.Core.Combat
 
             _weapon.Tick(deltaSeconds);
             ICombatTarget target = ChooseVisibleTarget(situation);
+
+            if (!IsArmed)
+            {
+                return situation.IsFollowingMoveOrder ? CombatCommand.FollowOrders : CombatCommand.Idle;
+            }
 
             if (situation.IsFollowingMoveOrder)
             {

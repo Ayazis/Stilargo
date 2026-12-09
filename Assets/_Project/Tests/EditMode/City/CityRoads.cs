@@ -18,7 +18,12 @@ namespace Stilargo.Tests.EditMode.City
         public static bool AreConnected(CityLayout layout)
         {
             List<GridPosition> roads = layout.RoadCells().ToList();
-            var reached = new HashSet<GridPosition> { roads[0] };
+            return CountReachableFrom(layout, roads[0]) == roads.Count;
+        }
+
+        public static int CountReachableFrom(CityLayout layout, GridPosition start)
+        {
+            var reached = new HashSet<GridPosition> { start };
             var open = new Queue<GridPosition>(reached);
             while (open.Count > 0)
             {
@@ -33,7 +38,7 @@ namespace Stilargo.Tests.EditMode.City
                 }
             }
 
-            return reached.Count == roads.Count;
+            return reached.Count;
         }
 
         public static GridPosition CellAtMetres(CityLayout layout, float x, float z)

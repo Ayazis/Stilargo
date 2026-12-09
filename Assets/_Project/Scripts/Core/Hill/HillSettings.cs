@@ -10,7 +10,7 @@ namespace Stilargo.Core.Hill
     {
         // A road stretch about as far from the player's home as from the rival's start in the default city.
         public const float DefaultCenterXMetres = 143f;
-        public const float DefaultCenterZMetres = 137f;
+        public const float DefaultCenterZMetres = 128f;
         public const float DefaultRadiusMetres = 6f;
         public const float DefaultHoldDurationSeconds = 180f;
 
@@ -44,6 +44,15 @@ namespace Stilargo.Core.Hill
 
         /// <summary>Extra sight for every soldier standing on the hill.</summary>
         public float SightBonusMetres { get; private set; } = DefaultSightBonusMetres;
+
+        /// <summary>False once the hill is switched off: no zone in play, no reward, no sight bonus, nobody heads for it.</summary>
+        public bool IsEnabled { get; private set; } = true;
+
+        public HillSettings Disable()
+        {
+            IsEnabled = false;
+            return this;
+        }
 
         public HillSettings WithHoldDuration(float seconds)
         {

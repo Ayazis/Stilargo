@@ -69,6 +69,32 @@ namespace Stilargo.Tests.EditMode.Combat
         }
 
         [Test]
+        public void Disarm_StopsTheUnitFiringAtAnEnemyInRange()
+        {
+            FakeCombatTarget target = TargetAt(3f);
+            bool didFire = false;
+            _combat.Fired += _ => didFire = true;
+            _combat.Missed += _ => didFire = true;
+            _combat.Disarm();
+
+            CombatCommand command = _combat.Tick(DeltaSeconds, Idle(target));
+
+            Assert.That(command.Action, Is.EqualTo(CombatCommandAction.Idle));
+            Assert.IsFalse(didFire);
+            Assert.AreEqual(TargetHealth, target.CurrentHealth);
+        }
+
+        [Test]
+        public void Disarm_StillLetsTheUnitFollowItsMoveOrder()
+        {
+            _combat.Disarm();
+
+            CombatCommand command = _combat.Tick(DeltaSeconds, Moving(TargetAt(3f)));
+
+            Assert.That(command.Action, Is.EqualTo(CombatCommandAction.FollowOrders));
+        }
+
+        [Test]
         public void StanceFire_InRange_ShootsAndRaisesFired()
         {
             FakeCombatTarget target = TargetAt(3f);

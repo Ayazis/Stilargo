@@ -88,7 +88,6 @@ namespace Stilargo.Gameplay.Hill
             ValidateReferences();
             HillSettings hillSettings = context.Config.Hill;
             _settings = context.Config.Rival;
-            RequireHillOnRoad(hillSettings);
             RequireSquadFits(_settings);
 
             Hill = new HillControl(new HillZone(CenterOf(hillSettings), hillSettings.RadiusMetres), hillSettings);
@@ -96,7 +95,6 @@ namespace Stilargo.Gameplay.Hill
             LetBothTeamsTargetHouses(ledger);
             var territory = new TerritoryShare(ledger, _fortifications.Garrisons.Garrisons.Buildings.Count);
             Referee = new MatchReferee(territory, new MatchClock(context.Config.Match), _fortifications.Claim);
-            GiveEveryUnitHillSight(context);
             RivalClaim = new HouseClaim(Team.Red, ledger).WithClaimPermit(_fortifications.Capture);
             _fortifications.Capture
                 .WithSight(Team.Red, new VisibilityGridQuery(_world.RivalVisibilityGrid))
@@ -110,14 +108,29 @@ namespace Stilargo.Gameplay.Hill
             context.Recruits.EnemyUnitJoined += enemy => _squad.Add(CreateRivalUnit(enemy));
             Rival.Start();
 
-            HillMatch match = new HillMatch(Hill, Rival, Referee).WithHillReward(new HillReward(Hill, _world.Wallet, RivalWallet));
+            HillMatch match = new HillMatch(Hill, Rival, Referee);
+            InstallHill(context, match, hillSettings);
             InstallAiVsAi(context, match);
             _matchLoop.Construct(match, _combat.LivePlayerUnits, _combat.LiveEnemyUnits);
-            _zoneView.Construct(Hill);
             MatchReport = new MatchReport(Referee, Hill, Rival)
                 .WithOwnershipIntel(_fortifications.PlayerOwnership)
                 .WithAiVsAi(AiVsAi, AiVsAi.Commander);
             _endPause.Construct(Referee);
+        }
+
+        // A hill that is switched off in Hill.json has no marker, no reward and no sight bonus.
+        private void InstallHill(GameContext context, HillMatch match, HillSettings hillSettings)
+        {
+            if (!hillSettings.IsEnabled)
+            {
+                _zoneView.gameObject.SetActive(false);
+                return;
+            }
+
+            RequireHillOnRoad(hillSettings);
+            GiveEveryUnitHillSight(context);
+            match.WithHillReward(new HillReward(Hill, _world.Wallet, RivalWallet));
+            _zoneView.Construct(Hill);
         }
 
         // A second copy of the rival's AI can command the player's side; the settings page switches it on and off.

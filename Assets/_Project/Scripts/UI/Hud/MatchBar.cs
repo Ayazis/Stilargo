@@ -58,16 +58,18 @@ namespace Stilargo.UI.Hud
             RefreshTimer();
             bool hasMatch = _match.IsActive;
             HudStyle.SetVisible(_territory, hasMatch);
-            HudStyle.SetVisible(_hill, hasMatch);
             string plans = _match.PlanText();
             HudStyle.SetVisible(_plans, plans.Length > 0);
             if (!hasMatch)
             {
+                HudStyle.SetVisible(_hill, false);
                 return;
             }
 
             _territory.text = _match.TerritoryText();
-            _hill.text = _match.HillText();
+            string hillText = _match.HillText();
+            HudStyle.SetVisible(_hill, hillText.Length > 0);
+            _hill.text = hillText;
             _plans.text = plans;
         }
 

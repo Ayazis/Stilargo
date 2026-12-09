@@ -37,6 +37,15 @@ namespace Stilargo.Core.Combat
         /// <summary>How long a fallen soldier stays on the ground before it is cleared away.</summary>
         public float CorpseSeconds { get; private set; } = DefaultCorpseSeconds;
 
+        /// <summary>False when the soldiers the match starts with carry no gun.</summary>
+        public bool StartingSoldiersAreArmed { get; private set; } = true;
+
+        public CombatSettings WithUnarmedStart()
+        {
+            StartingSoldiersAreArmed = false;
+            return this;
+        }
+
         public CombatSettings WithSides(UnitSideSettings player, UnitSideSettings enemy)
         {
             Player = player ?? throw new ArgumentNullException(nameof(player));
