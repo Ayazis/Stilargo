@@ -147,6 +147,20 @@ detail moves from geometry into one baked texture sheet per building, on plain `
   (walls darken towards the ground), a ragged damp/splash band on the wall's lowest ~35 cm (`add_damp`, not on the
   debris), and a low bank of soil and grit lumps along the plinth (`build_debris`, own random stream).
 
+- Material flaws (2026-12-09, before the roll-out, see [house-rollout-checklist.md](house-rollout-checklist.md) R6):
+  - Stone: each block gets its own colour (Cycles' random per island over a palette from cool grey to warm ochre) and
+    its own patch of the scan; the scan is desaturated, as it alone reads golden.
+  - Moss stones: worn stone with ragged moss patches (noise, more on faces that look up, fading out above the
+    plinth) instead of the flat `rock_pitted_mossy` scan; the round moss balls on the ledge are flat cushions.
+  - Roof: every tile is modelled (channel and cover tiles, each course lapping the one below, a few slipped), each
+    with its own clay colour and moss towards the eaves, over a dark deck that shows in the gaps. A flat sheet with
+    the tiles baked on read as a picture from above (FL), so the game model keeps the tiles too, with coarse curves
+    (3 facets, ~12 triangles a tile; the house went from 82k to 94k faces). They are baked from the detailed tiles
+    into a 2048 sheet of their own (`House1RoofBaked`); the relief scan with parallax is gone. `house_bake` can now
+    bake one building into several sheets.
+  - Still to judge in the exe: moss on the plinth is subtle; the roof has per-tile variety but no large-scale
+    variation (darker ridge, streaks under the chimney).
+
 ## Phase 2: unique UVs and baked masks
 
 1. Script a second UV set (UV1) per building: non-overlapping, packed, a fixed margin.
@@ -204,6 +218,9 @@ cracks, patched plaster, posters, painted signs. Placed by rules (near downpipes
 seeded variety as the rest of the town.
 
 ## Phase 7: roll-out
+
+Superseded 2026-12-09 by [asset-rollout-plan.md](asset-rollout-plan.md), which also takes over Phases 4–6 for the
+rest of the town. The original outline:
 
 1. Apply Phases 1–6 to all row-house variants, then the other buildings (corner house, townhouse, tavern, workshop,
    school, farmhouse, church, market hall).

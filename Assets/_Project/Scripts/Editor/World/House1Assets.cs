@@ -10,14 +10,17 @@ namespace Stilargo.Editor.World
     /// </summary>
     public static class House1Assets
     {
-        // Everything but the parts below is baked into one texture sheet by Tools/Art/build_house_1.py (option A of
-        // docs/aaa-assets-plan.md); the scans, tints and wear that make it up are set in that script.
+        // Everything but the parts below is baked by Tools/Art/build_house_1.py (option A of docs/aaa-assets-plan.md):
+        // the tiled roof into a sheet of its own, the rest into the house's sheet. The scans, tints and wear that make
+        // them up are set in that script.
         private const string BakedTextures = "House1Baked";
+        private const string RoofBakedTextures = "House1RoofBaked";
+
+        // The roof deck shows only in the gaps between the modelled tiles: dark, dusty, matte.
+        private static readonly Color RoofDeckColour = new Color(0.12f, 0.06f, 0.04f);
+        private const float RoofDeckSmoothness = 0.15f;
 
         // Poly Haven CC0 scans for the parts that keep their own material.
-        private const string RoofTextures = "clay_roof_tiles_02";
-        private const float RoofMetresPerTile = 2.5f;
-        private const float RoofTileDepthCentimetres = 4f;
         private const string PlantTextures = "periwinkle_plant";
         private const string RedPlantTextures = "periwinkle_plant_red";
 
@@ -31,7 +34,8 @@ namespace Stilargo.Editor.World
             { "LampGlow", HouseMaterialLook.Painted(new Color(0.9f, 0.7f, 0.4f), 0.8f) },
             { "PlantPink", HouseMaterialLook.ScannedFoliage(PlantTextures) },
             { "PlantRed", HouseMaterialLook.ScannedFoliage(RedPlantTextures) },
-            { "RoofTiles", HouseMaterialLook.ScannedRelief(new Color(1f, 0.95f, 0.9f), RoofTextures, RoofMetresPerTile, RoofTileDepthCentimetres) },
+            { RoofBakedTextures, HouseMaterialLook.Baked(RoofBakedTextures) },
+            { "RoofUnder", HouseMaterialLook.Painted(RoofDeckColour, RoofDeckSmoothness) },
         };
 
         public static GameObject LoadOrCreatePrefab()

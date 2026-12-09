@@ -749,3 +749,17 @@ Plan: `docs/graphics-menu-plan.md`.
 - Follow-up (same branch, FL): the **right-mouse camera preset is now the default** (`CameraControlPreset.All` starts
   with `RightMouse`; the menu cycles right mouse → middle mouse → right, no edge scroll → middle, no edge scroll).
   On the Graphics page the backdrop is clear and the panel sits at the right edge, so changes show live.
+
+## 2026-12-09 (FL/Claude) — House 1 materials and modelled roof, roll-out plan (branch `feature/house-rollout`)
+
+- **House 1 only** (`Tools/Art/build_house_1.py`): per-block stone colour, moss patches and cushions, and the roof
+  tiles are now modelled in the game model too (94k faces, was 82k). The roof has its own baked sheet
+  (`Art/Textures/House1RoofBaked`, 2048) and material; the `RoofTiles` relief material is no longer used, the deck
+  between tiles is `RoofUnder`. No scene or prefab changes besides `World/House1/House1.prefab`.
+- `Tools/Art/house_bake.py`: `BakeSpec` takes `only_materials`, so one building can be baked into several sheets;
+  `bake_onto` bakes from a copy and leaves the detailed model whole. Existing callers are unchanged.
+- Found while checking: the model import rule's geometry-only LODs give House 1's **LOD2 and coarser** some triangles
+  that span UV islands (wrong texture far away); LOD0 and LOD1 are clean. Worth a look before more baked buildings.
+- **Plan for everything else:** `docs/asset-rollout-plan.md` (shared kit, a row-house pilot with fps measurement, then
+  all buildings, props, canal and ground), steps per model in `docs/house-rollout-checklist.md`. @Ci: decisions
+  R1, R3, R4, R5, R7 there are proposals; say if you see it differently.

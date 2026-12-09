@@ -1,0 +1,96 @@
+# House roll-out checklist
+
+The steps every model goes through to reach House 1's standard (`Tools/Art/build_house_1.py`, the showcase house).
+Built from the House 1 sessions and reviews of 2026-11-26 to 2026-12-09 and from
+[aaa-assets-plan.md](aaa-assets-plan.md). The order, the shared work and the open decisions are in
+[asset-rollout-plan.md](asset-rollout-plan.md).
+
+## Per building
+
+### 1. Prepare
+
+- [ ] `git fetch`, check branches; nobody else is changing this building, its prefab or `World.prefab`.
+- [ ] Pick the reference (R5) and say in one line what the building should look like.
+- [ ] Add PhotoTour shots for it (`Tools/PhotoTours/*.json`): the closest zoom, a 26 m view, the CoH3 reference
+      angle. Capture a baseline before changing anything.
+- [ ] Note the current triangle count, material slots and GPU ms at the closest zoom.
+
+### 2. Geometry (as on House 1)
+
+**Masonry** (quoins, surrounds, arches, plinth, cornice, doorstep) as its own part:
+- [ ] 4.5 cm bevels, weighted per edge; each block a little off true, some corners chipped.
+- [ ] Edge breakup noise (a vertex every 6 cm along hard edges), big faces stay flat.
+- [ ] 3 cm joints with the block set into a mortar bed, so joints read as mortar, not slits.
+- [ ] Smooth shading with a crease angle: hard creases stay, round parts (tiles, pipes, arches) shade smooth.
+
+**Windows:**
+- [ ] Layered: outer frame, two casements proud of it, glazing bars. Old proportions: fewer, larger panes (~62 cm),
+      chunky sashes and bars. Each pane tipped up to 1.5°.
+- [ ] Glass 45% see-through, pleated curtains, a dark room behind.
+- [ ] Each window lived in differently: shutter state (open, ajar, one closed, both closed), shutter paint (green,
+      faded, bleached grey, bare wood), frame paint (chipped off-white, green, bare brown), curtains.
+- [ ] A few exceptions per building: a window without shutters, one bricked up, one broken (missing panes and a
+      shutter, stair-step cracks through the brick joints, on a different wall from the others).
+- [ ] Storeys differ in their big shapes: French window with balcony over the door, smaller attic windows with a
+      near-flat head.
+
+**Shutters, balcony, flowers:**
+- [ ] Shutters hinge at the opening's edges, fold back over the surround and stand off it at 5–25°; deep louvres.
+- [ ] Balcony wide enough that opened shutters fold inside the railing; its planter hangs outside the railing.
+- [ ] Window boxes sit between the shutters; scanned periwinkle plants, trailing ones spilling over the front lip;
+      nothing visible behind the box below the soil.
+
+**Door and fittings:**
+- [ ] Panelled door, worn doorstep, knocker; lantern, plaque or house number where it fits.
+
+**Roof:**
+- [ ] Relief clay tiles that run down each slope, hips, gutters, drainpipes, chimney.
+- [ ] Faces sag 2.5–5 cm between eave, hips and ridge.
+
+**Wall foot:**
+- [ ] Bank of soil and grit lumps along the plinth (own random stream).
+- [ ] Ragged damp and splash band on the lowest ~35 cm of wall (not on the debris).
+
+**Skip:** wall bulge (invisible at RTS distance, opens gaps behind the stones).
+
+### 3. Bake (option A)
+
+- [ ] Build twice from the same random streams: detailed (bake source) and slim (no edge breakup, slats, hidden
+      core or roof deck). Wear and debris get their own streams so the two builds stay in step.
+- [ ] Drop hidden faces: backs against the wall, undersides at the ground.
+- [ ] One unique UV layout on the slim build (smart project, fixed 0.0006 gap, box packing).
+- [ ] Cycles bakes colour, normal and roughness from the detailed build; occlusion (0.4 m reach) from the slim one
+      with a ground plane, into `Art/Textures/<Name>Baked` at the size from R3.
+- [ ] Blender preview materials match what Unity showed before baking (plaster under mortar, grime under weathered
+      parts). They are now the source of the look; a missing layer bakes too pale.
+- [ ] Glass, plants, lamp glow and roof tiles keep their own materials.
+- [ ] Stone uses `worn_rock_natural_01`, desaturated, with its own colour and scan patch per block
+      (`BLOCK_PALETTES`); moss grows in patches over it (`MOSS_COVER`). CC0 only; new scans recorded in
+      `fetch_cc0_textures.py`.
+- [ ] Tiled roofs: tiles modelled in both builds (coarse curves in the game model) and baked into a roof sheet of
+      their own (`ROOF_BAKE`). A flat sheet with the tiles only baked on reads as a picture from the RTS camera.
+
+### 4. Unity
+
+- [ ] Material looks for the building (`Baked`, `Glazed`, `ScannedFoliage`, `ScannedRelief`), as in
+      `House1Assets`; with R1 this becomes one shared set for all kit buildings.
+- [ ] Plants only on the full-detail LOD (`HousePlants` import rule); check the import log.
+- [ ] Wall-foot decal on the measured footprint (`BuildingFootprint`), not the plot.
+- [ ] Tunable values in `Assets/StreamingAssets/Config/*.json`, with defaults and validation.
+- [ ] New Core logic has EditMode tests; list any prefab or scene rebuild as an editor step.
+
+### 5. Check
+
+- [ ] Numbers against step 1: triangles (House 1: 90k), material slots (House 1: 6), import time, GPU ms at the
+      closest zoom and the 26 m view, video memory.
+- [ ] Build the exe, run the PhotoTour, `compare_closeups.py` before vs after.
+- [ ] Element by element against the CoH3 crop (facade, trim, windows, shutters, flowers, door, roof, wall foot):
+      "holds up" or "still reads as toy-like", and why. What's still wrong first.
+- [ ] FL reviews it in the exe; iterate until it's up to par before the next building.
+- [ ] All EditMode tests pass; `CollaborationNotes.md` entry if shared files changed.
+
+## After the roll-out
+
+- Full PhotoTour set against the 2026-12-06 baseline.
+- Profile the town view against the budget (RTX 4070, 4K, 60 fps; DLSS on by default now) and add lower-quality
+  fallbacks if needed.
