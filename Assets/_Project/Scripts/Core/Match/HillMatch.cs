@@ -63,7 +63,11 @@ namespace Stilargo.Core.Match
             }
 
             Referee.Clock.Tick(deltaSeconds);
-            Hill.Tick(deltaSeconds, playerUnits, rivalUnits);
+            if (Hill.Settings.IsEnabled)
+            {
+                Hill.Tick(deltaSeconds, playerUnits, rivalUnits);
+            }
+
             if (HillReward != null)
             {
                 HillReward.Tick(deltaSeconds);

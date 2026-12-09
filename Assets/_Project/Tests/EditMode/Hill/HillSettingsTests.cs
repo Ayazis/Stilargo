@@ -24,6 +24,15 @@ namespace Stilargo.Tests.EditMode.Hill
         }
 
         [Test]
+        public void IsEnabled_IsOnUntilDisabled()
+        {
+            var settings = new HillSettings(0f, 0f, 1f);
+            Assert.IsTrue(settings.IsEnabled);
+
+            Assert.IsFalse(settings.Disable().IsEnabled);
+        }
+
+        [Test]
         public void Default_UsesTheDefaultConstants()
         {
             HillSettings settings = HillSettings.Default;

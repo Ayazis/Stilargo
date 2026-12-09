@@ -140,8 +140,8 @@ namespace Stilargo.Editor.Scenes
         private const float SunYawDegrees = 60f;
 
         // A small squad in a loose grid on the street through home. The roads are 4 m wide, so rows stay within ±1 m.
-        private const int UnitColumns = 3;
-        private const int UnitRows = 2;
+        private const int UnitColumns = 1;
+        private const int UnitRows = 1;
         private const float UnitColumnSpacing = 3f;
         private const float UnitRowSpacing = 2f;
         private const float UnitHalfHeight = 1f;

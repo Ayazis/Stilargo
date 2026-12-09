@@ -18,6 +18,7 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private UnitSideEntry enemy = UnitSideEntry.DefaultsFor(new CombatSettings().Enemy);
         [SerializeField] private float playerMoveSpeedMetresPerSecond = CombatSettings.DefaultPlayerMoveSpeedMetresPerSecond;
         [SerializeField] private float corpseSeconds = CombatSettings.DefaultCorpseSeconds;
+        [SerializeField] private bool startingSoldiersAreArmed = true;
 
         public static CombatSettings Load()
         {
@@ -28,10 +29,11 @@ namespace Stilargo.Infrastructure.Config
         {
             try
             {
-                return new CombatSettings()
+                CombatSettings settings = new CombatSettings()
                     .WithSides(player.ToSettings(PlayerSection), enemy.ToSettings(EnemySection))
                     .WithPlayerMoveSpeed(playerMoveSpeedMetresPerSecond)
                     .WithCorpseTime(corpseSeconds);
+                return startingSoldiersAreArmed ? settings : settings.WithUnarmedStart();
             }
             catch (ArgumentException exception)
             {

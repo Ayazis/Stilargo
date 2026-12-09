@@ -28,12 +28,14 @@ namespace Stilargo.Core.City.CanalTown
         /// <summary>Width of the high road that leads from the map edge, where the soldiers enter, to the town.</summary>
         public int HighRoadWidthCells { get; set; } = 4;
 
-        public int CanalWidthCells { get; set; } = 5;
+        /// <summary>Wide enough that soldiers can't cross it on foot.</summary>
+        public int CanalWidthCells { get; set; } = 12;
 
         /// <summary>Where the canal runs, as a share of the town's height measured from the south.</summary>
         public float CanalPositionShare { get; set; } = 0.3f;
 
-        public int BridgeCount { get; set; } = 3;
+        /// <summary>Zero keeps the two banks apart; the rival starts on the south bank and the player on the north.</summary>
+        public int BridgeCount { get; set; } = 0;
 
         public int MinBlockCells { get; set; } = 9;
 
@@ -69,7 +71,7 @@ namespace Stilargo.Core.City.CanalTown
             Require(FarmyardCells > FarmhouseCells && FarmhouseCells >= 1, "A farmyard must be larger than its farmhouse.");
             Require(HighRoadWidthCells >= 1 && StreetWidthCells >= 1 && CanalWidthCells >= 1, "Streets and canal need a width.");
             Require(CanalPositionShare > 0f && CanalPositionShare < 1f, "Canal position must be between 0 and 1.");
-            Require(BridgeCount >= 1, "The canal needs at least one bridge.");
+            Require(BridgeCount >= 0, "Bridge count can't be negative.");
             Require(MinBlockCells >= (HouseDepthCells * 2) + 1 && MaxBlockCells >= MinBlockCells, "Block sizes are invalid.");
             Require(MinFrontageCells >= 1 && MaxFrontageCells >= MinFrontageCells, "Frontages are invalid.");
             Require(MinStoreys >= 1 && MaxStoreys >= MinStoreys && ProminentExtraStoreys >= 0, "Storeys are invalid.");

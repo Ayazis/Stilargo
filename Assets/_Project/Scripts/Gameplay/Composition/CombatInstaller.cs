@@ -204,7 +204,13 @@ namespace Stilargo.Gameplay.Composition
             _vision = context.Config.Vision;
             foreach (SelectableUnit unit in _units)
             {
-                _playerUnits.Add(AddPlayerUnit(roster, unit));
+                CombatUnit startingUnit = AddPlayerUnit(roster, unit);
+                if (!combat.StartingSoldiersAreArmed)
+                {
+                    TakeGunAway(startingUnit);
+                }
+
+                _playerUnits.Add(startingUnit);
             }
 
             HearRivalGunfire(context.Config, roster, playerVisibility);
@@ -360,6 +366,12 @@ namespace Stilargo.Gameplay.Composition
             HitEffectView hitEffect = ChildComponentOf<HitEffectView>(unit);
             hitEffect.UseMuzzle(hold.Muzzle);
             hitEffect.UseImpactDust(_atmosphere.ImpactDust);
+        }
+
+        private void TakeGunAway(CombatUnit unit)
+        {
+            unit.Combat.Disarm();
+            ChildComponentOf<WeaponHold>(unit).Stow();
         }
 
         // A soldier that goes down in a building drops out of its slot onto the street by the door.

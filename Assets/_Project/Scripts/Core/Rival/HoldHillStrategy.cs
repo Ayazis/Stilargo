@@ -17,6 +17,11 @@ namespace Stilargo.Core.Rival
 
         public float Score(RivalWorld world)
         {
+            if (!world.Surroundings.Hill.Settings.IsEnabled)
+            {
+                return 0f;
+            }
+
             Vector3 hill = world.Surroundings.Hill.Zone.Center;
             if (GroundDistance.Between(world.Home, hill) > world.Settings.Territory.HoldHillRadiusMetres)
             {

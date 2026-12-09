@@ -14,6 +14,20 @@ Scratchpad for Ci and FL: heads-ups, shared-file changes, questions and handover
 
 ---
 
+### 2026-12-09 · FL via Claude (hill off, more monsters, one unarmed soldier, branch `feature/river-divides-sides`)
+
+**@Ci: `Main.unity` was regenerated with `Recreate Main Scene` (one starting soldier, was six); don't merge its YAML, regenerate instead. `Hill.json`, `Mutants.json`, `Combat.json` changed.**
+- Hill: `Hill.json` `hill.isEnabled` (false now) switches the hill off: no marker, reward, sight bonus or HUD line, the match doesn't tick it, `HoldHillStrategy` scores 0 and scouts go to the player's entry only. Hill code and tests stay.
+- Monsters: `Mutants.json` 10 start groups, `endGroupCount` 10 (no thinning).
+- Start: `MainSceneCreator` makes 1 player soldier (`UnitColumns`/`UnitRows` = 1). `Combat.json` `startingSoldiersAreArmed: false` → `UnitCombat.Disarm()` (sees, never fires or chases) and `WeaponHold.Stow()` (rifle hidden). Recruits are still armed.
+- 1617 EditMode tests green.
+
+### 2026-12-09 · FL via Claude (river divides the sides, branch `feature/river-divides-sides`)
+
+**@Ci: the rival now enters on the south bank and the canal has no bridges; `Town.json`, `Hill.json` and the hill default changed. No scene or prefab change.**
+- `CanalTownGenerator`: the rival's high road and entry are south of the canal, the player's stay north. `canalWidthCells` 5 → 12, `bridgeCount` 3 → 0 (0 is allowed now). With no bridges the rival can't walk to the player or the hill; the rival AI and AI-vs-AI will stall until the river can be crossed.
+- Hill moved from z 137 to z 128 m (on the north quay), since the wider canal shifted the old spot off the road. `Hill.json` and `HillSettings` default both changed.
+- 1611 EditMode tests green.
 ### 2026-12-09 · Ci (taking phase 2 step 5, building interiors, branch `feature/building-interiors`)
 
 **@FL: Ci is building step 5 (rooms and floors), though the plan lists it for you. Please don't start on interiors.**

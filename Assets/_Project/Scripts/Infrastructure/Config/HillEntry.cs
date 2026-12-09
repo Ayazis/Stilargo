@@ -9,6 +9,7 @@ namespace Stilargo.Infrastructure.Config
     public sealed class HillEntry
     {
         // JsonUtility maps field names to JSON keys, so these fields are named like the keys instead of _camelCase.
+        [SerializeField] private bool isEnabled = true;
         [SerializeField] private float centerXMetres = HillSettings.DefaultCenterXMetres;
         [SerializeField] private float centerZMetres = HillSettings.DefaultCenterZMetres;
         [SerializeField] private float radiusMetres = HillSettings.DefaultRadiusMetres;
@@ -20,9 +21,10 @@ namespace Stilargo.Infrastructure.Config
         {
             try
             {
-                return new HillSettings(centerXMetres, centerZMetres, radiusMetres)
+                HillSettings settings = new HillSettings(centerXMetres, centerZMetres, radiusMetres)
                     .WithHoldDuration(holdDurationSeconds)
                     .WithReward(holderMoneyPerSecond, sightBonusMetres);
+                return isEnabled ? settings : settings.Disable();
             }
             catch (ArgumentException exception)
             {

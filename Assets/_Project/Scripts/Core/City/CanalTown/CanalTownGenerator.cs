@@ -33,9 +33,10 @@ namespace Stilargo.Core.City.CanalTown
             GridRect inner = Shrink(town, _settings.StreetWidthCells);
 
             Canal canal = LayCanal(grid, inner, random, plots);
-            int highRoadY = HighRoadY(inner);
-            GridRect westRoad = RectCarving.Rect(0, highRoadY, town.Min.X, _settings.HighRoadWidthCells);
-            GridRect eastRoad = RectCarving.Rect(town.XMax, highRoadY, grid.Width - town.XMax, _settings.HighRoadWidthCells);
+            int playerRoadY = NorthHighRoadY(inner);
+            int rivalRoadY = SouthHighRoadY(inner, canal);
+            GridRect westRoad = RectCarving.Rect(0, playerRoadY, town.Min.X, _settings.HighRoadWidthCells);
+            GridRect eastRoad = RectCarving.Rect(town.XMax, rivalRoadY, grid.Width - town.XMax, _settings.HighRoadWidthCells);
             new Countryside(_settings, random).Lay(grid, town, canal.Water, new[] { westRoad, eastRoad }, plots);
             List<List<GridRect>> bands = LayBands(grid, inner, canal, random);
             List<GridRect> blocks = bands.SelectMany(band => band).ToList();
@@ -47,18 +48,23 @@ namespace Stilargo.Core.City.CanalTown
                 furnisher.Furnish(block, kinds[block], plots);
             }
 
-            int entryY = highRoadY + (_settings.HighRoadWidthCells / 2);
-            var playerEntry = new GridPosition(0, entryY);
-            var rivalEntry = new GridPosition(grid.Width - 1, entryY);
+            var playerEntry = new GridPosition(0, playerRoadY + (_settings.HighRoadWidthCells / 2));
+            var rivalEntry = new GridPosition(grid.Width - 1, rivalRoadY + (_settings.HighRoadWidthCells / 2));
             CityLayout layout = HouseStyler.Style(new CityLayout(grid, blocks, plots));
             return new CanalTown(layout, canal, (playerEntry, rivalEntry));
         }
 
-        // High roads run from the west and east map edges to the ring road, halfway up the town north of the canal.
-        private int HighRoadY(GridRect inner)
+        // The player's high road runs from the west map edge to the ring road, halfway up the town north of the canal.
+        private int NorthHighRoadY(GridRect inner)
         {
             int canalTop = inner.Min.Y + (int)(inner.Height * _settings.CanalPositionShare) + _settings.CanalWidthCells;
             return (canalTop + inner.YMax - _settings.HighRoadWidthCells) / 2;
+        }
+
+        // The rival's high road runs from the east map edge, halfway up the strip south of the canal, so the canal lies between the sides.
+        private int SouthHighRoadY(GridRect inner, Canal canal)
+        {
+            return (inner.Min.Y + canal.SouthEdgeY - _settings.HighRoadWidthCells) / 2;
         }
 
         private void MarkRing(CityGrid grid, GridRect town)

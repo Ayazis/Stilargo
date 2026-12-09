@@ -96,6 +96,11 @@ namespace Stilargo.Core.Hud
 
         public string HillText()
         {
+            if (!_hill.Settings.IsEnabled)
+            {
+                return string.Empty;
+            }
+
             return string.Format(HillFormat, HillTexts[_hill.State]);
         }
 
