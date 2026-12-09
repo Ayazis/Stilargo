@@ -1,13 +1,13 @@
 using Stilargo.Core.Garrison;
+using Stilargo.Core.Interiors;
 
 namespace Stilargo.Core.Capture
 {
-    /// <summary>
-    /// The rooms inside a building, as far as searching needs them. Phase 2 step 5 (building interiors) will provide
-    /// the real rooms and floors; until then <see cref="PlaceholderInteriors"/> derives a room count from the plot.
-    /// </summary>
+    /// <summary>The floors and rooms inside each building, as searching and the building panel need them.</summary>
     public interface IBuildingInteriors
     {
+        BuildingInterior InteriorOf(GarrisonBuilding building);
+
         int RoomCountOf(GarrisonBuilding building);
     }
 }

@@ -56,7 +56,7 @@ namespace Stilargo.Tests.EditMode.Hud
         {
             _selection.Select(_town.West1);
 
-            CollectionAssert.AreEqual(new[] { "Floor 1: - · - · - · -" }, _report.RoomLines());
+            CollectionAssert.AreEqual(new[] { "Ground: Room - · Room - · Room - · Room -" }, _report.RoomLines());
         }
 
         [Test]

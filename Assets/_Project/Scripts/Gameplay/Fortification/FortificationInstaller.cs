@@ -8,6 +8,7 @@ using Stilargo.Core.Healing;
 using Stilargo.Core.Hud;
 using Stilargo.Core.Intel;
 using Stilargo.Core.Income;
+using Stilargo.Core.Interiors;
 using Stilargo.Core.Recruitment;
 using Stilargo.Core.Selection;
 using Stilargo.Core.Territory;
@@ -106,7 +107,7 @@ namespace Stilargo.Gameplay.Fortification
             var layout = new FortificationSlotLayout(_world.CityLayout.CellSize);
             Ledger = new HouseLedger(settings, layout);
             _combat.ConnectHouses(Ledger);
-            Capture = CreateCapture(context.Config.Capture);
+            Capture = CreateCapture(context.Config.Capture, context.Config.Interiors);
             Claim = new HouseClaim(Team.Blue, Ledger).WithClaimPermit(Capture);
             _baseDropOff = new BaseDropOff(Claim, _world.ScavengingArea.DropOff);
             InstallTerritory(context.Config.Territory);
@@ -124,7 +125,9 @@ namespace Stilargo.Gameplay.Fortification
             InstallIntel(context.Config.Intel);
             FortifyMenu.WithOwnerReport(new OwnerReport(PlayerOwnership));
             var territoryReport = new TerritoryReport(Territory, TerritoryEffects, context.Config.Territory);
-            BuildingReport = new BuildingReport(target, Capture, territoryReport).WithOwnershipIntel(PlayerOwnership);
+            BuildingReport = new BuildingReport(target, Capture, territoryReport)
+                .WithOwnershipIntel(PlayerOwnership)
+                .WithRoomSearchText(context.Config.RoomSearchText);
             PlayerBarracks = CreateBarracks(context.Config.Recruit);
             InstallTraining(context.Config.Training, target);
 
@@ -150,9 +153,10 @@ namespace Stilargo.Gameplay.Fortification
         }
 
         // Both teams search and claim by the same rules; the rival installer adds its sight and wallet.
-        private BuildingCapture CreateCapture(CaptureSettings settings)
+        private BuildingCapture CreateCapture(CaptureSettings settings, InteriorSettings interiors)
         {
-            BuildingCapture capture = new BuildingCapture(settings, new PlaceholderInteriors(settings), new GarrisonOccupantTeams())
+            var plannedInteriors = new PlannedInteriors(new InteriorPlanner(interiors));
+            BuildingCapture capture = new BuildingCapture(settings, plannedInteriors, new GarrisonOccupantTeams())
                 .Track(_garrisons.Garrisons.Buildings)
                 .WatchLedger(Ledger)
                 .WithSight(Team.Blue, new VisibilityGridQuery(_world.VisibilityGrid))

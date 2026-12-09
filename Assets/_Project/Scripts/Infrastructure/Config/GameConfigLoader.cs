@@ -8,6 +8,7 @@ namespace Stilargo.Infrastructure.Config
     {
         public static GameConfig Load()
         {
+            InteriorsConfig interiors = InteriorsConfig.Load();
             GameConfig config = new GameConfig(FortificationConfig.Load(), HillConfig.Load(), EconomyConfig.Load(), IncomeConfig.Load())
                 .WithCombat(CombatConfig.Load())
                 .WithVision(VisionConfig.Load())
@@ -29,6 +30,7 @@ namespace Stilargo.Infrastructure.Config
                 .WithMatch(MatchConfig.Load())
                 .WithTraining(TrainingConfig.Load())
                 .WithCapture(CaptureConfig.Load())
+                .WithInteriors(interiors.ToSettings(), interiors.ToRoomSearchText())
                 .WithIntel(OwnershipConfig.Load())
                 .WithPerformance(PerformanceConfig.Load())
                 .WithShadows(ShadowsConfig.Load())

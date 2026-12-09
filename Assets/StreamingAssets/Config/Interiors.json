@@ -1,0 +1,51 @@
+{
+    "floorCellsPerRoom": 4,
+    "minRoomsPerFloor": 1,
+    "maxRoomsPerFloor": 6,
+    "maxTowerFloors": 2,
+    "atticRoom": "Attic",
+    "towerRoom": "Belfry",
+    "floorNames": {
+        "ground": "Ground",
+        "upperFormat": "Floor {0}",
+        "towerFormat": "Tower {0}",
+        "attic": "Attic",
+        "roof": "Roof"
+    },
+    "panel": {
+        "searched": "done",
+        "notSearched": "-",
+        "floorLineFormat": "{0}: {1}",
+        "roomFormat": "{0} {1}",
+        "roomSeparator": " · "
+    },
+    "roomKinds": [
+        { "id": "Hall", "name": "Hall", "searchTimeMultiplier": 0.8, "lootChanceMultiplier": 0.7, "lootMoneyMultiplier": 1.0 },
+        { "id": "Stairwell", "name": "Stairs", "searchTimeMultiplier": 0.5, "lootChanceMultiplier": 0.3, "lootMoneyMultiplier": 1.0 },
+        { "id": "LivingRoom", "name": "Living room", "searchTimeMultiplier": 1.0, "lootChanceMultiplier": 1.0, "lootMoneyMultiplier": 1.0 },
+        { "id": "Kitchen", "name": "Kitchen", "searchTimeMultiplier": 1.0, "lootChanceMultiplier": 1.3, "lootMoneyMultiplier": 0.8 },
+        { "id": "Bedroom", "name": "Bedroom", "searchTimeMultiplier": 1.0, "lootChanceMultiplier": 1.2, "lootMoneyMultiplier": 1.0 },
+        { "id": "Shop", "name": "Shop", "searchTimeMultiplier": 1.4, "lootChanceMultiplier": 1.5, "lootMoneyMultiplier": 1.5 },
+        { "id": "Storeroom", "name": "Storeroom", "searchTimeMultiplier": 1.2, "lootChanceMultiplier": 1.5, "lootMoneyMultiplier": 1.2 },
+        { "id": "Workshop", "name": "Workshop", "searchTimeMultiplier": 1.3, "lootChanceMultiplier": 1.0, "lootMoneyMultiplier": 1.3 },
+        { "id": "Office", "name": "Office", "searchTimeMultiplier": 1.0, "lootChanceMultiplier": 1.2, "lootMoneyMultiplier": 1.2 },
+        { "id": "Attic", "name": "Attic", "searchTimeMultiplier": 1.2, "lootChanceMultiplier": 0.8, "lootMoneyMultiplier": 1.5 },
+        { "id": "Belfry", "name": "Belfry", "searchTimeMultiplier": 0.6, "lootChanceMultiplier": 0.3, "lootMoneyMultiplier": 1.0 },
+        { "id": "Nave", "name": "Nave", "searchTimeMultiplier": 1.5, "lootChanceMultiplier": 0.8, "lootMoneyMultiplier": 1.5 },
+        { "id": "Vestry", "name": "Vestry", "searchTimeMultiplier": 1.0, "lootChanceMultiplier": 1.3, "lootMoneyMultiplier": 1.5 },
+        { "id": "Classroom", "name": "Classroom", "searchTimeMultiplier": 1.0, "lootChanceMultiplier": 0.7, "lootMoneyMultiplier": 0.8 },
+        { "id": "Taproom", "name": "Bar", "searchTimeMultiplier": 1.2, "lootChanceMultiplier": 1.3, "lootMoneyMultiplier": 1.3 }
+    ],
+    "templates": [
+        { "key": "Default", "groundRooms": ["Hall"], "groundFill": "LivingRoom", "upperRooms": ["Stairwell"], "upperFill": "Bedroom", "hasAttic": false },
+        { "key": "Row", "groundRooms": ["Hall", "Kitchen"], "groundFill": "LivingRoom", "upperRooms": ["Stairwell"], "upperFill": "Bedroom", "hasAttic": false },
+        { "key": "Corner", "groundRooms": ["Shop", "Storeroom"], "groundFill": "Kitchen", "upperRooms": ["Stairwell"], "upperFill": "LivingRoom", "hasAttic": false },
+        { "key": "Townhouse", "groundRooms": ["Hall", "Kitchen"], "groundFill": "LivingRoom", "upperRooms": ["Stairwell"], "upperFill": "Bedroom", "hasAttic": false },
+        { "key": "Detached", "groundRooms": ["Hall", "Kitchen"], "groundFill": "LivingRoom", "upperRooms": ["Stairwell"], "upperFill": "Bedroom", "hasAttic": true },
+        { "key": "Farmhouse", "groundRooms": ["Kitchen", "Storeroom"], "groundFill": "LivingRoom", "upperRooms": ["Stairwell"], "upperFill": "Bedroom", "hasAttic": true },
+        { "key": "Workshop", "groundRooms": ["Workshop", "Storeroom"], "groundFill": "Workshop", "upperRooms": ["Stairwell"], "upperFill": "Office", "hasAttic": false },
+        { "key": "Church", "groundRooms": ["Nave", "Vestry"], "groundFill": "Nave", "upperRooms": ["Stairwell"], "upperFill": "Storeroom", "hasAttic": false },
+        { "key": "School", "groundRooms": ["Hall", "Office"], "groundFill": "Classroom", "upperRooms": ["Stairwell"], "upperFill": "Classroom", "hasAttic": false },
+        { "key": "Tavern", "groundRooms": ["Taproom", "Kitchen"], "groundFill": "Storeroom", "upperRooms": ["Stairwell"], "upperFill": "Bedroom", "hasAttic": false }
+    ]
+}
