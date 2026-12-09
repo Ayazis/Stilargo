@@ -6,6 +6,7 @@ The slim build gets the render as one flat surface around the openings; the deta
 of it (showing the brick, or the render's rough core where only the top coat went) and the bake carries them over.
 """
 import math
+from dataclasses import dataclass
 
 import numpy as np
 from mathutils import Vector
@@ -65,6 +66,22 @@ CRACKED_OPENING_SHARE = 0.35
 SPALL_RING = (0.12, 0.88)  # metres around a patch, and how dark the render there is
 
 
+@dataclass(frozen=True)
+class PlasterDamage:
+    """How badly a building's render has come off: patches per metre of facade, their size range (metres across),
+    the share low on the wall, how far (metres) above the plinth "low" reaches, and how far they keep from the
+    facade's ends (wider where quoins stand)."""
+
+    per_metre: float = SPALLS_PER_METRE
+    size: tuple = SPALL_SIZE
+    low_share: float = SPALL_LOW_SHARE
+    low_band: float = SPALL_LOW_BAND
+    edge_margin: float = SPALL_EDGE_MARGIN
+
+
+DEFAULT_DAMAGE = PlasterDamage()
+
+
 class Spall:
     """A patch where the render has fallen off: its outline (s, h), centre, and whether only the top coat went."""
 
@@ -118,10 +135,10 @@ def render_extent(side):
     return -overrun, side.length + overrun
 
 
-def build_plastered_wall(mesh, side, holes, atlas):
-    """The wall: brick (detailed build only, where patches show it), the render over it with its fallen patches, and
-    the patches' broken edges. Returns the patches."""
-    spalls = place_spalls(side, holes) if state.fidelity.has_plaster_damage else []
+def build_plastered_wall(mesh, side, holes, atlas, damage=DEFAULT_DAMAGE):
+    """The wall: brick (detailed build only, where patches show it), the render over it with its fallen patches
+    (`damage`), and the patches' broken edges. Returns the patches."""
+    spalls = place_spalls(side, holes, damage) if state.fidelity.has_plaster_damage else []
     if state.fidelity.has_plaster_damage:
         build_backing(mesh, side, holes)
     outline = render_outline(side, holes)
@@ -162,7 +179,7 @@ def opening_hole(opening):
     return [(opening.left, opening.bottom), (opening.right, opening.bottom)] + [(s, h) for s, h, _ in reversed(arc)]
 
 
-def place_spalls(side, holes):
+def place_spalls(side, holes, damage):
     """Fallen patches on a facade with openings (none on the blind party walls), clear of the openings, the render's
     edges and each other."""
     if not holes:
@@ -170,14 +187,14 @@ def place_spalls(side, holes):
     rng = state.plaster_rng
     layout = state.layout
     s_min, s_max = render_extent(side)
-    field = (s_min + SPALL_EDGE_MARGIN, layout.plinth + SPALL_EDGE_MARGIN,
-             s_max - SPALL_EDGE_MARGIN, layout.eaves - layout.cornice - SPALL_EDGE_MARGIN)
+    field = (s_min + damage.edge_margin, layout.plinth + SPALL_EDGE_MARGIN,
+             s_max - damage.edge_margin, layout.eaves - layout.cornice - SPALL_EDGE_MARGIN)
     keep_out = [(o.left - OPENING_KEEP_OUT, o.bottom - OPENING_KEEP_OUT, o.right + OPENING_KEEP_OUT,
                  o.top + OPENING_KEEP_OUT) for o in holes]
     spalls = []
-    for _ in range(round(side.length * SPALLS_PER_METRE)):
+    for _ in range(round(side.length * damage.per_metre)):
         for _ in range(SPALL_ATTEMPTS):
-            spall = random_spall(rng, field)
+            spall = random_spall(rng, field, damage)
             box = spall.bounds
             if inside(box, field) and not any(overlaps(box, other, SPALL_CLEARANCE) for other in keep_out) and \
                     not any(overlaps(box, other.bounds, SPALL_CLEARANCE) for other in spalls):
@@ -186,14 +203,14 @@ def place_spalls(side, holes):
     return spalls
 
 
-def random_spall(rng, field):
+def random_spall(rng, field, damage):
     s_min, h_min, s_max, h_max = field
-    size = rng.uniform(*SPALL_SIZE)
+    size = rng.uniform(*damage.size)
     aspect = rng.uniform(*SPALL_ASPECT)
     rs, rh = size / 2, size / 2 * aspect
     s = rng.uniform(s_min + rs, s_max - rs)
-    if rng.random() < SPALL_LOW_SHARE:
-        h = rng.uniform(h_min + rh, min(h_max, h_min + SPALL_LOW_BAND))
+    if rng.random() < damage.low_share:
+        h = rng.uniform(h_min + rh, min(h_max, h_min + damage.low_band))
     else:
         h = rng.uniform(h_min + rh, h_max - rh)
     phases = [rng.uniform(0, math.tau) for _ in SPALL_WOBBLE]
@@ -229,17 +246,19 @@ def build_spall(mesh, side, spall):
 
 
 def build_band_surround(mesh, side, opening):
-    """Stucco trim around an opening: flat bands up the jambs and round the arched head, and a stone sill under a
-    window. Its ledges drip onto the render below (Ledge)."""
+    """Trim around an opening: flat bands up the jambs and round the arched head, in stucco (surround "band") or
+    stone (an architrave, surround "architrave"), and a stone sill under a window. Its ledges drip onto the render
+    below (Ledge)."""
+    trim = "Stone" if opening.surround == "architrave" else "PlasterTrim"
     proud = PLASTER_THICKNESS + BAND_PROUD
     for edge, sign in ((opening.left, -1), (opening.right, 1)):
         side.box(mesh, edge + sign * BAND_WIDTH / 2, (opening.bottom + opening.spring) / 2, proud / 2,
-                 (BAND_WIDTH, opening.spring - opening.bottom, proud), "PlasterTrim")
+                 (BAND_WIDTH, opening.spring - opening.bottom, proud), trim)
     inner = opening.arc(opening.radius, BAND_ARCH_SEGMENTS)
     outer = opening.arc(opening.radius + BAND_WIDTH, BAND_ARCH_SEGMENTS)
     for (s0, h0, _), (s1, h1, _), (t1, g1, _), (t0, g0, _) in zip(inner, inner[1:], outer[1:], outer):
-        side.block(mesh, [(s0, h0), (s1, h1), (t1, g1), (t0, g0)], 0.0, proud, "PlasterTrim")
-    side.box(mesh, opening.s, opening.top + BAND_WIDTH * 0.7, proud * 0.75, (0.12, 0.2, proud * 1.5), "PlasterTrim")
+        side.block(mesh, [(s0, h0), (s1, h1), (t1, g1), (t0, g0)], 0.0, proud, trim)
+    side.box(mesh, opening.s, opening.top + BAND_WIDTH * 0.7, proud * 0.75, (0.12, 0.2, proud * 1.5), trim)
     if opening.kind == "door":
         return
     sill_width = opening.width + 2 * BAND_WIDTH + 0.1

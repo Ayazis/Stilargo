@@ -2,7 +2,7 @@
 
 Each build_<building>.py script describes its building as one or more `Block`s (a box of storeys with openings on
 its four facades) plus a roof, and calls `run(name, build)`. Run a script headless from the repo root:
-    blender --background --factory-startup --python Tools/Art/build_townhouse.py -- [--preview <folder>]
+    blender --background --factory-startup --python Tools/Art/build_farmhouse.py -- [--preview <folder>]
 
 Conventions (Blender space, metres): origin at the bottom centre of the footprint, Z up, the front facade faces -Y.
 Every model uses the same material slot names (MATERIALS); Unity remaps them to HDRP materials in

@@ -58,13 +58,19 @@ def corner_overrun(side, proud):
     return proud if owns_corners(side) else 0.0
 
 
-def build_core(mesh):
-    """The solid block inside the walls (detailed build only), so nothing shows through gaps into an empty house."""
+def build_core(mesh, front_recess=0.0):
+    """The solid block inside the walls (detailed build only), so nothing shows through gaps into an empty house;
+    front_recess keeps its front face that far behind the front wall (a ground-floor arcade needs the room)."""
     if not state.fidelity.has_core:
         return
     layout = state.layout
     inset = 2 * layout.core_inset
-    mesh.box((0, 0, layout.eaves / 2), (layout.width - inset, layout.depth - inset, layout.eaves), "Mortar")
+    if front_recess <= layout.core_inset:
+        mesh.box((0, 0, layout.eaves / 2), (layout.width - inset, layout.depth - inset, layout.eaves), "Mortar")
+        return
+    depth = layout.depth - layout.core_inset - front_recess
+    centre_y = layout.depth / 2 - layout.core_inset - depth / 2
+    mesh.box((0, centre_y, layout.eaves / 2), (layout.width - inset, depth, layout.eaves), "Mortar")
 
 
 def build_backing(mesh, side, holes):
@@ -133,16 +139,17 @@ def build_cornice(mesh, side):
 
 def build_reveal(mesh, side, opening):
     """The opening goes back into the wall; its sides and arched head are lined with stone."""
-    lining = "StoneDark" if opening.surround == "stone" else "PlasterTrim"
+    lining = "PlasterTrim" if opening.surround == "band" else "StoneDark"
+    depth = opening.reveal_depth
     mid = opening.bottom + opening.height / 2
     for s in (opening.left - 0.02, opening.right + 0.02):
-        side.box(mesh, s, mid, -REVEAL / 2, (0.04, opening.height, REVEAL), lining)
+        side.box(mesh, s, mid, -depth / 2, (0.04, opening.height, depth), lining)
     arc = opening.arc(opening.radius, 10)
     for (s0, h0, _), (s1, h1, _) in zip(arc, arc[1:]):
-        mesh.poly([side.point(s0, h0, 0.0), side.point(s1, h1, 0.0), side.point(s1, h1, -REVEAL), side.point(s0, h0, -REVEAL)],
+        mesh.poly([side.point(s0, h0, 0.0), side.point(s1, h1, 0.0), side.point(s1, h1, -depth), side.point(s0, h0, -depth)],
                   lining, side.point(opening.s, opening.centre_h, 0.0) - side.point(s0, h0, 0.0))
-    if opening.kind != "door":
-        side.box(mesh, opening.s, opening.bottom - 0.02, -REVEAL / 2, (opening.width + 0.04, 0.04, REVEAL), "Stone")
+    if opening.kind == "window":
+        side.box(mesh, opening.s, opening.bottom - 0.02, -depth / 2, (opening.width + 0.04, 0.04, depth), "Stone")
 
 
 def build_surround(mesh, side, opening):
@@ -155,7 +162,7 @@ def build_surround(mesh, side, opening):
                      (width, height, SURROUND_PROUD), material)
             bed_in_mortar(mesh, side, (edge + sign * width / 2, (bottom + top) / 2), (width, top - bottom, SURROUND_PROUD))
     build_arch(mesh, side, opening)
-    if opening.kind != "door" and not opening.balcony:
+    if opening.kind == "window" and not opening.balcony:
         side.box(mesh, opening.s, opening.bottom - 0.07, 0.07, (opening.width + 0.5, 0.12, 0.14), "Stone")
         side.box(mesh, opening.s, opening.bottom - 0.16, 0.035, (opening.width + 0.38, 0.06, 0.07), "StoneDark")
         state.ledges.append(Ledge(side.index, (opening.s - opening.width / 2 - 0.25, opening.s + opening.width / 2 + 0.25),

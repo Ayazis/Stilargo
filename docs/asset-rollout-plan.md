@@ -89,7 +89,7 @@ count is below the old one (R7 holds). The town tour's overview, canal and low v
 
 Gate: FL approves the look, and the measurement fits the budget (or the plan changes before Phase C).
 
-## Phase C: the other row houses — built 2026-12-09, awaiting FL's review
+## Phase C: the other row houses — done 2026-12-09
 
 Done on `feature/row-houses`: all nine row houses (the old `RowHouse` too) come from one layout script,
 `Tools/Art/build_row_houses.py` (`VARIANTS`), on the kit; `build_row_house.py` and `build_row_house_variants.py` are
@@ -103,7 +103,15 @@ times unchanged (11.8–21.6 ms).
 `RowHouse` (replace or retire). New elements: shopfronts (glazed shop windows, painted fascia with a name, awning
 cloth), hip and gable variants. R4's per-copy variation goes in here, as row houses repeat most.
 
-## Phase D: the corner house and street-facing buildings
+## Phase D: the corner house and street-facing buildings — built 2026-12-09, awaiting FL's review
+
+Done on `feature/phase-d-street-buildings`: `Tools/Art/build_street_buildings.py` builds all four on the kit, through
+the new `kit.house` (a building = `Building` + `openings(side)` + optional extras; the row houses use it too and
+rebuild face for face). The corner house follows `stilargo-finished-gameplay.png` (weathered ochre render over brick,
+wide fallen patches, quoins, stone architraves) with a 4096 sheet, as the town's most common building (56 plots).
+New kit parts: `kit.arcade` (arches with rusticated piers into a vaulted gallery with shops), hanging sign, café
+tables, per-building plaster damage and plant thinning. Triangles vs the old models: corner 149k (153k), townhouse
+118k (329k), tavern 91k (224k), detached 108k (192k). Texture memory 777 → 937 MB; town frame times unchanged.
 
 1. `CornerHouse` (already bespoke; rebuild it on the kit), two street facades.
 2. `Townhouse`: arcade of shops on the ground floor (vaults, piers, deep shade), balconies.

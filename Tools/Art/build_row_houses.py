@@ -16,24 +16,12 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-import bpy
-
 sys.path.append(str(Path(__file__).resolve().parent))
-from kit import state  # noqa: E402
-from kit.build import (bake, bake_specs, bevelled_parts, export, join, remove_hidden_faces, render_previews,  # noqa: E402
-                       save_blend, write_chimney_tops)
-from kit.fidelity import DETAILED, SLIM  # noqa: E402
-from kit.fittings import build_lantern, build_lettering, build_plaque  # noqa: E402
+from kit.colours import CANVAS_GREEN, CANVAS_RED, CREAM, OCHRE, ROSE, SAND, SHOP_GREEN, SHOP_OXBLOOD, TERRACOTTA  # noqa: E402
+from kit.house import Building, build_and_export  # noqa: E402
 from kit.layout import HouseLayout  # noqa: E402
-from kit.masonry import build_core, build_cornice, build_plinth  # noqa: E402
-from kit.materials import make_materials  # noqa: E402
-from kit.mesh import BACK, FRONT, Mesh, sides  # noqa: E402
-from kit.openings import Opening, WindowFates, assign_window_looks, build_opening  # noqa: E402
-from kit.plants import build_plants  # noqa: E402
-from kit.plaster import (build_party_wall, build_plastered_wall, build_string_course, facade_atlas,  # noqa: E402
-                         paint_facade_grime)
-from kit.roof import build_chimney, build_drainpipes, build_roof  # noqa: E402
-from kit.wall_foot import build_debris, build_moss_cushions  # noqa: E402
+from kit.mesh import BACK, FRONT, LEFT, RIGHT  # noqa: E402
+from kit.openings import Opening, WindowFates  # noqa: E402
 
 DEPTH = 8.0
 GROUND_STOREY = 3.4
@@ -43,19 +31,7 @@ BAYS_BY_WIDTH = {6.0: (0.27, 0.73), 8.0: (0.2, 0.5, 0.8), 10.0: (0.14, 0.38, 0.6
 BACK_BAYS = (0.28, 0.72)
 VERGE = 0.05
 SHEET_SIZE = 2048
-# Render colours: multipliers over the plaster scan (already beige, mean linear 0.49, 0.44, 0.34; the wear map darkens
-# ~14%), with the linear colour each lands on.
-SAND = (1.6, 1.36, 0.98)  # ~(0.67, 0.52, 0.29)
-# Mediterranean render is bright: a darker cream read khaki-olive in the town's afternoon light.
-CREAM = (1.76, 1.78, 1.9)  # ~(0.74, 0.68, 0.56)
-ROSE = (1.67, 1.31, 1.46)  # ~(0.7, 0.5, 0.43)
-TERRACOTTA = (1.48, 0.94, 0.78)  # ~(0.62, 0.36, 0.23)
-OCHRE = (1.67, 1.31, 0.75)  # ~(0.7, 0.5, 0.22)
-SHOP_GREEN = (0.35, 0.52, 0.42)
-SHOP_OXBLOOD = (0.62, 0.2, 0.16)
-SHOP_BLUE = (0.3, 0.42, 0.62)
-CANVAS_RED = (1.1, 0.35, 0.28)
-CANVAS_GREEN = (0.45, 0.75, 0.5)
+PARTY_SIDES = (LEFT, RIGHT)
 
 # (bottom above the storey's floor, height to the arch spring, arch rise), width.
 GROUND_WINDOW = ((0.95, 1.55, 0.12), 1.0)
@@ -66,11 +42,6 @@ BACK_WINDOW = ((0.85, 1.45, 0.08), 0.9)
 DOOR = ((0.22, 2.2, 0.55), 1.2)
 BACK_DOOR = ((0.22, 2.1, 0.06), 1.0)
 SHOP = ((0.0, 2.6, 0.02), 1.9)
-LANTERN_BRACKET_H = 2.95
-PLAQUE_H = 2.05
-CHIMNEY_SIZE = (0.7, 0.6)
-PLANT_DECIMATE = 0.12  # several boxes on one small house: thinner than House 1's single planter
-
 
 @dataclass(frozen=True)
 class RowHouse:
@@ -100,6 +71,11 @@ class RowHouse:
     @property
     def storey_heights(self):
         return (GROUND_STOREY,) + (UPPER_STOREY,) * (self.storeys - 2) + (TOP_STOREY,)
+
+    def building(self, name):
+        return Building(name, self.layout, self.colours, self.seed, fates=self.fates, chimneys=self.chimneys,
+                        party_sides=PARTY_SIDES, string_courses=(self.floor(1) - 0.05,), number=self.number,
+                        sheets=(SHEET_SIZE, SHEET_SIZE))
 
     @property
     def layout(self):
@@ -187,85 +163,13 @@ def openings(house, side):
     return []
 
 
-def build_wall(house, parts, side, holes, atlas):
-    """A street or garden facade: render over brick with its plinth, cornice and string course; or a party wall."""
-    detail, masonry = parts
-    if side.index not in (FRONT, BACK):
-        build_party_wall(detail, side)
-        return []
-    spalls = build_plastered_wall(detail, side, holes, atlas)
-    build_plinth(masonry, side, holes)
-    build_debris(detail, side, holes)
-    build_moss_cushions(detail, side, holes)
-    build_cornice(masonry, side)
-    build_string_course(detail, side, house.floor(1) - 0.05)
-    return spalls
-
-
-def build_door_fittings(mesh, side, door, number):
-    """Lantern and number plaque beside the door, on the side towards the middle of the facade."""
-    toward_middle = 1 if door.s < side.length / 2 else -1
-    s = door.s + toward_middle * (door.width / 2 + 0.55)
-    build_lantern(mesh, side, s, LANTERN_BRACKET_H)
-    position = build_plaque(mesh, side, s, PLAQUE_H, d=0.025)
-    state.lettering.append((number, position, side.outward, None))
-
-
-def build_house(name, house, fidelity):
-    """Builds the house at the given fidelity; both builds draw the same random numbers, so they match part for part."""
-    state.begin(house.layout, fidelity, house.seed)
-    stone, detail, masonry, roof = Mesh(), Mesh(), Mesh(), Mesh()
-    build_core(detail)
-    facades = [(side, openings(house, side)) for side in sides()]
-    atlas = facade_atlas([side for side, _ in facades])
-    assign_window_looks(facades, house.fates)
-    spalls_by_side = {}
-    for side, holes in facades:
-        spalls_by_side[side.index] = build_wall(house, (detail, masonry), side, holes, atlas)
-        for hole in holes:
-            build_opening(stone if hole.kind == "door" else detail, masonry, side, hole)
-        if side.index == FRONT:
-            door = next(o for o in holes if o.kind == "door")
-            build_door_fittings(detail, side, door, house.number)
-    if fidelity.is_detailed:
-        paint_facade_grime(atlas, facades, spalls_by_side)
-    masonry.wear_blocks()
-    build_roof(roof)
-    for position in house.chimneys:
-        build_chimney(detail, position, CHIMNEY_SIZE)
-    build_drainpipes(detail)
-    parts = [*bevelled_parts(stone, detail, masonry), roof.to_object("Roof")]
-    if fidelity.has_lettering:
-        parts += [lettering(*entry) for entry in state.lettering]
-    if fidelity.has_plants and state.window_boxes:
-        parts.append(build_plants(PLANT_DECIMATE))
-    return join(parts, parts[1], name + "Detailed" if fidelity.is_detailed else name)
-
-
-def lettering(text, position, facing, size):
-    return build_lettering(text, position, facing) if size is None else build_lettering(text, position, facing, size)
-
-
-def build_piece(name, args):
-    house = VARIANTS[name]
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    make_materials(house.layout, house.colours)
-    detailed = build_house(name, house, DETAILED)
-    slim = build_house(name, house, SLIM)
-    write_chimney_tops(name)
-    remove_hidden_faces(slim)
-    bake(detailed, slim, bake_specs(name, house_sheet=SHEET_SIZE, roof_sheet=SHEET_SIZE))
-    export(slim, Path(f"Assets/_Project/Art/Models/{name}/{name}.fbx"))
-    save_blend(Path(f"Tools/Art/Blend/{name}.blend"))
-    if "--preview" in args:
-        render_previews(Path(args[args.index("--preview") + 1]) / name)
-
-
 def main():
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     names = [args[args.index("--piece") + 1]] if "--piece" in args else list(VARIANTS)
+    preview = args[args.index("--preview") + 1] if "--preview" in args else None
     for name in names:
-        build_piece(name, args)
+        house = VARIANTS[name]
+        build_and_export(house.building(name), lambda side, house=house: openings(house, side), preview=preview)
 
 
 if __name__ == "__main__":

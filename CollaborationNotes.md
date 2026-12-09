@@ -14,6 +14,12 @@ Scratchpad for Ci and FL: heads-ups, shared-file changes, questions and handover
 
 ---
 
+### 2026-12-09 · FL via Claude (corner house, townhouse, tavern, detached home on the kit, asset roll-out Phase D, branch `feature/phase-d-street-buildings`)
+
+**@Ci: four models, textures and prefabs are new (same prefab GUIDs, `World.prefab` not regenerated); `CornerHouseAssets` is gone; `BlenderHouseAssets` now drops material remaps for slots a model no longer has.**
+- `Tools/Art/build_street_buildings.py` builds all four; removed: `build_corner_house.py`, `build_townhouse.py`, `build_tavern.py`, `build_detached_home.py`. They are `KitBakedModels` in `CanalTownModelAssets` (the corner house too, via `Prefab("CornerHouse")`); the old corner-house materials in `World/CornerHouse/` are deleted.
+- `BuildingVariation.json`: tint slots `CornerHouse`, `Townhouse`, `DetachedHome`, `Tavern` (per-copy tone and dirt on the baked sheets).
+- New tour `Tools/PhotoTours/StreetBuildings.json`. 1594 EditMode tests green; texture memory 937 MB in the town.
 ### 2026-12-09 · FL via Claude (all row houses on the kit, asset roll-out Phase C, branch `feature/row-houses`)
 
 **@Ci: all nine row-house models, textures and prefabs are new (same prefab GUIDs, `World.prefab` not regenerated); `BuildingVariation.json` changed.**

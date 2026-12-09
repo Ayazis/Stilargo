@@ -96,6 +96,8 @@ class Opening:
         self.has_railing = False
         self.has_flower_box = False
         self.shop_name = None  # a shopfront's sign (kind "shop")
+        self.has_awning = True  # a shopfront's awning
+        self.reveal_depth = REVEAL  # how far the opening goes back into the wall (an arcade's piers are thicker)
         half = width / 2
         self.radius = (half * half + self.rise * self.rise) / (2 * self.rise)
         self.centre_h = self.spring + self.rise - self.radius
@@ -143,7 +145,10 @@ def build_opening(mesh, masonry, side, opening):
         build_shopfront(mesh, side, opening)
         return
     build_reveal(mesh, side, opening)
-    if opening.surround == "band":
+    if opening.kind == "arcade":
+        build_surround(masonry, side, opening)  # rusticated piers and voussoirs; the gallery is the building's own
+        return
+    if opening.surround in ("band", "architrave"):
         build_band_surround(mesh, side, opening)
     else:
         build_surround(masonry, side, opening)

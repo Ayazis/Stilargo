@@ -34,7 +34,8 @@ def build_shopfront(mesh, side, opening):
     door_left = opening.right - SHOP_DOOR_WIDTH
     build_display(mesh, side, opening, door_left - FRAME_BAR)
     build_shop_door(mesh, side, (door_left, opening.right), opening.top)
-    build_awning(mesh, side, opening)
+    if opening.has_awning:
+        build_awning(mesh, side, opening)
 
 
 def build_frame(mesh, side, opening):
