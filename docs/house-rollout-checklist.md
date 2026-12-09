@@ -1,6 +1,8 @@
 # House roll-out checklist
 
 The steps every model goes through to reach House 1's standard (`Tools/Art/build_house_1.py`, the showcase house).
+A building script is a layout on the shared kit (`Tools/Art/kit`): its `HouseLayout`, openings and fittings; the
+techniques below are the kit's, so a new building mostly picks and places them.
 Built from the House 1 sessions and reviews of 2026-11-26 to 2026-12-09 and from
 [aaa-assets-plan.md](aaa-assets-plan.md). The order, the shared work and the open decisions are in
 [asset-rollout-plan.md](asset-rollout-plan.md).
@@ -44,7 +46,8 @@ Built from the House 1 sessions and reviews of 2026-11-26 to 2026-12-09 and from
 - [ ] Panelled door, worn doorstep, knocker; lantern, plaque or house number where it fits.
 
 **Roof:**
-- [ ] Relief clay tiles that run down each slope, hips, gutters, drainpipes, chimney.
+- [ ] Every tile modelled (`kit.roof`), hip (`roof="hip"`) or gable (`roof="gable"`: brick gables, mortared verges
+      with round verge tiles); hips or ridge, gutters, drainpipes, chimney.
 - [ ] Faces sag 2.5–5 cm between eave, hips and ridge.
 
 **Wall foot:**
@@ -65,15 +68,15 @@ Built from the House 1 sessions and reviews of 2026-11-26 to 2026-12-09 and from
       parts). They are now the source of the look; a missing layer bakes too pale.
 - [ ] Glass, plants, lamp glow and roof tiles keep their own materials.
 - [ ] Stone uses `worn_rock_natural_01`, desaturated, with its own colour and scan patch per block
-      (`BLOCK_PALETTES`); moss grows in patches over it (`MOSS_COVER`). CC0 only; new scans recorded in
+      (`kit.materials.BLOCK_PALETTES`); moss grows in patches over it (`moss_cover`). CC0 only; new scans recorded in
       `fetch_cc0_textures.py`.
 - [ ] Tiled roofs: tiles modelled in both builds (coarse curves in the game model) and baked into a roof sheet of
-      their own (`ROOF_BAKE`). A flat sheet with the tiles only baked on reads as a picture from the RTS camera.
+      their own (`kit.build.bake_specs`). A flat sheet with the tiles only baked on reads as a picture from the RTS camera.
 
 ### 4. Unity
 
-- [ ] Material looks for the building (`Baked`, `Glazed`, `ScannedFoliage`, `ScannedRelief`), as in
-      `House1Assets`; with R1 this becomes one shared set for all kit buildings.
+- [ ] Material looks: `BakedBuildingLooks.For("<Name>")` (both sheets, glass, plants, lamp glow, roof deck), as in
+      `House1Assets`. A slot the kit doesn't bake or cover needs a look added there, for every building.
 - [ ] Plants only on the full-detail LOD (`HousePlants` import rule); check the import log.
 - [ ] Wall-foot decal on the measured footprint (`BuildingFootprint`), not the plot.
 - [ ] Tunable values in `Assets/StreamingAssets/Config/*.json`, with defaults and validation.

@@ -35,7 +35,14 @@ this document is the order, the shared work and the decisions.
 
 (R2, the pilot, and R6, House 1's material flaws, are settled: the pilot is Phase B, and the flaws are fixed.)
 
-## Phase A: shared kit (no visual change)
+## Phase A: shared kit (no visual change) — done 2026-12-09
+
+Done on `feature/house-kit-phase-a`: the kit is `Tools/Art/kit` (`state`, `fidelity`, `layout` added to the modules
+below; window and door builders are in `openings`, chimney and downpipes in `roof`). The rebuilt House 1 matches
+today's face for face (detailed 410,303 and slim 94,474 faces, same geometry and slots; bake sheets equal up to bake
+noise), so its FBX, sheets and prefab were left as committed. Unity: `BakedBuildingLooks.For(model)`. Gable roofs
+(`HouseLayout(roof="gable")`) were checked on a test build of House 1's facades under a gable roof.
+
 
 1. Split `build_house_1.py` into kit modules under `Tools/Art/kit/`: `mesh` (Mesh, Side, wear_blocks, edge
    breakup), `masonry` (quoins, surrounds, arches, plinth, cornice, mortar beds), `openings` (frames, panes, curtains,

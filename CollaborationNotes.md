@@ -14,6 +14,12 @@ Scratchpad for Ci and FL: heads-ups, shared-file changes, questions and handover
 
 ---
 
+### 2026-12-09 · FL via Claude (shared building kit, asset roll-out Phase A, branch `feature/house-kit-phase-a`)
+
+**@Ci: new Blender kit and one new Editor class; no prefab, scene, model or texture change.**
+- `Tools/Art/kit/`: House 1's techniques as modules (mesh, masonry, openings, plants, roof, wall_foot, materials, build, plus state/fidelity/layout). `build_house_1.py` is now a layout on it and rebuilds House 1 face for face. New: gable roofs (`HouseLayout(roof="gable")`) and a hip ridge that follows the longer side.
+- `Editor/World/BakedBuildingLooks.For(model)`: the looks every kit-baked building uses (`<model>Baked`, `<model>RoofBaked`, glass, plants, lamp glow, roof deck); `House1Assets` uses it. Its Python counterpart is `kit.build.bake_specs`, so slot and sheet names must stay in step. 1584 EditMode tests green.
+- Next (Phase B): `RowHouseMidA` rebuilt on the kit with plaster walls; that will touch its model, textures and prefab.
 ### 2026-12-03 · FL via Claude (sound pulses, mutants, rifles; phase 2 steps 10 and 9, branch `feature/sound-mutants-guns`)
 
 **@Ci: I took step 9 (mutants) from your column, plus rifles on the avatars; `CombatInstaller` and avatar prefabs changed**

@@ -1,0 +1,185 @@
+"""Brick and stone: the wall face, plinth, quoins, cornice, and the stone surrounds, arches and steps of openings."""
+import math
+
+from kit import state
+from kit.mesh import BACK, FRONT
+
+STONE_JITTER = 0.012
+# Gap between masonry blocks: wide enough that the rough edges don't close it and blocks don't merge into a strip.
+MORTAR_JOINT = 0.03
+# Each block sits in a mortar bed this share of its depth, so a joint reads as mortar set back from the stone face,
+# not as a slit into the wall.
+MORTAR_BED_SHARE = 0.55
+QUOIN_COURSE = 0.34
+REVEAL = 0.22
+ARCH_THICK = 0.3
+SURROUND_PROUD = 0.08  # deep enough for the masonry bevel; the clamp caps a bevel at about half the depth
+DOORSTEP_BLOCKS = 3
+DOORSTEP_SETTLE = 0.012  # each step block has sunk or lifted by up to this much
+
+
+def lowness(h):
+    """1 at the ground fading to 0 at 3 m: splash-back, damp and moss gather low on the wall."""
+    return max(0.0, 1.0 - h / 3.0)
+
+
+def stone_material(h):
+    roll = state.rng.random()
+    if roll < 0.4 * lowness(h):
+        return "Moss"
+    if roll < 0.25 + 0.35 * lowness(h):
+        return "StoneGrime"
+    return "Stone" if state.rng.random() > 0.15 else "StoneDark"
+
+
+def jamb_width(course):
+    return 0.2 if course % 2 == 0 else 0.32
+
+
+def quoin_course_width(course):
+    return 0.6 if course % 2 == 0 else 0.34
+
+
+def owns_corners(side):
+    """Front and back run past the corners; the sides stop flush against them.
+
+    If both facades ran past a corner, each block's end face would lie in the other's front face and z-fight.
+    """
+    return side.index in (FRONT, BACK)
+
+
+def corner_overrun(side, proud):
+    return proud if owns_corners(side) else 0.0
+
+
+def build_core(mesh):
+    """The solid block inside the walls (detailed build only), so nothing shows through gaps into an empty house."""
+    if not state.fidelity.has_core:
+        return
+    layout = state.layout
+    inset = 2 * layout.core_inset
+    mesh.box((0, 0, layout.eaves / 2), (layout.width - inset, layout.depth - inset, layout.eaves), "Mortar")
+
+
+def build_backing(mesh, side, holes):
+    """The brick face of the wall (a scanned brick texture), cut around every opening so windows stay recessed."""
+    xs = sorted({0.0, side.length} | {o.left for o in holes} | {o.right for o in holes})
+    zs = sorted({0.0, state.layout.eaves} | {o.bottom for o in holes} | {o.top for o in holes})
+    for s0, s1 in zip(xs, xs[1:]):
+        for h0, h1 in zip(zs, zs[1:]):
+            sc, hc = (s0 + s1) / 2, (h0 + h1) / 2
+            if not any(o.left < sc < o.right and o.bottom < hc < o.top for o in holes):
+                side.quad(mesh, s0, s1, h0, h1, 0.0, "Brick")
+
+
+def build_plinth(mesh, side, holes):
+    """Two courses of stone blocks along the wall's foot, broken for doors."""
+    plinth_proud = state.layout.plinth_proud
+    doors = [o for o in holes if o.kind == "door"]
+    courses = (0.0, 0.38, state.layout.plinth)
+    for row, (h0, h1) in enumerate(zip(courses, courses[1:])):
+        overrun = corner_overrun(side, plinth_proud)
+        s = -overrun - (0.25 if row % 2 else 0.0)
+        while s < side.length + overrun:
+            length = state.rng.uniform(0.45, 0.85)
+            s0, s1 = max(s, -overrun), min(s + length, side.length + overrun)
+            s += length
+            if any(d.left - 0.02 < (s0 + s1) / 2 < d.right + 0.02 for d in doors):
+                continue
+            material = stone_material((h0 + h1) / 2)
+            proud = plinth_proud + state.rng.uniform(-STONE_JITTER, STONE_JITTER) * 0.5
+            side.box(mesh, (s0 + s1) / 2, (h0 + h1) / 2, proud / 2, (s1 - s0 - MORTAR_JOINT, h1 - h0 - MORTAR_JOINT, proud), material)
+            bed_in_mortar(mesh, side, ((s0 + s1) / 2, (h0 + h1) / 2), (s1 - s0, h1 - h0, plinth_proud))
+
+
+def build_quoins(mesh, side):
+    """Long and short stones up both corners, from the plinth to the cornice."""
+    layout = state.layout
+    course, h = 0, layout.plinth
+    while h + QUOIN_COURSE <= layout.eaves - layout.cornice + 0.01:
+        # Offsetting the course by side alternates long and short stones around each corner.
+        width = quoin_course_width(course + side.index)
+        height = QUOIN_COURSE - MORTAR_JOINT
+        overrun = corner_overrun(side, SURROUND_PROUD)
+        for s in (width / 2 - overrun, side.length - width / 2 + overrun):
+            material = stone_material(h)
+            proud = SURROUND_PROUD + state.rng.uniform(-STONE_JITTER, STONE_JITTER)
+            side.box(mesh, s, h + height / 2, proud / 2, (width + state.rng.uniform(-0.03, 0.0), height, proud), material)
+            bed_in_mortar(mesh, side, (s, h + QUOIN_COURSE / 2), (width, QUOIN_COURSE, SURROUND_PROUD))
+        h += QUOIN_COURSE
+        course += 1
+
+
+def bed_in_mortar(mesh, side, centre, size):
+    """The mortar a block is laid in: its course's full size (s, h), set back from the stone's depth."""
+    depth = size[2] * MORTAR_BED_SHARE
+    side.box(mesh, centre[0], centre[1], depth / 2, (size[0], size[1], depth), "Mortar")
+
+
+def build_cornice(mesh, side):
+    """Three stepped stone bands under the eaves."""
+    bottom = state.layout.eaves - state.layout.cornice
+    for height, proud in ((0.12, 0.06), (0.08, 0.12), (0.1, 0.2)):
+        length = side.length + 2 * corner_overrun(side, proud)
+        side.box(mesh, side.length / 2, bottom + height / 2, proud / 2, (length, height, proud), "Stone")
+        bottom += height
+
+
+def build_reveal(mesh, side, opening):
+    """The opening goes back into the wall; its sides and arched head are lined with stone."""
+    mid = opening.bottom + opening.height / 2
+    for s in (opening.left - 0.02, opening.right + 0.02):
+        side.box(mesh, s, mid, -REVEAL / 2, (0.04, opening.height, REVEAL), "StoneDark")
+    arc = opening.arc(opening.radius, 10)
+    for (s0, h0, _), (s1, h1, _) in zip(arc, arc[1:]):
+        mesh.poly([side.point(s0, h0, 0.0), side.point(s1, h1, 0.0), side.point(s1, h1, -REVEAL), side.point(s0, h0, -REVEAL)],
+                  "StoneDark", side.point(opening.s, opening.centre_h, 0.0) - side.point(s0, h0, 0.0))
+    if opening.kind != "door":
+        side.box(mesh, opening.s, opening.bottom - 0.02, -REVEAL / 2, (opening.width + 0.04, 0.04, REVEAL), "Stone")
+
+
+def build_surround(mesh, side, opening):
+    """Alternating jamb stones up both sides, the arch, and (windows without a balcony) a sill on a drip course."""
+    for bottom, top, width in opening.jamb_courses():
+        height = top - bottom - MORTAR_JOINT
+        material = stone_material(bottom)
+        for edge, sign in ((opening.left, -1), (opening.right, 1)):
+            side.box(mesh, edge + sign * width / 2, bottom + MORTAR_JOINT / 2 + height / 2, SURROUND_PROUD / 2,
+                     (width, height, SURROUND_PROUD), material)
+            bed_in_mortar(mesh, side, (edge + sign * width / 2, (bottom + top) / 2), (width, top - bottom, SURROUND_PROUD))
+    build_arch(mesh, side, opening)
+    if opening.kind != "door" and not opening.balcony:
+        side.box(mesh, opening.s, opening.bottom - 0.07, 0.07, (opening.width + 0.5, 0.12, 0.14), "Stone")
+        side.box(mesh, opening.s, opening.bottom - 0.16, 0.035, (opening.width + 0.38, 0.06, 0.07), "StoneDark")
+
+
+def build_arch(mesh, side, opening):
+    """Voussoirs fanned around the arch with a taller, prouder keystone in the middle."""
+    count = 9 if opening.kind == "door" else 7
+    inner = opening.arc(opening.radius, count)
+    outer = opening.arc(opening.radius + ARCH_THICK, count)
+    gap = 0.006
+    for k in range(count):
+        is_key = k == count // 2
+        lift = 0.1 if is_key else 0.0
+        proud = SURROUND_PROUD * (1.8 if is_key else 1.0)
+        (s0, h0, a0), (s1, h1, a1) = inner[k], inner[k + 1]
+        (t0, g0, _), (t1, g1, _) = outer[k], outer[k + 1]
+        ext = lambda s, h, a: (s + math.cos(a) * lift, h + math.sin(a) * lift)
+        t0, g0 = ext(t0, g0, a0)
+        t1, g1 = ext(t1, g1, a1)
+        shrink = lambda p, q: (p[0] + (q[0] - p[0]) * gap * 10, p[1] + (q[1] - p[1]) * gap * 10)
+        a, b = shrink((s0, h0), (s1, h1)), shrink((s1, h1), (s0, h0))
+        c, d = shrink((t1, g1), (t0, g0)), shrink((t0, g0), (t1, g1))
+        material = "Stone" if is_key else stone_material(opening.spring)
+        side.block(mesh, [a, b, c, d], 0.0, proud, material)
+
+
+def build_doorstep(masonry, side, opening):
+    """A few worn stone blocks, each settled a little differently, instead of one slab."""
+    length = opening.width + 0.7
+    piece = length / DOORSTEP_BLOCKS
+    for k in range(DOORSTEP_BLOCKS):
+        s = opening.s - length / 2 + (k + 0.5) * piece
+        height = 0.22 + state.wear_rng.uniform(-DOORSTEP_SETTLE, DOORSTEP_SETTLE)
+        side.box(masonry, s, height / 2, 0.18, (piece - MORTAR_JOINT, height, 0.36), "Stone")
