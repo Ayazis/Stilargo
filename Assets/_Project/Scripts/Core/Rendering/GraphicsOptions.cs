@@ -71,9 +71,38 @@ namespace Stilargo.Core.Rendering
             ApplyQuality(Choices.Quality.WithShadows(Cycling.Next(ShadowOrder, Choices.Quality.Shadows)));
         }
 
-        public void NextScreenSize()
+        /// <summary>How many screen sizes the slider offers.</summary>
+        public int ScreenSizeStepCount => Capabilities.ScreenSizes.Count;
+
+        /// <summary>The current screen size as a slider step, 0 being the smallest; an unlisted size counts as the largest.</summary>
+        public int ScreenSizeStep
         {
-            ApplyDisplay(Choices.Display.WithSize(Cycling.Next(Capabilities.ScreenSizes, Choices.Display.Size)));
+            get
+            {
+                int index = IndexOfScreenSize(Choices.Display.Size);
+                return index < 0 ? ScreenSizeStepCount - 1 : ScreenSizeStepCount - 1 - index;
+            }
+        }
+
+        public ScreenSize ScreenSizeAtStep(int step)
+        {
+            if (step < 0 || step >= ScreenSizeStepCount)
+            {
+                throw new ArgumentOutOfRangeException(nameof(step), step, "No screen size at this step.");
+            }
+
+            return Capabilities.ScreenSizes[ScreenSizeStepCount - 1 - step];
+        }
+
+        public void SetScreenSizeStep(int step)
+        {
+            ScreenSize size = ScreenSizeAtStep(step);
+            if (size.Equals(Choices.Display.Size))
+            {
+                return;
+            }
+
+            ApplyDisplay(Choices.Display.WithSize(size));
         }
 
         public void NextWindowMode()
@@ -98,6 +127,19 @@ namespace Stilargo.Core.Rendering
             return Presets.Contains(saved.PresetName)
                 ? GraphicsChoices.FromPreset(Presets.Find(saved.PresetName), saved.Display)
                 : saved.WithCustomQuality(saved.Quality);
+        }
+
+        private int IndexOfScreenSize(ScreenSize size)
+        {
+            for (int index = 0; index < Capabilities.ScreenSizes.Count; index++)
+            {
+                if (Capabilities.ScreenSizes[index].Equals(size))
+                {
+                    return index;
+                }
+            }
+
+            return -1;
         }
 
         private void ApplyQuality(GraphicsQuality quality)
