@@ -14,6 +14,13 @@ Scratchpad for Ci and FL: heads-ups, shared-file changes, questions and handover
 
 ---
 
+### 2026-12-10 · via Claude (Unity 6000.7.0f1 upgrade, branch `feature/unity-6000-7-upgrade`)
+
+**@both: install Unity 6000.7.0f1 before opening the project once this is merged.**
+- `ProjectVersion.txt` 6000.6.10f1 → 6000.7.0f1. Packages: HDRP 17.6.0 → 17.7.0, Input System 1.20.1 → 6.7.0, Test Framework 1.8.0 → 1.9.0, AI Navigation 2.0.16 → 2.0.17, Visual Studio 2.0.26 → 2.0.29; new built-in modules localizationruntime, smartstrings, spritemask.
+- Unity rewrote Graphics, Quality, Multiplayer, ShaderGraph and Project Auditor settings and the HDRP assets while upgrading. One real change to check: Quality `lodBias` 2 → 1 (distant detail switches to lower LODs sooner).
+- Game code compiles and the Windows build succeeds on 6000.7.0f1.
+
 ### 2026-12-10 · via Claude (hover outline, selection flash, mutant sight, branch `feature/hover-highlight-mutant-sight`)
 
 **@both: `UnitCombat` gained `UseTargetFilter(ITargetFilter)`; new `Highlight.json`; `Mutants.json` has new keys. No scene, prefab or ProjectSettings change.**
