@@ -28,6 +28,7 @@ namespace Stilargo.UI.Hud
         private readonly VisualElement _settingsPage = new VisualElement();
         private readonly ScrollView _graphicsPage = new ScrollView(ScrollViewMode.Vertical);
         private readonly List<(Button Button, GraphicsMenuItem Item)> _graphicsButtons = new List<(Button Button, GraphicsMenuItem Item)>();
+        private readonly List<(Slider Slider, GraphicsMenuSlider Item)> _graphicsSliders = new List<(Slider Slider, GraphicsMenuSlider Item)>();
         private readonly TextField _moneyField = new TextField(PauseMenu.MoneyFieldLabel);
         private readonly Label _settingsMessage;
         private float _timeScaleBeforePause = 1f;
@@ -71,13 +72,12 @@ namespace Stilargo.UI.Hud
             style.justifyContent = Justify.Center;
         }
 
-        // Graphics changes apply at once, so on the graphics page the game shows undimmed and the panel moves to the
-        // right edge: the player sees each change as they make it. The backdrop still swallows clicks.
+        // Graphics changes apply at once, so on the graphics page the game shows undimmed: the player sees each change
+        // as they make it. The backdrop still swallows clicks.
         private void ShowGameBehindGraphicsPage(bool isGraphicsPage)
         {
             style.backgroundColor = isGraphicsPage ? Color.clear : HudStyle.ToColor(_style.Settings.Palette.Backdrop);
-            style.alignItems = isGraphicsPage ? Align.FlexEnd : Align.Center;
-            _panel.style.marginRight = isGraphicsPage ? _style.Settings.WidgetGapPixels : 0f;
+            style.alignItems = Align.Center;
         }
 
         private void BuildMainPage()
@@ -120,6 +120,11 @@ namespace Stilargo.UI.Hud
             foreach (GraphicsMenuSection section in _options.Graphics.Sections)
             {
                 _graphicsPage.Add(_style.CreateSmallLabel(section.Title));
+                foreach (GraphicsMenuSlider slider in section.Sliders)
+                {
+                    AddGraphicsSlider(slider);
+                }
+
                 foreach (GraphicsMenuItem item in section.Items)
                 {
                     AddGraphicsButton(item);
@@ -139,6 +144,24 @@ namespace Stilargo.UI.Hud
             });
             _graphicsButtons.Add((button, item));
             _graphicsPage.Add(button);
+        }
+
+        // The slider snaps to whole steps; the label follows it while dragging and the other labels follow the change.
+        private void AddGraphicsSlider(GraphicsMenuSlider item)
+        {
+            var slider = new Slider(item.Label, 0, item.StepCount - 1) { value = item.Step };
+            slider.RegisterValueChangedCallback(change =>
+            {
+                int step = Mathf.RoundToInt(change.newValue);
+                if (step != item.Step)
+                {
+                    item.SetStep(step);
+                }
+
+                RefreshGraphicsLabels();
+            });
+            _graphicsSliders.Add((slider, item));
+            _graphicsPage.Add(slider);
         }
 
         private void AddCameraControls()
@@ -234,6 +257,12 @@ namespace Stilargo.UI.Hud
             foreach ((Button button, GraphicsMenuItem item) in _graphicsButtons)
             {
                 button.text = item.Label;
+            }
+
+            foreach ((Slider slider, GraphicsMenuSlider item) in _graphicsSliders)
+            {
+                slider.SetValueWithoutNotify(item.Step);
+                slider.label = item.Label;
             }
         }
 

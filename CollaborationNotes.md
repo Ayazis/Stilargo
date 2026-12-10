@@ -825,3 +825,17 @@ Plan: `docs/graphics-menu-plan.md`.
 - **Plan for everything else:** `docs/asset-rollout-plan.md` (shared kit, a row-house pilot with fps measurement, then
   all buildings, props, canal and ground), steps per model in `docs/house-rollout-checklist.md`. @Ci: decisions
   R1, R3, R4, R5, R7 there are proposals; say if you see it differently.
+
+### 2026-12-09 · Ci via Claude (phase 3 plan: the stealth opening, branch `feature/interior-start`)
+
+**@FL: phase 3 changes how a match starts and will touch your areas. Plan and decisions: `docs/phase-3-plan.md`.**
+- The match starts with one character in one room of a big, walkable **start house** (grey-box generated in code from
+  a new Core `InteriorLayout`, cutaway camera: roof and upper floors hidden, near walls cut to stubs). Only the start
+  house is walkable at first; the town's baked houses stay as they are until step 10 (scale up), when the building kit
+  would need cutaway-capable shells. Your kit pieces can replace the grey-box later.
+- **River:** Ci chose **boats** to cross the canal (step 5); this ends the rival / AI-vs-AI stall from PR #51 and
+  touches `CanalTownGenerator`, `Town.json` and the NavMesh bake.
+- Later steps touch `MainSceneCreator` / `Main.unity` (start soldier inside the house), `World.prefab` (NavMesh) and
+  `Core/Fog` (floor-aware interior sight). We regenerate, never merge scene/prefab YAML.
+- `GameConcept.md` 5.1 updated: furniture now blocks movement and sight. Docs only so far; no code, scene or prefab
+  changes.

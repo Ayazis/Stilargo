@@ -95,10 +95,40 @@ namespace Stilargo.Tests.EditMode.Rendering
         {
             GraphicsOptions options = CreateOptions();
 
-            options.NextScreenSize();
+            options.SetScreenSizeStep(0);
 
             Assert.AreEqual("High", options.Choices.PresetName);
             Assert.AreEqual(GraphicsFixtures.Hd, options.Choices.Display.Size);
+        }
+
+        [Test]
+        public void ScreenSizeStep_StartsAtTheLargestSize()
+        {
+            GraphicsOptions options = CreateOptions();
+
+            Assert.AreEqual(2, options.ScreenSizeStepCount);
+            Assert.AreEqual(1, options.ScreenSizeStep);
+        }
+
+        [Test]
+        public void SetScreenSizeStep_OutOfRange_Throws()
+        {
+            GraphicsOptions options = CreateOptions();
+
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => options.SetScreenSizeStep(2));
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => options.SetScreenSizeStep(-1));
+        }
+
+        [Test]
+        public void SetScreenSizeStep_ToTheCurrentStep_DoesNotRaiseChanged()
+        {
+            GraphicsOptions options = CreateOptions();
+            int raised = 0;
+            options.Changed += () => raised++;
+
+            options.SetScreenSizeStep(options.ScreenSizeStep);
+
+            Assert.AreEqual(0, raised);
         }
 
         [Test]
