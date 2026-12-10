@@ -17,6 +17,7 @@ namespace Stilargo.Core.Combat
         private readonly List<ICombatTarget> _visibleEnemies = new List<ICombatTarget>();
         private HashSet<ICombatTarget> _seenLastTick = new HashSet<ICombatTarget>();
         private HashSet<ICombatTarget> _seenThisTick = new HashSet<ICombatTarget>();
+        private ITargetFilter _filter = new AllowAllTargets();
 
         public UnitCombat(Weapon weapon, ITargetPriority priority, CombatAwareness awareness)
         {
@@ -49,12 +50,21 @@ namespace Stilargo.Core.Combat
 
         public CombatProtection Protection => Bonus.Protection;
 
+        /// <summary>How far the unit notices enemies now, bonuses included.</summary>
+        public float EffectiveSightRange => _awareness.EffectiveSightRange;
+
         /// <summary>False for a soldier who has no gun: it still sees enemies but never fires at or chases them.</summary>
         public bool IsArmed { get; private set; } = true;
 
         public void Disarm()
         {
             IsArmed = false;
+        }
+
+        /// <summary>Adds a check every enemy in sight range must also pass to be seen; without it all of them are.</summary>
+        public void UseTargetFilter(ITargetFilter filter)
+        {
+            _filter = filter ?? throw new ArgumentNullException(nameof(filter));
         }
 
         public void SetPositionBonus(PositionBonus bonus)
@@ -215,7 +225,7 @@ namespace Stilargo.Core.Combat
                 return false;
             }
 
-            return _awareness.CanSee(unitPosition, enemy.Position);
+            return _awareness.CanSee(unitPosition, enemy.Position) && _filter.Allows(unitPosition, enemy);
         }
     }
 }

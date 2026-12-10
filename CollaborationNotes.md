@@ -14,6 +14,14 @@ Scratchpad for Ci and FL: heads-ups, shared-file changes, questions and handover
 
 ---
 
+### 2026-12-10 · via Claude (hover outline, selection flash, mutant sight, branch `feature/hover-highlight-mutant-sight`)
+
+**@both: `UnitCombat` gained `UseTargetFilter(ITargetFilter)`; new `Highlight.json`; `Mutants.json` has new keys. No scene, prefab or ProjectSettings change.**
+- Hover: `PointerHighlighter` (added by `FortificationInstaller`) outlines the unit, enemy or building under the pointer in white and swaps the cursor (brackets = select, crosshair = enemy). Newly selected units/buildings flash white. Drawn by `SelectionHighlightPass` (HDRP custom pass, before post) with `Art/Shaders/Resources/SelectionHighlight.shader`, loaded via `Resources` because nothing in the scene references it. `CitySpawner.BuildingModelsByPlot` maps plots to building models.
+- Windows (same branch): `GarrisonSlotGenerator` now puts windows on every wall that looks over open ground, not only road walls (walls against another building get none), so buildings have more slots. A window only shoots through its arc (`Garrison.json` `windowFireArcDegrees`, roofs all round) via `WindowFireFilter` on the soldier's `UnitCombat`; `WindowGunner` moves a garrisoned soldier to a free slot facing the nearest visible enemy (`GarrisonBuilding.TryMove`, `GarrisonOccupant.MoveToSlot`, cooldown `windowSwitchCooldownSeconds`). Enabled through `GarrisonOccupantSetup.WithWindows` for both sides.
+- Search order (same branch): Blue now searches only after the "Search this building" button (`BuildingCapture.RequireSearchOrders`/`OrderSearch`, `FortifyMenu.WithSearchOrders`). Red, and Blue while AI-vs-AI is on, still search on their own.
+- Mutants: `MutantSenses` (an `ITargetFilter`) gives them a view cone (`viewAngleDegrees`), line of sight over the fog's building heights (`VisibilityGrid.HasLineOfSight`), an alert memory after seeing prey (all-round view) and a provoked memory after being shot at or hurt. Calm mutants ignore garrisoned soldiers. `PreySense` now only finds the nearest prey for home drift.
+
 ### 2026-12-09 · FL via Claude (hill off, more monsters, one unarmed soldier, branch `feature/river-divides-sides`)
 
 **@Ci: `Main.unity` was regenerated with `Recreate Main Scene` (one starting soldier, was six); don't merge its YAML, regenerate instead. `Hill.json`, `Mutants.json`, `Combat.json` changed.**

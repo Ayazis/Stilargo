@@ -84,6 +84,34 @@ namespace Stilargo.Core.Garrison
             return true;
         }
 
+        /// <summary>
+        /// Moves an occupant to another slot of this building, e.g. a window facing the enemy; false when it holds
+        /// no slot here or the target is taken. Throws for a slot of another building, since that is a caller bug.
+        /// </summary>
+        public bool TryMove(object occupant, GarrisonSlot target)
+        {
+            if (target == null)
+            {
+                throw new ArgumentNullException(nameof(target));
+            }
+
+            if (!_slots.Contains(target))
+            {
+                throw new ArgumentException("The slot belongs to another building.", nameof(target));
+            }
+
+            if (target.IsOccupied || !TryGetSlotOf(occupant, out GarrisonSlot current))
+            {
+                return false;
+            }
+
+            current.Vacate();
+            SlotReleased?.Invoke(current);
+            target.Occupy(occupant);
+            SlotOccupied?.Invoke(target);
+            return true;
+        }
+
         public bool Release(object occupant)
         {
             if (!TryGetSlotOf(occupant, out GarrisonSlot slot))

@@ -56,6 +56,16 @@ namespace Stilargo.Tests.EditMode.Combat
         }
 
         [Test]
+        public void Tick_NeverFiresAtAnEnemyTheTargetFilterRejects()
+        {
+            _combat.UseTargetFilter(new RejectAllTargets());
+
+            CombatCommand command = _combat.Tick(DeltaSeconds, Idle(TargetAt(2f)));
+
+            Assert.AreEqual(CombatCommand.Idle, command);
+        }
+
+        [Test]
         public void SetStance_RaisesStanceChanged()
         {
             IStance reported = null;

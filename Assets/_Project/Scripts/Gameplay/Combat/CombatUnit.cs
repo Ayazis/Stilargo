@@ -60,6 +60,9 @@ namespace Stilargo.Gameplay.Combat
         /// <summary>The unit's move orders: the player's or the AI's.</summary>
         public IUnitOrders Orders => _orders;
 
+        /// <summary>The live list of everything this unit may fight; empty until <see cref="Construct"/>.</summary>
+        public IReadOnlyList<ICombatTarget> Enemies => _enemies ?? (IReadOnlyList<ICombatTarget>)Array.Empty<ICombatTarget>();
+
         /// <summary>False while the agent is off: garrisoned, downed or not yet constructed.</summary>
         public bool CanWalk => _agent != null && _agent.enabled;
 

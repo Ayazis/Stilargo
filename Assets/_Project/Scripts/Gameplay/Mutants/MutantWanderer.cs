@@ -10,7 +10,8 @@ namespace Stilargo.Gameplay.Mutants
 {
     /// <summary>
     /// Lets an idle mutant shamble around its group's home. As soon as it sees prey it drops its wander
-    /// orders, so the aggressive combat stance takes over and chases.
+    /// orders, so the aggressive combat stance takes over and chases. Keeps its senses facing where the body
+    /// faces, and provokes them when the mutant is shot at or hurt.
     /// </summary>
     public sealed class MutantWanderer : MonoBehaviour
     {
@@ -18,11 +19,12 @@ namespace Stilargo.Gameplay.Mutants
 
         private CombatUnit _unit;
         private MutantWander _wander;
-        private PreySense _sense;
+        private MutantMind _mind;
+        private float _lastHealthFraction;
 
         private bool IsConstructed => _unit != null;
 
-        public void Construct(CombatUnit unit, MutantWander wander, PreySense sense)
+        public void Construct(CombatUnit unit, MutantWander wander, MutantMind mind)
         {
             if (IsConstructed)
             {
@@ -31,7 +33,8 @@ namespace Stilargo.Gameplay.Mutants
 
             _unit = unit != null ? unit : throw new ArgumentNullException(nameof(unit));
             _wander = wander ?? throw new ArgumentNullException(nameof(wander));
-            _sense = sense ?? throw new ArgumentNullException(nameof(sense));
+            _mind = mind ?? throw new ArgumentNullException(nameof(mind));
+            _lastHealthFraction = unit.HealthFraction;
         }
 
         private void Update()
@@ -41,8 +44,9 @@ namespace Stilargo.Gameplay.Mutants
                 return;
             }
 
+            UpdateSenses();
             IUnitOrders orders = _unit.Orders;
-            if (_sense.SeesPrey(_unit.Position))
+            if (_mind.SeesPrey(_unit.Position))
             {
                 StopWandering(orders);
                 return;
@@ -53,7 +57,7 @@ namespace Stilargo.Gameplay.Mutants
                 return;
             }
 
-            if (_sense.TryFindNearest(_unit.Position, out System.Numerics.Vector3 prey))
+            if (_mind.TryFindNearestPrey(_unit.Position, out System.Numerics.Vector3 prey))
             {
                 _wander.DriftHomeToward(prey);
             }
@@ -61,6 +65,20 @@ namespace Stilargo.Gameplay.Mutants
             if (_wander.TryNextDestination(Time.deltaTime, out System.Numerics.Vector3 destination))
             {
                 TryWalkTo(orders, destination.ToUnity());
+            }
+        }
+
+        // Shots aimed at the mutant (hit or miss) leave a threat in its suppression; turret hits only show as lost health.
+        private void UpdateSenses()
+        {
+            MutantSenses senses = _mind.Senses;
+            senses.Tick(Time.deltaTime);
+            senses.Face(transform.forward.ToNumerics());
+            bool wasHurt = _unit.HealthFraction < _lastHealthFraction;
+            _lastHealthFraction = _unit.HealthFraction;
+            if (wasHurt || _unit.Suppression.HasThreat)
+            {
+                senses.Provoke();
             }
         }
 

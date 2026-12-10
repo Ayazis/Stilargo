@@ -48,6 +48,9 @@ namespace Stilargo.Gameplay.Composition
         /// <summary>What a garrison slot gives its occupant; the same for both sides.</summary>
         public GarrisonBonuses Bonuses { get; } = new GarrisonBonuses();
 
+        /// <summary>Window fire arcs and switching for both sides; null until <see cref="Install"/> has run.</summary>
+        public GarrisonCombatSettings Windows { get; private set; }
+
         public override void Install(GameContext context)
         {
             if (context == null)
@@ -57,6 +60,7 @@ namespace Stilargo.Gameplay.Composition
 
             ValidateReferences();
             _coverChoice = new CoverChoice(context.Config.Suppression);
+            Windows = context.Config.Garrison;
             InstallCover();
             InstallGarrisons();
             context.Recruits.PlayerUnitJoined += SetUpRecruit;
@@ -99,7 +103,7 @@ namespace Stilargo.Gameplay.Composition
         private void SetUpRecruit(SelectableUnit unit)
         {
             AddCover(unit.GetComponent<CombatUnit>());
-            AddOccupant(unit, new GarrisonOccupantSetup(Bonuses, unit.Orders, _world.VisibilityGrid).WithBuildingBonus(BuildingBonus).WithSlotBonusScale(SlotBonusScale), _registry);
+            AddOccupant(unit, PlayerOccupantSetup(unit), _registry);
         }
 
         private void InstallGarrisons()
@@ -111,12 +115,20 @@ namespace Stilargo.Gameplay.Composition
 
             foreach (SelectableUnit unit in _units)
             {
-                AddOccupant(unit, new GarrisonOccupantSetup(Bonuses, unit.Orders, _world.VisibilityGrid).WithBuildingBonus(BuildingBonus).WithSlotBonusScale(SlotBonusScale), _registry);
+                AddOccupant(unit, PlayerOccupantSetup(unit), _registry);
             }
 
             _moveOrderController.AddHandler(new GarrisonCommandHandler(directory, _registry));
             _exitOnMove = new GarrisonExitOnMove(_moveOrderController, _registry);
             _slotMarkerView.Construct(buildings);
+        }
+
+        private GarrisonOccupantSetup PlayerOccupantSetup(SelectableUnit unit)
+        {
+            return new GarrisonOccupantSetup(Bonuses, unit.Orders, _world.VisibilityGrid)
+                .WithBuildingBonus(BuildingBonus)
+                .WithSlotBonusScale(SlotBonusScale)
+                .WithWindows(Windows);
         }
 
         private static void AddOccupant(SelectableUnit unit, GarrisonOccupantSetup setup, GarrisonOccupantRegistry registry)

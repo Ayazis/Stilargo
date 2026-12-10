@@ -14,6 +14,7 @@ namespace Stilargo.Tests.EditMode.Garrison
         private const float WindowOffset = 0.5f;
         private const int RoofSlots = 4;
         private const int WindowsPerFacade = 2;
+        private const int WallCount = 4;
 
         // The street plot spans 2-6 m on X and Z; its road-facing side is the south wall at Z = 2 m.
         private const float SouthWallZ = 2f;
@@ -31,24 +32,48 @@ namespace Stilargo.Tests.EditMode.Garrison
         }
 
         [Test]
-        public void Generate_WindowsOnlyOnRoadFacingFacade_PerStorey()
+        public void Generate_WindowsOnEveryOpenWall_PerStorey()
         {
             GarrisonBuilding building = Generate()[0];
             List<GarrisonSlot> windows = building.Slots.Where(slot => slot.Kind == GarrisonSlotKind.Window).ToList();
 
-            Assert.AreEqual(GarrisonTestCity.StreetPlotStoreys * WindowsPerFacade, windows.Count);
+            Assert.AreEqual(GarrisonTestCity.StreetPlotStoreys * WallCount * WindowsPerFacade, windows.Count);
             for (int storey = 0; storey < GarrisonTestCity.StreetPlotStoreys; storey++)
             {
-                Assert.AreEqual(WindowsPerFacade, windows.Count(slot => slot.Storey == storey));
+                Assert.AreEqual(WallCount * WindowsPerFacade, windows.Count(slot => slot.Storey == storey));
             }
 
-            foreach (GarrisonSlot window in windows)
+            foreach (Vector3 facing in new[] { -Vector3.UnitZ, Vector3.UnitZ, -Vector3.UnitX, Vector3.UnitX })
             {
-                Assert.AreEqual(-Vector3.UnitZ, window.Facing);
+                Assert.AreEqual(GarrisonTestCity.StreetPlotStoreys * WindowsPerFacade, windows.Count(slot => slot.Facing == facing));
+            }
+        }
+
+        [Test]
+        public void Generate_SouthWindows_SitJustOutsideTheWallAtFloorLevel()
+        {
+            GarrisonBuilding building = Generate()[0];
+            List<GarrisonSlot> south = building.Slots.Where(slot => slot.Kind == GarrisonSlotKind.Window && slot.Facing == -Vector3.UnitZ).ToList();
+
+            Assert.IsNotEmpty(south);
+            foreach (GarrisonSlot window in south)
+            {
                 Assert.AreEqual(SouthWallZ - WindowOffset, window.Position.Z, Tolerance);
                 Assert.AreEqual(window.Storey * StoreyHeight, window.Position.Y, Tolerance);
                 Assert.That(window.Position.X, Is.InRange(PlotWestX, PlotEastX));
             }
+        }
+
+        [Test]
+        public void Generate_WallAgainstANeighbour_GetsNoWindows()
+        {
+            var neighbour = new Plot(new GridRect(new GridPosition(3, 1), 2, 2), 1);
+            CityLayout layout = GarrisonTestCity.Create();
+            layout = layout.WithPlots(new List<Plot> { GarrisonTestCity.StreetPlot, neighbour });
+
+            GarrisonBuilding street = new GarrisonSlotGenerator(CreateSettings()).Generate(layout).First(b => b.Plot == GarrisonTestCity.StreetPlot);
+
+            Assert.IsFalse(street.Slots.Any(slot => slot.Kind == GarrisonSlotKind.Window && slot.Facing == Vector3.UnitX));
         }
 
         [Test]
