@@ -24,7 +24,10 @@ debris_rng = random.Random()
 tile_rng = random.Random()
 # Where plaster has fallen off: only the detailed build cuts the patches out, so they draw on their own stream.
 plaster_rng = random.Random()
-SEEDS = ((rng, 24), (wear_rng, 7), (look_rng, 5), (block_rng, 9), (debris_rng, 13), (tile_rng, 17), (plaster_rng, 19))
+# Where a ruin's damage is (kit.damage_plan), apart from the other streams so that they don't shift.
+ruin_rng = random.Random()
+SEEDS = ((rng, 24), (wear_rng, 7), (look_rng, 5), (block_rng, 9), (debris_rng, 13), (tile_rng, 17), (plaster_rng, 19),
+         (ruin_rng, 23))
 
 window_boxes = []  # every FlowerBox, planted once the house mesh is built
 chimney_tops = []  # (x, y, z) of every chimney pot's rim, for the town's smoke (kit.build.write_chimney_tops)

@@ -32,7 +32,6 @@ namespace Stilargo.Gameplay.City
         [SerializeField] private GameObject _buildingPrefab;
         [SerializeField] private float _storeyHeight = 3f;
         [SerializeField] private float _groundThickness = 0.2f;
-        [SerializeField] private float _showcasePadMarginMetres = 4f;
         [SerializeField] private GameObject _showcaseHousePrefab;
         [SerializeField] private float _showcaseFacingDegrees = 180f;
         [SerializeField] private LandmarkMaterials _landmarkMaterials = new LandmarkMaterials();
@@ -117,7 +116,7 @@ namespace Stilargo.Gameplay.City
 
             SpawnStreetProps(plan.StreetProps, layout.CellSize);
             SpawnEntryMarkers(plan.Town, layout.CellSize);
-            SpawnShowcaseHouse(showcase.House, layout.CellSize);
+            SpawnShowcaseHouse(showcase, layout.CellSize);
             FenceInMapEdges(layout);
             _navMeshSurface.BuildNavMesh();
 
@@ -230,14 +229,11 @@ namespace Stilargo.Gameplay.City
             _props.Model(_propModels[second], new Vector3(x, 0f, roadZ - offset), FacingRotation.Of(Facing.North));
         }
 
-        // The concept-art showcase house (built in Blender by a script under Tools/Art) stands in the countryside on its own patch of cobbles.
-        private void SpawnShowcaseHouse(Plot plot, float cellSize)
+        // The concept-art showcase house (built in Blender by a script under Tools/Art), a ruin a century abandoned, stands
+        // straight on the ground of the site it took over, its own soil and rubble round its walls.
+        private void SpawnShowcaseHouse(ShowcaseSite showcase, float cellSize)
         {
-            var frame = new PlotFrame(plot, cellSize, _storeyHeight);
-            Vector3 position = frame.GroundCentre + (Vector3.down * (_groundThickness * Half));
-            GameObject pad = Instantiate(_groundPrefab, position, Quaternion.identity, transform);
-            float margin = _showcasePadMarginMetres + _showcasePadMarginMetres;
-            pad.transform.localScale = new Vector3(frame.Width + margin, _groundThickness, frame.Depth + margin);
+            var frame = new PlotFrame(showcase.House, cellSize, _storeyHeight);
             ShowcaseBuilding = Instantiate(_showcaseHousePrefab, frame.GroundCentre, Quaternion.Euler(0f, _showcaseFacingDegrees, 0f), transform);
             PropFactory.IgnoredByNavigation(ShowcaseBuilding);
         }

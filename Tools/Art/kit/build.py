@@ -9,16 +9,17 @@ from mathutils import Vector
 
 import house_bake
 from kit import state
-from kit.materials import ROOF_TILES
+from kit.materials import INSIDE_SLOTS, ROOF_TILES
 from kit.mesh import BEVEL_WIDTH, EDGE_BREAKUP_METRES, MASONRY_BEVEL_SEGMENTS, MASONRY_BEVEL_WIDTH, sides
 
 # Option A of docs/aaa-assets-plan.md: a model is built twice, once in full detail as the bake source and once slim,
 # and the detail is baked onto the slim model in two sheets named after it: the modelled roof tiles into one of their
 # own (they need the pixels), everything else into the house sheet. These slots stay out of both and keep their own
 # material; Unity's BakedBuildingLooks gives them (and the two sheets) their looks, so the names must match.
-UNBAKED_SLOTS = ("Glass", "PlantPink", "PlantRed", "LampGlow", "RoofUnder", "PartyWall")
+UNBAKED_SLOTS = ("Glass", "PlantPink", "PlantRed", "LampGlow", "RoofUnder", "PartyWall", "WeedGrass", "WeedFern", "WeedBramble", "IvyLeaf", "IvyStem")
 HOUSE_SHEET_SUFFIX = "Baked"
 ROOF_SHEET_SUFFIX = "RoofBaked"
+INSIDE_SHEET_SUFFIX = "InsideBaked"
 
 MODEL_ROOT = Path("Assets/_Project/Art/Models")
 
@@ -28,11 +29,15 @@ HIDDEN_FACE_TOLERANCE = 0.015
 FACING_INTO = -0.9
 
 
-def bake_specs(model, house_sheet, roof_sheet):
-    """The roof bake and the house bake for `model`, in the order to run them, with these sheet sizes (pixels)."""
-    roof = house_bake.BakeSpec(model + ROOF_SHEET_SUFFIX, roof_sheet, only_materials=ROOF_TILES)
-    house = house_bake.BakeSpec(model + HOUSE_SHEET_SUFFIX, house_sheet, (*UNBAKED_SLOTS, roof.name, *ROOF_TILES))
-    return roof, house
+def bake_specs(model, house_sheet, roof_sheet, inside_sheet=None):
+    """The bakes for `model`, in the order to run them, with these sheet sizes (pixels): the roof, the inside (a ruin's
+    rooms; only with inside_sheet) and the house."""
+    parts = [house_bake.BakeSpec(model + ROOF_SHEET_SUFFIX, roof_sheet, only_materials=ROOF_TILES)]
+    if inside_sheet is not None:
+        parts.append(house_bake.BakeSpec(model + INSIDE_SHEET_SUFFIX, inside_sheet, only_materials=INSIDE_SLOTS))
+    taken = [slot for part in parts for slot in (part.name, *part.only_materials)]
+    house = house_bake.BakeSpec(model + HOUSE_SHEET_SUFFIX, house_sheet, (*UNBAKED_SLOTS, *taken))
+    return (*parts, house)
 
 
 def bake(detailed, slim, specs):

@@ -44,6 +44,11 @@ namespace Stilargo.Core.Rendering
                 throw new ArgumentException($"There is no lighting preset named '{presetName}'.", nameof(presetName));
             }
 
+            if (presetName == RandomPresetName && !_presets.Any(preset => preset.IsPickedAtRandom))
+            {
+                throw new ArgumentException("A random match needs a preset that may be picked at random.", nameof(presets));
+            }
+
             PresetName = presetName;
         }
 
@@ -94,7 +99,7 @@ namespace Stilargo.Core.Rendering
                 throw new ArgumentNullException(nameof(random));
             }
 
-            return IsRandom ? _presets[random.Next(_presets.Count)] : FindPreset(PresetName);
+            return IsRandom ? RandomPreset(random) : FindPreset(PresetName);
         }
 
         /// <summary>The same settings always using the named preset; throws when no preset has that name.</summary>
@@ -109,6 +114,12 @@ namespace Stilargo.Core.Rendering
         {
             var sun = new SunLight(GoldenHourSunPitchDegrees, GoldenHourSunYawDegrees, GoldenHourSunTemperatureKelvin, GoldenHourSunIlluminanceLux);
             return new LightingPreset(GoldenHourName, sun, FillLight.Off, GoldenHourExposureCompensationEv);
+        }
+
+        private LightingPreset RandomPreset(Random random)
+        {
+            List<LightingPreset> candidates = _presets.Where(preset => preset.IsPickedAtRandom).ToList();
+            return candidates[random.Next(candidates.Count)];
         }
 
         private LightingPreset FindPreset(string name)

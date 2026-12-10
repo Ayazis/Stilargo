@@ -55,5 +55,27 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: bf3e3e0c35a268d44a0639962e881a2b, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 7459656843822618844}
   m_SourcePrefab: {fileID: 100100000, guid: bf3e3e0c35a268d44a0639962e881a2b, type: 3}
+--- !u!1 &351142434864555872 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: bf3e3e0c35a268d44a0639962e881a2b, type: 3}
+  m_PrefabInstance: {fileID: 585164481981045297}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &7459656843822618844
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 351142434864555872}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6cdd91c87f8d27c4cb42639a9d3c5b7e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Stilargo.Gameplay::Stilargo.Gameplay.City.BuildingFootprint
+  _min: {x: -1.2941229, y: -1.2941229}
+  _max: {x: 1.2941229, y: 1.2941229}

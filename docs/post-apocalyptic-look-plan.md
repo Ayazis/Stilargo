@@ -13,7 +13,8 @@ References:
 
 | | |
 |---|---|
-| Mood and colour | `ConceptArt/PostApocalyptic/House_1_ruined.png`: the artist's impression of House 1. Its decay is roughly 10–20 years; ours goes further (100 years, below). |
+| Target | `ConceptArt/PostApocalyptic/House_1_ruined_100_years.webp`: House 1 after 100 years, from the reference angle (`a6`). Follow it for damage, colour and light. The plan still asks for what it lacks: rubble mounds below the collapsed corner, fireplaces inside and ivy over about 75 % of the walls. |
+| Earlier impression | `ConceptArt/PostApocalyptic/House_1_ruined.png`: the first artist's impression, roughly 10–20 years of decay. Mood only. |
 | Now | `ConceptArt/PostApocalyptic/House_1_before.webp`: House 1 in the exe, 2026-12-09 |
 | Quality bar | `ConceptArt/QualityReference/coh3-ruined-house-sherman.webp`: ruined masonry, rubble and roof damage at RTS distance. Use it to judge quality only. Copy nothing from it. |
 
@@ -51,7 +52,7 @@ The chimney stands at the front-right (`CHIMNEY_XY`). The camera usually sees th
 | Wall tops | Cornice under the eaves | Under the fallen roof: ragged, 0.3–1 m lost, cornice gone, plants on top. Under the surviving roof: eaves and cornice still there, gutters gone. |
 | Chimney | Pot and smoke | Rises from the surviving roof corner; top courses lost, no pot, no smoke |
 | Floors and inside | A solid core and fake dark rooms behind the windows | Real storeys. Every floor is still there but sagging and rotten, with holes; the top floor carries the fallen roof. Inside walls have old plaster with faded paint per storey, fireplaces on the chimney wall. |
-| Tree | None | A mature tree (14–18 m, trunk 40–60 cm) on the left side, outside, its crown reaching over the fallen roof and the collapsed corner. Its roots lift the ground and crack the left wall's foot. |
+| Tree | None | None (P11). |
 | Brick | Warm, clean, hairline cracks | Eroded mortar joints, frost-spalled faces, lichen and algae, rust stains, wide cracks, the weathered shell crater with plants in it |
 | Quoins, surrounds | Chipped | Some blocks fallen, heavily worn, moss |
 | Windows | Glass, frames, curtains, a dark room behind | Empty holes with stone surrounds. Behind them, real rooms: dark under the surviving roof, lit where the roof and corner are open. A hinge pin, a fragment of frame here and there. |
@@ -79,7 +80,7 @@ The chimney stands at the front-right (`CHIMNEY_XY`). The camera usually sees th
 | P8 | War debris around House 1 | None. The war shows only in the house: the old shell crater and scars. |
 | P9 | How much roof survives | About half: the back and right slopes and the chimney corner. The front-left part has fallen in. |
 | P10 | Floors | All floors are still there, damaged: sagging, rotten, with holes, debris on top. |
-| P11 | The tree | Beside the house, on the left, outside. Its crown reaches over the fallen roof; it can stay when the house is repaired. |
+| P11 | The tree | None (FL, 2026-12-10). A tree beside the house read as a separate tree; grown inside, up through the floors, its crown hid the open rooms from above. House 1 has no tree. |
 | P12 | The collapsed corner | Kept: the front-left upper corner has fallen down to about the first floor. |
 
 ## Do
@@ -142,7 +143,7 @@ The chimney stands at the front-right (`CHIMNEY_XY`). The camera usually sees th
   as history.
 - **Don't fake big shapes with a normal map.** A roof whose tiles were only baked on already read as a flat picture.
   A roof break or a collapsed corner baked into a normal map would read the same way.
-- **Don't let the tree hide the house.** It stands on the left, the side the camera sees least, and its crown stays
+- **Don't let the tree hide the house.** It grows from the left half, the side the camera sees least, and its crown stays
   clear of the front and right facades at the reference angle.
 - **Don't use transparent (alpha-blended) materials for leaves or plants.** Use alpha clip. Blended materials break
   depth (the fog pass, TAA/DLSS, SSR) and sort badly.
@@ -184,6 +185,14 @@ tours and FL's verdict in the exe. Work on one feature branch, `feature/house1-r
    Run the tour. Note the baseline: 94,474 triangles (slim), 6 material slots, texture memory, and GPU ms at the
    closest zoom and the 26 m view.
 4. Add a new tour, `Tools/PhotoTours/House1Ruin.json`: the same poses with `lightingPresetName: "ashenOvercast"`.
+
+**Baseline (2026-12-10)**, intact House 1, `AssetsTestHouse` tour, 3840×2160 screenshots, frame rate uncapped:
+
+- Slim model: 94,474 faces = 122,893 triangles, 7 material slots (the figures above and in the budget count faces
+  as triangles and say 6 slots).
+- Texture memory: 864 MB.
+- Mean frame time (whole frame, not GPU only): 52.9 ms closest (`a1`), 37.8 ms at 26 m (`a3`), 45.8 ms reference
+  (`a6`) and corner (`a7`), 47.1 ms roof top-down (`a8`).
 
 ### Step 1: Target light (config only)
 
@@ -258,6 +267,17 @@ part of its roof, not as a box.
 
 ### Step 4: Roof, wall tops, corner, chimney
 
+**Status (2026-12-10):** built, with most of steps 5 and 6 and the rubble of step 9, in Blender only (not yet in the
+exe, step 10). The walls are brick-cell grids (`kit/broken_wall.py`): the corner breaks in chunks along bed joints,
+windows the break cut through are notched down to their sills, and crater, stair cracks, a rotted lintel's V and
+missing bricks are real recesses and holes. Openings are brick-lined holes with shifted, tilted, slipped and lost
+stones and a few frame remnants; the balcony rail is rusted and half hanging. The walls under the surviving roof
+also have small holes, frost-eaten patches, war scars and clusters of missing bricks. Weeds from step 8 are in
+(`kit/weeds.py`): grass and fern clumps on broken tops, sills, holes, the roof, rubble and the wall foot, ~29k
+triangles, about twice the budget below until ivy and the tree are measured. Still open: the surface weathering of
+step 5 (grime image on brick, lichen, rust stains), ivy and the tree (step 8) and soil build-up (step 9).
+
+
 1. **Surviving roof** (back and right slopes, chimney corner):
    - Tiles from the kit's roof builder with an aged palette (browner, greyer, heavy moss and lichen).
    - Sag 10–25 cm, more than the intact house's 2.5–5 cm.
@@ -298,6 +318,12 @@ Done when: from 26 m the silhouette reads as half a roof over a broken corner, w
 
 Done when: the walls read as a century old (worn, overgrown), not freshly damaged.
 
+**Status (2026-12-10):** geometry (crater, cracks, holes, missing bricks, spalls, scars) and colour are in. The brick
+reads a grime image painted per wall (`kit/ruin_grime.py`, through the walls' facade UVs): run-off below the broken
+tops, sills and pockets, algae low on the shaded walls, damp brick under the ivy, soot above a few windows, rust below
+the gutter brackets and the balcony. Lichen speckles the stone, tiles and brick (`Weathering.lichen`), and the brick,
+tiles and stone are faded towards grey. Eroded mortar joints come from a mortar mask cut from the scan (`make_mortar_mask.py`).
+
 ### Step 6: Openings
 
 1. **Window holes**: the stone surrounds and segmental heads survive. Above one or two openings the inner leaf's
@@ -314,6 +340,10 @@ Done when: the walls read as a century old (worn, overgrown), not freshly damage
 
 Done when: no opening looks like it ever had glass recently, and the rooms behind them read.
 
+**Status (2026-12-10):** done except the hinge pins (too small to read from the RTS camera); the plaque's enamel is
+faded. One rotted shutter leans on the right wall and one lies in the grass by the back wall, and the lantern
+bracket is a rusted stub beside the door (`kit/ruin_litter.py`).
+
 ### Step 7: Debris and plants inside
 
 1. **On the top floor**: the fallen roof (tiles, rafters, battens) with soil and leaf litter from the tree, moss and
@@ -322,17 +352,16 @@ Done when: no opening looks like it ever had glass recently, and the rooms behin
 3. **Plants**: ferns and moss in damp corners where the rain gets in. The rooms under the surviving roof stay mostly
    bare: dust, a little debris, damp stains.
 
+**Status (2026-12-10):** the fallen roof's rafters and tiles, the corner's rubble, plants on the open floors, and a
+heap of what fell through each floor hole, on the first floor below it that is still there. Moss cushions grow in the
+damp room corners.
+
 Done when: looking in through the roof break and the corner reads as a century of decay, and the sheltered rooms
 read as sheltered.
 
 ### Step 8: Nature (tree, ivy, weeds)
 
-1. **The tree**: one mature tree on the left side, outside, 14–18 m tall, with a 40–60 cm trunk. Its crown reaches
-   over the fallen roof and the collapsed corner, and stays clear of the front and right facades at the reference
-   angle. A species that colonises ruins, for example ash, sycamore or tree of heaven.
-   - Built with `build_trees.py` as a new species preset, reusing its bark and leaf-card pipeline.
-   - Part of the `House1Ruin` prefab, with the trees' own LODs.
-   - Its roots lift the soil and crack the left wall's foot (Step 5).
+1. **The tree**: dropped (P11). The crack up the left wall now starts from its damp foot.
 2. **Ivy atlas**: `Tools/Art/make_ivy_cards.py`, built on `card_atlas.py` like `make_leaf_cards.py`.
    - Climbing ivy leaves of 5–10 cm with 3–5 lobes, plus the rounder, unlobed leaves and berry clusters of old,
      bushy ivy.
@@ -360,6 +389,14 @@ read as sheltered.
 Done when: from 26 m the ivy and the tree read as one century of growth around the house, not stickers, and LOD
 switches don't pop.
 
+**Status (2026-12-10):** the ivy is in. Ivy (`kit/ivy.py`) grows from roots at every corner and along each
+wall, steers round openings so they still read, forms bushy, draping heads on the broken tops, and covers roughly two
+thirds of the walls. Its atlas is our own modelled ivy (`make_ivy_cards.py`). The ash is `build_trees.py`'s `RuinAsh`,
+was tried beside and inside the house and then dropped (P11). FL found the first in-game look too colourful: the
+ivy is now a dark, slightly blue green, and the ruin fades its brick, tiles, stone and rubble towards grey
+(`FADED` in `build_house_1_ruin.py`, `make_materials`' weathering). Not done: ivy on the tree's trunk, the darker wall under the ivy (needs step 5's grime
+on brick), the LOD thinning (ivy stays whole at every level for now), brambles and valerian.
+
 ### Step 9: Wall foot and ground
 
 1. **Soil build-up**: 10–30 cm of soil against the walls, burying the plinth in places, with grass, brambles and
@@ -372,6 +409,11 @@ switches don't pop.
 4. No props and no war debris (P8).
 
 Done when: the house sits in the ground like it has for a century.
+
+**Status (2026-12-10):** soil is banked 10–30 cm against the walls (`kit.wall_foot.SoilBank`), mossy, round the
+corners and flat in front of the door, with the foot weeds on it. The cobble pad is gone and the ruin stands on its
+site's own ground (a grass square over the site was tried and removed, FL). The ruin has no measured footprint and
+so no wall-foot decal; its bank does that job. Brambles (`bramble_cards`) and ground ivy grow on the rubble and the shaded wall foot.
 
 ### Step 10: Bake, export, Unity
 
@@ -447,7 +489,7 @@ up to date (source, author, licence) for everything that isn't CC0 or ours.
 | Alpha-card overdraw and DLSS shimmer on ivy, plants and the tree | Sprig cards, alpha clip, LOD thinning; check the closest zoom with DLSS on |
 | Random draws shift and change other buildings | Separate `ruin_rng`; Step 2 face-count regression check |
 | Real storeys and inside faces need much more modelling and UV space than a closed house | A separate inside sheet; inside detail only where the camera sees it |
-| The tree hides the house from the RTS camera | It stands on the left; check every tour pose |
+| The tree hides the house from the RTS camera | It grows from the left half; check every tour pose |
 | Texture memory grows with tier variants | Bake variants only for the common types |
 | Longer bakes (inside faces, floors, rubble) | Measure in Step 10; keep chunks simple in the slim build |
 | A ruin judged in sunshine looks wrong | Judge in `ashenOvercast` and `clearAfternoon` both |

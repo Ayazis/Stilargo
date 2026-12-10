@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Stilargo.Editor.Rendering;
 using UnityEngine;
 
 namespace Stilargo.Editor.World
@@ -15,6 +16,25 @@ namespace Stilargo.Editor.World
 
         /// <summary>Suffix of the roof sheet: the modelled roof tiles, baked into a set of their own.</summary>
         public const string RoofSheetSuffix = "RoofBaked";
+
+        /// <summary>Suffix of a ruin's inside sheet: its rooms' plaster, brick, floors and timbers.</summary>
+        public const string InsideSheetSuffix = "InsideBaked";
+
+        // A ruin's weeds (Tools/Art/kit/weeds.py) are cards cut from the blade and frond atlases of two Poly Haven
+        // scans (CC0). The grass atlas is pale, half dry blades: tinted as kit.weeds.TINTS tints it, the ferns a little
+        // duller, next to the ruin's dark ivy.
+        private const string GrassTextures = "grass_medium_02";
+        private const string FernTextures = "fern_02";
+        private const string BrambleTextures = "bramble_cards";
+        private static readonly Color GrassTint = new Color(0.42f, 0.55f, 0.3f);
+        private static readonly Color FernTint = new Color(0.8f, 0.85f, 0.8f);
+
+        // Its ivy (Tools/Art/kit/ivy.py): sprig cards from the atlas make_ivy_cards.py renders, on old woody stems
+        // under the town trees' scanned bark, darkened as ivy wood is.
+        private const string IvyTextures = "ivy_cards";
+        private const string IvyStemTextures = "bark_platanus";
+        private const float IvyStemMetresPerTile = 0.6f;
+        private static readonly Color IvyStemTint = new Color(0.6f, 0.55f, 0.5f);
 
         // The roof deck shows only in the gaps between the modelled tiles: dark, dusty, matte.
         private static readonly Color RoofDeckColour = new Color(0.12f, 0.06f, 0.04f);
@@ -57,6 +77,28 @@ namespace Stilargo.Editor.World
                 { "RoofUnder", HouseMaterialLook.Painted(RoofDeckColour, RoofDeckSmoothness) },
                 { "PartyWall", HouseMaterialLook.Plastered(PartyWallColour, PartyWallSmoothness) },
             };
+        }
+
+        /// <summary>
+        /// The looks for a ruin (<c>Tools/Art/build_house_1_ruin.py</c>): a baked building's, plus the inside sheet of
+        /// its open rooms, its weeds and ivy, alpha-cut cards, and the ivy's stems.
+        /// </summary>
+        public static IReadOnlyDictionary<string, HouseMaterialLook> ForRuin(string model)
+        {
+            var looks = new Dictionary<string, HouseMaterialLook>();
+            foreach (KeyValuePair<string, HouseMaterialLook> look in For(model))
+            {
+                looks.Add(look.Key, look.Value);
+            }
+
+            string insideSheet = model + InsideSheetSuffix;
+            looks.Add(insideSheet, HouseMaterialLook.Baked(insideSheet));
+            looks.Add(WildPlants.GrassSlot, HouseMaterialLook.LeafCards(GrassTint, GrassTextures));
+            looks.Add(WildPlants.FernSlot, HouseMaterialLook.LeafCards(FernTint, FernTextures));
+            looks.Add(WildPlants.BrambleSlot, HouseMaterialLook.LeafCards(Color.white, BrambleTextures));
+            looks.Add(WildPlants.IvyLeafSlot, HouseMaterialLook.LeafCards(Color.white, IvyTextures));
+            looks.Add(WildPlants.IvyStemSlot, HouseMaterialLook.Scanned(IvyStemTint, IvyStemTextures, IvyStemMetresPerTile));
+            return looks;
         }
     }
 }

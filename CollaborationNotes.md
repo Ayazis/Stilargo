@@ -14,6 +14,61 @@ Scratchpad for Ci and FL: heads-ups, shared-file changes, questions and handover
 
 ---
 
+### 2026-12-10 · FL via Claude (House 1 ruin: grime, litter, soil and meadow, plan steps 5–7 and 9, branch `feature/house1-ruin`)
+
+**@Ci: the showcase house no longer gets a cobble pad; `World.prefab` regenerated again (rerun `Build World Prefab`, don't merge YAML).**
+- `CitySpawner.SpawnShowcaseHouse` no longer lays a cobble pad: the ruin stands straight on its site's ground (FL removed a grass square tried in its place). The pad's serialized `_showcasePadMarginMetres` is gone. The lawn height is now one constant, `GroundCover.GrassHeightMetres`, used by the meadow and orchard dressings (same 4 cm).
+- The ruin's footprint isn't measured: its rubble and soil bank crowd the ground so the walls measured 0.3–1.5 m too far out. `BlenderHouseAssets.WithWallFootOutline(outline)` sets it instead; the ruin's is its plinth. `StreetDetail.json` `wallFootReachMetres` 0.7 → 1.9, so the wall-foot decal (only the showcase house has one) fades past the ruin's soil bank into the street. Every other model is measured as before.
+- `kit.materials.make_materials(layout, colours, weathering)`: `weathering` is now a `Weathering` (moss, faded, lichen, grimed) instead of the `(moss, faded)` pair. `grimed` slots read the facade grime image like `Plaster` does; the grime multiply now comes after the block palettes and fading (no change for plaster, which has neither). Only the ruin passes it.
+- Optionals (same day): a third weed slot `WeedBramble` (atlas `Art/Textures/bramble_cards`, `make_bramble_cards.py`; in `UNBAKED_SLOTS`, `WildPlants`, `BakedBuildingLooks.ForRuin`); `WildPlants.KeepFullDetail` now thins the `IvyLeaf` cards at coarser Mesh LODs (70/45/30 % of cards) by reordering LOD 0 card by card; eroded mortar via `brick_4_mortar.png` (`make_mortar_mask.py`, `Weathering.eroded`); ivy and bramble atlases render at 1024. `make_ivy_cards.py` only runs `main()` as a script now.
+- Shared kit: `Mesh.poly` and `Side.quad` return the face they make; `kit.grime.store_grime` writes a painted grime image (split out of `paint_facade_grime`). New: `kit/ruin_grime.py` (the ruin's brick grime), `kit/ruin_litter.py` (fallen shutters, bracket stub), `kit.wall_foot.SoilBank` and `build_bank_corner`. Other buildings build as before.
+
+### 2026-12-10 · FL via Claude (House 1 ruin: ivy, plan step 8, branch `feature/house1-ruin`)
+
+**@Ci: two more unbaked ruin slots; `make_materials` changed its third argument.**
+- Ivy: `kit/ivy.py` grows it from the damage plan's roots (now at every corner and along each wall); sprig cards from a new atlas, `Art/Textures/ivy_cards` (`Tools/Art/make_ivy_cards.py`, modelled ivy, no scan). Slots `IvyLeaf` (alpha-cut cards) and `IvyStem` (bark-mapped), both kept at full detail at every Mesh LOD (`WildPlants`), like the weeds. About 27k triangles.
+- No tree after all (FL): the `RuinAsh` model, its prefab and `CanalTownModelAssets.LoadOrCreatePrefab` were added and removed again the same day; `build_trees.py` and `CanalTownModelAssets` are as on `main`.
+- ~~`make_materials`' third argument `(moss, faded)`~~: now a `Weathering`, see the entry above.
+- Deviation from the plan: ivy is not thinned at coarser LODs yet, it stays whole.
+
+### 2026-12-10 · FL via Claude (House 1 ruin in the game, plan step 10, branch `feature/house1-ruin`)
+
+**@Ci: `World.prefab` regenerated with `Build World Prefab` (regenerate, don't merge YAML). The showcase house is now `House1Ruin` (`House1RuinAssets`, `BakedBuildingLooks.ForRuin`).**
+- Fix: `Build World Prefab` had been failing since 12-09 on props without walls (PlaneTree): `BlenderHouseAssets` measured every model's footprint. Now `GroundFootprint.TryFind` gives only walled models a `BuildingFootprint`.
+- New `Editor/Rendering/WildPlants`: the ruin's `WeedGrass`/`WeedFern` sub-meshes keep full detail at every Mesh LOD level; the footprint ignores them.
+- The grass and fern atlases moved to `Art/Textures/grass_medium_02` and `fern_02` (their scan meshes were dropped).
+- Done since: 1649 EditMode tests green, exe built, House1Ruin tour run (textures 909 MB, was 864). Frame times against the intact house under the same light are still to be measured.
+- New shared Claude Code subagents in `.claude/agents/`: `unity-tests` (EditMode tests in batch mode) and `photo-tour` (runs a tour in the exe, reports frame times), both Sonnet at low effort. FL wants tests and tours delegated to them.
+
+### 2026-12-10 · FL via Claude (House 1 ruin steps 4–6: broken walls, fallen roof, worn openings, branch `feature/house1-ruin`)
+
+**@Ci: shared kit modules changed; every existing building still builds identically (House 1, RowHouseMidA and Townhouse checked: same faces, vertices and positions).**
+- `masonry.py`: the stone layouts are generators (`quoin_stones`, `jamb_stones`, `voussoirs`, laid by `lay_stone`); `build_reveal` is split into `build_reveal_sides` and `build_reveal_head`. `openings.py`: the balcony is `build_balcony_slab` + `build_balcony_railing` (+ `build_balcony_return`). `roof.py`: `build_tiled_surface`, `build_sheet`, `build_tiles` and `build_ridge_tiles` take optional keep filters and a sag range (defaults unchanged). New `Mesh.beam`.
+- `materials.py`: `make_materials` takes an optional per-slot moss cover; new baked slot `BrickBroken`. Appending slots moves the plant scans' slot indices (faces keep their material by name, so the FBX is unaffected).
+- New modules: `kit/broken_wall.py` (walls as brick-cell grids: broken tops, the collapsed corner, crater, stair cracks, missing bricks), `kit/ruined_masonry.py`, `kit/ruined_roof.py`, `kit/rubble.py`. `damage_plan.py` now also plans the crater and the crack paths; `failed_lintels` entries carry the opening's bottom.
+- `House1Ruin` is 34.9k faces (slim) plus its weeds. Still not used by the game (plan step 10).
+- Weeds (`kit/weeds.py`): grass and fern clumps of bent cards cut from the `grass_medium_02` and `fern_02` atlases, ~29k triangles. `kit.build.UNBAKED_SLOTS` gained `WeedGrass` and `WeedFern` (not `Grass`: the wildflower clump has a `Grass` slot of its own). They join the model after the bake, so their shadows aren't baked.
+- The intact walls now also get small holes, frost-eaten patches and war scars (`damage_plan.Scars`); `ruin.WallDecay` gained `small_holes`, `face_losses` and `scar_sprays`.
+
+### 2026-12-10 · FL via Claude (House 1 ruin step 3: shell with storeys, branch `feature/house1-ruin`)
+
+**@Ci: kit changes in `build.py`, `materials.py` and `openings.py`; every existing building still builds identically.**
+- New `kit/shell.py`: thick walls with open holes, painted rooms, floors on joists with rot holes, partition, chimney breast. `House1Ruin` is 86k triangles.
+- `House1Ruin` has a third sheet, `House1RuinInsideBaked` (2048). Its Unity look still has to be added when the model is wired in (plan step 10).
+- Parts are built per storey but exported as one mesh; a cutaway will need them split.
+
+### 2026-12-10 · FL via Claude (House 1 ruin step 2: kit scaffolding, branch `feature/house1-ruin`)
+
+**@Ci: the Blender kit changed; every existing building builds identically (14 buildings, detailed and slim). No prefab or scene change.**
+- The facade grime painter moved from `kit/plaster.py` to `kit/grime.py`, so brick walls can use it later.
+- New: `kit/ruin.py` (decay profile, `Ruin.NONE` by default), `kit/damage_plan.py`, a `ruin_rng` stream in `kit/state.py`, and `Tools/Art/build_house_1_ruin.py`, which builds the new `House1Ruin` model. It still looks like House 1 and isn't used by the game yet.
+- Downloaded CC0 candidates from Poly Haven for the ruin (not used yet): textures `brick_moss_001`, `broken_brick_wall`, `plastered_wall`, `painted_plaster_wall`, `rubble`, `forest_leaves_02`; models `Scanned/fern_02`, `grass_medium_02`, `dry_branches_medium_01`. `fetch_cc0_models.py` now keeps a cutout model's alpha.
+
+### 2026-12-10 · FL via Claude (`ashenOvercast` light, House 1 ruin step 1, branch `feature/house1-ruin`)
+
+**@Ci: `Lighting.json` has a new preset, `ashenOvercast`, and a new optional preset key, `isLeftOutOfRandom`. No scene or prefab change.**
+- The new preset is only for the House 1 ruin tour (`Tools/PhotoTours/House1Ruin.json`). `isLeftOutOfRandom: true` keeps it out of matches with `presetName: "random"` (`LightingPreset.IsPickedAtRandom`).
+
 ### 2026-12-09 · FL via Claude (hill off, more monsters, one unarmed soldier, branch `feature/river-divides-sides`)
 
 **@Ci: `Main.unity` was regenerated with `Recreate Main Scene` (one starting soldier, was six); don't merge its YAML, regenerate instead. `Hill.json`, `Mutants.json`, `Combat.json` changed.**
@@ -831,3 +886,13 @@ Plan: `docs/graphics-menu-plan.md`.
   `Core/Fog` (floor-aware interior sight). We regenerate, never merge scene/prefab YAML.
 - `GameConcept.md` 5.1 updated: furniture now blocks movement and sight. Docs only so far; no code, scene or prefab
   changes.
+
+## 2026-12-10 (FL/Claude) — gunfire only heard near the view (uncommitted, in the `feature/house1-ruin` checkout)
+
+- **Sound is now heard from the ground point the camera looks at**, not from the camera: `AudioInstaller` disables the
+  scene camera's `AudioListener` at runtime and adds a `Gameplay/Audio/FocusListener` that follows
+  `RtsCameraRig.FocusPoint` (new, with `FlatFacing`; `CombatInstaller.CameraRig` exposes the rig). No scene or prefab
+  changes. @Ci: if the phase 3 cutaway camera replaces `RtsCameraRig`, the listener needs the new camera's focus.
+- **`Audio.json`:** world sounds now go silent at 120 m from that point (was 400 m from the camera), the distant
+  gunfire recordings take over from 40 to 100 m (was 70 to 160 m), and `DistanceRolloff` fades over the outer half
+  of the range (was the last 10 %). Shots in view are louder than before, since they used to play as if 40-70 m away.

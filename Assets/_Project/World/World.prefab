@@ -344,8 +344,7 @@ MonoBehaviour:
   _buildingPrefab: {fileID: 8672573999000431306, guid: 2dc7beca6102f8a4f9b2a8cc74071069, type: 3}
   _storeyHeight: 3
   _groundThickness: 0.2
-  _showcasePadMarginMetres: 4
-  _showcaseHousePrefab: {fileID: 6990358870515077947, guid: c91a699d406c14846a12bc14093cd16d, type: 3}
+  _showcaseHousePrefab: {fileID: 625361164360980829, guid: aec3b7f859afd2144a111883f008fec2, type: 3}
   _showcaseFacingDegrees: 180
   _landmarkMaterials:
     _stone: {fileID: 2100000, guid: 124c909d3af068844945cf18080cc9c1, type: 2}

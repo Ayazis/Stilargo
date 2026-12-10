@@ -74,6 +74,21 @@
             "fogMeanFreePathMetres": 150,
             "isVolumetricFogEnabled": true,
             "areCloudsEnabled": false
+        },
+        {
+            "name": "ashenOvercast",
+            "sunPitchDegrees": 35,
+            "sunYawDegrees": 40,
+            "sunTemperatureKelvin": 5000,
+            "sunIlluminanceLux": 25000,
+            "sunShadowSoftness": 8,
+            "fillIlluminanceLux": 4000,
+            "fillTemperatureKelvin": 6500,
+            "exposureCompensationEv": 0.5,
+            "fogMeanFreePathMetres": 300,
+            "isVolumetricFogEnabled": true,
+            "areCloudsEnabled": true,
+            "isLeftOutOfRandom": true
         }
     ]
 }

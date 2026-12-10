@@ -1,7 +1,8 @@
-"""The kit's material slots and their Blender look: scanned textures, colour per block, moss, damp and wear.
+"""The kit's material slots and their Blender look: scanned textures, colour per block, moss, lichen, damp and wear.
 
 Slot names are remapped to HDRP materials in Unity; the Blender look only feeds the bake and the previews.
 """
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import bpy
@@ -55,7 +56,19 @@ MATERIALS = {
     "ShopPaint": (0.35, 0.52, 0.42),
     "CanvasA": (1.25, 1.2, 1.05),
     "CanvasB": (1.1, 0.35, 0.28),
+    # Inside a ruin (kit.shell), baked into a sheet of their own. A building gives the paint slots its own colours.
+    "InsideBrick": (0.75, 0.68, 0.64),
+    "InsidePaint0": (0.6, 0.65, 0.7),
+    "InsidePaint1": (0.8, 0.65, 0.4),
+    "InsidePaint2": (0.6, 0.7, 0.5),
+    "RotWood": (1.7, 1.7, 1.65),
+    "InsideSoil": (0.8, 0.76, 0.68),
+    "InsideSoot": (0.09, 0.08, 0.075),  # a fireplace's brick, black with a century-old soot
+    # A ruin's broken brickwork (kit.broken_wall): the faces left where bricks fell out and the wall broke off,
+    # weathered greyer than the face and grown with moss where they look up.
+    "BrickBroken": (0.86, 0.84, 0.82),
 }
+INSIDE_SLOTS = ("InsideBrick", "InsidePaint0", "InsidePaint1", "InsidePaint2", "RotWood", "InsideSoil", "InsideSoot")
 MATERIAL_INDEX = {name: index for index, name in enumerate(MATERIALS)}
 GLASS_PREVIEW_OPACITY = 0.45
 
@@ -96,6 +109,14 @@ TEXTURES = {
     "ShopPaint": ("distressed_painted_planks", 1.5),
     "CanvasA": ("hessian_230", 0.8),
     "CanvasB": ("hessian_230", 0.8),
+    "InsideBrick": ("brick_4", 1.05),
+    "InsidePaint0": ("painted_plaster_wall", 2.0),
+    "InsidePaint1": ("painted_plaster_wall", 2.0),
+    "InsidePaint2": ("painted_plaster_wall", 2.0),
+    "RotWood": ("weathered_planks", 2.0),
+    "InsideSoil": ("farm_soil", 1.0),
+    "InsideSoot": ("brick_4", 1.05),
+    "BrickBroken": ("brick_4", 1.05),
 }
 TEXTURE_ROOT = Path("Assets/_Project/Art/Textures")
 # Large-scale dirt and run-off over every scanned set above (Tools/Art/make_wear_detail_map.py); Unity lays the same
@@ -110,10 +131,22 @@ STONE_PALETTE = ((0.0, (0.72, 0.74, 0.76)), (0.3, (1.0, 0.98, 0.94)), (0.6, (1.0
 # Linear clay colours over weathered_grime (mean albedo ~0.74): bright orange, common, brown, sun-bleached, sooty.
 TILE_PALETTE = ((0.0, (0.55, 0.18, 0.07)), (0.3, (0.48, 0.19, 0.09)), (0.55, (0.34, 0.15, 0.08)),
                 (0.8, (0.54, 0.3, 0.19)), (1.0, (0.25, 0.12, 0.08)))
+# A ruin's floorboards and joists after a century: silver-grey where the weather reached, brown, black with rot.
+ROT_WOOD_PALETTE = ((0.0, (0.62, 0.58, 0.54)), (0.3, (0.85, 0.8, 0.74)), (0.6, (1.0, 0.97, 0.92)),
+                    (0.85, (1.15, 1.15, 1.13)), (1.0, (0.5, 0.46, 0.42)))
 BLOCK_PALETTES = {"Stone": STONE_PALETTE, "StoneDark": STONE_PALETTE, "StoneGrime": STONE_PALETTE, "Moss": STONE_PALETTE,
-                  "RoofTile": TILE_PALETTE, "RoofTileChannel": TILE_PALETTE, "RoofTileC": TILE_PALETTE}
-# The stone scan alone is saturated ochre (mean linear 0.40, 0.28, 0.15); limestone reads greyer.
-BLOCK_SATURATION = {"Stone": 0.7, "StoneDark": 0.7, "StoneGrime": 0.7, "Moss": 0.7}
+                  "RoofTile": TILE_PALETTE, "RoofTileChannel": TILE_PALETTE, "RoofTileC": TILE_PALETTE,
+                  "RotWood": ROT_WOOD_PALETTE}
+# The stone scan alone is saturated ochre (mean linear 0.40, 0.28, 0.15); limestone reads greyer. Old wood greys, and
+# brick indoors, under a century of dust and lime, is duller than the weathered facade.
+BLOCK_SATURATION = {"Stone": 0.7, "StoneDark": 0.7, "StoneGrime": 0.7, "Moss": 0.7, "RotWood": 0.55,
+                    "InsideBrick": 0.6}
+# Inside a ruin: blotches of damp and dust, and run-off streaks where the rain came in, darken the paint and brick.
+STAINED_SLOTS = ("InsideBrick", "InsidePaint0", "InsidePaint1", "InsidePaint2", "RotWood", "InsideSoil")
+STAIN_SCALE = 0.9  # blotches per metre
+STAIN_STREAK_STRETCH = 3.5  # the streaks run down: noise this many times finer across than down
+STAIN_DARKEST = 0.55  # colour multiplier in the worst of a blotch
+STREAK_DARKEST = 0.75  # and of a streak
 BLOCK_SCAN_SHIFT = (0.37, 0.61, 0.83)  # scan tiles each block's patch is shifted by, per unit of its random value
 MOSS_COLOURS = ((0.06, 0.08, 0.025), (0.19, 0.23, 0.06))  # shaded and sunlit cushion (linear albedo)
 MOSS_PATCH_SCALE = 3.5  # noise scale over metres: patches a hand or two across
@@ -125,25 +158,64 @@ TILE_CAVITY_STRENGTH = 0.5
 # Splash-back and damp darken the foot of every wall up to about this height (metres), raggedly, in the bake source.
 DAMP_HEIGHT = 0.35
 DAMP_DARKENING = 0.45
-# Render darkened and streaked per facade (kit.plaster.paint_facade_grime): a colour multiplier image read through the
+# Render darkened and streaked per facade (kit.grime.paint_facade_grime): a colour multiplier image read through the
 # render's facade UVs.
 FACADE_GRIME_SLOTS = ("Plaster",)
 FACADE_GRIME_IMAGE = "FacadeGrime"
 # The wall-foot debris is ground, not wall: it takes no damp band (it would turn black against the street).
 GROUND_MATERIALS = ("Soil", "Grit")
+# Lichen on old brick, stone and tiles: pale grey-green crusts and a few ochre ones (linear albedo), rosettes this many
+# to a metre, in colonies (noise) a stride or so across; how much of the colour a rosette covers.
+LICHEN_COLOURS = ((0.3, 0.31, 0.25), (0.36, 0.25, 0.07))
+LICHEN_OCHRE_SHARE = 0.2
+LICHEN_ROSETTES_PER_METRE = 14.0
+LICHEN_ROSETTE = (0.2, 0.42)  # a rosette's edge, in its cell's units: solid inside the first, gone past the second
+LICHEN_COLONY_SCALE = 1.3
+LICHEN_OPACITY = 0.8
+# Eroded mortar: the joints of a brick scan with a mortar mask (<set>_mortar.png, make_mortar_mask.py) wash out and
+# read as shadow lines, this dark at worst, in patches (noise this many to a metre) where the weather got at them most.
+ERODED_JOINT_DARKNESS = 0.35
+ERODED_PATCH_SCALE = 0.8
+
+
+@dataclass(frozen=True)
+class Weathering:
+    """How a century changed a building's slots: moss, their moss cover as moss_cover gives it; faded, how much of their
+    colour the sun and rain left (a saturation over each block's own colour); lichen, the share of their surface it may
+    speckle; grimed, the slots that show the building's painted facade grime (kit.grime) besides the render; eroded,
+    the brick slots whose mortar washed out of the joints."""
+
+    moss: dict = field(default_factory=dict)
+    faded: dict = field(default_factory=dict)
+    lichen: dict = field(default_factory=dict)
+    grimed: tuple = ()
+    eroded: tuple = ()
+
+
+@dataclass(frozen=True)
+class SlotWear:
+    """One slot's share of a building's weathering; None where it has none."""
+
+    moss: tuple = None
+    faded: float = None
+    lichen: float = None
+    is_grimed: bool = False
+    is_eroded: bool = False
 
 
 def moss_cover(eaves):
     """Where moss grows, per slot: (share of the surface, full below this height, gone above this one, metres), with
     more on faces that look up. Low on the walls where the stone stays damp; on the roof it gathers towards the eaves,
-    most in the channels."""
-    return {"Moss": (0.9, 0.0, 1.2), "StoneGrime": (0.3, 0.0, 1.0),
+    most in the channels; a ruin's broken brick has it at every height."""
+    return {"Moss": (0.9, 0.0, 1.2), "StoneGrime": (0.3, 0.0, 1.0), "BrickBroken": (0.6, 0.0, eaves * 3),
             "RoofTile": (0.15, eaves, eaves + 0.9), "RoofTileChannel": (0.4, eaves, eaves + 1.5)}
 
 
-def make_materials(layout, colours=None):
-    """Every slot's Blender look; colours: the building's own colour for some slots (e.g. its plaster)."""
-    cover = moss_cover(layout.eaves)
+def make_materials(layout, colours=None, weathering=None):
+    """Every slot's Blender look; colours: the building's own colour for some slots (e.g. its plaster); weathering: how
+    a century changed some slots (a Weathering; e.g. a ruin's)."""
+    weathering = weathering or Weathering()
+    cover = {**moss_cover(layout.eaves), **weathering.moss}
     for name, colour in {**MATERIALS, **(colours or {})}.items():
         material = bpy.data.materials.new(name)
         material.diffuse_color = (*colour, 1.0)
@@ -160,12 +232,14 @@ def make_materials(layout, colours=None):
             bsdf.inputs["Emission Color"].default_value = (*colour, 1.0)
             bsdf.inputs["Emission Strength"].default_value = 6.0
         if name in TEXTURES:
-            add_box_projected_texture(material, TEXTURES[name], cover.get(name))
+            wear = SlotWear(cover.get(name), weathering.faded.get(name), weathering.lichen.get(name),
+                            name in FACADE_GRIME_SLOTS or name in weathering.grimed, name in weathering.eroded)
+            add_box_projected_texture(material, TEXTURES[name], wear)
 
 
-def add_box_projected_texture(material, texture, moss):
+def add_box_projected_texture(material, texture, wear):
     """World-scale box projection, the Blender counterpart of Unity's triplanar mapping. texture: (set, metres per
-    tile); moss: the slot's moss cover, or None."""
+    tile); wear: the slot's weathering (a SlotWear)."""
     texture_set, metres_per_tile = texture
     nodes, links = material.node_tree.nodes, material.node_tree.links
     bsdf = nodes.get("Principled BSDF")
@@ -189,18 +263,26 @@ def add_box_projected_texture(material, texture, moss):
     tint.inputs["A"].default_value = bsdf.inputs["Base Color"].default_value
     links.new(albedo.outputs["Color"], tint.inputs["B"])
     colour = tint.outputs["Result"]
-    if name in FACADE_GRIME_SLOTS:
-        colour = add_facade_grime(nodes, links, colour)
+    if wear.is_eroded:
+        colour = add_eroded_joints(nodes, links, (coords, mapping), colour, folder / f"{texture_set}_mortar.png")
     if name in BLOCK_SATURATION:
         colour = desaturate(nodes, links, colour, BLOCK_SATURATION[name])
     if name in BLOCK_PALETTES:
         colour = colour_per_block(nodes, links, colour, BLOCK_PALETTES[name])
-    if moss is not None:
-        colour = add_moss(nodes, links, coords, colour, moss)
+    if wear.faded is not None:
+        colour = desaturate(nodes, links, colour, wear.faded)
+    if wear.is_grimed:
+        colour = add_facade_grime(nodes, links, colour)
+    if wear.lichen is not None:
+        colour = add_lichen(nodes, links, coords, colour, wear.lichen)
+    if wear.moss is not None:
+        colour = add_moss(nodes, links, coords, colour, wear.moss)
     if name == "MossClump":
         colour = moss_colour(nodes, links, coords)
     if name in ROOF_TILES:
         colour = add_cavity(nodes, links, colour)
+    if name in STAINED_SLOTS:
+        colour = add_stains(nodes, links, coords, colour)
     colour = add_wear(nodes, links, coords, colour)
     if name not in GROUND_MATERIALS:
         colour = add_damp(nodes, links, coords, colour)
@@ -217,7 +299,7 @@ def add_box_projected_texture(material, texture, moss):
 
 
 def facade_grime_image():
-    """The image the render's grime is painted into; neutral (1) until kit.plaster paints it."""
+    """The image the render's grime is painted into; neutral (1) until kit.grime paints it."""
     image = bpy.data.images.get(FACADE_GRIME_IMAGE)
     if image is None:
         image = bpy.data.images.new(FACADE_GRIME_IMAGE, 4, 4, alpha=False, float_buffer=True)
@@ -268,6 +350,41 @@ def add_wear(nodes, links, coords, colour):
     links.new(colour, worn.inputs["A"])
     links.new(double.outputs["Value"], worn.inputs["B"])
     return worn.outputs["Result"]
+
+
+def add_stains(nodes, links, coords, colour):
+    """Darkens `colour` in blotches and in streaks running down, the darker of the two where they meet."""
+    blotches = stain_noise(nodes, links, coords, (STAIN_SCALE,) * 3, STAIN_DARKEST)
+    streaks = stain_noise(nodes, links, coords, (STAIN_SCALE * STAIN_STREAK_STRETCH,) * 2 + (STAIN_SCALE,),
+                          STREAK_DARKEST)
+    darkest = nodes.new("ShaderNodeMath")
+    darkest.operation = "MINIMUM"
+    links.new(blotches, darkest.inputs[0])
+    links.new(streaks, darkest.inputs[1])
+    stained = nodes.new("ShaderNodeMix")
+    stained.data_type = "RGBA"
+    stained.blend_type = "MULTIPLY"
+    stained.inputs["Factor"].default_value = 1.0
+    links.new(colour, stained.inputs["A"])
+    links.new(darkest.outputs["Value"], stained.inputs["B"])
+    return stained.outputs["Result"]
+
+
+def stain_noise(nodes, links, coords, scale, darkest):
+    """A colour multiplier from `darkest` to 1, from noise over the object at this scale per axis."""
+    mapping = nodes.new("ShaderNodeMapping")
+    mapping.inputs["Scale"].default_value = scale
+    links.new(coords.outputs["Object"], mapping.inputs["Vector"])
+    texture = nodes.new("ShaderNodeTexNoise")
+    texture.inputs["Detail"].default_value = 6.0
+    links.new(mapping.outputs["Vector"], texture.inputs["Vector"])
+    level = nodes.new("ShaderNodeMapRange")
+    level.inputs["From Min"].default_value = 0.35
+    level.inputs["From Max"].default_value = 0.6
+    level.inputs["To Min"].default_value = darkest
+    level.inputs["To Max"].default_value = 1.0
+    links.new(texture.outputs["Fac"], level.inputs["Value"])
+    return level.outputs["Result"]
 
 
 def add_damp(nodes, links, coords, colour):
@@ -391,6 +508,72 @@ def add_moss(nodes, links, coords, colour, cover):
     links.new(colour, grown.inputs["A"])
     links.new(moss, grown.inputs["B"])
     return grown.outputs["Result"]
+
+
+def add_eroded_joints(nodes, links, mapping, colour, mask_path):
+    """Darkens the joints of `colour` (where the scan's mortar mask is white, read through the same box projection) in
+    patches, where the mortar washed out. mapping: the texture coordinates and the scan's mapping node."""
+    coords, scan_mapping = mapping
+    mask = nodes.new("ShaderNodeTexImage")
+    mask.image = bpy.data.images.load(str(mask_path.resolve()))
+    mask.image.colorspace_settings.name = "Non-Color"
+    mask.projection = "BOX"
+    mask.projection_blend = 0.2
+    links.new(scan_mapping.outputs["Vector"], mask.inputs["Vector"])
+    patches = nodes.new("ShaderNodeTexNoise")
+    patches.inputs["Scale"].default_value = ERODED_PATCH_SCALE
+    links.new(coords.outputs["Object"], patches.inputs["Vector"])
+    worn = nodes.new("ShaderNodeMapRange")  # most joints a little washed out, some deeply
+    worn.inputs["From Min"].default_value = 0.35
+    worn.inputs["From Max"].default_value = 0.65
+    worn.inputs["To Min"].default_value = 0.3
+    links.new(patches.outputs["Fac"], worn.inputs["Value"])
+    amount = math_node(nodes, links, "MULTIPLY", mask.outputs["Color"], worn.outputs["Result"])
+    eroded = nodes.new("ShaderNodeMix")
+    eroded.data_type = "RGBA"
+    eroded.blend_type = "MULTIPLY"
+    eroded.inputs["B"].default_value = (ERODED_JOINT_DARKNESS,) * 3 + (1.0,)
+    links.new(amount, eroded.inputs["Factor"])
+    links.new(colour, eroded.inputs["A"])
+    return eroded.outputs["Result"]
+
+
+def add_lichen(nodes, links, coords, colour, share):
+    """Speckles `colour` with lichen rosettes, grey-green and a few ochre, in colonies over at most `share` of the
+    surface."""
+    rosettes = nodes.new("ShaderNodeTexVoronoi")
+    rosettes.inputs["Scale"].default_value = LICHEN_ROSETTES_PER_METRE
+    links.new(coords.outputs["Object"], rosettes.inputs["Vector"])
+    solid = nodes.new("ShaderNodeMapRange")  # 1 inside a rosette, 0 past its edge
+    solid.interpolation_type = "SMOOTHSTEP"
+    solid.inputs["From Min"].default_value = LICHEN_ROSETTE[1]
+    solid.inputs["From Max"].default_value = LICHEN_ROSETTE[0]
+    links.new(rosettes.outputs["Distance"], solid.inputs["Value"])
+    colony = nodes.new("ShaderNodeTexNoise")
+    colony.inputs["Scale"].default_value = LICHEN_COLONY_SCALE
+    colony.inputs["Detail"].default_value = 4.0
+    links.new(coords.outputs["Object"], colony.inputs["Vector"])
+    # Like the moss: noise sits mostly between 0.3 and 0.7, so this threshold leaves about `share` of it lichen.
+    lives = nodes.new("ShaderNodeMapRange")
+    lives.interpolation_type = "SMOOTHSTEP"
+    lives.inputs["From Min"].default_value = 0.68 - 0.36 * share - MOSS_EDGE
+    lives.inputs["From Max"].default_value = 0.68 - 0.36 * share + MOSS_EDGE
+    links.new(colony.outputs["Fac"], lives.inputs["Value"])
+    cover = math_node(nodes, links, "MULTIPLY", solid.outputs["Result"], lives.outputs["Result"])
+    kind = nodes.new("ShaderNodeSeparateColor")  # each rosette's own random colour picks its kind
+    links.new(rosettes.outputs["Color"], kind.inputs["Color"])
+    ochre = math_node(nodes, links, "GREATER_THAN", kind.outputs["Red"], 1.0 - LICHEN_OCHRE_SHARE)
+    lichen = nodes.new("ShaderNodeMix")
+    lichen.data_type = "RGBA"
+    lichen.inputs["A"].default_value = (*LICHEN_COLOURS[0], 1.0)
+    lichen.inputs["B"].default_value = (*LICHEN_COLOURS[1], 1.0)
+    links.new(ochre, lichen.inputs["Factor"])
+    speckled = nodes.new("ShaderNodeMix")
+    speckled.data_type = "RGBA"
+    links.new(math_node(nodes, links, "MULTIPLY", cover, LICHEN_OPACITY), speckled.inputs["Factor"])
+    links.new(colour, speckled.inputs["A"])
+    links.new(lichen.outputs["Result"], speckled.inputs["B"])
+    return speckled.outputs["Result"]
 
 
 def moss_colour(nodes, links, coords):

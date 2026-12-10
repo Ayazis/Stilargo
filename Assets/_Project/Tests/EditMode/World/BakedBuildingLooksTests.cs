@@ -47,6 +47,63 @@ namespace Stilargo.Tests.EditMode.World
             Assert.IsFalse(house1.ContainsKey("RowHouseMidABaked"));
         }
 
+        [Test]
+        public void For_LeavesTheInsideSheetToRuins()
+        {
+            Assert.IsFalse(BakedBuildingLooks.For("House1").ContainsKey("House1InsideBaked"));
+        }
+
+        [Test]
+        public void ForRuin_KeepsEveryBakedBuildingLook()
+        {
+            IReadOnlyDictionary<string, HouseMaterialLook> looks = BakedBuildingLooks.ForRuin("House1Ruin");
+
+            foreach (string slot in BakedBuildingLooks.For("House1Ruin").Keys)
+            {
+                Assert.IsTrue(looks.ContainsKey(slot), slot);
+            }
+        }
+
+        [Test]
+        public void ForRuin_BakesTheInsideSheetNamedAfterTheModel()
+        {
+            HouseMaterialLook inside = BakedBuildingLooks.ForRuin("House1Ruin")["House1RuinInsideBaked"];
+
+            Assert.AreEqual("House1RuinInsideBaked", inside.TextureSet);
+            Assert.AreEqual(SurfaceMapping.UniqueUv, inside.Mapping);
+        }
+
+        [TestCase("WeedGrass", "grass_medium_02")]
+        [TestCase("WeedFern", "fern_02")]
+        [TestCase("WeedBramble", "bramble_cards")]
+        public void ForRuin_CutsTheWeedsFromTheirAtlases(string slot, string textureSet)
+        {
+            HouseMaterialLook weed = BakedBuildingLooks.ForRuin("House1Ruin")[slot];
+
+            Assert.AreEqual(SurfaceMapping.LeafCards, weed.Mapping);
+            Assert.AreEqual(textureSet, weed.TextureSet);
+        }
+
+        [Test]
+        public void ForRuin_CutsTheIvyFromItsAtlasOnBarkStems()
+        {
+            IReadOnlyDictionary<string, HouseMaterialLook> looks = BakedBuildingLooks.ForRuin("House1Ruin");
+
+            Assert.AreEqual(SurfaceMapping.LeafCards, looks["IvyLeaf"].Mapping);
+            Assert.AreEqual("ivy_cards", looks["IvyLeaf"].TextureSet);
+            Assert.AreEqual(SurfaceMapping.Projected, looks["IvyStem"].Mapping);
+            Assert.IsTrue(looks["IvyStem"].IsTextured);
+        }
+
+        [Test]
+        public void ForRuin_TintsThePaleGrassGreener()
+        {
+            HouseMaterialLook grass = BakedBuildingLooks.ForRuin("House1Ruin")["WeedGrass"];
+
+            Assert.Greater(grass.Color.g, grass.Color.r);
+            Assert.Greater(grass.Color.g, grass.Color.b);
+        }
+
         [TestCase(null)]
         [TestCase("")]
         [TestCase("  ")]

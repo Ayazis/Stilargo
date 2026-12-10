@@ -19,6 +19,20 @@ namespace Stilargo.Core.City
 
         public static Footprint Find(IReadOnlyCollection<(float X, float Z)> groundPoints)
         {
+            if (!TryFind(groundPoints, out Footprint footprint))
+            {
+                throw new ArgumentException($"No wall line with {MinPointsOnWall} ground points within {WallLineToleranceMetres} m of each other.");
+            }
+
+            return footprint;
+        }
+
+        /// <summary>
+        /// Like <see cref="Find"/>, for models that need not be buildings: false when some side has no wall line (a
+        /// tree or a lamp post has none) or the lines enclose nothing.
+        /// </summary>
+        public static bool TryFind(IReadOnlyCollection<(float X, float Z)> groundPoints, out Footprint footprint)
+        {
             if (groundPoints == null)
             {
                 throw new ArgumentNullException(nameof(groundPoints));
@@ -26,11 +40,23 @@ namespace Stilargo.Core.City
 
             float[] xs = groundPoints.Select(point => point.X).OrderBy(x => x).ToArray();
             float[] zs = groundPoints.Select(point => point.Z).OrderBy(z => z).ToArray();
-            return new Footprint(WallLine(xs, xs), WallLine(zs, zs), WallLine(xs.Reverse(), xs), WallLine(zs.Reverse(), zs));
+            float? minX = WallLine(xs, xs);
+            float? minZ = WallLine(zs, zs);
+            float? maxX = WallLine(xs.Reverse(), xs);
+            float? maxZ = WallLine(zs.Reverse(), zs);
+            if (minX == null || minZ == null || maxX == null || maxZ == null || !(maxX > minX) || !(maxZ > minZ))
+            {
+                footprint = default;
+                return false;
+            }
+
+            footprint = new Footprint(minX.Value, minZ.Value, maxX.Value, maxZ.Value);
+            return true;
         }
 
-        // The first value, walking in from the outside, with enough of the points within the tolerance of it.
-        private static float WallLine(IEnumerable<float> fromOutside, IReadOnlyCollection<float> all)
+        // The first value, walking in from the outside, with enough of the points within the tolerance of it; null when
+        // no value has.
+        private static float? WallLine(IEnumerable<float> fromOutside, IReadOnlyCollection<float> all)
         {
             foreach (float value in fromOutside)
             {
@@ -40,7 +66,7 @@ namespace Stilargo.Core.City
                 }
             }
 
-            throw new ArgumentException($"No wall line with {MinPointsOnWall} ground points within {WallLineToleranceMetres} m of each other.");
+            return null;
         }
     }
 }

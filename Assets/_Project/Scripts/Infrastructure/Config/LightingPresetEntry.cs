@@ -29,12 +29,14 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private float fogMeanFreePathMetres = SkyAtmosphere.DefaultFogMeanFreePathMetres;
         [SerializeField] private bool isVolumetricFogEnabled;
         [SerializeField] private bool areCloudsEnabled;
+        [SerializeField] private bool isLeftOutOfRandom;
 
         public LightingPreset ToPreset()
         {
             var sun = new SunLight(sunPitchDegrees, sunYawDegrees, sunTemperatureKelvin, sunIlluminanceLux).WithShadowSoftness(sunShadowSoftness);
-            return new LightingPreset(name, sun, new FillLight(fillIlluminanceLux, fillTemperatureKelvin), exposureCompensationEv)
+            LightingPreset preset = new LightingPreset(name, sun, new FillLight(fillIlluminanceLux, fillTemperatureKelvin), exposureCompensationEv)
                 .WithAtmosphere(AtmosphereOf());
+            return isLeftOutOfRandom ? preset.LeftOutOfRandom() : preset;
         }
 
         private SkyAtmosphere AtmosphereOf()

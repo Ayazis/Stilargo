@@ -32,6 +32,7 @@ namespace Stilargo.Editor.World
         private readonly string _blenderScript;
         private readonly IReadOnlyDictionary<string, HouseMaterialLook> _looks;
         private readonly string _materialFolder;
+        private Footprint? _wallFootOutline;
 
         /// <param name="materialFolder">
         /// Folder under <c>World</c> for the materials, shared by models that use the same slot names; null keeps them
@@ -49,6 +50,17 @@ namespace Stilargo.Editor.World
 
         private string Root => $"{WorldRoot}/{_name}";
 
+        /// <summary>
+        /// For a model whose ground round its walls is part of it, such as a ruin's soil bank and rubble, which would be
+        /// mistaken for its walls: its footprint is <paramref name="outline"/> (model space) instead of measured, the line
+        /// the wall-foot decal fades out from, so it can blend the model's own ground into the street.
+        /// </summary>
+        public BlenderHouseAssets WithWallFootOutline(Footprint outline)
+        {
+            _wallFootOutline = outline;
+            return this;
+        }
+
         private string MaterialRoot => _materialFolder == null ? Root : $"{WorldRoot}/{_materialFolder}";
 
         public GameObject LoadOrCreatePrefab()
@@ -63,27 +75,38 @@ namespace Stilargo.Editor.World
 
             var instance = (GameObject)PrefabUtility.InstantiatePrefab(model);
             instance.name = _name;
-            instance.AddComponent<BuildingFootprint>().Assign(MeasureFootprint(instance));
+            // A building gets the footprint of its walls; a prop (a tree, a lamp post) has no walls, so none.
+            if (_wallFootOutline.HasValue)
+            {
+                instance.AddComponent<BuildingFootprint>().Assign(_wallFootOutline.Value);
+            }
+            else if (GroundFootprint.TryFind(GroundPoints(instance), out Footprint footprint))
+            {
+                instance.AddComponent<BuildingFootprint>().Assign(footprint);
+            }
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(instance, $"{Root}/{_name}.prefab");
             UnityEngine.Object.DestroyImmediate(instance);
             return prefab;
         }
 
         // The model's points at ground level (in its own space), from every mesh, for GroundFootprint to find the walls.
-        private static Footprint MeasureFootprint(GameObject instance)
+        // A ruin's weeds root along the wall foot in rows that could pass for a wall, so their points are left out.
+        private static List<(float X, float Z)> GroundPoints(GameObject instance)
         {
             var groundPoints = new List<(float X, float Z)>();
             foreach (MeshFilter filter in instance.GetComponentsInChildren<MeshFilter>())
             {
-                if (filter.sharedMesh == null)
+                Mesh mesh = filter.sharedMesh;
+                if (mesh == null)
                 {
                     continue;
                 }
 
                 Matrix4x4 toModel = instance.transform.worldToLocalMatrix * filter.transform.localToWorldMatrix;
-                foreach (Vector3 vertex in filter.sharedMesh.vertices)
+                Vector3[] vertices = mesh.vertices;
+                foreach (int index in BuildingVertices(mesh, filter.GetComponent<Renderer>()))
                 {
-                    Vector3 point = toModel.MultiplyPoint3x4(vertex);
+                    Vector3 point = toModel.MultiplyPoint3x4(vertices[index]);
                     if (point.y < GroundLevelMetres)
                     {
                         groundPoints.Add((point.x, point.z));
@@ -91,7 +114,41 @@ namespace Stilargo.Editor.World
                 }
             }
 
-            return GroundFootprint.Find(groundPoints);
+            return groundPoints;
+        }
+
+        // Every vertex of a mesh without weeds; with weeds, those of every sub-mesh but theirs.
+        private static IEnumerable<int> BuildingVertices(Mesh mesh, Renderer renderer)
+        {
+            Material[] slots = renderer == null ? new Material[0] : renderer.sharedMaterials;
+            if (!Array.Exists(slots, IsWildPlant))
+            {
+                for (int index = 0; index < mesh.vertexCount; index++)
+                {
+                    yield return index;
+                }
+
+                yield break;
+            }
+
+            var used = new HashSet<int>();
+            for (int submesh = 0; submesh < mesh.subMeshCount; submesh++)
+            {
+                if (submesh >= slots.Length || !IsWildPlant(slots[submesh]))
+                {
+                    used.UnionWith(mesh.GetIndices(submesh));
+                }
+            }
+
+            foreach (int index in used)
+            {
+                yield return index;
+            }
+        }
+
+        private static bool IsWildPlant(Material slot)
+        {
+            return slot != null && WildPlants.IsWildPlant(slot.name);
         }
 
         private void RemapMaterials()

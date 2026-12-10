@@ -46,7 +46,7 @@ class Mesh:
 
         Unity culls back faces, so every open face must be wound towards where it is seen from.
         """
-        self._face([self.bm.verts.new(c) for c in corners], material, facing)
+        return self._face([self.bm.verts.new(c) for c in corners], material, facing)
 
     def poly_uv(self, corners, uvs, material, facing):
         """Like poly, with a UV (in metres) per corner for UV-mapped materials."""
@@ -111,6 +111,24 @@ class Mesh:
             middle = sum((x.co for x in v), Vector()) / 8
             if face.normal.dot(centre - middle) < 0:
                 face.normal_flip()
+
+    def beam(self, start, end, section, material, up=(0, 0, 1)):
+        """A square-cut beam from start to end (the middles of its ends), section (width, depth) across it, its depth
+        turned towards `up`."""
+        start, end = Vector(start), Vector(end)
+        along = (end - start).normalized()
+        across = along.cross(Vector(up))
+        if across.length < 1e-6:
+            across = along.orthogonal()
+        across.normalize()
+        depth = across.cross(along).normalized()
+        half_w, half_d = section[0] / 2, section[1] / 2
+
+        def end_quad(centre):
+            return [centre - across * half_w - depth * half_d, centre + across * half_w - depth * half_d,
+                    centre + across * half_w + depth * half_d, centre - across * half_w + depth * half_d]
+
+        self.hexahedron(end_quad(start), end_quad(end), material)
 
     def box(self, centre, size, material):
         c = Vector(centre)
@@ -283,7 +301,7 @@ class Side:
         return Side(self.index, self.point(s, 0.0, d), along, outward, self.length)
 
     def quad(self, mesh, s0, s1, h0, h1, d, material):
-        mesh.poly([self.point(s0, h0, d), self.point(s1, h0, d), self.point(s1, h1, d), self.point(s0, h1, d)], material, self.outward)
+        return mesh.poly([self.point(s0, h0, d), self.point(s1, h0, d), self.point(s1, h1, d), self.point(s0, h1, d)], material, self.outward)
 
     def block(self, mesh, outline, d0, d1, material):
         """Extrude a four-point (s, h) outline from depth d0 to d1."""

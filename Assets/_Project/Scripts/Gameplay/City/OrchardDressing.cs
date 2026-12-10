@@ -7,7 +7,6 @@ namespace Stilargo.Gameplay.City
     internal sealed class OrchardDressing : IPlotDressing
     {
         private const float Half = 0.5f;
-        private const float GrassHeightMetres = 0.04f;
         private const float TreeSpacingMetres = 6f;
 
         private static readonly PropKind[] FruitTrees = { PropKind.FruitTreeA, PropKind.FruitTreeB, PropKind.FruitTreeC };
@@ -24,7 +23,7 @@ namespace Stilargo.Gameplay.City
         public void Dress(PlotFrame frame, PropFactory props)
         {
             System.Random random = PlotRandom.For(frame.Plot);
-            GroundCover.Lay(props, frame, GrassHeightMetres, _materials.Grass);
+            GroundCover.Lay(props, frame, GroundCover.GrassHeightMetres, _materials.Grass);
             GameObject tree = _models[FruitTrees[random.Next(FruitTrees.Length)]];
             int columns = Math.Max(1, (int)(frame.Width / TreeSpacingMetres));
             int rows = Math.Max(1, (int)(frame.Depth / TreeSpacingMetres));
