@@ -1,121 +1,164 @@
 # Post-apocalyptic look: plan (House 1 first)
 
 Goal: Stilargo looks like the GDD's post-apocalyptic city, not a sunny Mediterranean town. House 1, the showcase house
-(`Tools/Art/build_house_1.py`, placed by `ShowcaseHouse`), goes first and becomes the standard. The rest of the town
+(`Tools/Art/build_house_1.py`, placed by `ShowcaseHouse`), goes first and sets the standard. The rest of the town
 follows the same way the asset roll-out did ([asset-rollout-plan.md](asset-rollout-plan.md)).
 
 The damage is **static**: built into the model and its bake, the same in every match and every gameplay state.
-Damage that reacts to the game is out of scope for now (see the end of this plan).
+Damage that reacts to the game is out of scope for now (see the end of this plan). House 1 will be repaired and
+occupied one day, so the ruin keeps the structure a repair would build on: its walls, about half its roof and all
+its floors.
 
 References:
 
 | | |
 |---|---|
-| Target | `ConceptArt/PostApocalyptic/House_1_ruined.png` (the artist's impression of House 1, years after the fall) |
-| Now | `ConceptArt/PostApocalyptic/House_1_before.webp` (House 1 in the exe, 2026-12-09) |
-| Quality bar | `ConceptArt/QualityReference/coh3-ruined-house-sherman.webp`: roof holes with rafters, rubble, damaged render at RTS distance. Use it to judge quality only. Copy nothing from it. |
+| Mood and colour | `ConceptArt/PostApocalyptic/House_1_ruined.png`: the artist's impression of House 1. Its decay is roughly 10–20 years; ours goes further (100 years, below). |
+| Now | `ConceptArt/PostApocalyptic/House_1_before.webp`: House 1 in the exe, 2026-12-09 |
+| Quality bar | `ConceptArt/QualityReference/coh3-ruined-house-sherman.webp`: ruined masonry, rubble and roof damage at RTS distance. Use it to judge quality only. Copy nothing from it. |
 
-This plan only adds to the existing pipeline: the Blender kit (`Tools/Art/kit`), the two-fidelity build and bake,
+This plan adds to the existing pipeline: the Blender kit (`Tools/Art/kit`), the two-fidelity build and bake,
 `BakedBuildingLooks`, PhotoTours and FL's review in the exe. It does not replace any of it. The rules in
-[house-rollout-checklist.md](house-rollout-checklist.md) still apply. This plan adds a damage layer on top of them.
+[house-rollout-checklist.md](house-rollout-checklist.md) still apply. This plan adds a decay layer on top of them.
+
+## Look statement
+
+> Stilargo, about 100 years after a war. The war left shell holes and scars. Then a century of rain, frost and
+> growth did the rest: roofs fell in, floors sagged and rotted, everything exposed to the weather wore away, iron
+> rusted thin, soil built up and trees grew tall beside the houses. People live in the city again (the players'
+> organisations, scavengers), and mutants roam it, but House 1 shows nothing recent: only the war and 100 years of
+> nature.
+
+Every choice follows from this statement:
+- **Wood** survives only where the remaining roof kept it dry: grey, sagging floors and rafters. Exposed wood
+  (frames, shutters, doors, timbers in the open) is gone or left as a few grey, rotten fragments.
+- **Iron** (railings, brackets, gutters) is rusted thin, partly gone, with rust stains below where it was.
+- **Glass, paint, curtains and lamps** are gone.
+- **Masonry** survives but is worn: eroded mortar, frost-spalled bricks, ragged wall tops where the roof is gone,
+  one collapsed corner.
+- **Nature** is mature: a full-grown tree, ivy trunks as thick as an arm, soil, grass and brambles over the rubble.
+- **Nothing looks fresh.** No sharp, bright breaks, no shiny metal, no fresh soot. Every edge is weathered,
+  rounded and overgrown.
 
 ## What changes on House 1
 
-| Element | Now | Target (impression) |
+The chimney stands at the front-right (`CHIMNEY_XY`). The camera usually sees the front and right faces.
+
+| Element | Now | Target (100 years) |
 |---|---|---|
-| Roof tiles | Clean orange, a few slipped tiles | Darker and browner, moss and lichen, grass in the channels, missing and broken tiles |
-| Roof structure | Intact | One or two holes showing rafters and battens. Some timbers are broken or hanging. It is dark inside. |
-| Chimney | Intact, with a pot and smoke | Top broken off in steps, no pot, loose bricks below, no smoke |
-| Gutters, downpipes | Intact | One run sagging or fallen, a pipe section missing, a rain streak where the water now runs |
-| Brick | Warm, clean, hairline cracks | Sooty and streaked, wide stair-step cracks, one shell crater, bullet pockmarks, missing bricks |
-| Quoins | Chipped | Some blocks gone, heavier chips, moss |
-| Windows | Glass, curtains, a dark room behind | Glass gone (a few shards), torn rags, one burned, one boarded, deeper dark rooms |
-| Shutters | Open/closed, painted | Hanging off one hinge, missing, louvres broken out, paint faded to bare wood |
-| Balcony | Flower planter, clean railing | Rusted railing with one section bent, dead or weedy planter |
-| Door | Intact panelled door | Planks broken out, ajar, dark behind |
-| Lantern, plaque | Lantern glows; "24" | Rusty lantern with broken glass and no glow; "24" stays, dirty |
-| Ivy | None | One heavy mass up the right side and the front-right corner, over the eaves, hanging down |
-| Wall foot | Soil lumps, moss cushions | Rubble piles below what fell (bricks, tiles, quoins), tall weeds, debris |
-| Around it | Clean cobbles, intact town | Cracked paving with grass, puddles, mud, military debris (barrel, ammo crate, helmet, shell casings, anti-tank obstacles) |
-| Light | Sunny, golden, hard shadows | Hazy overcast, soft shadows, muted but not monochrome, smoke in the distance |
+| Roof | Intact tiled hip roof | About half survives: the back and right slopes and the chimney corner, sagging, mossy, tiles missing. The front-left part has fallen in. Broken grey rafters stick out along the break; the fallen tiles and timbers lie on the top floor. |
+| Corner | Intact | The front-left upper corner has collapsed in a stepped break down to about the first floor. The floors' edges are exposed there: joist ends and hanging boards, rooms open to view. |
+| Wall tops | Cornice under the eaves | Under the fallen roof: ragged, 0.3–1 m lost, cornice gone, plants on top. Under the surviving roof: eaves and cornice still there, gutters gone. |
+| Chimney | Pot and smoke | Rises from the surviving roof corner; top courses lost, no pot, no smoke |
+| Floors and inside | A solid core and fake dark rooms behind the windows | Real storeys. Every floor is still there but sagging and rotten, with holes; the top floor carries the fallen roof. Inside walls have old plaster with faded paint per storey, fireplaces on the chimney wall. |
+| Tree | None | A mature tree (14–18 m, trunk 40–60 cm) on the left side, outside, its crown reaching over the fallen roof and the collapsed corner. Its roots lift the ground and crack the left wall's foot. |
+| Brick | Warm, clean, hairline cracks | Eroded mortar joints, frost-spalled faces, lichen and algae, rust stains, wide cracks, the weathered shell crater with plants in it |
+| Quoins, surrounds | Chipped | Some blocks fallen, heavily worn, moss |
+| Windows | Glass, frames, curtains, a dark room behind | Empty holes with stone surrounds. Behind them, real rooms: dark under the surviving roof, lit where the roof and corner are open. A hinge pin, a fragment of frame here and there. |
+| Shutters | Painted, open or closed | Gone. One rotted leaf lies on the ground. |
+| Door | Panelled door | Gone. A soil and debris ramp in the opening. |
+| Balcony | Planter, railing | The stone slab survives on its corbels; the railing is rusted thin, partly hanging; a plant grows on the slab |
+| Gutters, downpipes, lantern | Intact | Gone. A bracket or two and rust stains remain. |
+| "24" plaque | Clean | Kept: an enamel plaque that survived, faded and rust-edged. It is the one sign of the old life outside. |
+| Ivy | None | Over most of the walls: thick old trunks, bushy heads at the broken wall tops, hanging into the openings |
+| Wall foot | Soil lumps, moss cushions | 10–30 cm of soil built up over the plinth; overgrown rubble mounds; grass, brambles, nettles |
+| Around it | Clean cobble pad | The pad mostly buried under soil and grass, cobbles showing in patches, leaf litter under the tree. No war debris. |
+| Light | Sunny, golden, hard shadows | Hazy overcast, soft shadows, muted but green and alive, not monochrome |
 
-## Look statement (to confirm, P1)
+## Decisions (answered 2026-12-10)
 
-> Stilargo, about 15 years after the fall. The town was fought over once: shell and bullet scars, burned-out windows,
-> military debris. Then it was left to nature: ivy, weeds, saplings, moss, rust. Now survivors pick through it
-> (boarded windows, barricades) and mutants roam it.
-
-Every damage choice follows from this statement. Fifteen years is long enough for ivy to reach the eaves, saplings to
-grow from gutters and iron to rust through. It is not long enough for roofs to have fully collapsed everywhere.
-
-## Decisions needed before Step 2
-
-| # | Question | Proposal |
+| # | Question | Decision |
 |---|---|---|
-| P1 | Story and time since the fall | As in the look statement: war, then about 15 years of abandonment. |
-| P2 | Is every building damaged the same? | No: four tiers. **Weathered**: abandoned, intact roof, broken glass, grime, weeds. **Damaged**: roof holes, shell hits, ivy (this is House 1). **Burnt-out**: no roof, charred, soot. **Collapsed**: partial walls and rubble mounds. Mixed per district, e.g. 40 / 35 / 15 / 10 %. |
-| P3 | Change `House1` in place or add a new model? | Change it in place: same prefab GUID, so `World.prefab` isn't regenerated. The intact house can still be built with `Ruin.NONE` and is kept in git history. |
-| P4 | Lighting | Add an `ashenOvercast` preset now, as a config-only change, and use it in the House 1 tours. Making it the game's default and changing the colour grade comes in R1, after FL has seen it. |
-| P5 | Rubble outside the footprint | For now it is visual only: no collider, and it stays within `wallFootReachMetres` (0.7 m) except for the pile under the shell crater. Rubble as cover (`Cover`) is a later gameplay decision. |
-| P6 | "Any free assets": which licences? | CC0 first (Poly Haven, ambientCG, own Blender work). CC-BY is allowed if it gets an entry in a new `docs/asset-credits.md`. No NC, ND, editorial, "engine-only" or ripped assets. |
-| P7 | Military debris | Generic designs: no real insignia, unit markings, brands or number plates. |
-| P8 | How much ivy on House 1 | About 40 % of the right facade and the front-right corner, reaching the eaves. 10–15 % on the front. The back stays mostly clean, because the camera rarely sees it. |
+| P1 | Story and time since the fall | About 100 years after a war, decayed realistically (the look statement). House 1 keeps enough structure to be repaired later (P9–P12). |
+| P2 | Is every building damaged the same? | No: four tiers, mixed per district. Renamed for 100 years (a burnt-out house and a roofless one look alike after a century): **Holding** (roof on but sagging and holed; frames gone; heavy ivy), **Partly fallen** (about half the roof down; House 1), **Roofless shell**, **Collapsed** (wall stumps and overgrown mounds). The mix is set at roll-out. |
+| P3 | House 1 models | Keep both. A new model, `House1Ruin`, is what the game uses; there is no switch. The intact House 1's code (`build_house_1.py`, `House1Assets`) stays and keeps building; the game no longer references it, so it isn't in the exe. |
+| P4 | Lighting | A new `ashenOvercast` preset, used only by the House 1 tours for now. The game's default light and colour grade change in R1. |
+| P5 | Rubble outside the footprint | Visual only. House 1 is decorative: it stands on its own pad and units walk past it (`PropFactory.IgnoredByNavigation`), so nothing in gameplay changes. |
+| P6 | Licences | Anything free, including non-commercial (NC) licences, plus our own Blender work. Every asset that isn't CC0 or our own gets a line in `docs/asset-credits.md` (source, author, licence). |
+| P7 | Survivor traces on House 1 | None: pure abandonment. |
+| P8 | War debris around House 1 | None. The war shows only in the house: the old shell crater and scars. |
+| P9 | How much roof survives | About half: the back and right slopes and the chimney corner. The front-left part has fallen in. |
+| P10 | Floors | All floors are still there, damaged: sagging, rotten, with holes, debris on top. |
+| P11 | The tree | Beside the house, on the left, outside. Its crown reaches over the fallen roof; it can stay when the house is repaired. |
+| P12 | The collapsed corner | Kept: the front-left upper corner has fallen down to about the first floor. |
 
 ## Do
 
-- **Tell a damage story per building, cause → effect.** A shell hit leaves a crater, radial cracks, missing bricks
-  and a rubble pile directly below. A fire leaves soot fanning up from the window head, a charred frame, no curtain
-  and charred rafter ends if the roof burned. A roof hole lets water in: moss and damp below its edge, a rain streak
-  down the wall under it, saplings at its rim. A missing gutter leaves a black-green streak and algae where the water
-  now runs. A damage plan decides these causes once, and every builder reads it (Step 2).
-- **Concentrate damage.** One or two heavy areas per facade, with calmer wall between them. The eye needs rest to
-  read the story.
-- **Big damage as geometry, small damage baked.** This is House 1's rule: anything about 5 cm and up that catches
-  light (roof holes, rafters, the crater, missing quoins, hanging shutters, rubble) is geometry. Pockmarks, chips,
-  soot and lichen go in the bake.
-- **Let nature grow where it would.** Ivy grows from roots at corners, downpipes and the damp side. Moss grows on
-  shaded faces and under drips. Weeds grow in cracks, gutters, ledges, the wall foot and rubble. Saplings grow at
-  roof holes and gutters.
-- **Keep some memory of life.** Keep the "24" plaque, a shutter that still shows its green, a torn curtain. The
-  contrast with what used to be there makes the house look abandoned and sad, not just dirty. The impression does this.
-- **Keep colour accents.** Green ivy, faded green shutters, orange rust, terracotta, a little purple from flowers.
-  The impression is quite colourful.
-- **Stay physically plausible.** 1 unit = 1 m. PBR albedo: soot and char no darker than about 0.03–0.04 linear,
-  nothing pure black or white. Overcast light in physical lux.
-- **Everything is seeded.** Damage draws come from their own random stream (`ruin_rng`), so the detailed and slim
+- **Decay follows the 100 years.** Ask of every part: what was it made of, was it sheltered, and what does a century
+  do to that? Wood lasts only under the roof, iron is rusted thin, glass and paint are gone, soil builds up, and
+  plants are mature.
+- **Weather every break.** Old breaks are rounded and darkened, with moss, lichen and plants in them. The shell
+  crater is 100 years old too.
+- **Tell a decay story, cause → effect.**
+  - The shell hit weakened the front-left, so that corner collapsed.
+  - The roof above it lost its support and fell in, onto the top floor.
+  - Rain got in there, so those floors are the most rotten and holed, with moss and plants where light reaches.
+  - The roof still shelters the back and right, so there the floors and cornice survive.
+  - The tree's roots push, so a crack runs up the left wall from its foot.
+  - The gutters went, so rust stains mark where the brackets were.
+
+  A damage plan decides these causes once, and every builder reads it (Step 2).
+- **Concentrate the big losses.** The fallen roof part and the collapsed corner are together at the front-left; the
+  back and right stay more complete. The eye needs rest to read the story.
+- **Make the inside worth looking into.** The camera sees the inside through the roof break, the collapsed corner
+  and the windows. Give it faded paint per storey, fireplaces, sagging floors with holes, debris and plants where
+  light falls.
+- **Big shapes as geometry, small detail baked.** This is House 1's rule: anything about 5 cm and up that catches
+  light (ragged wall tops, the collapsed corner, rafters, joist ends, floor holes, fallen stones, rubble) is
+  geometry. Eroded mortar, spalling, lichen and stains go in the bake.
+- **Let nature grow where it would.** Ivy roots at corners and on the damp side. Moss grows on shaded faces and under
+  drips. Grass, valerian and small shrubs grow on the broken wall tops and ledges. Inside, ferns and moss grow where
+  the rain gets in.
+- **Keep some memory of life.** The "24" plaque, faded paint colours per room, a fireplace surround. The contrast with
+  what used to be there makes the house look abandoned and sad, not just old.
+- **Keep it repairable.** House 1 will be repaired and occupied one day: keep its walls, half its roof and all its
+  floors recognisable as the house it was.
+- **Keep it green and alive.** After 100 years nature dominates: greens, the brick reds and greys, ochre lichen,
+  orange rust. Not a brown, dusty filter.
+- **Stay physically plausible.** 1 unit = 1 m. PBR albedo: nothing darker than about 0.03–0.04 linear, nothing
+  pure black or white. Overcast light in physical lux.
+- **Everything is seeded.** Decay draws come from their own random stream (`ruin_rng`), so the detailed and slim
   builds stay in step and other buildings rebuild face for face.
-- **Make damage opt-in in the kit.** `Ruin.NONE` is the default. A building opts in with its own profile. Use new
+- **Make decay opt-in in the kit.** `Ruin.NONE` is the default. A building opts in with its own profile. Use new
   modules and types, not `if ruined:` branches spread through existing builders.
-- **Judge in the exe**, at the closest zoom, at 26 m and at the impression's angle, under both the target light and
+- **Judge in the exe**, at the closest zoom, at 26 m and at the reference angle, under both `ashenOvercast` and
   `clearAfternoon`. Element by element: "holds up" or "still reads as toy-like". FL approves.
 - **Measure before and after**: triangles, material slots, texture memory, GPU ms.
-- **Keep gameplay readable.** Owner rings, selection, health bars, garrison markers, the fog-of-war edge and the
-  entrance must still read against the darker, busier house.
-- Record new CC0 sources in `fetch_cc0_textures.py` / `fetch_cc0_models.py`. Log shared-file changes in
-  `CollaborationNotes.md`.
+- **Record every source.** CC0 sources go in `fetch_cc0_textures.py` / `fetch_cc0_models.py`. Everything else also
+  gets a line in `docs/asset-credits.md`. Log shared-file changes in `CollaborationNotes.md`.
 
 ## Don't
 
+- **Don't make it look freshly damaged.** Sharp broken bricks, bright fresh breaks, splintered pale wood, shiny metal
+  and black soot all say "last week", not "a century ago".
+- **Don't leave exposed wood that couldn't survive.** No frames, shutters or doors; no fresh timber where the rain
+  reaches. Surviving floors and rafters are grey, sagging and rotten at the edges.
+- **Don't keep the fake dark rooms.** The house has real storeys now. Through a window you see a real room: its
+  floor, walls and ceiling, dark under the roof and lit where it is open.
+- **Don't let the inside look thin.** Walls need their real thickness in the openings, at the broken tops and at the
+  collapsed corner. Floors need their real depth (boards on joists) where their edges show.
 - **Don't apply a brown filter.** Darkening and desaturating everything is not post-apocalyptic. It is just dull.
-- **Don't spread damage evenly.** The same broken window everywhere, bullet holes evenly spread over the wall, or a
-  uniform crack texture reads as a pattern, not as history.
-- **Don't cut a hole without anything behind it.** A roof hole needs rafters, an attic floor and dark inner walls.
-  Otherwise the house looks paper-thin, or you can see through it.
-- **Don't fake big damage with a normal map.** A roof whose tiles were only baked on already read as a flat picture.
-  A shell crater baked into a normal map would read the same way.
-- **Don't use transparent (alpha-blended) materials for leaves, rags or glass shards.** Use alpha clip or modelled
-  cut-outs. Blended materials break depth (the fog pass, TAA/DLSS, SSR) and sort badly.
+- **Don't spread decay evenly.** The same missing stones everywhere, or uniform cracks, read as a pattern, not
+  as history.
+- **Don't fake big shapes with a normal map.** A roof whose tiles were only baked on already read as a flat picture.
+  A roof break or a collapsed corner baked into a normal map would read the same way.
+- **Don't let the tree hide the house.** It stands on the left, the side the camera sees least, and its crown stays
+  clear of the front and right facades at the reference angle.
+- **Don't use transparent (alpha-blended) materials for leaves or plants.** Use alpha clip. Blended materials break
+  depth (the fog pass, TAA/DLSS, SSR) and sort badly.
 - **Don't depend on Blender add-ons or extensions in the build scripts.** They run with `--factory-startup`, so
   add-ons don't load. Ivy Gen and Cell Fracture are fine for look-development, but the pipeline must be kit Python
   or a committed source file in `Tools/Art/Sources`.
 - **Don't mix in stylised or low-poly packs** (Kenney, Quaternius, Synty, etc.) next to the photoreal scans.
 - **Don't break other buildings.** Every kit building must still rebuild face for face until it opts in.
-- **Don't leave life signs on a dead house.** No chimney smoke, no lamp glow, no fresh flowers, no clean glass.
+- **Don't change the intact House 1.** `build_house_1.py` and its assets stay as they are; the ruin is its own model.
+- **Don't add life signs**: no chimney smoke, no lamp glow, no flowers in boxes, no survivor traces, no war debris
+  (P7, P8).
 - **Don't overdo foliage density.** Too many alpha cards cost overdraw and shimmer under DLSS. Use sprig cards
   (many leaves per card), not one leaf per card.
-- **Don't double the shadows.** Ivy and weeds stay real-time geometry, so don't also bake their occlusion into the
-  house sheet. Only paint the dirtier, greener wall under the ivy.
-- **Don't hand-edit prefabs, scenes or volume profiles.** Rebuild through the menus (`Stilargo → Rebuild House 1`,
+- **Don't double the shadows.** Ivy, plants and the tree stay real-time geometry, so don't also bake their occlusion
+  into the house sheet. Only paint the dirtier, greener wall under the ivy.
+- **Don't hand-edit prefabs, scenes or volume profiles.** Rebuild through the menus (`Stilargo → Build World Prefab`,
   `Apply Photoreal Rendering Settings`).
 - **Don't add Unity packages without asking.** None should be needed.
 - **Don't copy reference games.** CoH3 and The Last of Us are quality and mood references only: no assets, layouts
@@ -123,18 +166,24 @@ grow from gutters and iron to rust through. It is not long enough for roofs to h
 
 ## House 1: steps
 
-Each step ends with: the Blender build, the bake, `Stilargo → Rebuild House 1`, EditMode tests, a Windows build, the
-House 1 tours and FL's verdict in the exe. Work on one feature branch, `feature/house1-ruin`.
+Each step ends with: the Blender build, the bake, the Unity rebuild, EditMode tests, a Windows build, the House 1
+tours and FL's verdict in the exe. Work on one feature branch, `feature/house1-ruin`.
 
 ### Step 0: Prepare
 
-1. Run `git fetch`. Check that nobody else is changing `build_house_1.py`, the kit, `House1` assets or
+1. Run `git fetch`. Check that nobody else is changing `build_house_1.py`, the kit, the House 1 assets or
    `WorldPrefabBuilder`. Ci's phase 3 work (the start house) touches `WorldPrefabBuilder` and `MainSceneCreator`.
-2. Add a pose to `Tools/PhotoTours/AssetsTestHouse.json` that matches the impression's framing (high front-right
-   three-quarter view, about 14 m up, pitch about 40°). Run the tour. Note the baseline: 94,474 triangles (slim),
-   6 material slots, texture memory, and GPU ms at the closest zoom and the 26 m view.
-3. Add a new tour, `Tools/PhotoTours/House1Ruin.json`: the same poses with `lightingPresetName: "ashenOvercast"`
-   (Step 1).
+2. Optional but recommended: a new concept image of House 1 after 100 years, with half the roof, the collapsed
+   corner and the tree beside it. The current impression shows roughly 10–20 years, so FL would otherwise judge
+   against this plan's text alone.
+3. Add three poses to `Tools/PhotoTours/AssetsTestHouse.json`:
+   - one that matches the impression's framing (high front-right three-quarter view, about 14 m up, pitch about 40°);
+   - one from the front-left into the collapsed corner;
+   - one top-down into the roof break.
+
+   Run the tour. Note the baseline: 94,474 triangles (slim), 6 material slots, texture memory, and GPU ms at the
+   closest zoom and the 26 m view.
+4. Add a new tour, `Tools/PhotoTours/House1Ruin.json`: the same poses with `lightingPresetName: "ashenOvercast"`.
 
 ### Step 1: Target light (config only)
 
@@ -146,137 +195,161 @@ House 1 tours and FL's verdict in the exe. Work on one feature branch, `feature/
 Done when: the exe shows today's House 1 in the new light through the new tour, and FL accepts it as the light to
 judge in.
 
-### Step 2: Kit scaffolding (no visual change)
+### Step 2: Kit scaffolding and the new model (no visual change yet)
 
 1. `kit/ruin.py`: a `Ruin` profile made of small frozen dataclasses, defaulting to `Ruin.NONE`. Sketch:
 
    ```python
    HOUSE_1_RUIN = Ruin(
-       roof=RoofDamage(holes=2, hole_metres=(1.2, 2.6), missing_tiles=0.05, slipped_tiles=0.06,
-                       chimney_courses_lost=(3, 6), fallen_gutter_runs=1, roof_weeds=14, saplings=1),
-       walls=WallDamage(shell_hits=1, pock_clusters=4, wide_cracks=4, quoins_lost=3, missing_bricks_per_m2=0.3),
-       openings=OpeningDamage(glass_left=0.12, burned=2, boarded=1, shutters=SHUTTER_RUIN_STATES, rags=True,
-                              door="broken"),
-       ivy=IvyGrowth(roots=((RIGHT, 0.95), (FRONT, 0.9)), cover=0.4, dead_share=0.1),
-       foot=Rubble(piles=3, weeds_per_metre=4),
+       roof=RoofDecay(fallen=FRONT_LEFT, surviving_share=0.5, sag_metres=(0.1, 0.25), missing_tiles=0.06,
+                      broken_rafters=(5, 8)),
+       shell=ShellDecay(collapsed_corner=FRONT_LEFT, collapse_down_to_storey=1, wall_top_loss_metres=(0.3, 1.0),
+                        paint_per_storey=PAINT_PER_STOREY),
+       floors=FloorDecay(sag_metres=(0.05, 0.15), rot_holes=(2, 4), carries_fallen_roof=True),
+       walls=WallDecay(mortar_erosion_metres=0.015, spalled_brick_share=0.08, shell_hits=1, wide_cracks=4,
+                       quoins_lost=4),
+       openings=OpeningDecay(frame_fragments=2, lintel_collapses=2, surround_stones_lost=3, door="gone"),
+       nature=Overgrowth(tree=TreeBeside(LEFT, height_metres=(14, 18)), ivy_cover=0.75, wall_top_plants=20,
+                         soil_build_up_metres=(0.1, 0.3)),
    )
-   LAYOUT = HouseLayout(width=6.8, depth=7.2, eaves=..., ruin=HOUSE_1_RUIN)
    ```
 
 2. `kit/state.py`: add a `ruin_rng` stream with its own seed to `SEEDS`, so the other streams don't shift.
-3. `kit/damage_plan.py`: decides the causes once per building: which roof areas are holed, which windows burned,
-   where the shell hit, where the ivy roots and the rubble piles are. The roof, wall, opening, grime, ivy and rubble
-   builders all read from it, so the story stays consistent.
+3. `kit/damage_plan.py`: decides the causes once per building: the fallen roof area and its break line, the collapsed
+   corner, which floors have holes, which lintels failed, where the tree, the ivy roots and the rubble mounds are.
+   The roof, shell, floor, wall, opening, grime, ivy and rubble builders all read from it, so the story stays
+   consistent. A repaired variant can later read the same plan.
 4. Refactor (larger, tell the user before starting): move `kit.plaster`'s `FacadePainter` into a shared
-   `kit/grime.py`, so brick walls can read a painted grime image too. Today `FACADE_GRIME_SLOTS` is `("Plaster",)`
-   only. Plaster keeps its current output.
-5. Regression check: House 1 rebuilds to 410,303 detailed and 94,474 slim faces. Every row house and street building
+   `kit/grime.py`, so brick walls (outside and inside) can read a painted grime image too. Today
+   `FACADE_GRIME_SLOTS` is `("Plaster",)` only. Plaster keeps its current output.
+5. `Tools/Art/build_house_1_ruin.py`: a new layout script that imports House 1's layout, openings and fittings from
+   `build_house_1.py` (unchanged) and adds `HOUSE_1_RUIN`. It exports `House1Ruin`
+   (`Assets/_Project/Art/Models/House1Ruin/`, `Tools/Art/Blend/House1Ruin.blend`).
+6. Regression check: House 1 rebuilds to 410,303 detailed and 94,474 slim faces. Every row house and street building
    rebuilds to its committed face counts.
 
-Done when: nothing looks different, and all face counts match.
+Done when: the intact models are unchanged (all face counts match), and `House1Ruin` builds (still looking like
+House 1 at this point).
 
-### Step 3: Roof
+### Step 3: Shell with storeys
 
-1. **Aged tiles**: an aged `TILE_PALETTE` (browner, darker, greyer; sun-bleached on the south faces) and stronger
-   cavity dirt. Add lichen as pale grey-yellow spots of 2–6 cm, denser on shaded faces. Add moss in the channel tiles
-   and at the eaves (`moss_cover`). Tiles stay above about 0.08 linear albedo.
-2. **Missing and slipped tiles**: slipped tiles go from 1.5 % to about 6 %, and drop further. About 5 % of tiles are
-   missing, in clusters around the holes and along the ridge and hips, not evenly spread. Tiles at a hole's edge are
-   cut short, tilted or cracked. One to three runs of ridge or hip tiles are gone.
-3. **Holes**: one or two irregular outlines (noise-wobbled, like `place_spalls`), 1.2–2.6 m across, together at most
-   about 12 % of the roof. At least one hole is visible from the reference angle.
-   - Inside each hole: the deck is cut away. Rafters about 10×14 cm at 50 cm centres. Battens about 2.5×6 cm at the
-     tile exposure (0.36 m). Some battens are broken with splintered ends (detailed build only), one or two hang into
-     the hole. Rafter ends are charred where the cause is fire.
-   - Under each hole: an attic floor (boards on joists) at eaves height, with fallen tiles, battens and rubble on it.
-     The inner faces of the walls up to the roof and the underside of the deck are in a dark, rough material. **Both
-     builds need these parts**, because the slim build has no core. The baked AO makes the cavity dark without using
-     black.
-4. **Water**: damp and moss on the tiles below each hole. A rain streak in the grime image on the wall under the
-   nearest eave.
-5. **Roof plants**: grass tufts in the channels and gutters (10–30 cm). One sapling, 0.8–2 m tall (a birch or
-   buddleia shape built with `build_trees.py`), at the chimney base or a hole's rim. These are alpha-clipped cards in
-   a `Weeds` slot.
-6. **Chimney**: 3–6 courses lost in a stepped, broken top, no pot. Leave it out of `chimney_tops`, so it gets no
-   smoke. A few loose bricks on the roof below it, and a soot ring at the top.
-7. **Gutters and downpipes**: one gutter run sags (one end 20–40 cm lower) or has fallen and lies at the foot. One
-   downpipe loses its lower section. Brackets are bent. A black-green streak in the grime image where the water now
-   runs down the wall.
+1. **No core, no fake rooms**: the ruin has no solid core and no dark-room boxes behind the windows. Openings are
+   holes through the wall into real rooms.
+2. **Real wall thickness**: about 0.45 m at the ground floor and 0.35 m above (brick, thinning per storey). It shows
+   in every opening's reveal, at the broken wall tops and at the collapsed corner.
+3. **Floors**: one per storey, boards on joists, with their real depth where an edge shows.
+   - They sag 5–15 cm, most under the roof break.
+   - Two to four rot holes, the biggest in the top floor under the fallen roof, with a smaller one below it, so you
+     see down through the storeys.
+   - At the collapsed corner the floors end in broken joist ends and hanging boards.
+4. **Inside faces**, in both builds:
+   - Patches of old plaster with a faded paint colour per storey (for example faded blue, ochre, green), the rest
+     bare brick.
+   - Ceilings: the undersides of the floors above, seen through the windows.
+   - The chimney breast with a fireplace opening and surround on each storey.
+   - One brick partition wall per storey where it helps the rooms read.
+5. **Bake space**: the inside faces need UV space. Try a separate 2048 "inside" sheet before growing the 4096 house
+   sheet. Inside detail goes only where the camera sees it: through the roof break, the corner and the windows.
+6. **Cutaway and repair**: this is also what phase 3 step 10 (cutaway shells) and a later repaired House 1 build on.
+   Keep the parts per storey, and the roof separate, so a cutaway can hide them.
 
-Done when: from 26 m and from the impression's angle, the roof reads as holed and abandoned.
+Done when: through the windows, the roof break and the collapsed corner, the inside reads as a real house that lost
+part of its roof, not as a box.
 
-### Step 4: Walls
+### Step 4: Roof, wall tops, corner, chimney
 
-1. **Grime image on brick** (after the Step 2 refactor):
-   - Soot plumes above 1–2 burned windows: starting at the window head, fanning out to about 1.5× its width,
-     0.8–2 m tall.
-   - Rain runs below the failed gutter and the roof holes.
-   - Efflorescence (white salt) patches.
-   - Damp at the foot reaching 0.6–0.9 m (today 0.35).
-   - Rust streaks below iron: the balcony, the lantern bracket, shutter hinges.
-   - Green algae under drips and under the ivy.
-2. **Shell crater**: one, on the front, like the impression's between the ground and first floor of the left bay.
-   - An outline of 0.5–0.9 m that steps along the brick courses (the same idea as `build_crack`), one or two bricks
-     deep.
-   - Broken brick ends a little lighter than the weathered face, greyed by the years.
-   - 3–6 radial cracks up to 1.5 m long, a scorch ring in the grime image, and loose bricks missing around it.
-   - Its bricks lie in the rubble below it (Step 7).
-3. **Bullet pockmarks**: 3–5 clusters of 10–40 marks (3–10 cm across, 1–3 cm deep) around the windows and door on
-   the front and right. Detailed build only, baked into colour, normal and AO.
-4. **Cracks**: 3–5 stair-step cracks, wider than today (2–5 cm). At least one runs from the crater to a window
-   corner. Add one long settlement crack down the right side from the eaves.
-5. **Missing masonry**: 2–4 quoin blocks gone (the fallen ones go to the rubble) and heavier chips on the rest.
-   Missing bricks near the eaves and corners, about 0.2–0.5 per m², in clusters.
-6. **Brick colour**: 10–15 % darker and a little less saturated overall, still within PBR range.
+1. **Surviving roof** (back and right slopes, chimney corner):
+   - Tiles from the kit's roof builder with an aged palette (browner, greyer, heavy moss and lichen).
+   - Sag 10–25 cm, more than the intact house's 2.5–5 cm.
+   - About 6 % of tiles missing in clusters, more slipped, and ridge and hip tiles missing in runs.
+2. **The break**: a ragged line across the front and left slopes.
+   - Five to eight grey, cracked rafter ends stick out past the last tiles. Battens hang, and the tiles at the edge
+     have slipped.
+   - The fallen part's tiles, rafters and battens lie on the top floor, grown over with moss and grass. Some have
+     dropped through its hole to the floor below.
+3. **Collapsed corner**: the front-left upper corner fallen in a stepped break down to about the first floor. It
+   follows the brick courses and is rounded by weather. Its rubble lies below, outside and inside, overgrown.
+4. **Wall tops**:
+   - Under the fallen roof: 0.3–1 m lost unevenly, cornice gone, grass, valerian and small shrubs on top.
+   - Under the surviving roof: the eaves and cornice stay, with the gutters gone and rust stains below.
+5. **Chimney**: rises from the surviving roof corner. 3–6 courses lost in a stepped top, no pot. It gets no
+   `chimney_tops` entry, so no smoke.
 
-Done when: each wall tells a readable story (a fire at one window, a shell hit, water from the broken gutter), not
-uniform noise.
+Done when: from 26 m the silhouette reads as half a roof over a broken corner, with the chimney as a landmark.
 
-### Step 5: Windows, shutters, door, balcony
+### Step 5: Wall surfaces
 
-1. **Window fates**: extend `WindowFates` / `assign_window_looks`:
-   - `shattered`: glass gone, 0–2 triangular shards per pane at the corners. This is the majority.
-   - `burned`: charred frame, no curtain, soot above. One or two windows.
-   - `boarded`: 2–4 rough planks with gaps. One, on the ground floor.
-   - `gutted`: casement and frame broken out.
-   - Keep the one bricked-up window.
-2. **Shutters**: new states.
-   - `hanging`: one hinge gone, so the leaf is rotated 15–40° about the hinge that is left and dropped.
-   - `missing`: only the hinge pins are left.
-   - `broken`: 30–60 % of the louvres gone, a stile split.
+1. **Masonry**:
+   - Mortar eroded 1–2 cm deep, so joints read as shadow lines in the bake.
+   - About 8 % of bricks frost-spalled (face gone, rounded).
+   - Lichen spots and green algae bands under drips and on the shaded side.
+   - Rust stains where gutter and downpipe brackets were.
+   - Faint soot only in sheltered spots under a few window heads.
+   - All painted through the shared grime image.
+2. **Shell crater**: one, on the front's left bay, as in the impression, beside the collapsed corner it weakened.
+   0.5–0.9 m, stepping along the brick courses, with its edges rounded and darkened by a century and moss and a plant
+   growing in it. Its radial cracks have widened.
+3. **Cracks**: 3–5 wide stair-step cracks (3–6 cm). One runs from the crater into the collapsed corner, one up the
+   left wall from the tree's roots.
+4. **Missing masonry**: 3–5 quoin blocks gone, heavy wear on the rest. Missing bricks near the broken tops and the
+   collapsed corner, in clusters.
+5. **Colour**: weathered and slightly lighter where the faces eroded, darker and greener where damp. Still within the
+   PBR range.
 
-   Shift the paint weights towards faded, bleached and bare. Closed shutters with gaps show the dark room behind.
-3. **Rags instead of curtains**: shorter, with a torn, jagged bottom edge modelled as geometry (no alpha). Dirty and
-   desaturated. One to three hang out over the sill. Burned windows get none.
-4. **Dark rooms**: without glass the shallow room box shows, so make it 0.6–1.0 m deep for ruined windows. Add a dark
-   floor edge and the end of a fallen beam. It stays a fake box: walkable interiors are phase 3's job.
-5. **Door**: one leaf ajar or hanging with 2–4 planks broken out and darkness behind. Rubble on the threshold, a rusty
-   knocker.
-6. **Balcony**: a rust material with variation per bar, one railing section bent outward, a slab corner broken off.
-   The planter holds dead brown stems or self-seeded weeds, no flowers.
-7. **Lantern and plaque**: the lantern is rusty with broken glass and no `LampGlow` slot. "24" stays, dirty.
+Done when: the walls read as a century old (worn, overgrown), not freshly damaged.
 
-Done when: no window looks lived in, and at least three different window states can be told apart at 26 m.
+### Step 6: Openings
 
-### Step 6: Ivy and weeds
+1. **Window holes**: the stone surrounds and segmental heads survive. Above one or two openings the inner leaf's
+   brick has dropped in a V where a timber lintel rotted. A few surround stones have fallen and lie at the foot.
+2. **Rooms behind them**: real rooms from Step 3, dark under the surviving roof and lit on the open side, so the two
+   halves of the house read differently from outside.
+3. **Fragments**: hinge pins in most openings, a piece of frame in one or two, one rotted shutter leaf on the ground
+   (grey wood, half sunk in the soil).
+4. **Door**: gone. The arched opening has a soil and debris ramp, grass on it.
+5. **Balcony**: the stone slab survives on its corbels, one end chipped. The railing is rusted thin, with a section
+   gone and one hanging. A small plant grows on the slab.
+6. **Plaque**: "24" stays, faded enamel with rusted edges. Its lantern bracket is a rust stub, and the lantern is
+   gone.
 
-1. **Ivy atlas**: `Tools/Art/make_ivy_cards.py`, built on `card_atlas.py` like `make_leaf_cards.py`.
-   - Ivy leaves 5–10 cm with 3–5 lobes, mostly dark glossy green, some yellow, red-brown or dead.
-   - Leaves laid along sprigs, so each card carries 8–15 leaves.
-   - A 2048 atlas with albedo, normal and mask.
-   - For the leaf, either model it in Blender (no licence risk) or use a CC0 scan if Poly Haven or ambientCG has one.
-2. **`kit/ivy.py`**: a seeded grower, with no add-on.
-   - Roots come from the damage plan: the front-right corner, a downpipe, the damp side.
-   - Stems climb with an upward bias, 2–4 cm off the wall. They branch, prefer brick over openings, wrap over sills
-     and the cornice, spill over the eaves onto the roof edge and hang down 0.5–1.5 m in curtains.
-   - Two or three old trunks, 3–6 cm thick, are geometry.
-   - Sprig cards (25–40 cm) face out from the wall with jitter. They are denser low down and on the shaded side.
-     About 10 % are dead or brown.
-3. **The wall under the ivy** is darker and greener in the grime image, so gaps between leaves don't show clean
-   brick.
-4. **Roof ivy is its own part**, so a phase 3 style cutaway can hide it together with the roof.
-5. **Weeds**: clumps 20–60 cm tall (grass, plus broad leaves like dock or nettle) along the plinth and in the rubble.
-   Use a weed atlas from the same card pipeline. Add a few purple flowers, like the impression's.
+Done when: no opening looks like it ever had glass recently, and the rooms behind them read.
+
+### Step 7: Debris and plants inside
+
+1. **On the top floor**: the fallen roof (tiles, rafters, battens) with soil and leaf litter from the tree, moss and
+   grass on it, one small shrub where the light is best.
+2. **Below**: debris that dropped through the floor holes; the corner's rubble on the ground and first floors.
+3. **Plants**: ferns and moss in damp corners where the rain gets in. The rooms under the surviving roof stay mostly
+   bare: dust, a little debris, damp stains.
+
+Done when: looking in through the roof break and the corner reads as a century of decay, and the sheltered rooms
+read as sheltered.
+
+### Step 8: Nature (tree, ivy, weeds)
+
+1. **The tree**: one mature tree on the left side, outside, 14–18 m tall, with a 40–60 cm trunk. Its crown reaches
+   over the fallen roof and the collapsed corner, and stays clear of the front and right facades at the reference
+   angle. A species that colonises ruins, for example ash, sycamore or tree of heaven.
+   - Built with `build_trees.py` as a new species preset, reusing its bark and leaf-card pipeline.
+   - Part of the `House1Ruin` prefab, with the trees' own LODs.
+   - Its roots lift the soil and crack the left wall's foot (Step 5).
+2. **Ivy atlas**: `Tools/Art/make_ivy_cards.py`, built on `card_atlas.py` like `make_leaf_cards.py`.
+   - Climbing ivy leaves of 5–10 cm with 3–5 lobes, plus the rounder, unlobed leaves and berry clusters of old,
+     bushy ivy.
+   - Mostly dark glossy green, some yellow, red-brown or dead.
+   - Sprigs of 8–15 leaves per card, in a 2048 atlas with albedo, normal and mask.
+   - For the leaves, model them in Blender or use a free scan (P6).
+3. **`kit/ivy.py`**: a seeded grower, with no add-on.
+   - Roots come from the damage plan: corners, the damp side.
+   - Stems climb with an upward bias, 2–4 cm off the wall, and branch. They grow over the broken wall tops and into
+     the collapsed corner, up onto the surviving eaves, and hang into the openings.
+   - Three or four old trunks, 10–20 cm thick, are geometry. Bushy heads of old ivy (0.5–1.5 m) sit on the broken
+     wall tops.
+   - Sprig cards (25–40 cm) face out from the wall with jitter. About 10 % are dead or brown.
+   - Coverage is about 75 % of the walls, thinner around the openings so they still read.
+4. **The wall under the ivy** is darker and greener in the grime image, so gaps between leaves don't show clean brick.
+5. **Weeds and wall-top plants**: grass, valerian, small shrubs and brambles from a weed atlas made with the same card
+   pipeline.
 6. **Unity**: `Ivy` and `Weeds` looks in `BakedBuildingLooks` through `HouseMaterialLook.LeafCards`: alpha-clipped,
    double-sided, slight transmission.
    - LOD rule: thin the ivy, don't drop it. LOD1 keeps 50 %, LOD2 keeps 25 % on bigger cards, and the ivy is culled
@@ -284,110 +357,108 @@ Done when: no window looks lived in, and at least three different window states 
    - This is unlike `HousePlants`, which drops flowers below full detail. A large mass of ivy disappearing would pop.
    - EditMode tests for the new rule.
 
-Done when: from 26 m the ivy reads as one living mass grown from its roots, not stickers, and LOD switches don't pop.
+Done when: from 26 m the ivy and the tree read as one century of growth around the house, not stickers, and LOD
+switches don't pop.
 
-### Step 7: Wall foot and rubble
+### Step 9: Wall foot and ground
 
-1. **`kit/rubble.py`**: piles under the crater, under the eaves next to the roof holes, and at the corner where the
-   quoins fell. Each pile is a soil and mortar mound with single bricks (bevelled, some halves), tile shards (cut
-   from `tile_profile`), the fallen quoin blocks and maybe a broken shutter or gutter. Piles are 0.3–0.6 m high and
-   1–2.5 m long (P5).
-2. **Denser debris band**: small glass bits that catch the light, dead leaves, weed tufts.
+1. **Soil build-up**: 10–30 cm of soil against the walls, burying the plinth in places, with grass, brambles and
+   nettles.
+2. **Overgrown rubble**: mounds below the collapsed corner and the broken tops, made in `kit/rubble.py`. Each is a
+   soil mound with bricks, tile shards and fallen stones, half sunk, mossy and grown over.
+3. **The pad**: `CitySpawner` puts House 1 on its own cobble pad. Bury it mostly under soil and grass, with cobbles
+   showing in patches and leaf litter under the tree, using ground decals and grass. Small Unity change; its numbers
+   go in config.
+4. No props and no war debris (P8).
 
-Done when: everything that fell off the house lies below where it fell from.
+Done when: the house sits in the ground like it has for a century.
 
-### Step 8: Bake, export, Unity
+### Step 10: Bake, export, Unity
 
-1. Bake sizes: the house sheet stays at 4096. Try the roof sheet at 4096 if the rafters and hole edges blur at the
-   closest zoom; measure it first (about +48 MB).
-2. Update the Blender preview materials to include the damage layers. They are the source of the baked look: a
-   missing layer bakes too pale.
-3. Add `Ivy` and `Weeds` to `kit.build.UNBAKED_SLOTS`. Glass stays its own slot for the shards. House 1 no longer
-   has `LampGlow`, and `BlenderHouseAssets` drops remaps for missing slots.
-4. In Unity, run `Stilargo → Rebuild House 1`. Check that the prefab GUID is unchanged, so `World.prefab` needs no
-   regeneration.
-5. Check that `BuildingWear.json` roof moss decals don't land over a hole, where they would float. If they do,
-   exclude holes or turn them off for House 1.
-6. The wall-foot decal on the measured footprint stays.
+1. Bake sizes: house sheet 4096, inside sheet 2048 (Step 3) and roof sheet 2048. Measure texture memory.
+2. Update the Blender preview materials with the decay layers. They are the source of the baked look: a missing
+   layer bakes too pale.
+3. Add `Ivy` and `Weeds` to `kit.build.UNBAKED_SLOTS`. The ruin has no `Glass`, `LampGlow`, `PlantPink` or
+   `PlantRed` slots, and `BlenderHouseAssets` drops remaps for slots a model doesn't have.
+4. Unity:
+   - `House1RuinAssets`, like `House1Assets`, using `BakedBuildingLooks.For("House1Ruin")` plus the ivy, weed and
+     tree looks.
+   - `WorldPrefabBuilder` assigns it as the showcase house.
+   - Run `Stilargo → Build World Prefab`. This regenerates `World.prefab`: tell Ci in `CollaborationNotes.md`.
+   - `House1Assets` and the intact model stay; they are no longer referenced, so they aren't in the exe.
+5. Check that `BuildingWear.json` roof moss decals land only on the surviving roof, not over the break, and that the
+   wall-foot decal doesn't float over missing parts.
+6. EditMode tests for any new C#.
 
-### Step 9: Around House 1 (showcase site only)
+### Step 11: Review and measure
 
-1. **Ground**: cracked, broken paving with grass in the cracks; puddle, mud and moss decals (`StreetDecals`
-   kinds); a scorch mark under the crater.
-2. **Props**: 4–6 from the impression: a rusted barrel, an ammo crate, a helmet, shell casings, a steel anti-tank
-   obstacle, sandbags. Later a burnt-out car. Use CC0 scans where they fit. Otherwise build them with the kit and bake
-   them into a shared prop atlas (roll-out Phase F).
-3. A tilted, rusted street lamp.
-4. Wire it as a new `IPlotDressing` for the showcase site, with its numbers in config. This is new code: decide
-   whether it is done here or in R5.
-
-Done when: the exe at the impression's angle reads like the impression.
-
-### Step 10: Review and measure
-
-1. Run both tours (`AssetsTestHouse`, `House1Ruin`). Run `compare_closeups.py` for before vs after and vs the
-   impression.
-2. Give a verdict per element: roof, chimney, gutters, walls, crater, windows, shutters, rags, door, balcony, ivy,
-   weeds, rubble, ground. List what is still wrong first.
+1. Run both tours (`AssetsTestHouse`, `House1Ruin`). Run `compare_closeups.py` for before vs after.
+2. Give a verdict per element: roof, break, corner, wall tops, chimney, inside, floors, walls, crater, openings,
+   balcony, plaque, tree, ivy, weeds, rubble, ground. List what is still wrong first.
 3. Check the budget (below).
-4. Check readability: owner ring, selection, health bar, garrison slot markers, fog edge, the entrance, click
-   picking.
+4. Check readability: the fog-of-war edge and click picking around House 1.
 5. FL approves.
-6. Add a "Damage" section to `house-rollout-checklist.md`, so the roll-out copies the steps. Add a
+6. Add a "Decay" section to `house-rollout-checklist.md`, so the roll-out copies the steps. Add a
    `CollaborationNotes.md` entry.
 
 ## Budget (House 1)
 
 | | Now | Limit |
 |---|---|---|
-| Triangles, LOD0 | 94k | ≤ 140k (house ~100k with rafters and rubble, ivy ≤ 30k, weeds ≤ 10k) |
+| Triangles, LOD0 | 94k | ≤ 180k in all: house ~90k (half the roof's tiles, floors, inside faces, rubble), ivy ≤ 50k, weeds and plants ≤ 15k, tree ≤ 25k |
 | LOD1 | | ≤ 50 % of LOD0 |
-| Material slots | 6 | ≤ 9 (adds Ivy, Weeds) |
-| Texture memory | 937 MB town | + ≤ 40 MB (shared ivy and weed atlases; roof sheet at 4096 only if needed) |
-| GPU, closest zoom | baseline | + ≤ 0.5 ms |
+| Material slots | 6 | ≤ 10 (house, inside and roof sheets, ivy, weeds, tree bark and leaves) |
+| Texture memory | 937 MB town | + ≤ 60 MB (inside sheet, shared ivy and weed atlases; the tree reuses the tree textures) |
+| GPU, closest zoom | baseline | + ≤ 0.7 ms |
 | Town tour frame times | 11.8–21.6 ms | unchanged |
 
 ## After House 1: rolling the look out
 
 | Phase | What | Notes |
 |---|---|---|
-| R1 | **Town-wide cheap pass** (no new models): `ashenOvercast` as default; grade (saturation from +5 to about −10, warm-grey highlights and cool-olive shadows, slightly lower contrast); no chimney smoke or lamp glow on damaged buildings; window-box plants become dead or weeds; denser street decals (cracks, puddles, moss, rubble); post-apocalyptic `clutterKinds`. | Shared settings and the volume profile: log it. |
-| R2 | **Damage profiles for the kit buildings**, tier by tier (P2). Plaster buildings: bigger fallen patches (`PlasterDamage`), soot, ivy. | Memory: 17 types × extra tiers at about 27 MB each is too much. Bake tier variants only for the most common types (corner house: 56 plots). The Weathered tier gets per-copy tints and decals. |
-| R3 | **Ground and roads**: cracked surfaces, potholes, broken setts, grass in cracks, mud, overgrown kerbs. | Absorbs roll-out Phase G. |
-| R4 | **Vegetation**: overgrown meadows reaching into the streets, bushes and saplings in gardens and squares, dead and unpruned trees, ivy on garden walls. | Trees already have their own plan (aaa-graphics-plan). |
-| R5 | **Props**: burnt cars (built in Blender, no brands), barricades, sandbags, anti-tank obstacles, barbed wire, fallen lamps, debris piles; on the canal, sunken boats, algae and debris. | Shared prop atlases (Phase F). |
-| R6 | **Atmosphere**: smoke columns on the horizon (darker, taller versions of `ChimneySmoke` with the atmosphere textures), drifting dust and ash, darker water. | |
+| R1 | **Town-wide cheap pass** (no new models): `ashenOvercast` as default; grade (saturation from +5 to about −10, warm-grey highlights and cool-olive shadows, slightly lower contrast); no chimney smoke or lamp glow; window boxes become weeds; denser street decals (cracks, puddles, moss, soil); no clutter that couldn't last a century. | Shared settings and the volume profile: log it. |
+| R2 | **Decay profiles for the kit buildings**, tier by tier (P2). Plaster buildings: render mostly fallen off, brick and rubble showing. | **Open question first**: Roofless and Collapsed buildings have no floors, but town buildings are garrisoned and phase 3 plans walkable interiors. Which buildings may lose their floors? Memory: 17 types × extra tiers at about 27 MB each is too much, so bake tier variants only for the most common types (corner house: 56 plots). |
+| R3 | **Ground and roads**: streets turned to meadow with tracks, cobbles in patches, kerbs buried, puddles, mud. | Absorbs roll-out Phase G. |
+| R4 | **Vegetation**: mature trees in streets, squares and gardens, shrubs and brambles, overgrown gardens, ivy on garden walls. | Trees already have their own plan (aaa-graphics-plan). |
+| R5 | **Remains that last a century**: rusted car shells with trees through them, fallen lamp posts, collapsed walls; on the canal, sunken boats, reeds and silt. No war debris unless decided then. | Shared prop atlases (Phase F). |
+| R6 | **Atmosphere**: haze, drifting seeds and dust, darker water, birds. | |
 | R7 | **Whole town**: full PhotoTour set, profiling, Graphics-menu fallbacks. | |
 
 ## Tools and free assets
+
+Licences (P6): anything free, including non-commercial (NC), plus our own Blender work. Keep `docs/asset-credits.md`
+up to date (source, author, licence) for everything that isn't CC0 or ours.
 
 | Need | Use | Avoid |
 |---|---|---|
 | Modelling, bake | Blender, headless kit scripts, Cycles bake (as now) | Manual one-off edits that the scripts can't rebuild |
 | Look-dev experiments | Ivy Gen and Cell Fracture extensions, Geometry Nodes (interactive only) | Using them in the build scripts (`--factory-startup`) |
 | Rubble chunk library | Optional: fracture once in Blender and commit to `Tools/Art/Sources/rubble_chunks.blend`; the kit instances the chunks | Fracturing at build time |
-| Textures | Poly Haven, ambientCG (CC0): rust, charred and rotten wood, cracked asphalt, broken concrete, mossy brick, decals (leaks, cracks, stains); via `fetch_cc0_textures.py` | Stock textures with unclear licences |
-| Models | Poly Haven CC0 scans (barrels, crates, rocks, plants) via `fetch_cc0_models.py` | Stylised packs; NC or "engine-only" licences |
-| Leaf and weed atlases | Own Blender-modelled leaves via `card_atlas.py`, or CC0 scans | Single-leaf cards (too many triangles) |
+| Textures | Poly Haven and ambientCG (CC0) first: mossy and weathered brick, rust, rotten wood, soil, decals; other free sources with a credits line | Textures whose licence or author can't be found |
+| Models and scans | Poly Haven (CC0); Sketchfab and similar free models with a credits line | Stylised packs; "no derivatives" (ND) licences, since every asset gets tinted and baked |
+| Leaf and weed atlases | Our own Blender-modelled leaves via `card_atlas.py`, or free scans | Single-leaf cards (too many triangles) |
 | Masks and decals by hand | Krita or GIMP (free); Material Maker (free) for procedural masks | |
-| Unity | HDRP Lit (alpha clip, transmission), HDRP decals, Mesh LODs, existing particles | New packages without asking |
+| Unity | HDRP Lit (alpha clip, transmission), HDRP decals, Mesh LODs | New packages without asking |
 
 ## Risks
 
 | Risk | Mitigation |
 |---|---|
-| Alpha-card overdraw and DLSS shimmer on ivy and weeds | Sprig cards, alpha clip, LOD thinning; check the closest zoom with DLSS on |
+| Alpha-card overdraw and DLSS shimmer on ivy, plants and the tree | Sprig cards, alpha clip, LOD thinning; check the closest zoom with DLSS on |
 | Random draws shift and change other buildings | Separate `ruin_rng`; Step 2 face-count regression check |
-| Texture memory grows with tier variants | Bake variants only for the common types; tints and decals for the light tier |
-| Longer bakes (rafters, rubble, more detail) | Measure in Step 8; keep chunks simple in the slim build |
-| A ruin judged in sunshine looks like a dirty holiday house | Judge in `ashenOvercast` and `clearAfternoon` both |
-| Phase 3 cutaway: roof holes and roof ivy must hide with the roof | Roof damage and roof ivy are separate parts |
-| A brown, monochrome result | Colour accents in the Do list; FL reviews in the exe |
+| Real storeys and inside faces need much more modelling and UV space than a closed house | A separate inside sheet; inside detail only where the camera sees it |
+| The tree hides the house from the RTS camera | It stands on the left; check every tour pose |
+| Texture memory grows with tier variants | Bake variants only for the common types |
+| Longer bakes (inside faces, floors, rubble) | Measure in Step 10; keep chunks simple in the slim build |
+| A ruin judged in sunshine looks wrong | Judge in `ashenOvercast` and `clearAfternoon` both |
+| NC assets stop the game from being sold | `docs/asset-credits.md` lists them, so they can be found and replaced |
+| A brown, monochrome result | Keep it green and alive (Do list); FL reviews in the exe |
 
 ## Touches other work
 
-- **Phase 3 (Ci)**: the start house is a separate grey box for now. Later (phase 3 step 10) the kit needs cutaway
-  shells, so keep roof damage, roof ivy and the attic parts separate from the walls.
+- **Phase 3 (Ci)**: the start house is a separate grey box for now. House 1's real storeys and per-storey shell
+  (Step 3) are a first step towards the cutaway shells that phase 3 step 10 needs.
+- **`World.prefab`**: regenerated in Step 10 to use `House1Ruin`. Tell Ci; don't merge its YAML.
 - **Shared configs**: `Lighting.json` (Step 1), and in R1 `StreetDetail.json` (`chimneySmokeShare`,
   `clutterKinds`), `BuildingWear.json`, `BuildingVariation.json` and the volume profile through
   `PhotorealRenderingSetup`. Log each in `CollaborationNotes.md`.
@@ -396,6 +467,10 @@ Done when: the exe at the impression's angle reads like the impression.
 
 ## Out of scope for now
 
+- **Repairing and occupying House 1**: one day House 1 will be repaired and occupied. When that comes, a repaired
+  variant is built from the same layout and damage plan: a patched roof over the fallen part, mended floors, the
+  corner rebuilt, windows boarded or glazed. The ruin keeps its walls, half its roof and all its floors so that
+  repair is believable.
 - **Reactive damage**: looks that change with the game, such as a heavier look when a house hits the gameplay Ruin
   state (`ClaimedHouse`, `HouseRepair`), a patched look after claiming or repair, or chimney smoke as a sign that a
   house is occupied. Later, once the static look is approved. It needs code, so it needs Ci.
