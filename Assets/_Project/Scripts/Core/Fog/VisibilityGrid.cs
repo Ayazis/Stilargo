@@ -163,6 +163,22 @@ namespace Stilargo.Core.Fog
             return IsInside(x, y) && _states[ToIndex(x, y)] == VisibilityState.Visible;
         }
 
+        /// <summary>
+        /// Whether no obstacle at least as tall as the eyes stands between the two points, traced the same way the fog
+        /// is. Always true before <see cref="UseSightBlocker"/>, like the fog itself.
+        /// </summary>
+        public bool HasLineOfSight(WorldPoint from, WorldPoint to, float eyeHeightMetres)
+        {
+            if (_sightLines == null)
+            {
+                return true;
+            }
+
+            var origin = new FogCell(ToCell(from.X), ToCell(from.Z));
+            var target = new FogCell(ToCell(to.X), ToCell(to.Z));
+            return _sightLines.IsClear(origin, target, _sightLines.EyeLevelOf(eyeHeightMetres));
+        }
+
         private void DemoteVisibleCells()
         {
             for (int i = 0; i < _states.Length; i++)

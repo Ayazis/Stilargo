@@ -18,6 +18,7 @@ namespace Stilargo.UI.Hud
         private readonly VisualElement _shopSection = new VisualElement();
         private readonly Label _claimHint;
         private readonly Button _claimButton;
+        private readonly Button _searchButton;
         private readonly Label _incomeLabel;
         private readonly Label _healthLabel;
         private readonly Label _upkeepLabel;
@@ -35,9 +36,11 @@ namespace Stilargo.UI.Hud
             _messageLabel = _style.CreateLabel(string.Empty);
             _menu = menu ?? throw new ArgumentNullException(nameof(menu));
             _claimButton = _style.CreateButton(FortifyMenu.ClaimLabel, () => _menu.TryClaim());
+            _searchButton = _style.CreateButton(FortifyMenu.SearchLabel, () => _menu.OrderSearch());
             _repairButton = _style.CreateButton(UpkeepMenu.NothingToRepairLabel, () => _menu.Upkeep.Repair());
 
             _claimSection.Add(_claimHint);
+            _claimSection.Add(_searchButton);
             _claimSection.Add(_claimButton);
             _shopSection.Add(_incomeLabel);
             _shopSection.Add(_healthLabel);
@@ -54,9 +57,11 @@ namespace Stilargo.UI.Hud
             bool hasHouse = _menu.HasHouse;
             bool canClaim = _menu.CanClaim;
             bool showsHint = _menu.ShowsClaimHint && _menu.HasFocusedBuilding;
-            HudStyle.SetVisible(parent, hasHouse || canClaim || showsHint);
-            HudStyle.SetVisible(_claimSection, canClaim || showsHint);
+            bool canSearch = _menu.CanOrderSearch;
+            HudStyle.SetVisible(parent, hasHouse || canClaim || showsHint || canSearch);
+            HudStyle.SetVisible(_claimSection, canClaim || showsHint || canSearch);
             HudStyle.SetVisible(_claimHint, showsHint);
+            HudStyle.SetVisible(_searchButton, canSearch);
             HudStyle.SetVisible(_claimButton, canClaim);
             HudStyle.SetVisible(_shopSection, hasHouse);
             // Built only while shown: it is set again in the same frame the hint appears.

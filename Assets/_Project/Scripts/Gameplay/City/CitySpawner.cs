@@ -57,6 +57,11 @@ namespace Stilargo.Gameplay.City
         /// <summary>The placed buildings' chimney pots; empty until <see cref="Construct"/> has run.</summary>
         public ChimneyIndex Chimneys { get; } = new ChimneyIndex();
 
+        private readonly Dictionary<GridPosition, GameObject> _buildingModelsByPlot = new Dictionary<GridPosition, GameObject>();
+
+        /// <summary>Each placed building's visible model, by its plot's minimum corner; empty until <see cref="Construct"/> has run.</summary>
+        public IReadOnlyDictionary<GridPosition, GameObject> BuildingModelsByPlot => _buildingModelsByPlot;
+
         // Plants that lean in the wind (Wind.json).
         private static readonly PropKind[] SwayingKinds =
         {
@@ -278,6 +283,7 @@ namespace Stilargo.Gameplay.City
             int seed = BuildingVariationSettings.SeedFor(frame.Plot.Area.Min);
             GameObject model = Instantiate(_buildingModels.For(frame, seed), frame.GroundCentre, FacingRotation.Of(frame.Plot.Front), transform);
             PropFactory.IgnoredByNavigation(model);
+            _buildingModelsByPlot[frame.Plot.Area.Min] = model;
             _tinter.Tint(model, seed);
             _roofs.Add(RoofOf(model).PlacedAt(frame.GroundCentre, frame.Plot.Front));
             ChimneyTops chimneys = model.GetComponent<ChimneyTops>();

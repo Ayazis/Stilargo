@@ -41,8 +41,18 @@ namespace Stilargo.Gameplay.Mutants
                 throw new InvalidOperationException($"{nameof(MutantDirector)} is already constructed.");
             }
 
+            if (world == null)
+            {
+                throw new ArgumentNullException(nameof(world));
+            }
+
+            if (!world.HasSight)
+            {
+                throw new ArgumentException($"{nameof(MutantWorld)} needs {nameof(MutantWorld.WithSight)} before mutants can spawn.", nameof(world));
+            }
+
             _setup = setup ?? throw new ArgumentNullException(nameof(setup));
-            _world = world ?? throw new ArgumentNullException(nameof(world));
+            _world = world;
             _population = new MutantPopulation(setup.Settings);
             _random = new SystemRandomSource();
         }
@@ -96,11 +106,13 @@ namespace Stilargo.Gameplay.Mutants
 
             AutonomousUnit legs = body.GetComponent<AutonomousUnit>();
             legs.Construct();
+            var senses = new MutantSenses(Settings, _world.SightLine, _world.Shelters);
             UnitCombat combat = CreateCombat();
+            combat.UseTargetFilter(senses);
             var vitals = new SoldierVitals(Settings.MaxHealth, _setup.Injuries, _random);
             body.Construct(new CombatUnitSetup(combat, vitals, _setup.Humans).WithOrders(legs.Orders));
             body.GetComponent<UnitAnimationView>().Construct(combat);
-            AddWanderer(body, home);
+            AddWanderer(body, home, senses);
             _world.Registry.Register(body);
             return body;
         }
@@ -114,11 +126,11 @@ namespace Stilargo.Gameplay.Mutants
             return combat;
         }
 
-        private void AddWanderer(CombatUnit body, Vector3 home)
+        private void AddWanderer(CombatUnit body, Vector3 home, MutantSenses senses)
         {
             var wander = new MutantWander(Settings, _random, home.ToNumerics());
-            var sense = new PreySense(Settings.SightRangeMetres, _setup.Humans);
-            body.gameObject.AddComponent<MutantWanderer>().Construct(body, wander, sense);
+            var mind = new MutantMind(senses, new PreySense(_setup.Humans), _setup.Humans);
+            body.gameObject.AddComponent<MutantWanderer>().Construct(body, wander, mind);
         }
 
         // Mutants bite instead of shoot, so the soldier's muzzle flash and tracer effect must not play.

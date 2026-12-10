@@ -153,6 +153,7 @@ namespace Stilargo.Gameplay.Hill
 
             match.WithPlayerCommander(AiVsAi);
             AiVsAi.Changed += ShowFogForCommandedSides;
+            AiVsAi.Changed += LetCommandedPlayerSearchOnItsOwn;
             if (settings.IsEnabled)
             {
                 MatchSquadSizes();
@@ -170,6 +171,18 @@ namespace Stilargo.Gameplay.Hill
             }
 
             _world.ShownFog.ShowPlayerSide();
+        }
+
+        // The AI never presses the Search button, so while it plays the player's side that side searches on its own.
+        private void LetCommandedPlayerSearchOnItsOwn(bool isAiPlayingBothSides)
+        {
+            if (isAiPlayingBothSides)
+            {
+                _fortifications.Capture.SearchWithoutOrders(Team.Blue);
+                return;
+            }
+
+            _fortifications.Capture.RequireSearchOrders(Team.Blue);
         }
 
         // Any soldier standing on the hill sees farther, recruits of either side included.
@@ -286,7 +299,8 @@ namespace Stilargo.Gameplay.Hill
 
             occupant.Construct(new GarrisonOccupantSetup(_fortifications.Garrisons.Bonuses, autonomous.Orders, _world.RivalVisibilityGrid)
                 .WithBuildingBonus(_fortifications.Garrisons.BuildingBonus)
-                .WithSlotBonusScale(_fortifications.Garrisons.SlotBonusScale));
+                .WithSlotBonusScale(_fortifications.Garrisons.SlotBonusScale)
+                .WithWindows(_fortifications.Garrisons.Windows));
             occupant.RestAs(new TeamSoldier(Team.Red, enemy));
             enemy.AddBonusSource(occupant);
             return new RivalUnitAdapter(enemy, autonomous.Orders, occupant);

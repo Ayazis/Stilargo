@@ -42,6 +42,8 @@ namespace Stilargo.Gameplay.Fortification
         [SerializeField] private FortificationView _fortificationView;
 
         private const string OutlineName = "Selected Building Outline";
+        private const string HighlighterName = "Pointer Highlight";
+        private const string HighlightShaderPath = "SelectionHighlight";
 
         // Kept so the drop-off keeps following the player's base for the whole match.
         private BaseDropOff _baseDropOff;
@@ -119,9 +121,11 @@ namespace Stilargo.Gameplay.Fortification
 
             BuildingSelection = new BuildingSelection();
             InstallBuildingSelection();
+            InstallPointerHighlight(context);
             var target = new ClaimTarget(Claim, new ClaimCandidatePicker(_garrisons.Garrisons.Buildings), BuildingSelection);
             FortifyMenu = new FortifyMenu(target, shop, CreateUpkeepMenu(target, context.Config.HouseIncome))
-                .WithCaptureReport(new CaptureReport(Capture));
+                .WithCaptureReport(new CaptureReport(Capture))
+                .WithSearchOrders(Capture);
             InstallIntel(context.Config.Intel);
             FortifyMenu.WithOwnerReport(new OwnerReport(PlayerOwnership));
             var territoryReport = new TerritoryReport(Territory, TerritoryEffects, context.Config.Territory);
@@ -160,7 +164,8 @@ namespace Stilargo.Gameplay.Fortification
                 .Track(_garrisons.Garrisons.Buildings)
                 .WatchLedger(Ledger)
                 .WithSight(Team.Blue, new VisibilityGridQuery(_world.VisibilityGrid))
-                .WithLootWallet(Team.Blue, _world.Wallet);
+                .WithLootWallet(Team.Blue, _world.Wallet)
+                .RequireSearchOrders(Team.Blue);
             gameObject.AddComponent<CaptureTicker>().Construct(capture);
             return capture;
         }
@@ -215,6 +220,25 @@ namespace Stilargo.Gameplay.Fortification
             var outline = new GameObject(OutlineName, typeof(LineRenderer));
             outline.transform.SetParent(transform, false);
             outline.AddComponent<BuildingSelectionView>().Construct(BuildingSelection, _world.CityLayout.CellSize, _selectionOutlineMaterial);
+        }
+
+        // Added here rather than in the scene, so the scene needs no regenerating. The shader sits in a Resources folder
+        // because nothing in the scene references it, and the build would otherwise leave it out.
+        private void InstallPointerHighlight(GameContext context)
+        {
+            Shader shader = Resources.Load<Shader>(HighlightShaderPath);
+            if (shader == null)
+            {
+                throw new InvalidOperationException($"The highlight shader is missing from Resources/{HighlightShaderPath}.");
+            }
+
+            SelectionController controller = _combat.SelectionController;
+            var picker = new HoverPicker(controller.ViewCamera, _garrisons.Garrisons, _world.City.BuildingModelsByPlot);
+            var setup = new PointerHighlightSetup(context.PlayerInput, controller, BuildingSelection)
+                .WithLook(picker, context.Config.Highlight, shader);
+            var highlighter = new GameObject(HighlighterName);
+            highlighter.transform.SetParent(transform, false);
+            highlighter.AddComponent<PointerHighlighter>().Construct(setup);
         }
 
         // The ticker is added here rather than in the scene, so the scene needs no regenerating for it.

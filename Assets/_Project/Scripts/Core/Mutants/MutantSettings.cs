@@ -141,6 +141,47 @@ namespace Stilargo.Core.Mutants
             return this;
         }
 
+        public const float DefaultViewAngleDegrees = 120f;
+        public const float DefaultAlertMemorySeconds = 4f;
+        public const float DefaultProvokedMemorySeconds = 12f;
+        public const float DefaultEyeHeightMetres = 1.6f;
+
+        private const float FullCircleDegrees = 360f;
+
+        /// <summary>How wide a calm mutant looks ahead, in degrees across; prey outside it goes unnoticed.</summary>
+        public float ViewAngleDegrees { get; private set; } = DefaultViewAngleDegrees;
+
+        /// <summary>How long a mutant keeps watching all around after it last saw prey.</summary>
+        public float AlertMemorySeconds { get; private set; } = DefaultAlertMemorySeconds;
+
+        /// <summary>How long a mutant that was shot at also goes after soldiers inside buildings.</summary>
+        public float ProvokedMemorySeconds { get; private set; } = DefaultProvokedMemorySeconds;
+
+        /// <summary>How high a mutant's eyes are: obstacles at least this tall block its view.</summary>
+        public float EyeHeightMetres { get; private set; } = DefaultEyeHeightMetres;
+
+        public MutantSettings WithSenses(float viewAngleDegrees, float alertMemorySeconds, float provokedMemorySeconds)
+        {
+            if (!(viewAngleDegrees > 0f && viewAngleDegrees <= FullCircleDegrees))
+            {
+                throw new ArgumentOutOfRangeException(nameof(viewAngleDegrees), viewAngleDegrees, "View angle must be in (0, 360] degrees.");
+            }
+
+            RequireNonNegative(alertMemorySeconds, nameof(alertMemorySeconds));
+            RequireNonNegative(provokedMemorySeconds, nameof(provokedMemorySeconds));
+            ViewAngleDegrees = viewAngleDegrees;
+            AlertMemorySeconds = alertMemorySeconds;
+            ProvokedMemorySeconds = provokedMemorySeconds;
+            return this;
+        }
+
+        public MutantSettings WithEyeHeight(float metres)
+        {
+            RequirePositive(metres, nameof(metres));
+            EyeHeightMetres = metres;
+            return this;
+        }
+
         /// <summary>The melee "weapon" the combat code swings for a mutant.</summary>
         public WeaponSettings ToWeaponSettings()
         {

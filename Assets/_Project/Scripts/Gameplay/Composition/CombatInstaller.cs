@@ -253,7 +253,8 @@ namespace Stilargo.Gameplay.Composition
             var area = new NavMeshSpawnArea(mapBounds, humans, mutants.MinSpawnDistanceFromSoldiersMetres);
             var registry = new LiveMutantList(new BothTeamsTargetRegistry(AddPlayerTarget, AddEnemyTarget));
             LiveMutants = registry.Mutants;
-            var world = new MutantWorld(new MutantBodySource(CreateMutantBody), area, registry);
+            var world = new MutantWorld(new MutantBodySource(CreateMutantBody), area, registry)
+                .WithSight(new FogSightLine(_world.VisibilityGrid, mutants.EyeHeightMetres), new GarrisonShelters());
             gameObject.AddComponent<MutantDirector>().Construct(new MutantSpawnSetup(mutants, _injuries, humans), world);
         }
 

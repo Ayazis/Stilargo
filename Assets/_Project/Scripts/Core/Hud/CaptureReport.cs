@@ -9,6 +9,7 @@ namespace Stilargo.Core.Hud
     public sealed class CaptureReport
     {
         private const string NotStartedFormat = "{0}. Garrison units in it to search it.";
+        private const string AwaitingOrderFormat = "{0}. Press Search to clear it room by room.";
         private const string SearchingFormat = "{0}. Searched {1} / {2} rooms ({3}%).";
         private const string PausedFormat = "{0}. Searched {1} / {2} rooms. Garrison units to go on.";
         private const string EnemiesInsideFormat = "{0}. Enemies inside: clear them out first.";
@@ -40,6 +41,11 @@ namespace Stilargo.Core.Hud
             if (search.IsComplete)
             {
                 return string.Format(SearchedFormat, status);
+            }
+
+            if (hasUnitsInside && _capture.AwaitsSearchOrder(building, team))
+            {
+                return string.Format(AwaitingOrderFormat, status);
             }
 
             if (!search.HasStarted)

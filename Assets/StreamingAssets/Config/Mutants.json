@@ -15,5 +15,9 @@
     "minSpawnDistanceFromSoldiersMetres": 45,
     "wanderRadiusMetres": 30,
     "wanderPauseSeconds": 4,
-    "homeDriftMetres": 10
+    "homeDriftMetres": 10,
+    "viewAngleDegrees": 120,
+    "alertMemorySeconds": 4,
+    "provokedMemorySeconds": 12,
+    "eyeHeightMetres": 1.6
 }

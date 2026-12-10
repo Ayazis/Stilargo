@@ -6,6 +6,7 @@ using Stilargo.Core.Economy;
 using Stilargo.Core.Fog;
 using AudioSettings = Stilargo.Core.Audio.AudioSettings;
 using Stilargo.Core.Fortification;
+using Stilargo.Core.Garrison;
 using Stilargo.Core.Hill;
 using Stilargo.Core.Healing;
 using Stilargo.Core.Hud;
@@ -14,6 +15,7 @@ using Stilargo.Core.Interiors;
 using Stilargo.Core.Match;
 using Stilargo.Core.Recruitment;
 using Stilargo.Core.Rival;
+using Stilargo.Core.Selection;
 using Stilargo.Core.Intel;
 using Stilargo.Core.Injuries;
 using Stilargo.Core.Soldiers;
@@ -113,6 +115,24 @@ namespace Stilargo.Gameplay.Composition
         public GameConfig WithMutants(MutantSettings mutants)
         {
             Mutants = mutants ?? throw new ArgumentNullException(nameof(mutants));
+            return this;
+        }
+
+        /// <summary>From <c>Highlight.json</c>; defaults until <see cref="WithHighlight"/> is called.</summary>
+        public HighlightSettings Highlight { get; private set; } = new HighlightSettings();
+
+        public GameConfig WithHighlight(HighlightSettings highlight)
+        {
+            Highlight = highlight ?? throw new ArgumentNullException(nameof(highlight));
+            return this;
+        }
+
+        /// <summary>From <c>Garrison.json</c>; defaults until <see cref="WithGarrison"/> is called.</summary>
+        public GarrisonCombatSettings Garrison { get; private set; } = new GarrisonCombatSettings();
+
+        public GameConfig WithGarrison(GarrisonCombatSettings garrison)
+        {
+            Garrison = garrison ?? throw new ArgumentNullException(nameof(garrison));
             return this;
         }
 

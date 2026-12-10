@@ -10,7 +10,8 @@ namespace Stilargo.Core.Capture
 {
     /// <summary>
     /// Searching and claiming for both teams. A team's units garrisoned in a building search it room by room (faster
-    /// with more searchers) while no enemy is inside; each room may turn up money for that team. A team may claim a
+    /// with more searchers) while no enemy is inside; a team set to <see cref="RequireSearchOrders"/> only does so once
+    /// told to with <see cref="OrderSearch"/>. Each room may turn up money for that team. A team may claim a
     /// building once it has searched it fully, has a unit inside and no enemy is inside. When a house falls, every
     /// team has to search it again.
     /// </summary>
@@ -27,6 +28,8 @@ namespace Stilargo.Core.Capture
         private readonly HashSet<(GarrisonBuilding, Team)> _explored = new HashSet<(GarrisonBuilding, Team)>();
         private readonly Dictionary<Team, IVisibilityQuery> _sightByTeam = new Dictionary<Team, IVisibilityQuery>();
         private readonly Dictionary<Team, Wallet> _walletByTeam = new Dictionary<Team, Wallet>();
+        private readonly HashSet<(GarrisonBuilding, Team)> _searchOrders = new HashSet<(GarrisonBuilding, Team)>();
+        private readonly HashSet<Team> _teamsNeedingOrders = new HashSet<Team>();
         private HouseLedger _ledger;
         private RoomLoot _loot;
 
@@ -78,6 +81,55 @@ namespace Stilargo.Core.Capture
         {
             _walletByTeam[team] = wallet ?? throw new ArgumentNullException(nameof(wallet));
             return this;
+        }
+
+        /// <summary>From now on the team's units only search a building after <see cref="OrderSearch"/> (the player's side).</summary>
+        public BuildingCapture RequireSearchOrders(Team team)
+        {
+            _teamsNeedingOrders.Add(team);
+            return this;
+        }
+
+        /// <summary>From now on the team's units search any building they are in on their own (an AI-commanded side).</summary>
+        public BuildingCapture SearchWithoutOrders(Team team)
+        {
+            _teamsNeedingOrders.Remove(team);
+            return this;
+        }
+
+        /// <summary>True when the team must still be told to search this building before its units inside start.</summary>
+        public bool AwaitsSearchOrder(GarrisonBuilding building, Team team)
+        {
+            return _teamsNeedingOrders.Contains(team) && !_searchOrders.Contains((building, team));
+        }
+
+        /// <summary>True when an order would start a search now: units inside, not owned, not searched and not ordered yet.</summary>
+        public bool CanOrderSearch(GarrisonBuilding building, Team team)
+        {
+            if (building == null)
+            {
+                throw new ArgumentNullException(nameof(building));
+            }
+
+            return AwaitsSearchOrder(building, team)
+                && UnitsInside(building, team) > 0
+                && !IsOwnedBy(building, team)
+                && !SearchOf(building, team).IsComplete;
+        }
+
+        /// <summary>
+        /// Tells the team's units in the building to clear it room by room. The order stands until the search is done
+        /// or the house falls, so units that leave and come back carry on. False when it can't be given now.
+        /// </summary>
+        public bool OrderSearch(GarrisonBuilding building, Team team)
+        {
+            if (!CanOrderSearch(building, team))
+            {
+                return false;
+            }
+
+            _searchOrders.Add((building, team));
+            return true;
         }
 
         public BuildingCapture WithRandom(IRandomSource random)
@@ -193,7 +245,7 @@ namespace Stilargo.Core.Capture
         private void Search(GarrisonBuilding building, Team team, float deltaSeconds)
         {
             int searchers = Math.Min(UnitsInside(building, team), _settings.MaxSearchers);
-            if (searchers == 0 || IsOwnedBy(building, team) || HasEnemiesInside(building, team))
+            if (searchers == 0 || AwaitsSearchOrder(building, team) || IsOwnedBy(building, team) || HasEnemiesInside(building, team))
             {
                 return;
             }
@@ -250,6 +302,7 @@ namespace Stilargo.Core.Capture
             foreach (Team team in Teams)
             {
                 _searches.Remove((building, team));
+                _searchOrders.Remove((building, team));
             }
         }
     }
