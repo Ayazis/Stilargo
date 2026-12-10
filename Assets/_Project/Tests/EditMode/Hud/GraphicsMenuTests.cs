@@ -47,6 +47,31 @@ namespace Stilargo.Tests.EditMode.Hud
         }
 
         [Test]
+        public void ResolutionSlider_OnlyPendsUntilApplied()
+        {
+            GraphicsMenuSlider resolution = _menu.Sections[2].Sliders[0];
+
+            resolution.SetStep(0);
+
+            Assert.AreEqual(GraphicsFixtures.FullHd, _options.Choices.Display.Size);
+            Assert.AreEqual("Resolution: 1280 × 720 (not applied yet)", resolution.Label);
+            Assert.AreEqual(0, resolution.Step);
+        }
+
+        [Test]
+        public void ApplyingTheResolution_ChangesTheScreenSize()
+        {
+            GraphicsMenuSlider resolution = _menu.Sections[2].Sliders[0];
+            GraphicsMenuItem apply = _menu.Sections[2].Items[0];
+            resolution.SetStep(0);
+
+            apply.Activate();
+
+            Assert.AreEqual(GraphicsFixtures.Hd, _options.Choices.Display.Size);
+            Assert.AreEqual("Resolution: 1280 × 720", resolution.Label);
+        }
+
+        [Test]
         public void RenderScaleLabel_NamesTheStep()
         {
             Assert.AreEqual("Render scale: Quality (67 %)", _menu.RenderScaleLabel);
