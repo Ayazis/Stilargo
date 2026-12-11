@@ -14,8 +14,16 @@ namespace Stilargo.Tests.EditMode.Mutants
         private const float AlertSeconds = 4f;
         private const float ProvokedSeconds = 12f;
 
-        private readonly FakeSightLine _sightLine = new FakeSightLine();
-        private readonly FakeShelters _shelters = new FakeShelters();
+        private FakeSightLine _sightLine;
+        private FakeShelters _shelters;
+
+        // NUnit reuses one fixture instance for all tests, so the fakes must be fresh per test.
+        [SetUp]
+        public void CreateFakes()
+        {
+            _sightLine = new FakeSightLine();
+            _shelters = new FakeShelters();
+        }
 
         private MutantSenses CreateSenses()
         {

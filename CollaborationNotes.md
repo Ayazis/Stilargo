@@ -839,3 +839,19 @@ Plan: `docs/graphics-menu-plan.md`.
   `Core/Fog` (floor-aware interior sight). We regenerate, never merge scene/prefab YAML.
 - `GameConcept.md` 5.1 updated: furniture now blocks movement and sight. Docs only so far; no code, scene or prefab
   changes.
+
+### 2026-12-11 · Ci via Claude (Unity 6000.7.0f1, branch `feature/unity-6000.7`)
+
+**@FL: the project moves from Unity 6000.6.10f1 to 6000.7.0f1. Install it (with Windows Build Support) before
+pulling; opening with 6000.6 would downgrade.** Done by opening the project once in batch mode; nothing hand-edited.
+- Packages: HDRP 17.6.0 → 17.7.0, Input System 1.20.1 → 6.7.0, AI Navigation 2.0.16 → 2.0.17, Test Framework
+  1.8.0 → 1.9.0, Visual Studio 2.0.26 → 2.0.29; new built-in modules `localizationruntime`, `smartstrings`,
+  `spritemask`. New `ProjectSettings/PackageManager.policy` (written by Unity).
+- Rewritten by Unity: `ProjectVersion.txt`, `ShaderGraphSettings.asset`, `ProjectAuditorSettings.asset`,
+  `GraphicsSettings.asset` and `MultiplayerManager.asset` (new default fields only), new
+  `ProjectSettings/Packages/com.unity.dedicated-server/ContentSelectionSettings.asset`,
+  `HDRenderPipelineGlobalSettings.asset`, `Settings/HdrpPipeline.asset`. If your graphics branches change the last
+  two, re-run `Apply Photoreal Rendering Settings` after merging instead of merging their YAML.
+- `MutantSensesTests` shared its fakes across tests (NUnit reuses the fixture); Test Framework 1.9 runs them in
+  another order, so two tests failed. The fakes are now created per test (`[SetUp]`). 1665 EditMode tests green.
+- Please check the visuals in the exe (fog pass, selection outline, DLSS, lighting): HDRP 17.7 may change them.
