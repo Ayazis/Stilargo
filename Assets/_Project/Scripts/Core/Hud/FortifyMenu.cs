@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Stilargo.Core.Capture;
 using Stilargo.Core.Fortification;
 using Stilargo.Core.Garrison;
 
@@ -15,6 +16,7 @@ namespace Stilargo.Core.Hud
         public const string ClaimHint = "Click a building, or garrison units in one, to search and claim it.";
         public const string SelectedClaimHint = "Garrison units in this building to search and claim it.";
         public const string ClaimLabel = "Claim this building";
+        public const string SearchLabel = "Search this building";
 
         private static readonly IReadOnlyDictionary<PurchaseResult, string> ResultMessages = new Dictionary<PurchaseResult, string>
         {
@@ -30,6 +32,7 @@ namespace Stilargo.Core.Hud
         private readonly FortificationShop _shop;
         private CaptureReport _captureReport;
         private OwnerReport _ownerReport;
+        private BuildingCapture _searchOrders;
 
         public FortifyMenu(ClaimTarget target, FortificationShop shop, UpkeepMenu upkeep)
         {
@@ -97,6 +100,29 @@ namespace Stilargo.Core.Hud
             ClaimedHouse house = RequireSelectedHouse();
             string houseName = _target.IsSelectedTheBase ? HudText.BaseName : HudText.HouseName;
             return HudText.HouseHealth(houseName, house.CurrentHealth, house.MaxHealth);
+        }
+
+        /// <summary>True when the squad is inside the focused building and could be told to search it now.</summary>
+        public bool CanOrderSearch
+        {
+            get
+            {
+                GarrisonBuilding building = _target.FocusedBuilding;
+                return _searchOrders != null && building != null && _searchOrders.CanOrderSearch(building, _target.Team);
+            }
+        }
+
+        /// <summary>Lets the menu tell the squad to search the focused building; without it there is no search button.</summary>
+        public FortifyMenu WithSearchOrders(BuildingCapture capture)
+        {
+            _searchOrders = capture ?? throw new ArgumentNullException(nameof(capture));
+            return this;
+        }
+
+        /// <summary>Tells the squad inside the focused building to clear it room by room; false when it can't now.</summary>
+        public bool OrderSearch()
+        {
+            return CanOrderSearch && _searchOrders.OrderSearch(_target.FocusedBuilding, _target.Team);
         }
 
         /// <summary>Claims the building holding the most garrisoned units; false when there is none or it is already claimed.</summary>

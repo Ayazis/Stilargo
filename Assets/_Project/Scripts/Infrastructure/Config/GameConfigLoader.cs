@@ -26,6 +26,8 @@ namespace Stilargo.Infrastructure.Config
                 .WithHud(HudConfig.Load())
                 .WithSound(SoundConfig.Load())
                 .WithMutants(MutantsConfig.Load())
+                .WithHighlight(HighlightConfig.Load())
+                .WithGarrison(GarrisonConfig.Load())
                 .WithTerritory(TerritoryConfig.Load())
                 .WithMatch(MatchConfig.Load())
                 .WithTraining(TrainingConfig.Load())

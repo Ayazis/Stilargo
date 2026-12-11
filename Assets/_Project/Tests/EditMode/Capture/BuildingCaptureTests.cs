@@ -176,6 +176,77 @@ namespace Stilargo.Tests.EditMode.Capture
             Assert.Throws<ArgumentOutOfRangeException>(() => _capture.Tick(-1f));
         }
 
+        [Test]
+        public void SearchOrders_WithoutAnOrderUnitsInsideDoNotSearch()
+        {
+            _capture.RequireSearchOrders(Team.Blue);
+            Enter(Team.Blue);
+
+            _capture.Tick(Rooms * SecondsPerRoom);
+
+            Assert.IsFalse(_capture.SearchOf(_building, Team.Blue).HasStarted);
+            Assert.IsTrue(_capture.CanOrderSearch(_building, Team.Blue));
+            Assert.IsFalse(_blue.CanClaim(_building));
+        }
+
+        [Test]
+        public void SearchOrders_AfterAnOrderTheSearchRunsAndTheClaimOpens()
+        {
+            _capture.RequireSearchOrders(Team.Blue);
+            Enter(Team.Blue);
+
+            Assert.IsTrue(_capture.OrderSearch(_building, Team.Blue));
+            _capture.Tick(Rooms * SecondsPerRoom);
+
+            Assert.IsTrue(_capture.SearchOf(_building, Team.Blue).IsComplete);
+            Assert.IsTrue(_blue.TryClaim(_building));
+        }
+
+        [Test]
+        public void SearchOrders_CannotBeGivenWithNobodyInside()
+        {
+            _capture.RequireSearchOrders(Team.Blue);
+
+            Assert.IsFalse(_capture.OrderSearch(_building, Team.Blue));
+        }
+
+        [Test]
+        public void SearchOrders_CannotBeGivenTwice()
+        {
+            _capture.RequireSearchOrders(Team.Blue);
+            Enter(Team.Blue);
+            _capture.OrderSearch(_building, Team.Blue);
+
+            Assert.IsFalse(_capture.CanOrderSearch(_building, Team.Blue));
+        }
+
+        [Test]
+        public void SearchOrders_AnOrderOutlastsUnitsLeavingAndComingBack()
+        {
+            _capture.RequireSearchOrders(Team.Blue);
+            FakeOccupant unit = Enter(Team.Blue);
+            _capture.OrderSearch(_building, Team.Blue);
+            _capture.Tick(SecondsPerRoom);
+            _building.Release(unit);
+
+            Enter(Team.Blue);
+            _capture.Tick(SecondsPerRoom);
+
+            Assert.IsTrue(_capture.SearchOf(_building, Team.Blue).IsComplete);
+        }
+
+        [Test]
+        public void SearchOrders_ATeamSearchingWithoutOrdersNeedsNone()
+        {
+            _capture.RequireSearchOrders(Team.Blue).SearchWithoutOrders(Team.Blue);
+            Enter(Team.Blue);
+
+            _capture.Tick(SecondsPerRoom);
+
+            Assert.IsTrue(_capture.SearchOf(_building, Team.Blue).HasStarted);
+            Assert.IsFalse(_capture.CanOrderSearch(_building, Team.Blue));
+        }
+
         private FakeOccupant Enter(Team team)
         {
             var unit = new FakeOccupant(team);

@@ -9,37 +9,27 @@ namespace Stilargo.Tests.EditMode.Mutants
 {
     public sealed class PreySenseTests
     {
-        private const float SightMetres = 25f;
         private const float HumanHealth = 100f;
 
-        private static PreySense SenseOf(ICombatTarget human)
+        [Test]
+        public void TryFindNearest_PicksTheClosestLivingHuman()
         {
-            return new PreySense(SightMetres, new List<ICombatTarget> { human });
+            var far = new FakeCombatTarget(new Vector3(40f, 0f, 0f), HumanHealth);
+            var near = new FakeCombatTarget(new Vector3(10f, 0f, 0f), HumanHealth);
+            var sense = new PreySense(new List<ICombatTarget> { far, near });
+
+            Assert.IsTrue(sense.TryFindNearest(Vector3.Zero, out Vector3 prey));
+            Assert.AreEqual(near.Position, prey);
         }
 
         [Test]
-        public void SeesPrey_TrueForALivingHumanInSight()
-        {
-            PreySense sense = SenseOf(new FakeCombatTarget(new Vector3(10f, 0f, 0f), HumanHealth));
-
-            Assert.IsTrue(sense.SeesPrey(Vector3.Zero));
-        }
-
-        [Test]
-        public void SeesPrey_FalseForAHumanOutOfSight()
-        {
-            PreySense sense = SenseOf(new FakeCombatTarget(new Vector3(40f, 0f, 0f), HumanHealth));
-
-            Assert.IsFalse(sense.SeesPrey(Vector3.Zero));
-        }
-
-        [Test]
-        public void SeesPrey_IgnoresTheDead()
+        public void TryFindNearest_IgnoresTheDead()
         {
             var human = new FakeCombatTarget(new Vector3(5f, 0f, 0f), HumanHealth);
             human.TakeDamage(HumanHealth);
+            var sense = new PreySense(new List<ICombatTarget> { human });
 
-            Assert.IsFalse(SenseOf(human).SeesPrey(Vector3.Zero));
+            Assert.IsFalse(sense.TryFindNearest(Vector3.Zero, out _));
         }
     }
 }

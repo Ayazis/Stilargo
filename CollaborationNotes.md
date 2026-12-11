@@ -85,6 +85,14 @@ Scratchpad for Ci and FL: heads-ups, shared-file changes, questions and handover
 **@Ci: `Lighting.json` has a new preset, `ashenOvercast`, and a new optional preset key, `isLeftOutOfRandom`. No scene or prefab change.**
 - The new preset is only for the House 1 ruin tour (`Tools/PhotoTours/House1Ruin.json`). `isLeftOutOfRandom: true` keeps it out of matches with `presetName: "random"` (`LightingPreset.IsPickedAtRandom`).
 
+### 2026-12-10 · via Claude (hover outline, selection flash, mutant sight, branch `feature/hover-highlight-mutant-sight`)
+
+**@both: `UnitCombat` gained `UseTargetFilter(ITargetFilter)`; new `Highlight.json`; `Mutants.json` has new keys. No scene, prefab or ProjectSettings change.**
+- Hover: `PointerHighlighter` (added by `FortificationInstaller`) outlines the unit, enemy or building under the pointer in white and swaps the cursor (brackets = select, crosshair = enemy). Newly selected units/buildings flash white. Drawn by `SelectionHighlightPass` (HDRP custom pass, before post) with `Art/Shaders/Resources/SelectionHighlight.shader`, loaded via `Resources` because nothing in the scene references it. `CitySpawner.BuildingModelsByPlot` maps plots to building models.
+- Windows (same branch): `GarrisonSlotGenerator` now puts windows on every wall that looks over open ground, not only road walls (walls against another building get none), so buildings have more slots. A window only shoots through its arc (`Garrison.json` `windowFireArcDegrees`, roofs all round) via `WindowFireFilter` on the soldier's `UnitCombat`; `WindowGunner` moves a garrisoned soldier to a free slot facing the nearest visible enemy (`GarrisonBuilding.TryMove`, `GarrisonOccupant.MoveToSlot`, cooldown `windowSwitchCooldownSeconds`). Enabled through `GarrisonOccupantSetup.WithWindows` for both sides.
+- Search order (same branch): Blue now searches only after the "Search this building" button (`BuildingCapture.RequireSearchOrders`/`OrderSearch`, `FortifyMenu.WithSearchOrders`). Red, and Blue while AI-vs-AI is on, still search on their own.
+- Mutants: `MutantSenses` (an `ITargetFilter`) gives them a view cone (`viewAngleDegrees`), line of sight over the fog's building heights (`VisibilityGrid.HasLineOfSight`), an alert memory after seeing prey (all-round view) and a provoked memory after being shot at or hurt. Calm mutants ignore garrisoned soldiers. `PreySense` now only finds the nearest prey for home drift.
+
 ### 2026-12-09 · FL via Claude (hill off, more monsters, one unarmed soldier, branch `feature/river-divides-sides`)
 
 **@Ci: `Main.unity` was regenerated with `Recreate Main Scene` (one starting soldier, was six); don't merge its YAML, regenerate instead. `Hill.json`, `Mutants.json`, `Combat.json` changed.**
@@ -919,3 +927,19 @@ Plan: `docs/graphics-menu-plan.md`.
   (Sonnet, high; was Opus, medium until the usage check of 2026-12-11), `art-reviewer` (Opus, medium, capped at ~25 tool calls), `unity-build` (Sonnet, low), next to `unity-tests` and `photo-tour`.
 - `CLAUDE.md` has a new section "Art work: route stages to agents" with the table and the loop. @Ci: it only applies
   to art work; say if you want your own stages routed the same way.
+
+### 2026-12-11 · Ci via Claude (Unity 6000.7.0f1, branch `feature/unity-6000.7`)
+
+**@FL: the project moves from Unity 6000.6.10f1 to 6000.7.0f1. Install it (with Windows Build Support) before
+pulling; opening with 6000.6 would downgrade.** Done by opening the project once in batch mode; nothing hand-edited.
+- Packages: HDRP 17.6.0 → 17.7.0, Input System 1.20.1 → 6.7.0, AI Navigation 2.0.16 → 2.0.17, Test Framework
+  1.8.0 → 1.9.0, Visual Studio 2.0.26 → 2.0.29; new built-in modules `localizationruntime`, `smartstrings`,
+  `spritemask`. New `ProjectSettings/PackageManager.policy` (written by Unity).
+- Rewritten by Unity: `ProjectVersion.txt`, `ShaderGraphSettings.asset`, `ProjectAuditorSettings.asset`,
+  `GraphicsSettings.asset` and `MultiplayerManager.asset` (new default fields only), new
+  `ProjectSettings/Packages/com.unity.dedicated-server/ContentSelectionSettings.asset`,
+  `HDRenderPipelineGlobalSettings.asset`, `Settings/HdrpPipeline.asset`. If your graphics branches change the last
+  two, re-run `Apply Photoreal Rendering Settings` after merging instead of merging their YAML.
+- `MutantSensesTests` shared its fakes across tests (NUnit reuses the fixture); Test Framework 1.9 runs them in
+  another order, so two tests failed. The fakes are now created per test (`[SetUp]`). 1665 EditMode tests green.
+- Please check the visuals in the exe (fog pass, selection outline, DLSS, lighting): HDRP 17.7 may change them.

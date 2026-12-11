@@ -27,6 +27,10 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private float wanderRadiusMetres = MutantSettings.DefaultWanderRadiusMetres;
         [SerializeField] private float wanderPauseSeconds = MutantSettings.DefaultWanderPauseSeconds;
         [SerializeField] private float homeDriftMetres = MutantSettings.DefaultHomeDriftMetres;
+        [SerializeField] private float viewAngleDegrees = MutantSettings.DefaultViewAngleDegrees;
+        [SerializeField] private float alertMemorySeconds = MutantSettings.DefaultAlertMemorySeconds;
+        [SerializeField] private float provokedMemorySeconds = MutantSettings.DefaultProvokedMemorySeconds;
+        [SerializeField] private float eyeHeightMetres = MutantSettings.DefaultEyeHeightMetres;
 
         public static MutantSettings Load()
         {
@@ -46,7 +50,9 @@ namespace Stilargo.Infrastructure.Config
                     .WithPopulation(startGroupCount, endGroupCount, thinOutMinutes)
                     .WithSpawning(spawnIntervalSeconds, minSpawnDistanceFromSoldiersMetres)
                     .WithWander(wanderRadiusMetres, wanderPauseSeconds)
-                    .WithHomeDrift(homeDriftMetres);
+                    .WithHomeDrift(homeDriftMetres)
+                    .WithSenses(viewAngleDegrees, alertMemorySeconds, provokedMemorySeconds)
+                    .WithEyeHeight(eyeHeightMetres);
             }
             catch (ArgumentException exception)
             {

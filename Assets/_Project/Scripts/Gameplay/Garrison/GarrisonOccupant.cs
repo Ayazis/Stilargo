@@ -16,7 +16,7 @@ namespace Stilargo.Gameplay.Garrison
     /// While garrisoned the NavMeshAgent is off, so the unit stays put and only fires.
     /// </summary>
     [RequireComponent(typeof(NavMeshAgent))]
-    public sealed class GarrisonOccupant : MonoBehaviour, IPositionBonusSource, IHealable
+    public sealed class GarrisonOccupant : MonoBehaviour, IPositionBonusSource, IHealable, IGarrisonSeat
     {
         private const float DefaultArrivalRadiusMetres = 1.5f;
         private const float DefaultHalfHeightMetres = 1f;
@@ -37,6 +37,9 @@ namespace Stilargo.Gameplay.Garrison
         public bool IsGarrisoned => CurrentSlot != null;
 
         public GarrisonSlot CurrentSlot { get; private set; }
+
+        /// <summary>The building the unit holds a slot in; null while it is outside.</summary>
+        public GarrisonBuilding OccupiedBuilding => _occupiedBuilding;
 
         public PositionBonus CurrentBonus => IsGarrisoned ? SlotBonus(CurrentSlot).Combine(BuildingBonus()) : PositionBonus.None;
 
@@ -79,6 +82,10 @@ namespace Stilargo.Gameplay.Garrison
 
             _setup = setup;
             CacheComponents();
+            if (setup.Windows != null)
+            {
+                FightFromWindows(setup.Windows);
+            }
         }
 
         /// <summary>Walks to the entrance and takes a free slot; stays at the entrance when the building is full.</summary>
@@ -98,6 +105,24 @@ namespace Stilargo.Gameplay.Garrison
             Leave();
             _pendingBuilding = building;
             _setup.Orders.MoveTo(building.Entrance);
+        }
+
+        /// <summary>Steps to another free slot of the building it is in, e.g. a window facing the enemy; false when it can't.</summary>
+        public bool MoveToSlot(GarrisonSlot slot)
+        {
+            if (slot == null)
+            {
+                throw new ArgumentNullException(nameof(slot));
+            }
+
+            if (_occupiedBuilding == null || !_occupiedBuilding.TryMove(this, slot))
+            {
+                return false;
+            }
+
+            UnregisterRooftopVision();
+            TakeSlot(slot);
+            return true;
         }
 
         /// <summary>Leaves the current building, or cancels walking to one.</summary>
@@ -176,14 +201,33 @@ namespace Stilargo.Gameplay.Garrison
         private void Occupy(GarrisonBuilding building, GarrisonSlot slot)
         {
             _occupiedBuilding = building;
-            CurrentSlot = slot;
 
             // Orders must be idle before the agent goes off, or they keep querying a disabled agent.
             _setup.Orders.Stop();
             _agent.enabled = false;
+            TakeSlot(slot);
+        }
+
+        private void TakeSlot(GarrisonSlot slot)
+        {
+            CurrentSlot = slot;
             _transform.position = StandingPivot(slot.Position.ToUnity());
             _transform.rotation = Quaternion.LookRotation(slot.Facing.ToUnity(), Vector3.up);
             RegisterRooftopVision(slot);
+        }
+
+        // Shoots only through its window's arc, and moves to a window facing the nearest enemy its side can see.
+        private void FightFromWindows(GarrisonCombatSettings windows)
+        {
+            CombatUnit unit = GetComponent<CombatUnit>();
+            if (unit == null || unit.Combat == null)
+            {
+                throw new InvalidOperationException($"{name} needs a constructed {nameof(CombatUnit)} before it can fight from windows.");
+            }
+
+            var arc = new FireArc(windows);
+            unit.Combat.UseTargetFilter(new WindowFireFilter(this, arc));
+            gameObject.AddComponent<WindowGunner>().Construct(this, new WindowSwitcher(windows, arc), new VisibilityGridQuery(_setup.VisibilityGrid));
         }
 
         private void RegisterRooftopVision(GarrisonSlot slot)

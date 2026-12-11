@@ -27,6 +27,15 @@ namespace Stilargo.Gameplay.Garrison
         /// <summary>How much of the slot bonus the building lets the unit keep; the full bonus until <see cref="WithSlotBonusScale"/>.</summary>
         public ISlotBonusScale SlotBonusScale { get; private set; }
 
+        /// <summary>Window fire arcs and switching; without it a garrisoned unit shoots all round and never changes slot.</summary>
+        public GarrisonCombatSettings Windows { get; private set; }
+
+        public GarrisonOccupantSetup WithWindows(GarrisonCombatSettings windows)
+        {
+            Windows = windows ?? throw new ArgumentNullException(nameof(windows));
+            return this;
+        }
+
         public GarrisonOccupantSetup WithSlotBonusScale(ISlotBonusScale scale)
         {
             SlotBonusScale = scale ?? throw new ArgumentNullException(nameof(scale));

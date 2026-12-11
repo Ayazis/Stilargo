@@ -39,6 +39,12 @@ namespace Stilargo.Gameplay.Selection
 
         public SelectionDrag Drag { get; private set; }
 
+        /// <summary>The camera clicks are cast from; null until <see cref="Construct"/>.</summary>
+        public UnityEngine.Camera ViewCamera => _camera;
+
+        /// <summary>True while the pointer is over the HUD, where clicks select nothing.</summary>
+        public bool IsPointerOverUi => _uiPointerBlocker.IsPointerOverUi;
+
         /// <summary>Raised for a click (not a box drag) that hit something other than a unit, with the point it hit.</summary>
         public event Action<Vector3> WorldClicked;
 
