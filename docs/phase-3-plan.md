@@ -37,9 +37,10 @@ Each step is one playable change with EditMode tests for its Core rules, tunable
    - `InteriorLayout`: per floor a cell grid; rooms as rectangles; walls, doors, windows and stairs as edges between cells; furniture as cells that block movement and/or sight (tall vs low).
    - A seeded planner builds it from the plot and the `Interiors.json` templates. Existing `BuildingInterior` rooms map onto layout rooms, so search, garrison slots and the building panel keep working.
    - Config: `Interiors.json` gains a layout section (cell size, room sizes, storey height, door and window widths, furniture density per room kind).
-   - Nothing visible yet.
+   - **Work on one isolated house first.** The layout targets a single start house standing alone on open ground somewhere on the map (on the player's side of the river, away from other buildings; position and size from config). With no neighbours around it, the progress is much easier to see in the exe. Interiors for town houses come later (step 10).
+   - Nothing visible yet beyond that house's plot being reserved.
 2. **Start house: big, built and walkable**
-   - One plot near the player's entry becomes the start house, larger than the town's houses (size from config).
+   - The isolated house from step 1 becomes the start house, larger than the town's houses (size from config).
    - Grey-box geometry generated from the layout with `HdrpMaterials`: walls, doors, stairs, windows, furniture. Placeholder materials are easy to swap for FL's kit.
    - NavMesh through its doors and stairs. The starting soldier spawns in one room.
    - Camera cutaway: roof and upper floors hidden, near walls cut to stubs, one floor viewed at a time.
