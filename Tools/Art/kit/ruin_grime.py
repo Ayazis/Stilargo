@@ -118,7 +118,7 @@ class RuinWall:
     def stem_pixels(self, ivy):
         """The (row, column) of the ivy's stem points that lie against this wall."""
         side, painter = self.side, self.painter
-        for points, _, _ in ivy.stems:
+        for points in ivy.shoots:
             for point in points:
                 offset = point - side.origin
                 s = offset.dot(side.along)

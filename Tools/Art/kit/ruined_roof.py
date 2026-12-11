@@ -10,9 +10,10 @@ from mathutils import Vector, noise
 from kit import state
 from kit.broken_wall import chance
 from kit.damage_plan import BRICK_COURSE, is_inside, roof_break
+from kit.materials import ROOF_MOSS_ATTRIBUTE
 from kit.roof import (TILE_DECK_DEPTH, build_ridge_tiles, build_tiled_surface, eave_height, roof_faces,
                       roof_height_at, roof_shape)
-from kit.weeds import FERN, GRASS, WeedSpot
+from kit.weeds import FERN, GRASS, KEEP_LEDGE, WeedSpot
 
 # The break wanders off the plan's straight line, broadly and finely: (waves per metre, metres).
 BREAK_RAGGEDNESS = ((0.35, 0.45), (1.7, 0.16))
@@ -51,6 +52,33 @@ CHIMNEY_BRICK = 0.225
 CHIMNEY_WALL = 0.22
 CHIMNEY_LOST_COURSES = (2, 8)
 CHIMNEY_LOSS_ANGLE = math.radians(200.0)  # the side that lost most: towards the fallen roof
+# The top wanders a course or two round the stack (waves per metre), so it breaks in a ragged slope, not in steps.
+CHIMNEY_WANDER_COURSES = 1.6
+CHIMNEY_WANDER_WAVES = 3.5
+CHIMNEY_JOINT = 0.008
+# This share of the top bricks came loose: one end lifted by up to this much, out by up to that (metres), tilted.
+CHIMNEY_LOOSE_SHARE = 0.25
+CHIMNEY_LOOSE_LIFT = 0.04
+CHIMNEY_LOOSE_OUT = 0.03
+CHIMNEY_LOOSE_TILT = 0.5
+# A fragment of the stone crown (length, width, thickness), this share of the stack's reach in from the side that lost
+# least, tipped this much; loose bricks lying on the side that lost most; the tuft on top.
+CHIMNEY_CROWN = (0.5, 0.28, 0.07)
+CHIMNEY_CROWN_OUT = 0.55
+CHIMNEY_CROWN_TIP = 0.2
+CHIMNEY_LOOSE_BRICKS = 3
+CHIMNEY_BRICK_SECTION = (0.105, 0.065)
+CHIMNEY_WEED_SCALE = 0.55
+CHIMNEY_KEY = 105
+# The body's corners weathered brick by brick: each corner is a column a half brick along the walls that run along x
+# and a wall thick along y, laid course by course from where the roof meets it. Of its courses a share (at the roof,
+# at the top) is worn back on both faces by up to this much (metres), and of those this share lost nearly whole.
+CHIMNEY_CORNER = CHIMNEY_BRICK / 2
+CHIMNEY_CORNER_DAMAGED = (0.2, 0.5)
+CHIMNEY_CORNER_WEAR = (0.015, 0.04)
+CHIMNEY_CORNER_LOST = 0.3
+CHIMNEY_CORNER_LOST_DEPTH = (0.6, 1.0)  # share of the column's width, along x and along y
+CHIMNEY_CORNERS = ((-1, -1), (1, -1), (1, 1), (-1, 1))
 FLUE_SOOT_DEPTH = 0.7
 # Weeds on the surviving roof: tested every this far, rooted in the holes of missing tiles with this chance, and on
 # the tiles along the lowest courses (this far up from the eave), where moss and silt gather, with this chance.
@@ -62,6 +90,20 @@ ROOF_WEED_BACK = 0.4  # none this close to the break
 ROOF_WEED_SCALE = (0.45, 0.95)
 ROOF_FERN_SHARE = 0.15
 ON_TILES = 0.04  # a tuft on the tiles roots this far above their reference sheet
+# The roof's moss field (kit.materials.RoofMoss): moss where low-frequency noise over the roof (in [-1, 1], mostly
+# within +-0.6) rises above a threshold set by how good the spot is for moss: at this threshold where moss would cover
+# everything, at minus it where nothing; the patches' edges this soft (noise units).
+MOSS_THRESHOLD_SPREAD = 0.35
+MOSS_PATCH_EDGE = 0.14
+MOSS_NOISE_OFFSET = Vector((3.1, 7.9, 1.7))
+# Moss cushions on the tiles (kit.ruin.RoofDecay.moss): tested every this far (metres), where the field is at least
+# this thick, with this chance; this wide, this much longer than wide and tall.
+CUSHION_STEP = 0.5
+CUSHION_THICK = 0.8
+CUSHION_CHANCE = 0.3
+CUSHION_WIDTH = (0.16, 0.34)
+CUSHION_ASPECT = 0.75
+CUSHION_HEIGHT = 0.07
 
 
 class FallenRoof:
@@ -133,10 +175,13 @@ def build_ruined_roof(roof, timber, plan, decay):
     fallen = FallenRoof(plan)
     keeps = SurfaceKeeps(fallen)
     shape = roof_shape()
+    moss = MossField(decay.moss) if decay.moss is not None else None
     spots = []
     for index, (face_plan, face) in enumerate(roof_faces(shape)):
         lift = build_tiled_surface(roof, face, decay.sag_metres, keeps)
         spots += roof_weed_spots(face, lift, keeps, index)
+        if moss is not None:
+            build_moss_cushions(timber, (face, lift), keeps, (index, moss))
         build_ridge_tiles(roof, face.at(0, 0), face.at(face_plan.run, face_plan.run), keeps.ridge)
         build_ridge_tiles(roof, face.at(face_plan.length, 0),
                           face.at(face_plan.length - face_plan.run, face_plan.run), keeps.ridge)
@@ -148,7 +193,48 @@ def build_ruined_roof(roof, timber, plan, decay):
     ridge = Vector((0, half, 0)) if d >= w else Vector((half, 0, 0))
     ridge_h = Vector((0, 0, eave_height() + shape.ridge_run() * math.tan(layout.roof_pitch)))
     build_ridge_tiles(roof, ridge_h - ridge, ridge_h + ridge, keeps.ridge)
+    if moss is not None:
+        moss.paint(roof)
     return spots
+
+
+class MossField:
+    """How thick the moss grows at a point of the roof (0 bare to 1 thick), from a kit.materials.RoofMoss: in broad
+    patches, more of them low on the roof and on its shaded side. A smooth field over the roof, so it follows no tile
+    channel or barrel."""
+
+    def __init__(self, moss):
+        layout = state.layout
+        self.moss = moss
+        self.eaves = eave_height()
+        towards = Vector((*moss.shaded_towards, 0.0)).normalized()
+        self.towards = towards
+        self.reach = abs(towards.x) * (layout.width / 2 + layout.verge) + abs(towards.y) * (layout.depth / 2 +
+                                                                                             layout.overhang)
+
+    def goodness(self, point):
+        """How good a spot is for moss, as the share of it moss would cover (0-1)."""
+        moss = self.moss
+        rise = min(max((point.z - self.eaves) / moss.bare_height, 0.0), 1.0)
+        by_height = 1.0 + (moss.ridge_share - 1.0) * rise
+        shade = min(max(0.5 + 0.5 * Vector((point.x, point.y, 0.0)).dot(self.towards) / self.reach, 0.0), 1.0)
+        by_shade = moss.sunny_share + (1.0 - moss.sunny_share) * shade
+        return moss.share * by_height * by_shade
+
+    def at(self, point):
+        threshold = MOSS_THRESHOLD_SPREAD * (1.0 - 2.0 * self.goodness(point))
+        patch = noise.noise(Vector(point) * self.moss.patch_waves + MOSS_NOISE_OFFSET)
+        x = min(max((patch - threshold + MOSS_PATCH_EDGE) / (2 * MOSS_PATCH_EDGE), 0.0), 1.0)
+        return x * x * (3.0 - 2.0 * x)
+
+    def paint(self, mesh):
+        """Writes the field into the mesh's corners (kit.materials.ROOF_MOSS_ATTRIBUTE), for its material."""
+        layer = mesh.bm.verts.layers.float.new(ROOF_MOSS_ATTRIBUTE)
+        total = 0.0
+        for vert in mesh.bm.verts:
+            vert[layer] = self.at(vert.co)
+            total += vert[layer]
+        print(f"Roof moss: {total / max(1, len(mesh.bm.verts)):.2f} of the roof's corners mossed")
 
 
 def roof_weed_spots(face, lift, keeps, index):
@@ -171,8 +257,32 @@ def roof_weed_spots(face, lift, keeps, index):
             kind = FERN if chance(*key, 4) < ROOF_FERN_SHARE else GRASS
             low, high = ROOF_WEED_SCALE
             up = (face.normal + Vector((0.0, 0.0, 1.0))).normalized()
-            spots.append(WeedSpot(tuple(root), kind, low + (high - low) * chance(*key, 5), key, tuple(up)))
+            spots.append(WeedSpot(tuple(root), kind, low + (high - low) * chance(*key, 5), key, tuple(up), KEEP_LEDGE))
     return spots
+
+
+def build_moss_cushions(mesh, surface, keeps, moss):
+    """Cushions of moss on the tiles where the roof's moss field is thick, none near the break. surface: the face and
+    its sag (lift); moss: the face's index and the roof's MossField."""
+    face, lift = surface
+    index, field = moss
+    for i in range(int(face.length / CUSHION_STEP)):
+        for j in range(int(face.run * face.slope_len / CUSHION_STEP)):
+            key = (index, i, j, 711)
+            u = (i + chance(*key, 1)) * CUSHION_STEP
+            p = (j + chance(*key, 2)) * CUSHION_STEP / face.slope_len  # up the slope, as a plan run
+            if p >= face.run:
+                continue
+            start, width = face.span_at(p)
+            point = face.at(u, p)
+            if not start <= u <= start + width or keeps.fallen.depth(point) > -ROOF_WEED_BACK:
+                continue
+            centre = face.at(u, p, lift(u, p) + ON_TILES)
+            if keeps.is_in_patch(point) or field.at(centre) < CUSHION_THICK or chance(*key, 3) >= CUSHION_CHANCE:
+                continue
+            low, high = CUSHION_WIDTH
+            size = low + (high - low) * chance(*key, 4)
+            mesh.lump(centre, (size, size * CUSHION_ASPECT, CUSHION_HEIGHT), "MossClump")
 
 
 def timber_point(face, lift, u, p, below):
@@ -297,41 +407,166 @@ def build_fallen_rafters(mesh, floor_at, area, rng):
 
 
 def build_ruined_chimney(mesh, position, size):
-    """The brick stack from below the roof, open at the top around its flue, its top courses lost brick column by
-    brick column. No pot and no smoke."""
-    layout = state.layout
+    """The brick stack from below the roof, open at the top around its flue, its top lost brick by brick: courses in
+    running bond, lower towards the fallen roof, a few top bricks loosened and tilted, a fragment of the stone crown
+    still lying on the side that lost least and loose bricks on the side that lost most. No pot and no smoke. Returns
+    the tuft rooted on its top (kit.weeds)."""
+    stack = ChimneyStack(position, size)
+    for k, wall in enumerate(stack.walls()):
+        build_chimney_wall(mesh, stack, wall, k)
+    for k, corner in enumerate(CHIMNEY_CORNERS):
+        build_chimney_corner(mesh, stack, corner, k)
+    build_chimney_crown(mesh, stack)
+    build_chimney_loose_bricks(mesh, stack)
     (x, y), (size_x, size_y) = position, size
-    corners = [(x + sx * size_x / 2, y + sy * size_y / 2) for sx in (-1, 1) for sy in (-1, 1)]
-    bottom = min(roof_height_at(cx, cy) for cx, cy in corners) - 0.3
-    full_top = layout.eaves + roof_shape().ridge_run() * math.tan(layout.roof_pitch) + 0.45
-    low, high = CHIMNEY_LOST_COURSES
-    base = full_top - high * BRICK_COURSE
-    wall = CHIMNEY_WALL
-    walls = [((x, y - size_y / 2 + wall / 2), (size_x, wall), (1, 0)),
-             ((x, y + size_y / 2 - wall / 2), (size_x, wall), (1, 0)),
-             ((x - size_x / 2 + wall / 2, y), (wall, size_y - 2 * wall), (0, 1)),
-             ((x + size_x / 2 - wall / 2, y), (wall, size_y - 2 * wall), (0, 1))]
-    towards = Vector((math.cos(CHIMNEY_LOSS_ANGLE), math.sin(CHIMNEY_LOSS_ANGLE), 0.0))
-    reach = max(size_x, size_y) / 2
-    for k, ((cx, cy), (wx, wy), (ax, ay)) in enumerate(walls):
-        mesh.box((cx, cy, (bottom + base) / 2), (wx, wy, base - bottom), "Brick")
-        length = wx if ax else wy
-        columns = max(1, round(length / CHIMNEY_BRICK))
-        for c in range(columns):
-            along = -length / 2 + (c + 0.5) * length / columns
-            px, py = cx + ax * along, cy + ay * along
-            # 0 on the side that lost least, 1 on the side that lost most.
-            lean = 0.5 + 0.5 * ((px - x) * towards.x + (py - y) * towards.y) / reach
-            jitter = 0 if chance(k, c, 102) < 0.6 else (1 if chance(k, c, 103) < 0.5 else -1)
-            lost = min(high, max(low, round(low + (high - low) * lean) + jitter))
-            courses = high - lost
-            if courses <= 0:
-                continue
-            centre = (px, py, base + courses * BRICK_COURSE / 2)
-            piece = (length / columns - 0.004, wy, courses * BRICK_COURSE) if ax else \
-                (wx, length / columns - 0.004, courses * BRICK_COURSE)
-            mesh.box(centre, piece, "Brick")
-    flue = (size_x - 2 * wall, size_y - 2 * wall)
-    soot = base - FLUE_SOOT_DEPTH
+    flue = (size_x - 2 * CHIMNEY_WALL, size_y - 2 * CHIMNEY_WALL)
+    soot = stack.base - FLUE_SOOT_DEPTH
     mesh.poly([(x + sx * flue[0] / 2, y + sy * flue[1] / 2, soot) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))],
               "InsideSoot", (0, 0, 1))
+    return [stack.weed_spot()]
+
+
+class ChimneyStack:
+    """A ruined chimney's stack: where it stands, its solid body's top (base) and how many courses above that are left
+    at any point of its top."""
+
+    def __init__(self, position, size):
+        layout = state.layout
+        (self.x, self.y), (self.size_x, self.size_y) = position, size
+        corners = [(self.x + sx * self.size_x / 2, self.y + sy * self.size_y / 2) for sx in (-1, 1) for sy in (-1, 1)]
+        self.bottom = min(roof_height_at(cx, cy) for cx, cy in corners) - 0.3
+        full_top = layout.eaves + roof_shape().ridge_run() * math.tan(layout.roof_pitch) + 0.45
+        self.courses = CHIMNEY_LOST_COURSES[1]
+        self.base = full_top - self.courses * BRICK_COURSE
+        self.towards = Vector((math.cos(CHIMNEY_LOSS_ANGLE), math.sin(CHIMNEY_LOSS_ANGLE), 0.0))
+        self.reach = max(self.size_x, self.size_y) / 2
+
+    def walls(self):
+        """Each wall's body: its middle (x, y), its size (x, y) and the axis it runs along. The walls along x stop a
+        corner column short of the stack's corners (build_chimney_corner)."""
+        x, y, sx, sy, wall = self.x, self.y, self.size_x, self.size_y, CHIMNEY_WALL
+        along = sx - 2 * CHIMNEY_CORNER
+        return [((x, y - sy / 2 + wall / 2), (along, wall), (1, 0)), ((x, y + sy / 2 - wall / 2), (along, wall), (1, 0)),
+                ((x - sx / 2 + wall / 2, y), (wall, sy - 2 * wall), (0, 1)),
+                ((x + sx / 2 - wall / 2, y), (wall, sy - 2 * wall), (0, 1))]
+
+    def lean(self, px, py):
+        """0 on the side that lost least, 1 on the side that lost most."""
+        return 0.5 + 0.5 * ((px - self.x) * self.towards.x + (py - self.y) * self.towards.y) / self.reach
+
+    def courses_left(self, px, py):
+        """Whole courses still standing above the body at a point of the top: fewer towards the fallen roof, wandering
+        a course or two around the stack."""
+        low, high = CHIMNEY_LOST_COURSES
+        wander = CHIMNEY_WANDER_COURSES * noise.noise(Vector((px * CHIMNEY_WANDER_WAVES, py * CHIMNEY_WANDER_WAVES,
+                                                              4.4)))
+        lost = round(low + (high - low) * self.lean(px, py) + wander)
+        return self.courses - min(high, max(low, lost))
+
+    def top_at(self, px, py):
+        return self.base + self.courses_left(px, py) * BRICK_COURSE
+
+    def weed_spot(self):
+        """A tuft on the top that lost least, by the crown fragment."""
+        px, py = self.x - self.towards.x * self.reach * 0.8, self.y - self.towards.y * self.reach * 0.8
+        px = min(max(px, self.x - self.size_x / 2 + CHIMNEY_WALL / 2), self.x + self.size_x / 2 - CHIMNEY_WALL / 2)
+        py = min(max(py, self.y - self.size_y / 2 + CHIMNEY_WALL / 2), self.y + self.size_y / 2 - CHIMNEY_WALL / 2)
+        return WeedSpot((px, py, self.top_at(px, py)), GRASS, CHIMNEY_WEED_SCALE, (CHIMNEY_KEY, 1), keep=KEEP_LEDGE)
+
+
+def build_chimney_wall(mesh, stack, wall, k):
+    """One wall of the stack: its solid body, then course by course the bricks still there, in running bond; the top
+    brick of a column now and then loosened, standing a little out and tilted."""
+    (cx, cy), (wx, wy), (ax, ay) = wall
+    mesh.box((cx, cy, (stack.bottom + stack.base) / 2), (wx, wy, stack.base - stack.bottom), "Brick")
+    if ax:
+        wx += 2 * CHIMNEY_CORNER  # the coursed top runs over the corner columns
+    length, thick = (wx, wy) if ax else (wy, wx)
+    along = Vector((ax, ay, 0.0))
+    outward = Vector((cx - stack.x, cy - stack.y, 0.0)).normalized()
+    for course in range(stack.courses):
+        z = stack.base + (course + 0.5) * BRICK_COURSE
+        start = -length / 2 - (course % 2) * CHIMNEY_BRICK / 2
+        while start < length / 2 - 1e-3:
+            a, b = max(start, -length / 2), min(start + CHIMNEY_BRICK, length / 2)
+            start += CHIMNEY_BRICK
+            middle = Vector((cx, cy, z)) + along * (a + b) / 2
+            left = stack.courses_left(middle.x, middle.y)
+            if course >= left:
+                continue
+            key = (CHIMNEY_KEY, k, course, round(a * 1000))
+            ends = [Vector((cx, cy, z)) + along * a, Vector((cx, cy, z)) + along * (b - CHIMNEY_JOINT)]
+            up = Vector((0.0, 0.0, 1.0))
+            if course == left - 1 and chance(*key, 1) < CHIMNEY_LOOSE_SHARE:
+                ends[int(chance(*key, 2) * 2)] += Vector((0.0, 0.0, CHIMNEY_LOOSE_LIFT * chance(*key, 3)))
+                ends = [end + outward * CHIMNEY_LOOSE_OUT * chance(*key, 4) for end in ends]
+                up = up + outward * CHIMNEY_LOOSE_TILT * (chance(*key, 5) - 0.3)
+            mesh.beam(ends[0], ends[1], (thick, BRICK_COURSE - CHIMNEY_JOINT), "Brick", up=up)
+
+
+def build_chimney_corner(mesh, stack, corner, k):
+    """One corner column of the stack's body: whole below the roof, above it course by course, runs of sound courses
+    as one block, the others worn back or lost nearly whole, more of them towards the top."""
+    sign_x, sign_y = corner
+    x, y = stack.x + sign_x * stack.size_x / 2, stack.y + sign_y * stack.size_y / 2
+    roof = roof_height_at(x, y)
+    first = math.ceil((roof - stack.bottom) / BRICK_COURSE)
+    courses = math.floor((stack.base - stack.bottom) / BRICK_COURSE)
+    sound_from = stack.bottom
+    low, high = CHIMNEY_CORNER_DAMAGED
+    for course in range(first, courses):
+        bottom = stack.bottom + course * BRICK_COURSE
+        top = stack.base if course == courses - 1 else bottom + BRICK_COURSE
+        key = (CHIMNEY_KEY, 20 + k, course)
+        if chance(*key, 1) >= low + (high - low) * (course - first) / max(1, courses - first):
+            continue
+        lay_corner_piece(mesh, (x, y, corner), (sound_from, bottom), (0.0, 0.0))
+        lay_corner_piece(mesh, (x, y, corner), (bottom, top), corner_wear(key))
+        sound_from = top
+    lay_corner_piece(mesh, (x, y, corner), (sound_from, stack.base), (0.0, 0.0))
+
+
+def corner_wear(key):
+    """How far a damaged corner course is worn back (along x, along y; metres)."""
+    if chance(*key, 2) < CHIMNEY_CORNER_LOST:
+        low, high = CHIMNEY_CORNER_LOST_DEPTH
+        return (CHIMNEY_CORNER * (low + (high - low) * chance(*key, 3)),
+                CHIMNEY_WALL * (low + (high - low) * chance(*key, 4)))
+    low, high = CHIMNEY_CORNER_WEAR
+    return low + (high - low) * chance(*key, 5), low + (high - low) * chance(*key, 6)
+
+
+def lay_corner_piece(mesh, corner, heights, wear):
+    """A block of a corner column between two heights, its outer faces worn back by wear (along x, along y)."""
+    x, y, (sign_x, sign_y) = corner
+    z0, z1 = heights
+    wear_x, wear_y = wear
+    width_x, width_y = CHIMNEY_CORNER - wear_x, CHIMNEY_WALL - wear_y
+    if z1 - z0 < 1e-3 or width_x < 1e-3 or width_y < 1e-3:
+        return
+    centre = (x - sign_x * (wear_x + width_x / 2), y - sign_y * (wear_y + width_y / 2), (z0 + z1) / 2)
+    mesh.box(centre, (width_x, width_y, z1 - z0), "Brick")
+
+
+def build_chimney_crown(mesh, stack):
+    """A fragment of the stone crown, still lying on the top that lost least, tipped towards the fallen side."""
+    length, width, thick = CHIMNEY_CROWN
+    centre = Vector((stack.x, stack.y, 0.0)) - stack.towards * stack.reach * CHIMNEY_CROWN_OUT
+    centre.z = stack.top_at(centre.x, centre.y) + thick / 2
+    across = Vector((-stack.towards.y, stack.towards.x, 0.0))
+    up = Vector((0.0, 0.0, 1.0)) + stack.towards * CHIMNEY_CROWN_TIP
+    mesh.beam(centre - across * length / 2, centre + across * length / 2, (width, thick), "Stone", up=up)
+
+
+def build_chimney_loose_bricks(mesh, stack):
+    """A few bricks that came loose and lie across the top on the side that lost most."""
+    for n in range(CHIMNEY_LOOSE_BRICKS):
+        key = (CHIMNEY_KEY, 9, n)
+        spread = Vector((-stack.towards.y, stack.towards.x, 0.0)) * stack.reach * (chance(*key, 1) - 0.5)
+        centre = Vector((stack.x, stack.y, 0.0)) + stack.towards * stack.reach * 0.75 + spread
+        centre.z = stack.top_at(centre.x, centre.y) + CHIMNEY_BRICK_SECTION[1] / 2
+        yaw = math.tau * chance(*key, 2)
+        direction = Vector((math.cos(yaw), math.sin(yaw), 0.0))
+        up = Vector((chance(*key, 3) - 0.5, chance(*key, 4) - 0.5, 2.0))
+        mesh.beam(centre - direction * CHIMNEY_BRICK / 2, centre + direction * CHIMNEY_BRICK / 2,
+                  CHIMNEY_BRICK_SECTION, "BrickBroken", up=up)

@@ -12,10 +12,12 @@ wall only gives it its face, and its top is theirs.
 """
 import bisect
 import math
+from collections import defaultdict
 from dataclasses import dataclass
 from functools import cached_property
 
-from mathutils import Vector, noise
+import bmesh
+from mathutils import Matrix, Vector, noise
 
 from kit import state
 from kit.damage_plan import BRICK_COURSE, QUARTER_BRICK
@@ -44,18 +46,29 @@ NOTCH_REACH = (0.1, 0.4)
 # Corners (owner side, its end, side wall, its end), ends 0 at s = 0 and 1 at s = length.
 CORNERS = ((FRONT, 0, LEFT, 1), (FRONT, 1, RIGHT, 0), (BACK, 0, RIGHT, 1), (BACK, 1, LEFT, 0))
 SIDE_WALLS = (LEFT, RIGHT)
-# Missing bricks: a few anywhere, in clusters, and many along a broken top, where frost and roots worked at them.
-MISSING_SHARE = 0.007
-MISSING_NEAR_TOP = 0.5
-NEAR_TOP_METRES = 0.8
-MISSING_CLUSTER_SCALE = 1.1  # cluster noise waves per metre; clusters only where it is above the threshold
-MISSING_CLUSTER_ABOVE = 0.1
-MISSING_IN_CLUSTER = 0.75  # share missing at the heart of a cluster, per unit of noise above the threshold
-MISSING_DEPTHS = (0.11, 0.22)  # a header's depth, or two
-DEEP_MISSING_SHARE = 0.3
+# Missing bricks: none out on the open wall, only where water worked at the brick: just under a broken top, where frost
+# and roots got in (most at the top, none this far below it), and under a sill. There they go in clusters: the share
+# is scaled by noise (waves per metre), from this much where it is low to that much more at a cluster's heart.
+MISSING_NEAR_TOP = 0.35
+NEAR_TOP_METRES = 0.6
+MISSING_CLUSTER_SCALE = 1.1
+MISSING_CLUSTER_WEIGHT = (0.3, 1.8)
+# Most are a brick's face deep (metres), so sky light still reaches their back and it reads as brick, not as a black
+# slot; a few went a header deep. A share of them are only a half brick.
+MISSING_DEPTH = (0.03, 0.06)
+DEEP_MISSING_DEPTH = 0.11
+DEEP_MISSING_SHARE = 0.1
+HALF_MISSING_SHARE = 0.35
 SPALL_DEPTH = (0.012, 0.03)  # a frost-spalled brick face (detailed build only, for the bake)
-# Below a sill the rain running off it and the frost after it loosened the brick: this much more is missing there,
-# over this far down and this far past the sill's ends.
+# The brick around a missing one lost its edges (detailed build only, for the bake): each neighbouring cell this
+# often, this deep (metres); and grit and moss gathered in the hole's bottom, lumps this long, high and deep as shares
+# of the hole, moss in this share of them.
+EDGE_CHIP_CHANCE = 0.45
+EDGE_CHIP_DEPTH = (0.008, 0.02)
+HOLE_GRIT = (0.8, 0.35, 0.8)
+HOLE_MOSS_SHARE = 0.4
+# Below a sill the rain running off it and the frost after it loosened the brick: this much is missing there (before
+# the clusters), over this far down and this far past the sill's ends.
 UNDER_SILL_MISSING = 0.12
 UNDER_SILL = (0.65, 0.25)
 # The shell crater: a dish stepping down brick by brick to a hole through the wall, its rim ragged and spalled.
@@ -77,7 +90,7 @@ BLOB_RAGGEDNESS = 0.35
 SPOT_ATTEMPTS = 30
 SPOT_CLEARANCE = 0.12  # a hole or patch keeps this far off dressed stone and openings
 # Scars: each pit a half brick or a brick, this deep (metres), most of them near the spray's middle.
-SCAR_DEPTH = (0.025, 0.075)
+SCAR_DEPTH = (0.02, 0.05)
 SCAR_WHOLE_BRICK = 0.35
 # A rotted lintel lets the brick above an opening drop in a stepped V this high (metres) above the arch.
 LINTEL_DROP_HEIGHT = (0.45, 0.8)
@@ -269,6 +282,7 @@ class WallGrid:
         # Every face looking up out of the brick, as it is built: (s0, s1, h, shallow, deep, is_open_above), where
         # dust and leaves gather and plants take root.
         self.ledges = []
+        self.missing = []  # (s0, s1, h0, h1) of every missing brick (kit.broken_wall.carve_missing_bricks)
         is_side_wall = side.index in SIDE_WALLS
         self.pier = [[is_side_wall and not t < s < side.length - t for t in self.thickness] for s in self.cs]
         for i, s in enumerate(self.cs):
@@ -476,28 +490,89 @@ class WallWear:
 
 
 def carve_missing_bricks(grid, wear):
-    """Single bricks and small clusters out, most of all just under a broken top."""
+    """Bricks out in small clusters just under a broken top and under the sills, mostly a face deep; their
+    neighbours' edges chipped (detailed build). Frost-spalled faces elsewhere (detailed build)."""
     side, outline = grid.side, grid.outline
     for course, index, rect in bricks(side.length, wear.low, outline.eaves):
         s, h = centre_of(rect)
         if is_covered((s, h), wear.masonry) or h > outline.top_at(s):
             continue
-        share = MISSING_SHARE
-        below, reach = UNDER_SILL
-        if any(s0 - reach < s < s1 + reach and sill - below < h < sill for s0, s1, sill in wear.sills):
-            share += UNDER_SILL_MISSING
-        if outline.is_broken_at(s):
-            share += MISSING_NEAR_TOP * max(0.0, 1.0 - (outline.top_at(s) - h) / NEAR_TOP_METRES)
-        cluster = noise.noise(Vector((s * MISSING_CLUSTER_SCALE, h * MISSING_CLUSTER_SCALE, side.index * 3.1)))
-        if cluster > MISSING_CLUSTER_ABOVE:
-            share += MISSING_IN_CLUSTER * (cluster - MISSING_CLUSTER_ABOVE)
-        roll = chance(side.index, course, index, 1)
+        key = (side.index, course, index)
+        roll = chance(*key, 1)
+        share = missing_share(grid, wear, (s, h))
         if roll < share:
-            deep = chance(side.index, course, index, 2) < DEEP_MISSING_SHARE
-            grid.carve(rect, MISSING_DEPTHS[1] if deep else MISSING_DEPTHS[0])
+            hole = missing_part(rect, key)
+            grid.carve(hole, missing_depth(key))
+            grid.missing.append(hole)
+            if state.fidelity.is_detailed:
+                chip_edges(grid, hole, key)
         elif state.fidelity.is_detailed and roll < share + wear.spalled_share:
             low, high = SPALL_DEPTH
-            grid.carve(rect, low + (high - low) * chance(side.index, course, index, 3))
+            grid.carve(rect, low + (high - low) * chance(*key, 3))
+
+
+def missing_share(grid, wear, at):
+    """The chance that the brick at (s, h) fell out: only under a broken top and under a sill, in clusters."""
+    s, h = at
+    outline = grid.outline
+    share = 0.0
+    below, reach = UNDER_SILL
+    if any(s0 - reach < s < s1 + reach and sill - below < h < sill for s0, s1, sill in wear.sills):
+        share += UNDER_SILL_MISSING
+    if outline.is_broken_at(s):
+        share += MISSING_NEAR_TOP * max(0.0, 1.0 - (outline.top_at(s) - h) / NEAR_TOP_METRES)
+    if share == 0.0:
+        return 0.0
+    cluster = noise.noise(Vector((s * MISSING_CLUSTER_SCALE, h * MISSING_CLUSTER_SCALE, grid.side.index * 3.1)))
+    low, high = MISSING_CLUSTER_WEIGHT
+    return share * (low + (high - low) * min(max(cluster + 0.5, 0.0), 1.0))
+
+
+def missing_part(rect, key):
+    """The whole brick, or one of its halves."""
+    s0, s1, h0, h1 = rect
+    if chance(*key, 4) >= HALF_MISSING_SHARE or s1 - s0 < BRICK_LENGTH * 0.75:
+        return rect
+    middle = (s0 + s1) / 2
+    return (s0, middle, h0, h1) if chance(*key, 5) < 0.5 else (middle, s1, h0, h1)
+
+
+def missing_depth(key):
+    if chance(*key, 2) < DEEP_MISSING_SHARE:
+        return DEEP_MISSING_DEPTH
+    low, high = MISSING_DEPTH
+    return low + (high - low) * chance(*key, 6)
+
+
+def chip_edges(grid, hole, key):
+    """Knocks the edges off the brick around a hole: the neighbouring cells, each by its own shallow depth."""
+    s0, s1, h0, h1 = hole
+    up, along = CELL_UP, QUARTER_BRICK
+    neighbours = [(s0 - along, s0, h0, h1), (s1, s1 + along, h0, h1),
+                  (s0, s1, h0 - up, h0), (s0, s1, h1, h1 + up)]
+    low, high = EDGE_CHIP_DEPTH
+    for k, rect in enumerate(neighbours):
+        if chance(*key, 10 + k) < EDGE_CHIP_CHANCE:
+            grid.carve(rect, low + (high - low) * chance(*key, 20 + k))
+
+
+def strew_hole_grit(mesh, grid):
+    """Grit and moss in the bottoms of the missing bricks (detailed build only: the bake carries them)."""
+    if not state.fidelity.is_detailed:
+        return
+    side = grid.side
+    length, height, depth = HOLE_GRIT
+    for k, (s0, s1, h0, h1) in enumerate(grid.missing):
+        i, j = grid.columns(s0, s1)[0], grid.rows(h0, h1)[0]
+        hole_depth = grid.cells[i][j]
+        if hole_depth == THROUGH or hole_depth <= 0.0:
+            continue
+        key = (side.index, k, round(s0 * 100), 431)
+        along, out, up = (s1 - s0) * length, hole_depth * depth, (h1 - h0) * height
+        centre = side.point((s0 + s1) / 2, h0 + up * 0.3, -hole_depth / 2)
+        size = side.along * along + side.outward * out + Vector((0.0, 0.0, up))
+        material = "MossClump" if chance(*key, 1) < HOLE_MOSS_SHARE else "Grit"
+        mesh.lump(centre, Vector([abs(c) for c in size]), material)
 
 
 def count_of(span, key):
@@ -554,7 +629,7 @@ def carve_small_holes(grid, wear):
             if x < 1.0:
                 return THROUGH
             if x < SMALL_HOLE_EDGE and roll < 0.7:
-                return MISSING_DEPTHS[1] if roll < 0.25 else MISSING_DEPTHS[0]
+                return DEEP_MISSING_DEPTH if roll < 0.25 else MISSING_DEPTH[1]
             return None
 
         carve_blob(grid, (spot, (radius * 1.4, radius), side * 1000 + k + 404), depth_of)
@@ -610,7 +685,7 @@ def carve_crater(grid, crater):
         if x < CRATER_THROUGH:
             grid.carve(rect, THROUGH)
         elif x < 1.0:
-            grid.carve(rect, max(MISSING_DEPTHS[0] * 0.4, CRATER_DEPTH * (1.0 - x ** 1.7) * (0.8 + 0.4 * roll)))
+            grid.carve(rect, max(MISSING_DEPTH[0], CRATER_DEPTH * (1.0 - x ** 1.7) * (0.8 + 0.4 * roll)))
         elif x < CRATER_RIM and roll < 0.5:
             low, high = CRATER_RIM_SPALL
             grid.carve(rect, low + (high - low) * chance(side.index, course, index, 8))
@@ -629,7 +704,7 @@ def carve_crack(grid, crack):
             sign = 1 if chance(grid.side.index, k, len(path), 12) < 0.5 else -1
             s = (s0 + s1) / 2 + sign * BRICK_LENGTH / 2
             h = course_line(min(h0, h1))
-            grid.carve((s - BRICK_LENGTH / 2, s + BRICK_LENGTH / 2, h, h + BRICK_COURSE), MISSING_DEPTHS[0])
+            grid.carve((s - BRICK_LENGTH / 2, s + BRICK_LENGTH / 2, h, h + BRICK_COURSE), DEEP_MISSING_DEPTH)
 
 
 def carve_lintel_drop(grid, opening):
@@ -651,3 +726,248 @@ def carve_lintel_drop(grid, opening):
             grid.carve((middle - left, middle + right, h, h + BRICK_COURSE), THROUGH)
         h += BRICK_COURSE
         course += 1
+
+
+# Opt-in (rag_break): a broken top does not stop on the brick grid. Brick snaps off mid-length and frost rounds what is
+# left, so every corner near the break is moved off the grid by a smooth field: along the wall by up to this much and
+# down by up to that (metres), fading out this far below the break, and gone this close to a corner, where the other
+# wall's face meets it. Waves per metre along and up the wall: fine along it, so each brick end breaks its own way,
+# broad up it, so a corner never passes the one below it.
+RAGGED_ALONG = 0.025
+RAGGED_DROP = 0.05
+RAGGED_DEPTH = 0.3
+RAGGED_CORNER_FADE = 0.25
+RAGGED_WAVES = (11.0, 3.0)
+# The outer arris of the break, worn back into the wall (metres), on the face and anything this shallow behind it.
+RAGGED_CHAMFER = (0.02, 0.03)
+RAGGED_SHALLOW = 0.04
+ON_EDGE = 1e-5
+SPLIT_BUCKET = 0.1  # metres: the cells corners are sorted into while looking for corners lying on another face's edge
+# Loose pieces left lying on a broken top (per metre of it), some tipped over its outer edge, half sunk in the grit; a
+# share of them are weathered brick ends (BrickBroken), the rest terracotta, as kit.rubble. Few are whole: (length,
+# width, thickness) and the share of the pieces of that size; halves and bats lean on the whole ones' sizes.
+LOOSE_PER_METRE = (5, 10)
+LOOSE_PIECES = (((4 * QUARTER_BRICK, 0.105, 0.065), 0.15), ((2 * QUARTER_BRICK, 0.105, 0.065), 0.35),
+                ((0.13, 0.1, 0.06), 0.25), ((0.08, 0.07, 0.05), 0.25))
+# Every piece broke off somewhere: its far end snapped on a slant (up to this much along per unit across), its sides
+# a little off square (this share of its size) and up to this many corners knocked off, this far back (metres).
+LOOSE_SNAP_SLANT = 0.6
+LOOSE_SKEW = 0.08
+LOOSE_CHIPS = 2
+LOOSE_CHIP = (0.012, 0.03)
+# Crumbs of brick and mortar between them (detailed build only, for the bake): this many per metre, this big (metres).
+CRUMBS_PER_METRE = 14
+CRUMB_SIZE = (0.025, 0.06)
+LOOSE_BROKEN_SHARE = 0.35
+LOOSE_TIPPED_SHARE = 0.25
+LOOSE_TIP = 0.45  # how far a tipped piece leans out over the edge (rise per unit along it)
+LOOSE_SINK = 0.3  # share of a piece's thickness in the grit
+
+
+class RaggedBreak:
+    """The smooth field that knocks a wall's broken top off its brick grid (kit.broken_wall.rag_break)."""
+
+    def __init__(self, grid):
+        self.grid = grid
+        self.side = grid.side
+        self.corner_clear = max(grid.thickness)
+        self.chamfer = RAGGED_CHAMFER[0] + (RAGGED_CHAMFER[1] - RAGGED_CHAMFER[0]) * chance(self.side.index, 231)
+
+    def frame(self, co):
+        """(s, h, d) of a world point in the wall's frame."""
+        offset = co - self.side.origin
+        return offset.dot(self.side.along), co.z, offset.dot(self.side.outward)
+
+    def weight(self, s, h):
+        """1 on the break, fading to 0 below it and towards the corners."""
+        outline, length = self.grid.outline, self.side.length
+        lowest = min(outline.top_at(s - CUT_TOLERANCE), outline.top_at(s + CUT_TOLERANCE))
+        if lowest >= outline.eaves:
+            return 0.0
+        from_corner = min(s, length - s) - self.corner_clear
+        corner = min(max(from_corner / RAGGED_CORNER_FADE, 0.0), 1.0)
+        below = max(0.0, lowest - h)
+        return corner * max(0.0, 1.0 - below / RAGGED_DEPTH)
+
+    def back_at(self, h):
+        """The wall's inside face at height h (its thinner storey's, on a floor line): it is left in place, so the
+        rooms' inside faces still meet it."""
+        last = len(self.grid.thickness) - 1
+        j = min(max(bisect.bisect_left(self.grid.hs, h), 1), last + 1)
+        rows = [k for k in (j - 1, j) if k <= last]
+        return min(self.grid.thickness[k] for k in rows)
+
+    def offset(self, co):
+        """How far a corner of the wall moves (world vector), or None if it stays."""
+        s, h, d = self.frame(co)
+        weight = self.weight(s, h)
+        if weight == 0.0 or d < -self.back_at(h) + ON_EDGE:
+            return None
+        waves_along, waves_up = RAGGED_WAVES
+        seed = Vector((s * waves_along, h * waves_up, self.side.index * 5.3))
+        along = RAGGED_ALONG * noise.noise(seed)
+        drop = RAGGED_DROP * (0.5 + 0.5 * noise.noise(seed + Vector((17.1, 3.3, 0.0))))
+        into = self.chamfer if d > -RAGGED_SHALLOW and self.is_on_top(s, h) else 0.0
+        return weight * (self.side.along * along - Vector((0.0, 0.0, drop))) - self.side.outward * into
+
+    def is_on_top(self, s, h):
+        outline = self.grid.outline
+        lowest = min(outline.top_at(s - CUT_TOLERANCE), outline.top_at(s + CUT_TOLERANCE))
+        return h >= lowest - ON_EDGE
+
+    def drop_at(self, s, h):
+        """How far the break's top surface sank at (s, h), where it was flat."""
+        offset = self.offset(self.side.point(s, h, -ON_EDGE * 10))
+        return 0.0 if offset is None else -offset.z
+
+
+def rag_break(mesh, grid, faces):
+    """Opt-in for a wall built by grid.build(mesh) (its faces): knocks the corners along its broken top off the brick
+    grid and wears its outer arris back, then leaves loose bricks lying on it. Returns the wall's faces."""
+    field = RaggedBreak(grid)
+    split_t_junctions(faces, lambda co: field.offset(co) is not None)
+    verts = {v for face in faces for v in face.verts}
+    moves = [(v, field.offset(v.co)) for v in verts]
+    for vert, offset in moves:
+        if offset is not None:
+            vert.co += offset
+    scatter_loose_bricks(mesh, grid, field)
+    return faces
+
+
+def split_t_junctions(faces, moves):
+    """Splits every edge that has a moving end (moves(co)) at the corners of other faces lying on it, so that when the
+    corners move each face still meets its neighbours: the grid's merged faces meet in T-junctions."""
+    verts = {v for face in faces for v in face.verts}
+    buckets = defaultdict(list)
+    for vert in verts:
+        buckets[bucket_of(vert.co)].append(vert)
+    pending = [edge for edge in {e for face in faces for e in face.edges} if any(moves(v.co) for v in edge.verts)]
+    while pending:
+        edge = pending.pop()
+        start, end = (v.co.copy() for v in edge.verts)
+        along = end - start
+        on_it = [t for t in (interior_share(vert.co, start, along) for vert in near_segment(buckets, start, end))
+                 if t is not None]
+        if not on_it:
+            continue
+        new_edge, _ = bmesh.utils.edge_split(edge, edge.verts[0], min(on_it))
+        pending += [edge, new_edge]
+
+
+def bucket_of(co):
+    return tuple(math.floor(c / SPLIT_BUCKET) for c in co)
+
+
+def near_segment(buckets, start, end):
+    low = bucket_of(Vector([min(a, b) for a, b in zip(start, end)]))
+    high = bucket_of(Vector([max(a, b) for a, b in zip(start, end)]))
+    for x in range(low[0], high[0] + 1):
+        for y in range(low[1], high[1] + 1):
+            for z in range(low[2], high[2] + 1):
+                yield from buckets.get((x, y, z), ())
+
+
+def interior_share(point, start, along):
+    """How far along the segment (0-1) the point lies, if it lies on it strictly between its ends; else None."""
+    length_squared = along.length_squared
+    if length_squared < ON_EDGE * ON_EDGE:
+        return None
+    t = (point - start).dot(along) / length_squared
+    if t * math.sqrt(length_squared) < ON_EDGE or (1.0 - t) * math.sqrt(length_squared) < ON_EDGE:
+        return None
+    return t if (start + along * t - point).length < ON_EDGE else None
+
+
+def break_ledges(grid):
+    """The faces looking up out of the brick that make the broken top: (s0, s1, h, shallow, deep)."""
+    outline = grid.outline
+    return [(s0, s1, h, shallow, deep) for s0, s1, h, shallow, deep, is_open in grid.ledges
+            if is_open and outline.is_broken_at((s0 + s1) / 2) and abs(h - outline.top_at((s0 + s1) / 2)) < ON_EDGE]
+
+
+def scatter_loose_bricks(mesh, grid, field):
+    """Loose pieces of brick on the broken top, some tipped over its outer edge, crumbs between them."""
+    side = grid.side.index
+    low, high = LOOSE_PER_METRE
+    density = low + (high - low) * chance(side, 241)
+    for k, ledge in enumerate(break_ledges(grid)):
+        s0, s1 = ledge[0], ledge[1]
+        for n in range(count_along(s1 - s0, density, (side, k, 242))):
+            lay_loose_brick(mesh, grid, field, (ledge, (side, k, n, 243)))
+        if state.fidelity.is_detailed:
+            for n in range(count_along(s1 - s0, CRUMBS_PER_METRE, (side, k, 244))):
+                lay_crumb(mesh, grid, field, (ledge, (side, k, n, 245)))
+
+
+def count_along(length, per_metre, key):
+    expected = length * per_metre
+    return int(expected) + (1 if chance(*key) < expected % 1.0 else 0)
+
+
+def loose_piece_size(roll):
+    """(length, width, thickness) of a loose piece, drawn by LOOSE_PIECES' shares."""
+    for size, share in LOOSE_PIECES:
+        if roll < share:
+            return size
+        roll -= share
+    return LOOSE_PIECES[-1][0]
+
+
+def lay_loose_brick(mesh, grid, field, at):
+    """One loose piece on a ledge of the broken top, snapped and chipped. at: the ledge (s0, s1, h, shallow, deep) and
+    the piece's key."""
+    (s0, s1, h, shallow, deep), key = at
+    length, width, thick = loose_piece_size(chance(*key, 1))
+    material = BROKEN_FACE if chance(*key, 2) < LOOSE_BROKEN_SHARE else "Terracotta"
+    s = s0 + (s1 - s0) * chance(*key, 3)
+    is_tipped = chance(*key, 4) < LOOSE_TIPPED_SHARE
+    d = -shallow - width / 3 if is_tipped else -(shallow + (deep - shallow) * (0.2 + 0.6 * chance(*key, 5)))
+    rest = h - field.drop_at(s, h) + thick * (0.5 - LOOSE_SINK)
+    yaw = (chance(*key, 6) - 0.5) * math.pi
+    side = grid.side
+    direction = side.along * math.cos(yaw) + side.outward * math.sin(yaw)
+    centre = side.point(s, rest, d)
+    up = Vector((0.0, 0.0, 1.0)) + side.outward * ((LOOSE_TIP if is_tipped else 0.15) * (chance(*key, 7) - 0.3))
+    corners = mesh.beam(centre - direction * length / 2, centre + direction * length / 2, (width, thick), material,
+                        up=up)
+    break_piece(mesh, corners, key)
+
+
+def break_piece(mesh, corners, key):
+    """Makes a crisp box (mesh.beam's corners) a broken piece: its far end snapped on a slant, its sides a little off
+    square and a corner or two knocked off. Every face stays flat."""
+    start = sum((v.co for v in corners[:4]), Vector()) / 4
+    end = sum((v.co for v in corners[4:]), Vector()) / 4
+    along = end - start
+    across, depth = corners[5].co - corners[4].co, corners[7].co - corners[4].co
+    slant = [LOOSE_SNAP_SLANT * (2 * chance(*key, 11 + k) - 1) for k in range(2)]
+    for vert in corners[4:]:
+        offset = vert.co - end
+        vert.co += along.normalized() * (slant[0] * offset.dot(across.normalized()) +
+                                         slant[1] * offset.dot(depth.normalized()))
+    skew_scale = Matrix.Identity(3)
+    for row in range(3):
+        for column in range(3):
+            skew_scale[row][column] += LOOSE_SKEW * (2 * chance(*key, 20 + 3 * row + column) - 1)
+    middle = (start + end) / 2
+    for vert in corners:
+        vert.co = middle + skew_scale @ (vert.co - middle)
+    low, high = LOOSE_CHIP
+    chips = int(chance(*key, 30) * (LOOSE_CHIPS + 1))
+    for k in range(chips):
+        vert = corners[int(chance(*key, 31 + k) * len(corners))]
+        if vert.is_valid:
+            mesh.chip_corner(vert, low + (high - low) * chance(*key, 35 + k))
+
+
+def lay_crumb(mesh, grid, field, at):
+    """A crumb of brick or mortar on a ledge of the broken top."""
+    (s0, s1, h, shallow, deep), key = at
+    low, high = CRUMB_SIZE
+    size = low + (high - low) * chance(*key, 1)
+    s = s0 + (s1 - s0) * chance(*key, 2)
+    d = -(shallow + (deep - shallow) * chance(*key, 3))
+    centre = grid.side.point(s, h - field.drop_at(s, h) + size * 0.2, d)
+    material = "Mortar" if chance(*key, 4) < 0.3 else BROKEN_FACE
+    mesh.lump(centre, (size, size * (0.6 + 0.4 * chance(*key, 5)), size * 0.55), material)

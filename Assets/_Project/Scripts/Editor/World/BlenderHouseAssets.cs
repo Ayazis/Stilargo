@@ -117,11 +117,11 @@ namespace Stilargo.Editor.World
             return groundPoints;
         }
 
-        // Every vertex of a mesh without weeds; with weeds, those of every sub-mesh but theirs.
+        // Every vertex of a mesh without overgrowth; with it, those of every sub-mesh but its own.
         private static IEnumerable<int> BuildingVertices(Mesh mesh, Renderer renderer)
         {
             Material[] slots = renderer == null ? new Material[0] : renderer.sharedMaterials;
-            if (!Array.Exists(slots, IsWildPlant))
+            if (!Array.Exists(slots, IsOvergrowth))
             {
                 for (int index = 0; index < mesh.vertexCount; index++)
                 {
@@ -134,7 +134,7 @@ namespace Stilargo.Editor.World
             var used = new HashSet<int>();
             for (int submesh = 0; submesh < mesh.subMeshCount; submesh++)
             {
-                if (submesh >= slots.Length || !IsWildPlant(slots[submesh]))
+                if (submesh >= slots.Length || !IsOvergrowth(slots[submesh]))
                 {
                     used.UnionWith(mesh.GetIndices(submesh));
                 }
@@ -146,9 +146,9 @@ namespace Stilargo.Editor.World
             }
         }
 
-        private static bool IsWildPlant(Material slot)
+        private static bool IsOvergrowth(Material slot)
         {
-            return slot != null && WildPlants.IsWildPlant(slot.name);
+            return slot != null && WildPlants.IsOvergrowth(slot.name);
         }
 
         private void RemapMaterials()

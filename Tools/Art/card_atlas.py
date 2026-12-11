@@ -18,12 +18,22 @@ NO_COVERAGE = 1e-4
 FLAT_NORMAL = (0.5, 0.5, 1.0)
 
 
+def script_argument(flag):
+    """The value after `flag` among the arguments after Blender's `--`, or None."""
+    args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    return args[args.index(flag) + 1] if flag in args else None
+
+
 def output_folder(name):
     """Assets/_Project/Art/Textures/<name>, or the folder given with -- --output <folder> (for trial renders)."""
-    args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    if "--output" in args:
-        return Path(args[args.index("--output") + 1]).resolve()
-    return (TEXTURE_ROOT / name).resolve()
+    folder = script_argument("--output")
+    return Path(folder).resolve() if folder is not None else (TEXTURE_ROOT / name).resolve()
+
+
+def preview_folder():
+    """The folder given with -- --preview <folder> for review images, or None."""
+    folder = script_argument("--preview")
+    return Path(folder).resolve() if folder is not None else None
 
 
 def scratch_folder(name):
@@ -55,6 +65,18 @@ def save_png(pixels, path):
     image.filepath_raw = str(path)
     image.file_format = "PNG"
     image.save()
+
+
+def save_jpg(pixels, path, quality=95):
+    """Writes the RGB of 0..1 values as they are (no colour transform), bottom row first, as a JPEG."""
+    height, width = pixels.shape[:2]
+    rgba = np.dstack([pixels[..., :3], np.ones((height, width), dtype=np.float32)])
+    image = bpy.data.images.new(path.stem, width, height, alpha=False)
+    image.colorspace_settings.name = "Non-Color"
+    image.pixels.foreach_set(np.clip(rgba, 0, 1).astype(np.float32).ravel())
+    image.filepath_raw = str(path)
+    image.file_format = "JPEG"
+    image.save(quality=quality)
 
 
 def linear_to_srgb(c):

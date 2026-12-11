@@ -96,6 +96,16 @@ namespace Stilargo.Tests.EditMode.World
         }
 
         [Test]
+        public void ForRuin_TilesTheIvyMassThroughItsUvsWithDepth()
+        {
+            HouseMaterialLook mass = BakedBuildingLooks.ForRuin("House1Ruin")["IvyMass"];
+
+            Assert.AreEqual(SurfaceMapping.MetricUvRelief, mass.Mapping);
+            Assert.AreEqual("ivy_mass", mass.TextureSet);
+            Assert.Greater(mass.ParallaxCentimetres, 0f);
+        }
+
+        [Test]
         public void ForRuin_TintsThePaleGrassGreener()
         {
             HouseMaterialLook grass = BakedBuildingLooks.ForRuin("House1Ruin")["WeedGrass"];

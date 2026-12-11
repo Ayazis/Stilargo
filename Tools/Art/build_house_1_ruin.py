@@ -17,14 +17,14 @@ import build_house_1 as house_1  # noqa: E402
 from kit import state  # noqa: E402
 from kit.broken_wall import (THROUGH, WallGrid, WallWear, carve_crack, carve_crater, carve_face_losses,  # noqa: E402
                              carve_lintel_drop, carve_missing_bricks, carve_scars, carve_small_holes, chance,
-                             wall_outlines)
+                             rag_break, strew_hole_grit, wall_outlines)
 from kit.build import (bake, bake_specs, bevelled_parts, export, join, remove_hidden_faces, render_previews,  # noqa: E402
                        save_blend)
 from kit.damage_plan import plan_damage  # noqa: E402
 from kit.fidelity import DETAILED, SLIM  # noqa: E402
 from kit.fittings import build_lettering, build_plaque  # noqa: E402
 from kit.masonry import ARCH_THICK, build_plinth  # noqa: E402
-from kit.materials import Weathering, make_materials  # noqa: E402
+from kit.materials import RoofMoss, Weathering, make_materials  # noqa: E402
 from kit.mesh import BACK, FRONT, LEFT, RIGHT, Mesh, sides  # noqa: E402
 from kit.ruin import (FRONT_LEFT, FloorDecay, OpeningDecay, Overgrowth, RoofDecay, Ruin, ShellDecay,  # noqa: E402
                       WallDecay)
@@ -33,14 +33,20 @@ from kit.ruined_masonry import (BROKEN, LINTEL_FAILED, SILL_MIDDLE_OUT, SILL_TOP
                                 build_ruined_opening, build_ruined_quoins, quoin_keys, ruined_openings, surround_keys)
 from kit.ruined_roof import FallenRoof, build_fallen_rafters, build_ruined_chimney, build_ruined_roof  # noqa: E402
 from kit.rubble import Mound, build_rubble_mound  # noqa: E402
-from kit.ivy import IvyWall, build_ivy, grow_ground_bush, grow_ivy  # noqa: E402
+from kit.ivy import IvyWall, build_ivy, dress_ivy, grow_ivy  # noqa: E402
+from kit.ivy_audit import audit_growth  # noqa: E402
+from kit.ivy_canopy import dress_canopy  # noqa: E402
+from kit.ivy_mass import build_ground_mass, build_ground_patch  # noqa: E402
+from kit.ivy_paint import paint_ivy  # noqa: E402
+from kit.leaf_litter import scatter_litter  # noqa: E402
 from kit.ruin_grime import paint_ruin_grime, ruin_atlas  # noqa: E402
-from kit.weeds import (BRAMBLE, FERN, GRASS, WeedSpot, build_weeds, floor_spots, foot_spots, ledge_spots,  # noqa: E402
-                       mound_spots)
+from kit.weeds import (BRAMBLE, FERN, GRASS, WeedSpot, build_weeds, edge_tuft_spots, floor_spots,  # noqa: E402
+                       foot_spots, ledge_spots, mound_spots, tuft_spots)
 from kit.ruin_litter import build_bracket_stub, build_fallen_shutter, lean_against  # noqa: E402
 from kit.shell import (GROUND_FLOOR_HEIGHT, WALL_THICKNESS, Storeys, build_chimney_breast, build_floor,  # noqa: E402
                        build_ground_floor, build_inside_face, build_partition, is_in_hole, sag_at)
-from kit.wall_foot import SoilBank, build_bank_corner, build_debris, build_moss_cushions  # noqa: E402
+from kit.wall_foot import (GroundSurface, SoilBank, build_bank_corner, build_debris, build_edge_pebbles,  # noqa: E402
+                           build_moss_cushions)
 
 MODEL = "House1Ruin"
 OUTPUT = Path("Assets/_Project/Art/Models/House1Ruin/House1Ruin.fbx")
@@ -55,6 +61,9 @@ STOREYS = Storeys((0.0, house_1.GROUND_STOREY, house_1.GROUND_STOREY + house_1.U
 PAINT_SCAN_ALBEDO = 0.45
 RUSTED_IRON = (0.16, 0.075, 0.045)  # a century of rust on the railing and plaque frame (linear albedo)
 FADED_ENAMEL = (0.42, 0.4, 0.34)  # the plaque's white enamel, chalky and grimed after a century (linear albedo)
+# The dressed stone, darkened by a century of grime to about 1.1 times the brick's brightness: at the kit's pale
+# limestone it read as cut cardboard tiles against the brick (a multiplier over the scan, as kit.materials.MATERIALS).
+GRIMED_STONE = (0.8, 0.78, 0.73)
 # A floor bore on the walls; near the collapsed corner it fell as far as the walls under it stand less than this
 # above it, and this much further, raggedly.
 FLOOR_BEARING = 0.3
@@ -94,10 +103,11 @@ DAMP_CORNER_CUSHIONS = (3, 6)
 DAMP_CUSHION_WIDTH = (0.12, 0.35)
 DAMP_CUSHION_HEIGHT = (0.025, 0.06)
 DAMP_CORNER_REACH = 0.7
-# Ground ivy sprawls over the rubble heaps outside (a share of each heap's radius wide) and in mounds at the shaded
-# wall foot (side, metres along it, out from the plinth, width).
-RUBBLE_BUSH_SHARE = 0.55
-FOOT_BUSHES = ((BACK, 1.6, 0.5, 0.7), (LEFT, 4.8, 0.45, 0.6))
+# Grass tufts are offered along the soil banks' edges this far apart (metres), so the soil fades into the paving.
+BANK_EDGE_TUFT_STEP = 0.7
+# Ground ivy spills from the wall foot (kit.ivy_mass ground mode) and grows in patches over the rubble heaps outside, a
+# share of each heap's radius wide.
+RUBBLE_PATCH_SHARE = 0.7
 # Brambles take over a share of the plants on the rubble heaps outside and at the shaded wall foot, bigger than them.
 BRAMBLE_SHARE = {"rubble": 0.4, BACK: 0.25, LEFT: 0.25}
 BRAMBLE_SCALE = (0.9, 1.4)
@@ -110,17 +120,21 @@ SURROUND_BELOW = 0.2
 SURROUND_ABOVE = 0.1
 CORNICE_BELOW = 0.02
 
+# The roof's back and right faces lie in shade most of the day: moss gathers there (kit.materials.RoofMoss).
+ROOF_MOSS = RoofMoss(shaded_towards=(1.0, 1.0))
+
 HOUSE_1_RUIN = Ruin(
     roof=RoofDecay(fallen=FRONT_LEFT, surviving_share=0.5, sag_metres=(0.1, 0.25), missing_tiles=0.06,
-                   broken_rafters=(5, 8)),
+                   broken_rafters=(5, 8), moss=ROOF_MOSS),
     shell=ShellDecay(collapsed_corner=FRONT_LEFT, collapse_down_to_storey=1, corner_reach_share=(0.5, 0.65),
                      wall_top_loss_metres=(0.3, 1.0), paint_per_storey=PAINT_PER_STOREY),
     floors=FloorDecay(sag_metres=(0.05, 0.15), rot_holes=(2, 4), carries_fallen_roof=True),
     walls=WallDecay(mortar_erosion_metres=0.015, spalled_brick_share=0.08, shell_hits=1, wide_cracks=4,
                     quoins_lost=7, small_holes=(1, 3), face_losses=(2, 4), scar_sprays=3),
     openings=OpeningDecay(frame_fragments=3, lintel_collapses=2, surround_stones_lost=14, has_door=False),
-    nature=Overgrowth(ivy_cover=0.75,
-                      wall_top_plants=20, soil_build_up_metres=(0.1, 0.3)))
+    nature=Overgrowth(ivy_cover=0.47,
+                      wall_top_plants=20, soil_build_up_metres=(0.1, 0.3), ivy_mass_offset_metres=(0.02, 0.12),
+                      swallowed_openings=(1, 2), eave_climbs=(1, 2)))
 
 
 @dataclass(frozen=True)
@@ -137,18 +151,19 @@ class RuinParts:
 def weathering():
     """A century of weather (kit.materials.make_materials): moss, colours faded towards grey, lichen, and the walls'
     painted grime (kit.ruin_grime) and eroded joints on the brick."""
-    return Weathering(moss_cover(), FADED, LICHEN, GRIMED, ERODED)
+    return Weathering(moss_cover(), FADED, LICHEN, GRIMED, ERODED, IVIED, HOUSE_1_RUIN.roof.moss)
 
 
 # A century of sun and rain greyed the brick, the tiles and their fragments (saturation left, over each block's own
 # colour).
 FADED = {"Brick": 0.5, "BrickBroken": 0.45, "RoofTile": 0.68, "RoofTileChannel": 0.68, "RoofTileC": 0.68,
          "Terracotta": 0.6, "Stone": 0.75, "StoneDark": 0.75, "StoneGrime": 0.75}
-# Lichen speckles the dressed stone most, then the tiles and the old brick face (share of the surface at most).
-LICHEN = {"Stone": 0.45, "StoneGrime": 0.35, "StoneDark": 0.35, "RoofTile": 0.3, "RoofTileChannel": 0.2,
+# Lichen speckles the dressed stone, the tiles and the old brick face (share of the surface at most).
+LICHEN = {"Stone": 0.3, "StoneGrime": 0.35, "StoneDark": 0.35, "RoofTile": 0.3, "RoofTileChannel": 0.2,
           "Brick": 0.3}
 GRIMED = ("Brick", "BrickBroken")
 ERODED = ("Brick", "BrickBroken")  # mortar washed out of the joints
+IVIED = ("Brick", "BrickBroken")  # the ivy is painted over them too (kit.ivy_paint), for the LODs that drop its cards
 
 
 def moss_cover():
@@ -162,11 +177,13 @@ def moss_cover():
 
 
 def slot_colours():
-    """The ruin's own colours: its faded inside paint per storey, rusted iron and the plaque's faded enamel."""
+    """The ruin's own colours: its faded inside paint per storey, rusted iron, the plaque's faded enamel and the
+    grimed dressed stone."""
     colours = {f"InsidePaint{storey}": tuple(channel / PAINT_SCAN_ALBEDO for channel in paint)
                for storey, paint in enumerate(PAINT_PER_STOREY)}
     colours["Iron"] = RUSTED_IRON
     colours["Plaque"] = FADED_ENAMEL
+    colours["Stone"] = GRIMED_STONE
     return colours
 
 
@@ -261,7 +278,8 @@ def build_wall(parts, side, plan, outline, ruined, fates):
             [edge for o in holes for edge in (o.bottom, o.top)] + list(STOREYS.floors[1:]))
     grid = WallGrid(side, outline, cuts, thickness_at)
     carve_wall(grid, side, plan, ruined)
-    parts.detail.set_uvs(grid.build(parts.detail), ruin_atlas().uv_of(side))
+    parts.detail.set_uvs(rag_break(parts.detail, grid, grid.build(parts.detail)), ruin_atlas().uv_of(side))
+    strew_hole_grit(parts.detail, grid)
     build_plinth(parts.masonry, side, holes)
     build_debris(parts.detail, side, holes)
     build_moss_cushions(parts.detail, side, holes)
@@ -493,14 +511,32 @@ def tile_heap_spot(floor_at):
     return None
 
 
-def grow_ground_ivy(growth, plan, walls):
-    """Ground ivy over the rubble heaps outside and in mounds at the shaded wall foot (kit.ivy.grow_ground_bush)."""
+def grow_ground_ivy(growth, plan, ground):
+    """Ground ivy: the mass spilling from the wall foot over the soil and rubble, and patches over the rubble heaps
+    outside (kit.ivy_mass ground mode). ground: the GroundSurface it lies on."""
+    build_ground_mass(growth.mass, ground.height_at)
     for k, (x, y, radius) in enumerate(plan.rubble):
-        grow_ground_bush(growth, (x, y, radius * RUBBLE_HEIGHT * 0.5), radius * RUBBLE_BUSH_SHARE, 9100 + k)
-    for k, (index, along, out, width) in enumerate(FOOT_BUSHES):
-        side = sides()[index]
-        base = soil_bank(side, walls[index][1]).lift(side.point(along, 0.0, house_1.LAYOUT.plinth_proud + out))
-        grow_ground_bush(growth, tuple(base), width, 9200 + k)
+        build_ground_patch(growth.mass, ((x, y), radius * RUBBLE_PATCH_SHARE), ground.height_at, (9100 + k,))
+
+
+def ground_surface(walls, plan, mounds):
+    """The ground round the ruin: its soil banks and the rubble heaps outside (the first of the mounds)."""
+    banks = [soil_bank(walls[index][0].side, walls[index][1]) for index in sorted(walls)]
+    return GroundSurface(banks, mounds[:len(plan.rubble)])
+
+
+def bank_edge_tufts(ground):
+    """Grass tufts along the edges of the soil banks."""
+    return [spot for k, bank in enumerate(ground.banks)
+            for spot in edge_tuft_spots(bank.edge_points(BANK_EDGE_TUFT_STEP, (k, 871)), ground.height_at, (k, 872))]
+
+
+def by_a_door(walls):
+    """skip(side, s) for ground plants: whether s along that side lies in front of a doorway."""
+    def skip(side, s):
+        doors = [r.opening for r in walls[side.index][1] if r.opening.kind == "door"]
+        return any(d.left - FOOT_DOOR_CLEARANCE < s < d.right + FOOT_DOOR_CLEARANCE for d in doors)
+    return skip
 
 
 def as_bramble(spot, share):
@@ -516,6 +552,7 @@ def build_soil_banks(mesh, walls):
     banks = [soil_bank(walls[index][0].side, walls[index][1]) for index in sorted(walls)]
     for k, bank in enumerate(banks):
         bank.build(mesh)
+        build_edge_pebbles(mesh, bank)
         build_bank_corner(mesh, bank, banks[(k + 1) % len(banks)])
 
 
@@ -609,18 +646,27 @@ def build_ruin(fidelity):
     build_litter(parts.detail, walls)
     parts.masonry.wear_blocks()
     roof_weeds = build_ruined_roof(parts.roof, parts.detail, plan, HOUSE_1_RUIN.roof)
-    build_ruined_chimney(parts.detail, house_1.CHIMNEY_XY, house_1.CHIMNEY_SIZE)
+    roof_weeds += build_ruined_chimney(parts.detail, house_1.CHIMNEY_XY, house_1.CHIMNEY_SIZE)
     objects = [*bevelled_parts(parts.stone, parts.detail, parts.masonry), parts.roof.to_object("Roof")]
     objects += [mesh.to_object(f"Storey{k}") for k, mesh in enumerate(parts.storeys)]
     if fidelity.has_lettering:
         objects += [build_lettering(text, position, facing) for text, position, facing, _ in state.lettering]
     house = join(objects, objects[1], MODEL + "Detailed" if fidelity.is_detailed else MODEL)
-    ivy_walls = {index: IvyWall(grid, behind_masonry(grid.side, ruined)) for index, (grid, ruined) in walls.items()}
-    spots = weed_spots(walls, plan, rooms) + roof_weeds
-    ivy = grow_ivy(ivy_walls, plan.ivy_roots)
-    grow_ground_ivy(ivy, plan, walls)
+    ivy_walls = {index: IvyWall(grid, behind_masonry(grid.side, ruined), tuple(opening_rect(r.opening) for r in ruined))
+                 for index, (grid, ruined) in walls.items()}
+    ground = ground_surface(walls, plan, rooms[1])
+    spots = weed_spots(walls, plan, rooms) + roof_weeds + tuft_spots(sides(), ground.height_at, by_a_door(walls))
+    spots += bank_edge_tufts(ground)
+    ivy = grow_ivy(ivy_walls, plan, HOUSE_1_RUIN.nature)
+    grow_ground_ivy(ivy, plan, ground)
+    dress_ivy(ivy)
+    dress_canopy(ivy)
+    audit_growth(ivy)
+    ivy.cards += scatter_litter(sides(), ivy.cards, ground)
+    print(f"Ivy: {len(ivy.cards)} cards with litter, {len(ivy.trunks)} trunk stretches")
     if fidelity.is_detailed:
         paint_ruin_grime(walls, ivy)
+        paint_ivy(ivy.mass.fields, ruin_atlas(), sides())
     return house, (spots, ivy)
 
 

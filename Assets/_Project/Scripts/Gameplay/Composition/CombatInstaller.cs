@@ -79,6 +79,8 @@ namespace Stilargo.Gameplay.Composition
 
         public UnityEngine.Camera Camera => _camera;
 
+        public RtsCameraRig CameraRig => _cameraRig;
+
         /// <summary>The player's soldiers as placed at the start, including ones that have since died.</summary>
         public IReadOnlyList<CombatUnit> PlayerUnits => _playerUnits;
 

@@ -26,6 +26,7 @@ namespace Stilargo.Gameplay.Rendering
         private const float BytesPerMegabyte = 1024f * 1024f;
         private const int Uncapped = -1;
 
+        private readonly FrameTiming[] _latestTiming = new FrameTiming[1];
         private PhotoTourSettings _settings;
         private RtsCameraRig _rig;
         private Camera _camera;
@@ -84,11 +85,13 @@ namespace Stilargo.Gameplay.Rendering
                 Place(view, shot.PoseIn(_layout));
                 yield return new WaitForSecondsRealtime(_settings.SettleSeconds * TimingStartShare);
                 var frames = new FrameTimeStats();
+                var threads = new FrameThreadTimes();
                 float timingEnd = Time.realtimeSinceStartup + (_settings.SettleSeconds * (1f - TimingStartShare));
                 while (Time.realtimeSinceStartup < timingEnd)
                 {
                     yield return null;
                     frames.Add(Time.unscaledDeltaTime);
+                    AddLatestTiming(threads);
                 }
 
                 yield return new WaitForEndOfFrame();
@@ -102,7 +105,7 @@ namespace Stilargo.Gameplay.Rendering
                     SaveTexture(sceneOnly, path);
                 }
 
-                LogShot(shot.Name, frames);
+                LogShot(shot.Name, frames, threads);
             }
 
             // The last capture is written at the end of the next frame.
@@ -111,13 +114,37 @@ namespace Stilargo.Gameplay.Rendering
             Application.Quit();
         }
 
-        // Frame cost of the view (mean and 95th percentile) and the texture memory loaded, for budget checks.
-        private static void LogShot(string name, FrameTimeStats frames)
+        // The last finished frame's CPU threads and the main thread's wait on present (FrameThreadTimes says which limits
+        // the frame). When the wait is most of the frame, the GPU is the limit and the whole-frame time is the GPU's.
+        // Its own GPU time is not used: with DX12's split graphics jobs it covers only a sliver of the frame. Players
+        // only measure these with Frame Timing Stats on in the Player settings; without, nothing is added.
+        private void AddLatestTiming(FrameThreadTimes threads)
+        {
+            FrameTimingManager.CaptureFrameTimings();
+            if (FrameTimingManager.GetLatestTimings((uint)_latestTiming.Length, _latestTiming) == 0)
+            {
+                return;
+            }
+
+            FrameTiming timing = _latestTiming[0];
+            if (timing.cpuMainThreadFrameTime > 0d)
+            {
+                threads.Add(timing.cpuMainThreadFrameTime, timing.cpuRenderThreadFrameTime, timing.cpuMainThreadPresentWaitTime);
+            }
+        }
+
+        // Frame cost of the view (mean and 95th percentile), the texture memory loaded, and where the time went, for
+        // budget checks.
+        private static void LogShot(string name, FrameTimeStats frames, FrameThreadTimes threads)
         {
             float textureMegabytes = Texture.currentTextureMemory / BytesPerMegabyte;
+            string cpu = threads.Count == 0
+                ? "CPU not measured"
+                : $"CPU main {threads.MainThreadMilliseconds:0.0} ms, render {threads.RenderThreadMilliseconds:0.0} ms, " +
+                  $"waiting on the GPU {threads.PresentWaitMilliseconds:0.0} ms";
             Debug.Log($"[PhotoTour] {name}: {frames.MeanMilliseconds:0.0} ms mean, " +
                 $"{frames.PercentileMilliseconds(TimingPercentile):0.0} ms p95 over {frames.Count} frames, " +
-                $"textures {textureMegabytes:0} MB");
+                $"textures {textureMegabytes:0} MB, {cpu}");
         }
 
         private void LogBuildings()

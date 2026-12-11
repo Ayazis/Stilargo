@@ -18,6 +18,7 @@ import bpy
 import numpy as np
 from mathutils import Vector
 
+from kit import state
 from kit.broken_wall import chance
 from kit.materials import TEXTURE_ROOT
 
@@ -37,6 +38,17 @@ TINTS = {GRASS: (0.42, 0.55, 0.3), FERN: (0.8, 0.85, 0.8), BRAMBLE: (1.0, 1.0, 1
 ATLAS_GRID = 256
 SMALLEST_PIECE = 30
 UPRIGHT_ASPECT = {GRASS: 2.5, FERN: 2.5, BRAMBLE: 1.2}
+# How long the coarser Mesh LODs keep a plant (1 longest; Unity's WildPlants reads it): a colour attribute on every
+# card corner, its red the keep, its green and blue a roll of the plant's own, so a level keeps or drops whole clumps.
+# Plants on the broken tops and rubble draw the outline and stay longest, tufts on the floors inside go first.
+KEEP_ATTRIBUTE = "Keep"
+KEEP_DEFAULT = 0.5
+KEEP_LEDGE = 0.9
+KEEP_MOUND = 0.7
+KEEP_FOOT = 0.6
+KEEP_POCKET = 0.4
+KEEP_FLOOR = 0.3
+CLUMP_ROLLS = (901, 902)
 
 
 @dataclass(frozen=True)
@@ -59,6 +71,14 @@ SHAPES = {GRASS: ClumpShape(cards=(11, 17), length=(0.25, 0.65), lean_degrees=(5
                            width_gain=1.2, spread=0.03),
           BRAMBLE: ClumpShape(cards=(6, 9), length=(0.6, 1.0), lean_degrees=(20.0, 60.0), droop=0.4,
                               width_gain=1.1, spread=0.25)}
+# Small tufts of grass (a shape of their own in the GRASS slot): 5-15 cm, near the walls, thinning out by TUFT_REACH.
+TUFT = "tuft"
+SHAPES[TUFT] = ClumpShape(cards=(4, 6), length=(0.05, 0.15), lean_degrees=(10.0, 50.0), droop=0.3, width_gain=2.2,
+                          spread=0.04)
+TUFTS_PER_METRE = 1.8
+TUFT_REACH = 3.0
+KEEP_TUFT = 0.25
+EDGE_TUFT_CHANCE = 0.5  # a tuft at about every other point it is offered along an edge
 CARD_SEGMENTS = 2
 WEED_SINK = 0.02  # roots sit this far into whatever they grow on
 # Spots: per metre of a ledge open to the sky as deep as the wall (a broken top, a sill), the share with a fern, and
@@ -93,14 +113,17 @@ UP = (0.0, 0.0, 1.0)
 
 @dataclass(frozen=True)
 class WeedSpot:
-    """Where one plant grows: its root (x, y, z), kind (GRASS or FERN), scale, a whole-number key, and the way its
-    clump grows (up, unless it grows out of a wall)."""
+    """Where one plant grows: its root (x, y, z), kind (GRASS or FERN), scale, a whole-number key, the way its clump
+    grows (up, unless it grows out of a wall), how long the coarser LODs keep it (KEEP_*) and its shape (a SHAPES key;
+    None: its kind's)."""
 
     root: tuple
     kind: str
     scale: float
     key: tuple
     up: tuple = UP
+    keep: float = KEEP_DEFAULT
+    shape: str = None
 
 
 def scale_in(span, roll):
@@ -129,7 +152,7 @@ def ledge_spots(grid, key):
             d = -(shallow + (deep - shallow) * (0.2 + 0.6 * chance(*spot_key, 5)))
             kind = FERN if chance(*spot_key, 6) < LEDGE_FERN_SHARE else GRASS
             spots.append(WeedSpot(tuple(side.point(s, h, d)), kind, scale_in(LEDGE_SCALE[kind], chance(*spot_key, 7)),
-                                  spot_key))
+                                  spot_key, keep=KEEP_LEDGE))
     return spots
 
 
@@ -139,7 +162,7 @@ def pocket_spot(side, ledge, key):
     kind = FERN if chance(*key, 8) < POCKET_FERN_SHARE else GRASS
     up = (Vector(UP) + side.outward * WALL_FERN_LEAN).normalized() if kind == FERN else Vector(UP)
     root = side.point(s, h, -(shallow + deep) / 2)
-    return WeedSpot(tuple(root), kind, scale_in(POCKET_SCALE[kind], chance(*key, 2)), key, tuple(up))
+    return WeedSpot(tuple(root), kind, scale_in(POCKET_SCALE[kind], chance(*key, 2)), key, tuple(up), KEEP_POCKET)
 
 
 def foot_spots(side, plinth_proud, skip, shade):
@@ -153,7 +176,35 @@ def foot_spots(side, plinth_proud, skip, shade):
             continue
         kind = FERN if chance(*key, 3) < scale_in(FOOT_FERN_SHARE, shade) else GRASS
         root = side.point(s, 0.0, plinth_proud + scale_in(FOOT_OUT, chance(*key, 4)))
-        spots.append(WeedSpot(tuple(root), kind, scale_in(FOOT_SCALE[kind], chance(*key, 5)), key))
+        spots.append(WeedSpot(tuple(root), kind, scale_in(FOOT_SCALE[kind], chance(*key, 5)), key, keep=KEEP_FOOT))
+    return spots
+
+
+def tuft_spots(sides, ground_at, skip):
+    """Small grass tufts round a building, most close to its walls, none past TUFT_REACH. ground_at(x, y): the ground's
+    height; skip(side, s): where nothing grows (a doorway)."""
+    spots = []
+    plinth_proud = state.layout.plinth_proud
+    for side in sides:
+        for k in range(round(side.length * TUFTS_PER_METRE)):
+            key = (side.index, k, 531)
+            s = side.length * chance(*key, 1)
+            if skip(side, s):
+                continue
+            root = side.point(s, 0.0, plinth_proud + TUFT_REACH * chance(*key, 2) ** 2)
+            spots.append(WeedSpot((root.x, root.y, ground_at(root.x, root.y)), GRASS, 1.0, key, keep=KEEP_TUFT,
+                                  shape=TUFT))
+    return spots
+
+
+def edge_tuft_spots(points, ground_at, key):
+    """Grass tufts at some of `points` (world, e.g. along a soil bank's edge), each with EDGE_TUFT_CHANCE."""
+    spots = []
+    for k, point in enumerate(points):
+        spot_key = (*key, k, 532)
+        if chance(*spot_key, 1) < EDGE_TUFT_CHANCE:
+            spots.append(WeedSpot((point.x, point.y, ground_at(point.x, point.y)), GRASS, 1.0, spot_key,
+                                  keep=KEEP_TUFT, shape=TUFT))
     return spots
 
 
@@ -169,7 +220,7 @@ def mound_spots(mound, key):
         y = mound.centre.y + r * math.sin(angle) * mound.radii[1]
         kind = FERN if chance(*spot_key, 3) < MOUND_FERN_SHARE else GRASS
         root = (x, y, mound.centre.z + mound.surface_at(x, y))
-        spots.append(WeedSpot(root, kind, scale_in(MOUND_SCALE[kind], chance(*spot_key, 4)), spot_key))
+        spots.append(WeedSpot(root, kind, scale_in(MOUND_SCALE[kind], chance(*spot_key, 4)), spot_key, keep=KEEP_MOUND))
     return spots
 
 
@@ -187,7 +238,8 @@ def floor_spots(floor_at, area, is_open, key):
             if height is None or not is_open(x, y) or chance(*spot_key, 3) >= FLOOR_WEED_CHANCE:
                 continue
             kind = FERN if chance(*spot_key, 4) < FLOOR_FERN_SHARE else GRASS
-            spots.append(WeedSpot((x, y, height), kind, scale_in(FLOOR_SCALE[kind], chance(*spot_key, 5)), spot_key))
+            spots.append(WeedSpot((x, y, height), kind, scale_in(FLOOR_SCALE[kind], chance(*spot_key, 5)), spot_key,
+                                  keep=KEEP_FLOOR))
     return spots
 
 
@@ -273,11 +325,16 @@ def build_weeds(spots):
     pieces = {kind: atlas_pieces(image, UPRIGHT_ASPECT[kind]) for kind, image in images.items()}
     mesh = bmesh.new()
     uv = mesh.loops.layers.uv.new("UVMap")
+    keeps = []
     for spot in spots:
+        before = len(mesh.faces)
         build_clump(mesh, uv, spot, pieces[spot.kind])
+        keep = (spot.keep, *(chance(*spot.key, roll) for roll in CLUMP_ROLLS))
+        keeps += [keep] * (len(mesh.faces) - before)
     data = bpy.data.meshes.new("Weeds")
     mesh.to_mesh(data)
     mesh.free()
+    write_keep(data, keeps)
     for kind in WEED_SLOTS:
         data.materials.append(weed_material(kind, images[kind], WEED_SCANS[kind]))
     weeds = bpy.data.objects.new("Weeds", data)
@@ -285,9 +342,18 @@ def build_weeds(spots):
     return weeds
 
 
+def write_keep(data, keeps):
+    """Stores each face's (keep, roll, roll) in KEEP_ATTRIBUTE on its corners, as the bytes Unity reads back (no sRGB
+    curve, so red 0.5 arrives as 0.5)."""
+    attribute = data.color_attributes.new(KEEP_ATTRIBUTE, "BYTE_COLOR", "CORNER")
+    for polygon, (keep, green, blue) in zip(data.polygons, keeps):
+        for k in range(polygon.loop_start, polygon.loop_start + polygon.loop_total):
+            attribute.data[k].color_srgb = (keep, green, blue, 1.0)
+
+
 def build_clump(mesh, uv, spot, pieces):
     """One plant: its cards fanned out round its up from roots close together, each bending under its own weight."""
-    shape = SHAPES[spot.kind]
+    shape = SHAPES[spot.shape or spot.kind]
     up = Vector(spot.up).normalized()
     x = up.orthogonal().normalized()
     y = up.cross(x)

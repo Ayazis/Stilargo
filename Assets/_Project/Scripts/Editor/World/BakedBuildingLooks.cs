@@ -36,6 +36,13 @@ namespace Stilargo.Editor.World
         private const float IvyStemMetresPerTile = 0.6f;
         private static readonly Color IvyStemTint = new Color(0.6f, 0.55f, 0.5f);
 
+        // Its leaf mass (Tools/Art/kit/ivy_mass.py): a lumpy shell under the cards, tiled with the shingled leaves
+        // make_ivy_mass_texture.py renders on one 1.2 m tile, with parallax so the leaves keep their depth up close. The
+        // shell's UVs already count tiles (kit/ivy_mass.py, TILE_METRES), so one UV unit is one tile.
+        private const string IvyMassTextures = "ivy_mass";
+        private const float IvyMassUvUnitsPerTile = 1f;
+        private const float IvyMassParallaxCentimetres = 3f;
+
         // The roof deck shows only in the gaps between the modelled tiles: dark, dusty, matte.
         private static readonly Color RoofDeckColour = new Color(0.12f, 0.06f, 0.04f);
         private const float RoofDeckSmoothness = 0.15f;
@@ -81,7 +88,7 @@ namespace Stilargo.Editor.World
 
         /// <summary>
         /// The looks for a ruin (<c>Tools/Art/build_house_1_ruin.py</c>): a baked building's, plus the inside sheet of
-        /// its open rooms, its weeds and ivy, alpha-cut cards, and the ivy's stems.
+        /// its open rooms, its weeds and ivy, alpha-cut cards, the ivy's stems and its opaque leaf mass.
         /// </summary>
         public static IReadOnlyDictionary<string, HouseMaterialLook> ForRuin(string model)
         {
@@ -98,6 +105,7 @@ namespace Stilargo.Editor.World
             looks.Add(WildPlants.BrambleSlot, HouseMaterialLook.LeafCards(Color.white, BrambleTextures));
             looks.Add(WildPlants.IvyLeafSlot, HouseMaterialLook.LeafCards(Color.white, IvyTextures));
             looks.Add(WildPlants.IvyStemSlot, HouseMaterialLook.Scanned(IvyStemTint, IvyStemTextures, IvyStemMetresPerTile));
+            looks.Add(WildPlants.IvyMassSlot, HouseMaterialLook.ScannedRelief(Color.white, IvyMassTextures, IvyMassUvUnitsPerTile, IvyMassParallaxCentimetres));
             return looks;
         }
     }

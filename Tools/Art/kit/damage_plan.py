@@ -20,6 +20,14 @@ LOWER_HOLE_SHARE = 0.65  # the hole below the biggest one, as a share of its siz
 IVY_ROOT_FROM_CORNER = 0.4
 # Ivy roots between each wall's corners: most on the damp left side.
 IVY_ROOTS_BETWEEN = {FRONT: 1, RIGHT: 1, BACK: 2, LEFT: 3}
+# How damp each wall stays (0 sunny and dry, 1 shaded and damp): the ivy's mass is fullest on the damp side.
+IVY_DAMPNESS = {FRONT: 0.2, RIGHT: 0.35, BACK: 0.8, LEFT: 1.0}
+# The ivy half swallows windows on walls at least this damp, no higher than the first floor; it climbs over the eaves
+# up a pier between the openings at least this wide (metres), keeping this far from the corners.
+SWALLOW_DAMPNESS = 0.3
+SWALLOW_HIGHEST_STOREY = 1
+CLIMB_PIER = 0.9
+CLIMB_CORNER_CLEARANCE = 1.0
 RUBBLE_RADIUS = (0.7, 1.3)
 DAMP_CRACK_FROM_CORNER = 1.5  # the crack up the damp left wall starts at least this far from its corners
 # The shell struck the front's left bay, between its ground-floor window and the door, at about chest height.
@@ -72,6 +80,18 @@ class Scars:
 
 
 @dataclass(frozen=True)
+class IvyFieldPlan:
+    """What shapes the ivy's mass (kit.ivy_mass): how damp each wall is (side index -> 0-1), the openings it half
+    swallowed ((side index, s, bottom), as failed_lintels), where it climbed over the eaves ((side index, s)) and the
+    chimney it may climb ((x, y), (size x, size y))."""
+
+    dampness: dict
+    swallowed: tuple
+    eave_climbs: tuple
+    chimney: tuple
+
+
+@dataclass(frozen=True)
 class DamagePlan:
     fallen_roof: tuple  # plan polygon (x, y) of the roof that fell, eaves included
     corner_breaks: dict  # side index -> ((metres from the corner, wall top height), ...), rising away from it
@@ -83,6 +103,7 @@ class DamagePlan:
     scars: tuple
     ivy_roots: tuple  # (side index, s)
     rubble: tuple  # (x, y, radius)
+    ivy_field: IvyFieldPlan = None
 
 
 def plan_damage(layout, facades, floors, chimney, ruin, rng):
@@ -107,7 +128,9 @@ def plan_damage(layout, facades, floors, chimney, ruin, rng):
         rubble=rubble,
         crater=crater,
         cracks=wide_cracks(layout, facades, crater, ruin.walls, rng),
-        scars=war_scars(layout, crater, ruin.walls, rng))
+        scars=war_scars(layout, crater, ruin.walls, rng),
+        # Drawn last, so the ivy's choices shift none of the damage before them.
+        ivy_field=ivy_field(facades, (floors, breaks, fallen, chimney), ruin.nature, rng))
 
 
 def roof_break(plan):
@@ -223,6 +246,65 @@ def ivy_roots(layout):
         between = IVY_ROOTS_BETWEEN[side]
         roots += [(side, length * (k + 1) / (between + 1)) for k in range(between)]
     return tuple(roots)
+
+
+def ivy_field(facades, building, nature, rng):
+    """The openings the ivy half swallowed and where it climbed over the eaves. building: the floor heights, the
+    corner's breaks, the fallen roof's outline and the chimney."""
+    if nature is None:
+        return IvyFieldPlan(dict(IVY_DAMPNESS), (), (), building[3])
+    floors, breaks, fallen, chimney = building
+    candidates = []
+    for side, holes in facades:
+        if IVY_DAMPNESS[side.index] < SWALLOW_DAMPNESS:
+            continue
+        for opening in holes:
+            if opening.kind != "window" or opening.bottom >= floors[SWALLOW_HIGHEST_STOREY + 1]:
+                continue
+            if side.index in breaks and from_corner(side, opening.s) <= breaks[side.index][-1][0]:
+                continue
+            candidates.append((side.index, opening.s, opening.bottom))
+    swallowed = rng.sample(candidates, min(rng.randint(*nature.swallowed_openings), len(candidates)))
+    climbs = eave_climbs(facades, fallen, chimney, rng.randint(*nature.eave_climbs), rng)
+    return IvyFieldPlan(dict(IVY_DAMPNESS), tuple(swallowed), climbs, chimney)
+
+
+def from_corner(side, s):
+    """How far s lies from the collapsed corner along a wall that meets it."""
+    return s if side.index == FRONT else side.length - s
+
+
+def eave_climbs(facades, fallen, chimney, count, rng):
+    """Piers whose wall still stands to the eaves under the surviving roof: first the front pier nearest the chimney,
+    so the ivy can reach it, then piers drawn on the right and back walls."""
+    if count <= 0:
+        return ()
+    piers = {side.index: (side, wide_piers(side, holes)) for side, holes in facades}
+    climbs = []
+    front_side, front_piers = piers[FRONT]
+    chimney_s = chimney[0][0] - front_side.origin.x
+    standing = [s for s in front_piers if front_side.point(s, 0.0, 0.0).x > fallen[1][0]]
+    if standing:
+        climbs.append((FRONT, min(standing, key=lambda s: abs(s - chimney_s))))
+    others = [(index, s) for index in (RIGHT, BACK) for s in piers[index][1]]
+    climbs += rng.sample(others, min(max(0, count - len(climbs)), len(others)))
+    return tuple(climbs[:count])
+
+
+def wide_piers(side, holes):
+    """The middles of the stretches of wall between openings at least CLIMB_PIER wide, clear of the corners."""
+    spans = []
+    for left, right in sorted((o.left, o.right) for o in holes):
+        if spans and left <= spans[-1][1]:
+            spans[-1] = (spans[-1][0], max(spans[-1][1], right))
+        else:
+            spans.append((left, right))
+    edges = [CLIMB_CORNER_CLEARANCE - CLIMB_PIER / 2]
+    for left, right in spans:
+        edges += [left, right]
+    edges.append(side.length - CLIMB_CORNER_CLEARANCE + CLIMB_PIER / 2)
+    gaps = zip(edges[0::2], edges[1::2])
+    return [(a + b) / 2 for a, b in gaps if b - a >= CLIMB_PIER]
 
 
 def rubble_mounds(layout, breaks, rng):

@@ -32,6 +32,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: IvyMass
+    second: {fileID: 2100000, guid: cd1d01d0f1c861a41aae1b5a4f99eab7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: IvyStem
     second: {fileID: 2100000, guid: eddf1d26cd597c144b81ba52e497fd83, type: 2}
   - first:

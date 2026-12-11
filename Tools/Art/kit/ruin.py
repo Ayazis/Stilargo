@@ -16,11 +16,14 @@ FRONT_LEFT = Corner(-1, -1)
 
 @dataclass(frozen=True)
 class RoofDecay:
+    """moss: how moss grew on what is left (a kit.materials.RoofMoss), or None for the moss cover's height bands."""
+
     fallen: Corner
     surviving_share: float
     sag_metres: tuple
     missing_tiles: float
     broken_rafters: tuple
+    moss: object = None
 
 
 @dataclass(frozen=True)
@@ -67,9 +70,17 @@ class OpeningDecay:
 
 @dataclass(frozen=True)
 class Overgrowth:
+    """ivy_cover: the most of its standing wall any wall is grown over with ivy (the concept shows lacy curtains, not a
+    blanket); ivy_mass_offset_metres: how far the ivy's mass stands off the wall where it is full (kit.ivy_mass);
+    swallowed_openings and eave_climbs: how many openings it half swallowed and how often it climbed over the eaves
+    onto the roof (ranges, drawn in kit.damage_plan)."""
+
     ivy_cover: float
     wall_top_plants: int
     soil_build_up_metres: tuple
+    ivy_mass_offset_metres: tuple = (0.02, 0.12)
+    swallowed_openings: tuple = (0, 0)
+    eave_climbs: tuple = (0, 0)
 
 
 @dataclass(frozen=True)

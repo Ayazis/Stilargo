@@ -1,13 +1,18 @@
-"""Ivy on a ruin: a century of common ivy climbing its walls from roots at their foot (kit.damage_plan.ivy_roots).
+"""Boston ivy on a ruin: a century of growth climbing its walls from roots at their foot (kit.damage_plan.ivy_roots).
 
-Each root grows an old trunk as thick as an arm that climbs and branches into thinner shoots. Shoots wander upwards,
-steer round the openings and holes (some hang down over them), and where they reach a broken wall top they spread
-into a bushy head of old ivy. Sprig cards (make_ivy_cards.py's atlas) stand along every shoot, leaning out from the
-wall, a tenth of them dying back. Shoots grow on each wall's face in its own frame (kit.mesh.Side: s along, h up) and
-read the wall's cells (kit.broken_wall.WallGrid) to know where brick is.
+The ivy is lacy curtains of leaves over a dark backing. The backing is the mass (kit.ivy_mass): a thin dark shell
+clinging to the wall where its density field says the wall is grown over, with gaps where the brick shows. This module
+grows what the backing hides and the cards that fringe it; the cards over its middle are kit.ivy_canopy's:
+- the old trunks: from each root, arm-thick stems climb and fork, wandering little and pulled upright, steered towards
+  the fuller field. They run behind the shell, which clears them; only where they show (their first TRUNK_SHOWS_BELOW
+  metres, and in the gaps between fingers) are they kept as tubes.
+- the leaf cards (kit.ivy_atlas's 3 x 2 atlas, leaves at true size) stand STANDOFF off the shell, so the dark depth
+  shows between them. Here they fringe the shell's rims: its edges, its fingers' tips, the strands and festoons that
+  hang off its lower edges and over openings, and its climbs over the eaves. Every card takes its shading normal from
+  the shell next to it, and a `Keep` rank for the coarser Mesh LODs (WildPlants): the outline first.
 
-Like the weeds, the ivy is geometry in the game model, in slots of its own that the bake leaves out, joined after the
-bake. Its growth is drawn from its own seeded stream, so it is the same on every build.
+Like the weeds, the ivy is geometry in the game model, in slots of its own that the bake leaves out (IvyLeaf, IvyStem,
+IvyMass), joined after the bake. Its growth is drawn from its own seeded stream, so it is the same on every build.
 """
 import math
 import random
@@ -15,32 +20,39 @@ from dataclasses import dataclass, field
 
 import bmesh
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Vector
 
+from kit import ivy_atlas
 from kit.broken_wall import THROUGH
+from kit.ivy_mass import (CLIMB_RIM, GROUND_RIM, THRESHOLD, TRUNK_SHOWS_BELOW, IvyMass, build_mass, cell_at,
+                          clear_trunks, ivy_fields)
 from kit.materials import TEXTURE_ROOT
-from kit.weeds import cutout_material
+from kit.weeds import KEEP_ATTRIBUTE, cutout_material
 
-IVY_LEAF, IVY_STEM = "IvyLeaf", "IvyStem"
-IVY_SLOTS = (IVY_LEAF, IVY_STEM)
+IVY_LEAF, IVY_STEM, IVY_MASS = "IvyLeaf", "IvyStem", "IvyMass"
+IVY_SLOTS = (IVY_LEAF, IVY_STEM, IVY_MASS)
 ATLAS = "ivy_cards"
+MASS_TEXTURE = "ivy_mass"
+TEXTURE_EXTENSIONS = (".png", ".jpg")
 IVY_SEED = 41
+CARD_SEED = 43
 STEM_COLOUR = (0.13, 0.1, 0.075)  # grey-brown old wood (linear albedo), for the Blender preview
-# The atlas (make_ivy_cards.py): 2 x 2 cells, each (u0, v0, u1, v1) of its leafy part in atlas UVs and where the card's
-# foot is (cell units); shoots grow up from the foot, the bush spreads from its middle.
-SHOOT_CELLS = (((0.0, 0.0, 0.5, 0.5), (0.5, 0.03)), ((0.5, 0.0, 1.0, 0.5), (0.5, 0.03)))
-DYING_CELL = ((0.5, 0.5, 1.0, 1.0), (0.5, 0.03))
-BUSH_CELL = ((0.0, 0.5, 0.5, 1.0), (0.5, 0.5))
-CELL_LEAFY = (0.14, 0.02, 0.86, 0.96)  # the part of a cell the leaves fill
-DYING_SHARE = 0.1
-# Growth, metres: a step, how far a shoot wanders (radians per step), how hard it is pulled back upright, how often it
-# forks (chance per step), how far a fork turns off (degrees), and how long each order of shoot grows.
+STEM_ROUGHNESS = 0.85
+MASS_ROUGHNESS = 0.6
+UP = Vector((0.0, 0.0, 1.0))
+# Growth, metres: a step, how far a shoot wanders (radians per step), how hard it is pulled back upright, how hard it
+# turns towards the fuller field (radians per unit of field between its two sides, looked at this far either side and
+# ahead), how many steps it may run outside the mass, how often it forks (chance per step), how far a fork turns off
+# (degrees), and how long each order of shoot grows.
 STEP = 0.12
-WANDER = 0.28
-UPRIGHT_PULL = 0.18
-FORK_CHANCE = (0.1, 0.14, 0.12, 0.0)
-FORK_TURN_DEGREES = (30.0, 75.0)
-ORDER_LENGTH = ((5.0, 9.5), (2.5, 5.0), (1.2, 2.8), (0.5, 1.2))
+WANDER = 0.12
+UPRIGHT_PULL = 0.3
+FIELD_PULL = 0.4
+FIELD_LOOK = 0.3
+STRAY_STEPS = 4
+FORK_CHANCE = (0.08, 0.1, 0.0)
+FORK_TURN_DEGREES = (30.0, 70.0)
+ORDER_LENGTH = ((5.0, 9.5), (2.0, 4.5), (1.0, 2.0))
 TRUNKS_PER_ROOT = 2
 TRUNK_SPLAY = 0.35  # radians the trunks of a root lean apart
 # Thickness: an old trunk's radius at its root, how much of it each fork keeps, and the thinnest shoot.
@@ -48,62 +60,86 @@ TRUNK_RADIUS = (0.05, 0.09)
 FORK_THICKNESS = 0.45
 THINNEST = 0.008
 TAPER = 0.4  # a shoot's tip is this share of its base's thickness
-# Only the old trunks and their first shoots are tubes: finer shoots hide under their own leaves.
-STEM_SIDES = (5, 3)
+# Only the old trunks are tubes (5 sides); a point of them this far inside the mass's field and above
+# TRUNK_SHOWS_BELOW is under the shell, and a stretch under it at both ends is pruned.
+TUBE_ORDERS = 1
+TRUNK_SIDES = 5
 STEM_SEGMENT = 0.4  # metres between a stem's rings
-STEM_OFF_WALL = 0.04  # the shoots run this far off the brick, further where dressed stone stands proud
-OVER_STONE = 0.09
+HIDDEN_FIELD = 0.0
+STEM_OFF_WALL = 0.04  # the shoots run this far off the brick, further where dressed stone stands proud (its 2-3 cm)
+OVER_STONE = 0.03
 STEER_TRIES = (40.0, -40.0, 80.0, -80.0, 120.0, -120.0)  # degrees a shoot tries turning away from an opening
-# A shoot passing over an opening or a break (this far above it) now and then lets a sprig hang down over it.
+CORNER_CLEARANCE = 0.05
+# A shoot in the mass passing over an opening or a break (this far above it) now and then lets a strand hang over it.
 HANG_CHANCE = 0.18
 HANG_ABOVE = 0.35
-HANG_LENGTH = (0.4, 1.0)
+HANG_SWING = 0.3  # radians either side of straight down
+HANG_TIP_DEGREES = (5.0, 20.0)
 LOWEST_HANG = 0.8  # metres: none hang over the plinth
-CORNER_CLEARANCE = 0.05
-UNDER_EAVES = 0.35  # shoots stop this far under an intact wall top: the cornice and the roof's overhang
-# Leaves: a sprig every this far along a shoot, this tall (metres; bigger on old trunks), off the shoot by up to this,
-# leaning out from the wall by this (degrees), turned off the shoot by up to this; bare trunk this high above the root.
-SPRIG_SPACING = (0.07, 0.12)
-SPRIG_HEIGHT = ((0.38, 0.55), (0.34, 0.5), (0.3, 0.45), (0.25, 0.38))
-SPRIG_OFFSET = 0.1
-SPRIG_LEAN_DEGREES = (20.0, 55.0)
-SPRIG_TURN_DEGREES = 70.0
-BARE_FOOT = 0.5
-# The ivy fills the wall rather than piling up: no more than this many sprigs root in one square cell this big, and a
-# shoot in a full cell turns towards the emptier side.
-COVER_CELL = 0.3
-MOST_SPRIGS_PER_CELL = 3
-CROWDED_TURN = 0.5
-OPENING_CHECK = (0.12, 0.25, 0.38)  # metres along a sprig tested for lying over an opening# A bushy head where a shoot reaches a broken wall top: this many cards over this far, a share of them old ivy's round
-# leaves (this big) and the rest shoots draping down over the wall's face from its edge (this long).
-HEAD_CARDS = (8, 16)
-HEAD_BUSH_SHARE = 0.45
-HEAD_CARD_SIZE = (0.3, 0.5)
-# Ground ivy: cards per mound, how much bigger they are than a head's, and how flat the mound is (height per width).
-GROUND_BUSH_CARDS = (12, 20)
-GROUND_BUSH_CARD_GAIN = 1.3
-GROUND_BUSH_FLATTEN = 0.55
-HEAD_DRAPE = (0.35, 0.6)
-HEAD_REACH = (0.2, 0.6)
-HEAD_RISE = (0.03, 0.2)
+# Cards on the rims (kit.ivy_atlas: leaves at true size on a card CELL_METRES tall), one every this far along each
+# kind of rim (metres), this tall. A mat's middle lies this share of its height out past the rim, so its leaves spill
+# over the edge; it is turned off upright by up to this, tipped out by up to that (degrees).
+RIM_SPACING = {CLIMB_RIM: (0.15, 0.25), GROUND_RIM: (0.28, 0.42)}
+MAT_HEIGHT = (0.6, 0.95)
+TIP_HEIGHT = (0.55, 0.85)
+DRAPE_HEIGHT = (0.7, 1.2)
+RIM_OVERHANG = 0.25
+CARD_LIFT = 0.02  # a card on the ground or a climb lies this far over its surface
+STANDOFF = (0.03, 0.08)  # metres a card on a flat wall stands off the shell (hanging ends stand further out)
+TIP_TURN_DEGREES = 20.0
+TIP_SINK = 0.3  # share of a finger tip's card below the rim, rooted in the mass
+TIP_REACH_IN = 0.05  # metres off the wall a finger tip's top leans in to
+# A mat on an eave climb or the ground is young this share of the time. (No card is autumn coloured: whole cards of it
+# read as orange stickers; the red is in single leaves.)
+YOUNG_SHARE = 0.3
+# Shading: leaves turn up to the sky, so a card's normals lean this far up from the shell's, and wander by this much.
+NORMAL_UP = 0.25
+NORMAL_JITTER = 0.2
+# How long the coarser Mesh LODs keep a card (1 longest; WildPlants): the outline first (drapes, finger tips, climbs),
+# then the wall rims, the ground rims last. The shell, its clumps and the trunks are kept whole (1).
+KEEP_OUTLINE = 1.0
+KEEP_RIM = 0.7
+KEEP_GROUND = 0.55
+KEEP_SOLID = 1.0
+# The shell's flat stretches are merged into larger faces (planar decimation) up to this angle between faces.
+DECIMATE_DEGREES = 10.0
+DRAPE = "drape"
+
+
+@dataclass(frozen=True)
+class IvyCard:
+    """One card: its four corners and atlas UVs, the way it faces, the shading normal at each corner, how long the
+    coarser Mesh LODs keep it (KEEP_*), the wall it lies on (a side index; None off the walls) and its role (DRAPE
+    for hanging strands, which leaf litter gathers under)."""
+
+    corners: tuple
+    uvs: tuple
+    facing: Vector
+    normals: tuple
+    keep: float
+    wall: int = None
+    role: str = ""
 
 
 @dataclass
 class IvyGrowth:
-    """What the ivy grew into, in the model's space: stems as (points, radii, tube sides), and cards as (corners,
-    uvs, the way they face)."""
+    """What the ivy grew into, in the model's space: every shoot's centreline (points), the visible stretches of the
+    old trunks as tubes (points, radii), its cards (IvyCard) and its mass (kit.ivy_mass.IvyMass)."""
 
-    stems: list = field(default_factory=list)
+    shoots: list = field(default_factory=list)
+    trunks: list = field(default_factory=list)
     cards: list = field(default_factory=list)
+    mass: IvyMass = None
 
 
 @dataclass(frozen=True)
 class IvyWall:
-    """A wall the ivy climbs: its grid of brick cells and the (s0, s1, h0, h1) rectangles where dressed stone stands
-    proud of it."""
+    """A wall the ivy climbs: its grid of brick cells, the (s0, s1, h0, h1) rectangles where dressed stone stands proud
+    of it, and its openings' rectangles."""
 
     grid: object
     masonry: tuple
+    openings: tuple = ()
 
 
 class Shoot:
@@ -117,14 +153,15 @@ class Shoot:
 
 
 class IvyGrower:
-    """Grows the ivy of one wall from its roots, into a shared IvyGrowth."""
+    """Grows the trunks of one wall from its roots, steered by its field, into a shared IvyGrowth."""
 
-    def __init__(self, wall, growth, rng):
-        self.wall = wall
-        self.side = wall.grid.side
+    def __init__(self, ivy_field, growth, rng):
+        self.field = ivy_field
+        self.wall = ivy_field.wall
+        self.side = self.wall.grid.side
         self.growth = growth
         self.rng = rng
-        self.cover = {}  # sprigs per cover cell (column, row)
+        self.tubes = []  # (side index, [(s, h, off the wall)], radii) of every kept stretch of trunk
 
     def grow_from(self, s):
         low, high = TRUNK_RADIUS
@@ -133,25 +170,26 @@ class IvyGrower:
         while shoots:
             shoot = shoots.pop()
             shoots += self.extend(shoot)
-            self.dress(shoot)
+            self.keep(shoot)
 
     def extend(self, shoot):
-        """Grows a shoot to its length; returns the forks it put out."""
+        """Grows a shoot to its length, or until it has strayed out of the mass; returns the forks it put out."""
         forks = []
         low, high = ORDER_LENGTH[shoot.order]
-        steps = int(self.rng.uniform(low, high) / STEP)
-        for _ in range(steps):
+        stray = 0
+        for _ in range(int(self.rng.uniform(low, high) / STEP)):
             s, h = shoot.points[-1]
-            shoot.heading += self.rng.gauss(0.0, WANDER) - shoot.heading * UPRIGHT_PULL + self.away_from_crowd((s, h))
+            pull = self.field.at(s + FIELD_LOOK, h + FIELD_LOOK) - self.field.at(s - FIELD_LOOK, h + FIELD_LOOK)
+            shoot.heading += self.rng.gauss(0.0, WANDER) - shoot.heading * UPRIGHT_PULL + FIELD_PULL * pull
             point = self.next_point(shoot, (s, h))
             if point is None:
                 break
             shoot.points.append(point)
-            if self.is_over_a_gap(point) and self.rng.random() < HANG_CHANCE:
-                self.hang(point)
-            if self.has_reached_top(point):
-                self.head(point)
+            stray = 0 if self.field.is_covered(*point) else stray + 1
+            if stray > STRAY_STEPS:
                 break
+            if stray == 0 and self.is_over_a_gap(point) and self.rng.random() < HANG_CHANCE:
+                self.hang(point)
             if shoot.order + 1 < len(ORDER_LENGTH) and self.rng.random() < FORK_CHANCE[shoot.order]:
                 turn = math.radians(self.rng.uniform(*FORK_TURN_DEGREES)) * self.rng.choice((-1, 1))
                 radius = max(THINNEST, shoot.radius * FORK_THICKNESS)
@@ -168,216 +206,269 @@ class IvyGrower:
                 return candidate
         return None
 
-    def cover_cell(self, point):
-        s, h = point
-        return int(s / COVER_CELL), int(h / COVER_CELL)
-
-    def is_crowded(self, point):
-        return self.cover.get(self.cover_cell(point), 0) >= MOST_SPRIGS_PER_CELL
-
-    def away_from_crowd(self, point):
-        """A turn (radians) towards the emptier side, when the shoot is in a full cell."""
-        if not self.is_crowded(point):
-            return 0.0
-        column, row = self.cover_cell(point)
-        left = self.cover.get((column - 1, row + 1), 0) + self.cover.get((column - 1, row), 0)
-        right = self.cover.get((column + 1, row + 1), 0) + self.cover.get((column + 1, row), 0)
-        return CROWDED_TURN if right < left else -CROWDED_TURN
-
-    def would_cover_an_opening(self, foot, heading):
-        """Whether a sprig from foot would lie over an opening or a hole: the openings must still read."""
-        grid = self.wall.grid
-        for reach in OPENING_CHECK:
-            s = foot[0] + math.sin(heading) * reach
-            h = foot[1] + math.cos(heading) * reach
-            if 0.0 < s < self.side.length and h < grid.outline.top_at(s) and cell_at(grid, s, h) == THROUGH:
-                return True
-        return False
-
-    def is_over_a_gap(self, point):
-        s, h = point
-        below = h - HANG_ABOVE
-        return below > LOWEST_HANG and cell_at(self.wall.grid, s, below) == THROUGH
-
     def has_brick(self, point):
         s, h = point
         if not CORNER_CLEARANCE < s < self.side.length - CORNER_CLEARANCE or h < 0.0:
             return False
         grid = self.wall.grid
-        if h > grid.outline.top_at(s) - (UNDER_EAVES if not grid.outline.is_broken_at(s) else 0.0):
-            return self.is_broken_top(s)
-        return cell_at(grid, s, h) != THROUGH
+        return h < grid.outline.top_at(s) and cell_at(grid, s, h) != THROUGH
 
-    def is_broken_top(self, s):
-        return self.wall.grid.outline.is_broken_at(s)
-
-    def has_reached_top(self, point):
+    def is_over_a_gap(self, point):
         s, h = point
-        outline = self.wall.grid.outline
-        return outline.is_broken_at(s) and h >= outline.top_at(s) - STEP
+        return h - HANG_ABOVE > LOWEST_HANG and self.field.is_over_a_gap(s, h, HANG_ABOVE)
 
     def off_wall(self, point):
         s, h = point
         over_stone = any(s0 < s < s1 and h0 < h < h1 for s0, s1, h0, h1 in self.wall.masonry)
         return STEM_OFF_WALL + (OVER_STONE if over_stone else 0.0)
 
-    def world(self, point):
-        s, h = point
-        return self.side.point(s, h, self.off_wall(point))
-
-    def dress(self, shoot):
-        """The shoot's stem and its sprigs."""
+    def keep(self, shoot):
+        """The shoot's centreline, and its stretches that show if it is a trunk or a first fork."""
         if len(shoot.points) < 2:
             return
-        points = [self.world(p) for p in shoot.points]
-        count = len(points)
-        radii = [max(THINNEST, shoot.radius * (1.0 - (1.0 - TAPER) * k / (count - 1))) for k in range(count)]
-        if shoot.order < len(STEM_SIDES):
-            self.growth.stems.append((points, radii, STEM_SIDES[shoot.order]))
-        low, high = SPRIG_SPACING
-        along, k = 0.0, 0
-        length = (count - 1) * STEP
-        while along < length:
-            k_point = min(count - 1, int(along / STEP))
-            s, h = shoot.points[k_point]
-            if shoot.order > 0 or h > BARE_FOOT:
-                self.sprig(shoot, shoot.points[k_point], k)
-            along += self.rng.uniform(low, high)
-            k += 1
-
-    def sprig(self, shoot, point, k):
-        side = 1 if k % 2 else -1
-        heading = shoot.heading + math.radians(self.rng.uniform(0.0, SPRIG_TURN_DEGREES)) * side
-        foot = (point[0] + side * self.rng.uniform(0.0, SPRIG_OFFSET), point[1])
-        if self.is_crowded(foot) or self.would_cover_an_opening(foot, heading):
+        self.growth.shoots.append([self.side.point(s, h, self.off_wall((s, h))) for s, h in shoot.points])
+        if shoot.order >= TUBE_ORDERS:
             return
-        cell = self.cover_cell(foot)
-        self.cover[cell] = self.cover.get(cell, 0) + 1
-        height = self.rng.uniform(*SPRIG_HEIGHT[shoot.order])
-        atlas_cell = DYING_CELL if self.rng.random() < DYING_SHARE else self.rng.choice(SHOOT_CELLS)
-        self.card(foot, (heading, math.radians(self.rng.uniform(*SPRIG_LEAN_DEGREES))), height, atlas_cell)
+        count = len(shoot.points)
+        radii = [max(THINNEST, shoot.radius * (1.0 - (1.0 - TAPER) * k / (count - 1))) for k in range(count)]
+        for run in self.visible_runs(shoot.points):
+            frame = [(*shoot.points[k], self.off_wall(shoot.points[k])) for k in run]
+            run_radii = [radii[k] for k in run]
+            self.tubes.append((self.side.index, frame, run_radii))
+            self.growth.trunks.append(([self.side.point(s, h, off) for s, h, off in frame], run_radii))
+
+    def visible_runs(self, points):
+        """The runs of point indices whose stretches are not under the shell at both ends."""
+        hidden = [h > TRUNK_SHOWS_BELOW and self.field.at(s, h) >= THRESHOLD + HIDDEN_FIELD for s, h in points]
+        runs, run = [], []
+        for k in range(len(points) - 1):
+            if hidden[k] and hidden[k + 1]:
+                if len(run) > 1:
+                    runs.append(run)
+                run = []
+                continue
+            if not run:
+                run.append(k)
+            run.append(k + 1)
+        if len(run) > 1:
+            runs.append(run)
+        return runs
 
     def hang(self, point):
-        """A shoot hanging down over an opening from the brick above it."""
-        height = self.rng.uniform(*HANG_LENGTH)
-        self.card(point, (math.pi + self.rng.uniform(-0.3, 0.3), math.radians(self.rng.uniform(5.0, 20.0))), height,
-                  self.rng.choice(SHOOT_CELLS))
-
-    def card(self, foot, angles, height, cell):
-        """A sprig card from foot (s, h), growing the way heading (radians off upright, in the wall's plane) points,
-        leaning out by lean (radians); cell: its atlas cell."""
-        heading, lean = angles
-        side = self.side
-        in_wall = side.along * math.sin(heading) + Vector((0.0, 0.0, 1.0)) * math.cos(heading)
-        axis = (in_wall * math.cos(lean) + side.outward * math.sin(lean)).normalized()
-        across = in_wall.cross(side.outward).normalized()
-        self.growth.cards.append(card_corners(self.world(foot), (axis, across), height, cell))
-
-    def head(self, point):
-        """A bushy head of old ivy over the broken wall top the shoot reached."""
-        s, _ = point
-        outline = self.wall.grid.outline
-        thickness = self.wall.grid.thickness[-1]
-        low, high = HEAD_CARDS
-        for _ in range(self.rng.randint(low, high)):
-            reach = self.rng.uniform(*HEAD_REACH)
-            angle = self.rng.uniform(0.0, 2 * math.pi)
-            sh = s + math.cos(angle) * reach
-            if not 0.0 < sh < self.side.length:
-                continue
-            if self.rng.random() >= HEAD_BUSH_SHARE:
-                drape = (math.pi + self.rng.uniform(-0.5, 0.5), math.radians(self.rng.uniform(10.0, 35.0)))
-                self.card((sh, outline.top_at(sh)), drape, self.rng.uniform(*HEAD_DRAPE), self.rng.choice(SHOOT_CELLS))
-                continue
-            centre = self.side.point(sh, outline.top_at(sh) + self.rng.uniform(*HEAD_RISE),
-                                     -thickness / 2 + math.sin(angle) * reach * 0.6)
-            up = (Vector((0.0, 0.0, 1.0)) * 0.8 + self.side.outward * self.rng.uniform(-0.3, 0.6)
-                  + Vector([self.rng.uniform(-0.3, 0.3) for _ in range(3)])).normalized()
-            axis = Matrix.Rotation(self.rng.uniform(0.0, 2 * math.pi), 3, up) @ up.orthogonal().normalized()
-            across = up.cross(axis).normalized()
-            self.growth.cards.append(card_corners(centre, (axis, across), self.rng.uniform(*HEAD_CARD_SIZE),
-                                                  BUSH_CELL))
+        """A strand hanging down over an opening from the mass above it."""
+        s, h = point
+        heading = math.pi + self.rng.uniform(-HANG_SWING, HANG_SWING)
+        tip = math.radians(self.rng.uniform(*HANG_TIP_DEGREES))
+        look = (self.rng.uniform(*DRAPE_HEIGHT), ivy_atlas.DRAPE, KEEP_OUTLINE)
+        card = wall_card(self.field, (s, h, self.field.offset(s, h) + standoff(self.rng)), (heading, tip), look,
+                         self.rng)
+        self.growth.cards.append(as_drape(card))
 
 
-def grow_ground_bush(growth, base, radius, seed):
-    """A low mound of ground ivy, a shrub of bush cards over a dome this wide (metres) round base (x, y, z), as ivy
-    sprawls over rubble and the shaded foot of a wall; seed makes it its own."""
-    rng = random.Random(seed)
-    low, high = GROUND_BUSH_CARDS
-    for _ in range(rng.randint(low, high)):
-        angle, rise = rng.uniform(0.0, 2 * math.pi), rng.uniform(0.15, 1.0)
-        out = Vector((math.cos(angle), math.sin(angle), 0.0)) * math.sqrt(1.0 - rise * rise)
-        up = (out + Vector((0.0, 0.0, rise))).normalized()
-        centre = Vector(base) + out * radius + Vector((0.0, 0.0, rise * radius * GROUND_BUSH_FLATTEN))
-        axis = Matrix.Rotation(rng.uniform(0.0, 2 * math.pi), 3, up) @ up.orthogonal().normalized()
-        across = up.cross(axis).normalized()
-        growth.cards.append(card_corners(centre, (axis, across), rng.uniform(*HEAD_CARD_SIZE) * GROUND_BUSH_CARD_GAIN,
-                                         BUSH_CELL))
-
-
-def cell_at(grid, s, h):
-    """The wall cell holding (s, h)."""
-    i = min(max(0, bisect_right(grid.ss, s) - 1), len(grid.cs) - 1)
-    j = min(max(0, bisect_right(grid.hs, h) - 1), len(grid.ch) - 1)
-    return grid.cells[i][j]
-
-
-def bisect_right(values, x):
-    low, high = 0, len(values)
-    while low < high:
-        middle = (low + high) // 2
-        if x < values[middle]:
-            high = middle
-        else:
-            low = middle + 1
-    return low
-
-
-def card_corners(foot, frame, height, cell):
-    """A card's four corners and UVs: its foot (the cell's foot point) at `foot`, growing along frame's axis, as
-    wide across as its leafy part is; and the way it faces."""
-    axis, across = frame
-    (u0, v0, u1, v1), (foot_u, foot_v) = cell
-    lu0, lv0, lu1, lv1 = CELL_LEAFY
-    width = height * (lu1 - lu0) / (lv1 - lv0)
-    grid = ((lu0, lv0), (lu1, lv0), (lu1, lv1), (lu0, lv1))
-    corners = [foot + across * (cu - foot_u) / (lu1 - lu0) * width + axis * (cv - foot_v) / (lv1 - lv0) * height
-               for cu, cv in grid]
-    uvs = [(u0 + (u1 - u0) * cu, v0 + (v1 - v0) * cv) for cu, cv in grid]
-    return corners, uvs, across.cross(axis)
-
-
-def grow_ivy(walls, roots):
-    """The ivy on every wall (walls: side index -> IvyWall) from its roots ((side index, s) at the walls' foot)."""
-    growth = IvyGrowth()
+def grow_ivy(walls, plan, nature):
+    """The ivy on every wall (walls: side index -> IvyWall): its field and trunks from the plan's roots and ivy field,
+    and its mass over the walls, round the corners and up the eave climbs. Ground mass (kit.ivy_mass.build_ground_mass)
+    and the cards (dress_ivy) come after."""
+    fields = ivy_fields(walls, plan, nature)
+    growth = IvyGrowth(mass=IvyMass(fields))
     rng = random.Random(IVY_SEED)
-    growers = {index: IvyGrower(wall, growth, rng) for index, wall in walls.items()}
-    for index, s in roots:
+    growers = {index: IvyGrower(ivy_field, growth, rng) for index, ivy_field in fields.items()}
+    for index, s in plan.ivy_roots:
         growers[index].grow_from(s)
+    clear_trunks(fields, [tube for grower in growers.values() for tube in grower.tubes])
+    build_mass(growth.mass, plan)
     return growth
 
 
+def dress_ivy(growth):
+    """Cards along the mass's rims on the eave climbs and the ground, one every RIM_SPACING. (The walls' cards follow the
+    strands: kit.ivy_canopy.)"""
+    rng = random.Random(CARD_SEED)
+    due = {kind: rng.uniform(*spacing) for kind, spacing in RIM_SPACING.items()}
+    for rim in (rim for rim in growth.mass.shell.rims if rim.kind in due):
+        due[rim.kind] -= rim.length
+        while due[rim.kind] <= 0.0:
+            due[rim.kind] += rng.uniform(*RIM_SPACING[rim.kind])
+            growth.cards.append(rim_card(growth.mass, rim, rng))
+    lengths = {kind: sum(rim.length for rim in growth.mass.shell.rims if rim.kind == kind) for kind in RIM_SPACING}
+    print(f"Ivy: {len(growth.cards)} cards along rims of " + ", ".join(f"{kind} {metres:.0f} m"
+                                                                      for kind, metres in lengths.items()))
+
+
+def rim_card(mass, rim, rng):
+    if rim.kind == CLIMB_RIM:
+        return surface_card(rim, (rim.normal, KEEP_OUTLINE, CARD_LIFT), rng)
+    return surface_card(rim, (rim.normal, KEEP_GROUND, CARD_LIFT), rng)
+
+
+def standoff(rng):
+    return rng.uniform(*STANDOFF)
+
+
+def tip_card(ivy_field, point, rng):
+    """A finger's growing tip: rooted in the mass below the rim, climbing out of it, leaning back in to the wall."""
+    s, h = point
+    height = rng.uniform(*TIP_HEIGHT)
+    foot = (s, h - height * TIP_SINK)
+    off = ivy_field.offset(*foot) + CARD_LIFT
+    lean = -math.atan2(max(0.0, off - TIP_REACH_IN), height)
+    heading = math.radians(rng.uniform(-TIP_TURN_DEGREES, TIP_TURN_DEGREES))
+    return wall_card(ivy_field, (*foot, off), (heading, lean), (height, ivy_atlas.TIP, KEEP_OUTLINE), rng)
+
+
+def drape_card(ivy_field, point, rng):
+    """A strand hanging from the mass's edge at point, down over the wall or a gap."""
+    s, h = point
+    heading = math.pi + rng.uniform(-HANG_SWING, HANG_SWING)
+    tip = math.radians(rng.uniform(*HANG_TIP_DEGREES))
+    look = (rng.uniform(*DRAPE_HEIGHT), ivy_atlas.DRAPE, KEEP_OUTLINE)
+    return as_drape(wall_card(ivy_field, (s, h, ivy_field.offset(s, h) + standoff(rng)), (heading, tip), look, rng))
+
+
+def as_drape(card):
+    return IvyCard(card.corners, card.uvs, card.facing, card.normals, card.keep, card.wall, DRAPE)
+
+
+def wall_card(ivy_field, anchor, angles, look, rng, normal=None):
+    """A card on a wall: its cell's anchor at (s, h, off the wall); growing the way heading (radians off upright, in the
+    wall's plane) points and tipped out from the wall by tip (radians); look: its height, atlas cell and keep. Its
+    normals lean from the shell's (or `normal`) up to the sky."""
+    s, h, off = anchor
+    (heading, tip), (height, cell, keep) = angles, look
+    side = ivy_field.side
+    in_wall = side.along * math.sin(heading) + UP * math.cos(heading)
+    axis = (in_wall * math.cos(tip) + side.outward * math.sin(tip)).normalized()
+    across = in_wall.cross(side.outward).normalized()
+    corners, uvs = card_corners(side.point(s, h, off), (axis, across), height, cell)
+    shell_normal = normal if normal is not None else ivy_field.normal(s, h)
+    shading = (shell_normal + UP * NORMAL_UP + jitter(rng)).normalized()
+    return IvyCard(corners, uvs, side.outward, (shading,) * 4, keep, side.index)
+
+
+def surface_card(rim, look, rng):
+    """A mat lying on the shell off the walls (an eave climb, the ground mass), spilling over its rim. look: the normal
+    it lies across, its keep and how far it lies over the shell."""
+    plane_normal, keep, lift = look
+    height = rng.uniform(*MAT_HEIGHT)
+    middle = rim.point + rim.outward * RIM_OVERHANG * height + plane_normal * lift
+    hint = UP - plane_normal * UP.dot(plane_normal)
+    if hint.length < 1e-3:
+        hint = rim.outward - plane_normal * rim.outward.dot(plane_normal)
+    yaw = math.radians(rng.uniform(0.0, 360.0))
+    axis = hint.normalized()
+    axis = (axis * math.cos(yaw) + plane_normal.cross(axis) * math.sin(yaw)).normalized()
+    across = axis.cross(plane_normal).normalized()
+    cell = ivy_atlas.YOUNG_MAT if rng.random() < YOUNG_SHARE else ivy_atlas.EDGE_MAT
+    corners, uvs = card_corners(middle, (axis, across), height, cell)
+    shading = (rim.normal + UP * NORMAL_UP + jitter(rng)).normalized()
+    return IvyCard(corners, uvs, plane_normal, (shading,) * 4, keep, rim.wall)
+
+
+def jitter(rng):
+    return Vector([rng.uniform(-NORMAL_JITTER, NORMAL_JITTER) for _ in range(3)])
+
+
+def card_frame_uvs(cell):
+    """A cell's leafy part as a card's four corners in cell units and their atlas UVs."""
+    u0, v0, u1, v1 = cell.uv_rect()
+    lu0, lv0, lu1, lv1 = cell.leafy
+    grid = ((lu0, lv0), (lu1, lv0), (lu1, lv1), (lu0, lv1))
+    return grid, tuple((u0 + (u1 - u0) * cu, v0 + (v1 - v0) * cv) for cu, cv in grid)
+
+
+def card_corners(anchor, frame, height, cell):
+    """A card's four corners and UVs: its cell's (kit.ivy_atlas.AtlasCell) anchor at `anchor`, growing along frame's
+    axis, as wide across as its leafy part is for this height."""
+    axis, across = frame
+    anchor_u, anchor_v = cell.anchor
+    lu0, lv0, lu1, lv1 = cell.leafy
+    width = height * cell.leafy_aspect()
+    grid, uvs = card_frame_uvs(cell)
+    corners = tuple(anchor + across * (cu - anchor_u) / (lu1 - lu0) * width
+                    + axis * (cv - anchor_v) / (lv1 - lv0) * height for cu, cv in grid)
+    return corners, uvs
+
+
 def build_ivy(growth):
-    """One object with the ivy's stems (IVY_STEM) and sprig cards (IVY_LEAF)."""
+    """One object with the old trunks (IVY_STEM), the cards (IVY_LEAF) and the dark mass (IVY_MASS): the
+    cards with their bent normals and, in KEEP_ATTRIBUTE, how long the LODs keep them."""
     mesh = bmesh.new()
     uv = mesh.loops.layers.uv.new("UVMap")
-    for points, radii, sides in growth.stems:
-        build_stem(mesh, (points, radii), sides)
-    for corners, uvs, facing in growth.cards:
-        if (corners[1] - corners[0]).cross(corners[2] - corners[0]).dot(facing) < 0:
-            corners, uvs = corners[::-1], uvs[::-1]
+    for points, radii in growth.trunks:
+        build_stem(mesh, (points, radii), TRUNK_SIDES)
+    loop_normals, keeps = [], []
+    for card in growth.cards:
+        corners, uvs, normals = card.corners, card.uvs, card.normals
+        if (corners[1] - corners[0]).cross(corners[2] - corners[0]).dot(card.facing) < 0:
+            corners, uvs, normals = corners[::-1], uvs[::-1], normals[::-1]
         face = mesh.faces.new([mesh.verts.new(corner) for corner in corners])
         face.material_index = IVY_SLOTS.index(IVY_LEAF)
         for loop, coordinate in zip(face.loops, uvs):
             loop[uv].uv = coordinate
+        loop_normals.append(normals)
+        keeps.append(card.keep)
+    if growth.mass is not None:
+        build_shell(mesh, uv, growth.mass.shell)
     data = bpy.data.meshes.new("Ivy")
     mesh.to_mesh(data)
     mesh.free()
+    set_card_normals_and_keep(data, loop_normals, keeps)
     data.materials.append(cutout_material(IVY_LEAF, load_atlas("albedo"), (atlas_path("normal"), (1.0, 1.0, 1.0))))
     data.materials.append(stem_material())
+    data.materials.append(mass_material())
     ivy = bpy.data.objects.new("Ivy", data)
     bpy.context.collection.objects.link(ivy)
     return ivy
+
+
+def build_shell(mesh, uv, shell):
+    """The mass's faces, welded, smooth, with their lumps' UVs; its flat stretches merged, then triangulated."""
+    verts = {key: mesh.verts.new(position) for key, position in shell.points.items()}
+    faces = []
+    for keys, uvs in shell.faces:
+        corners = [(verts[key], coordinate) for key, coordinate in zip(keys, uvs)]
+        corners = [corner for k, corner in enumerate(corners) if corner[0] is not corners[k - 1][0]]
+        face_verts = [vert for vert, _ in corners]
+        if len(set(face_verts)) < 3 or mesh.faces.get(face_verts) is not None:
+            continue
+        face = mesh.faces.new(face_verts)
+        face.material_index = IVY_SLOTS.index(IVY_MASS)
+        face.smooth = True
+        for loop, (_, coordinate) in zip(face.loops, corners):
+            loop[uv].uv = coordinate
+        faces.append(face)
+    used = list({vert for face in faces for vert in face.verts})
+    bmesh.ops.delete(mesh, geom=[vert for vert in verts.values() if not vert.link_faces], context="VERTS")
+    edges = list({edge for face in faces for edge in face.edges})
+    merged = bmesh.ops.dissolve_limit(mesh, angle_limit=math.radians(DECIMATE_DEGREES), use_dissolve_boundaries=False,
+                                      verts=used, edges=edges, delimit={"UV"})
+    shell_faces = [face for face in merged["region"] if face.is_valid]
+    shell_faces += [face for face in faces if face.is_valid and face not in shell_faces]
+    before = len(faces)
+    bmesh.ops.triangulate(mesh, faces=shell_faces)
+    print(f"Ivy mass: {before} faces built, {len([f for f in mesh.faces if f.material_index == IVY_SLOTS.index(IVY_MASS)])}"
+          " triangles after merging its flat stretches")
+
+
+def set_card_normals_and_keep(data, card_normals, keeps):
+    """Custom corner normals: the cards' bent ones and the trunks' and shell's own; and each card's keep in
+    KEEP_ATTRIBUTE (red), the trunks' and shell's KEEP_SOLID."""
+    leaf = IVY_SLOTS.index(IVY_LEAF)
+    corner_normals = [None] * len(data.loops)
+    keep_attribute = data.color_attributes.new(KEEP_ATTRIBUTE, "BYTE_COLOR", "CORNER")
+    cards = iter(zip(card_normals, keeps))
+    for polygon in data.polygons:
+        loops = range(polygon.loop_start, polygon.loop_start + polygon.loop_total)
+        if polygon.material_index != leaf:
+            for k in loops:
+                corner_normals[k] = data.corner_normals[k].vector.copy()
+                keep_attribute.data[k].color_srgb = (KEEP_SOLID, 0.0, 0.0, 1.0)
+            continue
+        normals, keep = next(cards)
+        for k, normal in zip(loops, normals):
+            corner_normals[k] = normal
+            keep_attribute.data[k].color_srgb = (keep, 0.0, 0.0, 1.0)
+    data.normals_split_custom_set(corner_normals)
 
 
 def build_stem(mesh, stem, sides):
@@ -416,10 +507,40 @@ def load_atlas(role):
     return bpy.data.images.load(str(atlas_path(role).resolve()))
 
 
+def mass_texture_path(role):
+    """The ivy mass tile's map for a role (make_ivy_mass_texture.py), whichever image format it was written in."""
+    folder = TEXTURE_ROOT / MASS_TEXTURE
+    for extension in TEXTURE_EXTENSIONS:
+        path = folder / f"{MASS_TEXTURE}_{role}{extension}"
+        if path.exists():
+            return path
+    raise FileNotFoundError(f"No {role} map for {MASS_TEXTURE} in {folder}: run make_ivy_mass_texture.py")
+
+
 def stem_material():
     material = bpy.data.materials.new(IVY_STEM)
     material.use_nodes = True
     bsdf = material.node_tree.nodes.get("Principled BSDF")
     bsdf.inputs["Base Color"].default_value = (*STEM_COLOUR, 1.0)
-    bsdf.inputs["Roughness"].default_value = 0.85
+    bsdf.inputs["Roughness"].default_value = STEM_ROUGHNESS
+    return material
+
+
+def mass_material():
+    """The dark backing: the ivy_mass tile (dark leaves over the cavity) through the shell's UVs, as Unity's IvyMass look
+    (HDRP/Lit)."""
+    material = bpy.data.materials.new(IVY_MASS)
+    material.use_nodes = True
+    nodes, links = material.node_tree.nodes, material.node_tree.links
+    bsdf = nodes.get("Principled BSDF")
+    albedo = nodes.new("ShaderNodeTexImage")
+    albedo.image = bpy.data.images.load(str(mass_texture_path("albedo").resolve()))
+    links.new(albedo.outputs["Color"], bsdf.inputs["Base Color"])
+    normal_image = nodes.new("ShaderNodeTexImage")
+    normal_image.image = bpy.data.images.load(str(mass_texture_path("normal").resolve()))
+    normal_image.image.colorspace_settings.name = "Non-Color"
+    normal_map = nodes.new("ShaderNodeNormalMap")
+    links.new(normal_image.outputs["Color"], normal_map.inputs["Color"])
+    links.new(normal_map.outputs["Normal"], bsdf.inputs["Normal"])
+    bsdf.inputs["Roughness"].default_value = MASS_ROUGHNESS
     return material

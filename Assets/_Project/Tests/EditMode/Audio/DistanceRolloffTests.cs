@@ -32,6 +32,21 @@ namespace Stilargo.Tests.EditMode.Audio
         }
 
         [Test]
+        public void SingleLayer_IsNotFadedUpToHalfTheSilentDistance()
+        {
+            Assert.AreEqual(0.1f, CreateRolloff().SingleLayerGain(200f), Tolerance);
+        }
+
+        [Test]
+        public void SingleLayer_FadesTowardsSilenceOverTheOuterHalf()
+        {
+            float inverseDistance = 20f / 300f;
+            float halfWayThroughTheFade = 0.5f;
+
+            Assert.AreEqual(inverseDistance * halfWayThroughTheFade, CreateRolloff().SingleLayerGain(300f), Tolerance);
+        }
+
+        [Test]
         public void CloseLayerOnly_IsHeardNearby()
         {
             DistanceRolloff rolloff = CreateRolloff();

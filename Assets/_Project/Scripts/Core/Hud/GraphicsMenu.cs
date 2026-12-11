@@ -23,7 +23,10 @@ namespace Stilargo.Core.Hud
             (GraphicsEffects.Reflections, "Screen-space reflections")
         };
 
+        public const string ApplyResolutionLabel = "Apply resolution";
+
         private readonly GraphicsOptions _options;
+        private int? _pendingScreenSizeStep;
 
         public GraphicsMenu(GraphicsOptions options)
         {
@@ -49,7 +52,23 @@ namespace Stilargo.Core.Hud
 
         public string ShadowLabel => $"Shadow quality: {_options.Choices.Quality.Shadows}";
 
-        public string ResolutionLabel => $"Resolution: {_options.Choices.Display.Size}";
+        /// <summary>The size the slider shows: the pending pick if there is one, else the current size.</summary>
+        public string ResolutionLabel
+        {
+            get
+            {
+                if (!HasPendingResolution)
+                {
+                    return $"Resolution: {_options.Choices.Display.Size}";
+                }
+
+                return $"Resolution: {_options.ScreenSizeAtStep(ResolutionStep)} (not applied yet)";
+            }
+        }
+
+        private bool HasPendingResolution => _pendingScreenSizeStep.HasValue && _pendingScreenSizeStep.Value != _options.ScreenSizeStep;
+
+        private int ResolutionStep => _pendingScreenSizeStep ?? _options.ScreenSizeStep;
 
         public string WindowModeLabel => $"Window: {_options.Choices.Display.Mode}";
 
@@ -83,11 +102,22 @@ namespace Stilargo.Core.Hud
             return new GraphicsMenuSection("Effects", items);
         }
 
+        private void ApplyResolution()
+        {
+            if (_pendingScreenSizeStep.HasValue)
+            {
+                _options.SetScreenSizeStep(_pendingScreenSizeStep.Value);
+            }
+
+            _pendingScreenSizeStep = null;
+        }
+
         private GraphicsMenuSection DisplaySection()
         {
-            return new GraphicsMenuSection("Display", new[]
+            var resolution = new GraphicsMenuSlider(() => ResolutionLabel, _options.ScreenSizeStepCount, () => ResolutionStep, step => _pendingScreenSizeStep = step);
+            return new GraphicsMenuSection("Display", new[] { resolution }, new[]
             {
-                new GraphicsMenuItem(() => ResolutionLabel, _options.NextScreenSize),
+                new GraphicsMenuItem(() => ApplyResolutionLabel, ApplyResolution),
                 new GraphicsMenuItem(() => WindowModeLabel, _options.NextWindowMode),
                 new GraphicsMenuItem(() => FrameRateLabel, _options.NextFrameRateLimit)
             });

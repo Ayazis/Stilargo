@@ -12,6 +12,8 @@ namespace Stilargo.Gameplay.CameraControl
     /// </summary>
     public sealed class RtsCameraRig : MonoBehaviour
     {
+        private const float GroundHeight = 0f;
+
         private IPlayerInput _input;
         private RtsCameraMotion _motion;
         private CameraOrbit _orbit;
@@ -19,6 +21,12 @@ namespace Stilargo.Gameplay.CameraControl
         private CameraAngles _angles;
 
         private bool IsConstructed => _motion != null;
+
+        /// <summary>The ground point the camera looks at: the centre of the screen.</summary>
+        public Vector3 FocusPoint => _state.Focus.ToWorldPosition(GroundHeight);
+
+        /// <summary>Which way the view faces, turned about the vertical only, without the downward tilt.</summary>
+        public Quaternion FlatFacing => Quaternion.Euler(0f, _angles.YawDegrees, 0f);
 
         public void Construct(IPlayerInput input, CameraSettings settings)
         {
@@ -68,14 +76,13 @@ namespace Stilargo.Gameplay.CameraControl
         {
             // The camera sits behind the focus, against its facing, so that looking down at the pitch
             // the focus ends up in the centre of the screen.
-            Vector3 focus = _state.Focus.ToWorldPosition(0f);
-            Vector3 position = focus - (FlatForward() * HorizontalOffset(_state.Height)) + (Vector3.up * _state.Height);
+            Vector3 position = FocusPoint - (FlatForward() * HorizontalOffset(_state.Height)) + (Vector3.up * _state.Height);
             transform.SetPositionAndRotation(position, Quaternion.Euler(_angles.PitchDegrees, _angles.YawDegrees, 0f));
         }
 
         private Vector3 FlatForward()
         {
-            return Quaternion.Euler(0f, _angles.YawDegrees, 0f) * Vector3.forward;
+            return FlatFacing * Vector3.forward;
         }
 
         /// <summary>Ground distance between the camera and its focus for a given height.</summary>

@@ -16,7 +16,8 @@ from kit.mesh import BEVEL_WIDTH, EDGE_BREAKUP_METRES, MASONRY_BEVEL_SEGMENTS, M
 # and the detail is baked onto the slim model in two sheets named after it: the modelled roof tiles into one of their
 # own (they need the pixels), everything else into the house sheet. These slots stay out of both and keep their own
 # material; Unity's BakedBuildingLooks gives them (and the two sheets) their looks, so the names must match.
-UNBAKED_SLOTS = ("Glass", "PlantPink", "PlantRed", "LampGlow", "RoofUnder", "PartyWall", "WeedGrass", "WeedFern", "WeedBramble", "IvyLeaf", "IvyStem")
+UNBAKED_SLOTS = ("Glass", "PlantPink", "PlantRed", "LampGlow", "RoofUnder", "PartyWall", "WeedGrass", "WeedFern", "WeedBramble", "IvyLeaf", "IvyStem",
+                 "IvyMass")
 HOUSE_SHEET_SUFFIX = "Baked"
 ROOF_SHEET_SUFFIX = "RoofBaked"
 INSIDE_SHEET_SUFFIX = "InsideBaked"
@@ -179,5 +180,6 @@ def render_view(folder, name, location, target, ortho_scale=None, size=(900, 110
     else:
         camera.data.lens = 35
     scene.render.resolution_x, scene.render.resolution_y = size
-    scene.render.filepath = str(Path(folder) / f"{name}.png")
+    # Resolved here: Blender reads a relative render path against the drive's root, not the working folder.
+    scene.render.filepath = str(Path(folder).resolve() / f"{name}.png")
     bpy.ops.render.render(write_still=True)

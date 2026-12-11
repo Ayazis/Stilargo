@@ -2,6 +2,7 @@
 
 Slot names are remapped to HDRP materials in Unity; the Blender look only feeds the bake and the previews.
 """
+import math
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -67,6 +68,12 @@ MATERIALS = {
     # A ruin's broken brickwork (kit.broken_wall): the faces left where bricks fell out and the wall broke off,
     # weathered greyer than the face and grown with moss where they look up.
     "BrickBroken": (0.86, 0.84, 0.82),
+    # A ruin's iron after a century: dark brown rust, patchy through the grime scan (about 0.08, 0.045, 0.03 linear
+    # where the scan is at its mean).
+    "RustedIron": (0.11, 0.06, 0.04),
+    # A ruin's soil built up against its walls (kit.wall_foot), strewn with a century of dry, decaying leaves: the scan
+    # is a red brown (R/G 2.3), so its tint pulls it to a neutral soil brown (R/G about 1.3) at the same luminance.
+    "LeafSoil": (0.62, 1.08, 1.35),
 }
 INSIDE_SLOTS = ("InsideBrick", "InsidePaint0", "InsidePaint1", "InsidePaint2", "RotWood", "InsideSoil", "InsideSoot")
 MATERIAL_INDEX = {name: index for index, name in enumerate(MATERIALS)}
@@ -76,8 +83,10 @@ GLASS_PREVIEW_OPACITY = 0.45
 # Unity applies the same sets in House1Assets; here they only make the .blend and previews honest.
 TEXTURES = {
     "Brick": ("brick_4", 1.05),
-    "Stone": ("worn_rock_natural_01", 2.0),
-    "StoneDark": ("worn_rock_natural_01", 2.0),
+    # Dressed stone shows the scan's pits and blotches at a stone's size: stretched over 2 m, a stone held a smooth patch
+    # of it and read smoother than the brick beside it.
+    "Stone": ("worn_rock_natural_01", 1.0),
+    "StoneDark": ("worn_rock_natural_01", 1.0),
     "StoneGrime": ("worn_rock_natural_01", 2.0),
     # Mossy stones are the same worn stone with moss grown over part of them (the moss cover), not a separate scan.
     "Moss": ("worn_rock_natural_01", 2.0),
@@ -117,6 +126,8 @@ TEXTURES = {
     "InsideSoil": ("farm_soil", 1.0),
     "InsideSoot": ("brick_4", 1.05),
     "BrickBroken": ("brick_4", 1.05),
+    "RustedIron": ("weathered_grime", 0.6),
+    "LeafSoil": ("dry_decay_leaves", 1.5),
 }
 TEXTURE_ROOT = Path("Assets/_Project/Art/Textures")
 # Large-scale dirt and run-off over every scanned set above (Tools/Art/make_wear_detail_map.py); Unity lays the same
@@ -162,8 +173,12 @@ DAMP_DARKENING = 0.45
 # render's facade UVs.
 FACADE_GRIME_SLOTS = ("Plaster",)
 FACADE_GRIME_IMAGE = "FacadeGrime"
+# A ruin's ivy painted over the grimed brick (kit.ivy_paint): linear colour and coverage, read through the same facade
+# UVs. Under it the brick takes the ivy leaves' roughness (smoothness 0.42, make_ivy_cards.py) and loses its relief.
+FACADE_IVY_IMAGE = "FacadeIvy"
+IVY_ROUGHNESS = 0.7
 # The wall-foot debris is ground, not wall: it takes no damp band (it would turn black against the street).
-GROUND_MATERIALS = ("Soil", "Grit")
+GROUND_MATERIALS = ("Soil", "Grit", "LeafSoil")
 # Lichen on old brick, stone and tiles: pale grey-green crusts and a few ochre ones (linear albedo), rosettes this many
 # to a metre, in colonies (noise) a stride or so across; how much of the colour a rosette covers.
 LICHEN_COLOURS = ((0.3, 0.31, 0.25), (0.36, 0.25, 0.07))
@@ -172,6 +187,11 @@ LICHEN_ROSETTES_PER_METRE = 14.0
 LICHEN_ROSETTE = (0.2, 0.42)  # a rosette's edge, in its cell's units: solid inside the first, gone past the second
 LICHEN_COLONY_SCALE = 1.3
 LICHEN_OPACITY = 0.8
+# Rust is never one brown: over a century iron flakes in patches (noise this many to a metre) of bright orange scale
+# and of near-black, pitted iron between the dull brown; multipliers over the RustedIron colour along the noise.
+RUST_SLOT = "RustedIron"
+RUST_PATCH_SCALE = 7.0
+RUST_PATCHES = ((0.38, (0.4, 0.45, 0.55)), (0.46, (1.0, 1.0, 1.0)), (0.54, (1.0, 1.0, 1.0)), (0.62, (2.4, 1.6, 0.85)))
 # Eroded mortar: the joints of a brick scan with a mortar mask (<set>_mortar.png, make_mortar_mask.py) wash out and
 # read as shadow lines, this dark at worst, in patches (noise this many to a metre) where the weather got at them most.
 ERODED_JOINT_DARKNESS = 0.35
@@ -183,13 +203,15 @@ class Weathering:
     """How a century changed a building's slots: moss, their moss cover as moss_cover gives it; faded, how much of their
     colour the sun and rain left (a saturation over each block's own colour); lichen, the share of their surface it may
     speckle; grimed, the slots that show the building's painted facade grime (kit.grime) besides the render; eroded,
-    the brick slots whose mortar washed out of the joints."""
+    the brick slots whose mortar washed out of the joints; ivied, the slots the painted ivy covers (kit.ivy_paint)."""
 
     moss: dict = field(default_factory=dict)
     faded: dict = field(default_factory=dict)
     lichen: dict = field(default_factory=dict)
     grimed: tuple = ()
     eroded: tuple = ()
+    ivied: tuple = ()
+    roof_moss: object = None  # a RoofMoss: the roof's moss as a field, instead of its moss cover
 
 
 @dataclass(frozen=True)
@@ -201,6 +223,8 @@ class SlotWear:
     lichen: float = None
     is_grimed: bool = False
     is_eroded: bool = False
+    is_ivied: bool = False
+    roof_moss: tuple = None  # (RoofMoss, the eaves' height)
 
 
 def moss_cover(eaves):
@@ -232,8 +256,10 @@ def make_materials(layout, colours=None, weathering=None):
             bsdf.inputs["Emission Color"].default_value = (*colour, 1.0)
             bsdf.inputs["Emission Strength"].default_value = 6.0
         if name in TEXTURES:
-            wear = SlotWear(cover.get(name), weathering.faded.get(name), weathering.lichen.get(name),
-                            name in FACADE_GRIME_SLOTS or name in weathering.grimed, name in weathering.eroded)
+            roof_moss = (weathering.roof_moss, layout.eaves) if weathering.roof_moss and name in ROOF_TILES else None
+            wear = SlotWear(None if roof_moss else cover.get(name), weathering.faded.get(name),
+                            weathering.lichen.get(name), name in FACADE_GRIME_SLOTS or name in weathering.grimed,
+                            name in weathering.eroded, name in weathering.ivied, roof_moss)
             add_box_projected_texture(material, TEXTURES[name], wear)
 
 
@@ -277,15 +303,22 @@ def add_box_projected_texture(material, texture, wear):
         colour = add_lichen(nodes, links, coords, colour, wear.lichen)
     if wear.moss is not None:
         colour = add_moss(nodes, links, coords, colour, wear.moss)
+    if wear.roof_moss is not None:
+        colour = add_roof_moss(nodes, links, coords, colour)
     if name == "MossClump":
         colour = moss_colour(nodes, links, coords)
     if name in ROOF_TILES:
         colour = add_cavity(nodes, links, colour)
+    if name == RUST_SLOT:
+        colour = add_rust_patches(nodes, links, coords, colour)
     if name in STAINED_SLOTS:
         colour = add_stains(nodes, links, coords, colour)
     colour = add_wear(nodes, links, coords, colour)
     if name not in GROUND_MATERIALS:
         colour = add_damp(nodes, links, coords, colour)
+    ivy_cover = None
+    if wear.is_ivied:
+        colour, ivy_cover = add_facade_ivy(nodes, links, colour, bsdf)
     links.new(colour, bsdf.inputs["Base Color"])
     normal_image = nodes.new("ShaderNodeTexImage")
     normal_image.image = bpy.data.images.load(str(folder / f"{texture_set}_normal.jpg"))
@@ -296,6 +329,12 @@ def add_box_projected_texture(material, texture, wear):
     normal_map = nodes.new("ShaderNodeNormalMap")
     links.new(normal_image.outputs["Color"], normal_map.inputs["Color"])
     links.new(normal_map.outputs["Normal"], bsdf.inputs["Normal"])
+    if ivy_cover is not None:
+        flatten = nodes.new("ShaderNodeMath")
+        flatten.operation = "SUBTRACT"
+        flatten.inputs[0].default_value = 1.0
+        links.new(ivy_cover, flatten.inputs[1])
+        links.new(flatten.outputs["Value"], normal_map.inputs["Strength"])
 
 
 def facade_grime_image():
@@ -324,6 +363,40 @@ def add_facade_grime(nodes, links, colour):
     links.new(colour, product.inputs["A"])
     links.new(grime.outputs["Color"], product.inputs["B"])
     return product.outputs["Result"]
+
+
+def facade_ivy_image():
+    """The image a ruin's ivy is painted into; nothing covered (alpha 0) until kit.ivy_paint paints it."""
+    image = bpy.data.images.get(FACADE_IVY_IMAGE)
+    if image is None:
+        image = bpy.data.images.new(FACADE_IVY_IMAGE, 4, 4, alpha=True, float_buffer=True)
+        image.colorspace_settings.name = "Non-Color"
+        image.alpha_mode = "STRAIGHT"
+        image.pixels.foreach_set([0.0] * (4 * 4 * 4))
+    return image
+
+
+def add_facade_ivy(nodes, links, colour, bsdf):
+    """Lays the painted ivy over `colour` and the slot's roughness, read through the faces' facade UVs; returns the
+    colour and the ivy's coverage (for flattening the relief under it)."""
+    uv = nodes.new("ShaderNodeUVMap")
+    uv.uv_map = "UVMap"
+    ivy = nodes.new("ShaderNodeTexImage")
+    ivy.image = facade_ivy_image()
+    ivy.interpolation = "Linear"
+    ivy.extension = "EXTEND"
+    links.new(uv.outputs["UV"], ivy.inputs["Vector"])
+    over = nodes.new("ShaderNodeMix")
+    over.data_type = "RGBA"
+    links.new(ivy.outputs["Alpha"], over.inputs["Factor"])
+    links.new(colour, over.inputs["A"])
+    links.new(ivy.outputs["Color"], over.inputs["B"])
+    roughness = nodes.new("ShaderNodeMapRange")
+    roughness.inputs["To Min"].default_value = bsdf.inputs["Roughness"].default_value
+    roughness.inputs["To Max"].default_value = IVY_ROUGHNESS
+    links.new(ivy.outputs["Alpha"], roughness.inputs["Value"])
+    links.new(roughness.outputs["Result"], bsdf.inputs["Roughness"])
+    return over.outputs["Result"], ivy.outputs["Alpha"]
 
 
 def add_wear(nodes, links, coords, colour):
@@ -447,14 +520,21 @@ def desaturate(nodes, links, colour, saturation):
 
 def colour_per_block(nodes, links, colour, palette):
     """Multiplies `colour` by one palette colour per block."""
+    return multiply_by_palette(nodes, links, colour, (random_per_block(nodes), palette))
+
+
+def multiply_by_palette(nodes, links, colour, pick):
+    """Multiplies `colour` by a palette colour; pick: the socket (0-1) that picks it and the palette ((position,
+    colour) pairs, blended between)."""
+    position, palette = pick
     ramp = nodes.new("ShaderNodeValToRGB")
     elements = ramp.color_ramp.elements
     while len(elements) < len(palette):
         elements.new(0.5)
-    for element, (position, rgb) in zip(elements, palette):
-        element.position = position
+    for element, (stop, rgb) in zip(elements, palette):
+        element.position = stop
         element.color = (*rgb, 1.0)
-    links.new(random_per_block(nodes), ramp.inputs["Fac"])
+    links.new(position, ramp.inputs["Fac"])
     product = nodes.new("ShaderNodeMix")
     product.data_type = "RGBA"
     product.blend_type = "MULTIPLY"
@@ -485,6 +565,13 @@ def add_moss(nodes, links, coords, colour, cover):
     by_facing.inputs["To Max"].default_value = 1.0
     links.new(facing.outputs["Z"], by_facing.inputs["Value"])
     amount = math_node(nodes, links, "MULTIPLY", by_height.outputs["Result"], by_facing.outputs["Result"])
+    return grow_moss(nodes, links, (coords, colour), amount, MOSS_PATCH_SCALE)
+
+
+def grow_moss(nodes, links, base, amount, patch_scale):
+    """Moss over a colour in ragged patches of this scale (noise over metres), as much as `amount` (a socket, the
+    share of the surface) gives. base: the texture coordinates and the colour under it."""
+    coords, colour = base
     # Noise sits mostly between 0.3 and 0.7: the threshold slides from 0.68 (no moss) to 0.32 (almost all moss).
     threshold = nodes.new("ShaderNodeMath")
     threshold.operation = "MULTIPLY_ADD"
@@ -492,7 +579,7 @@ def add_moss(nodes, links, coords, colour, cover):
     threshold.inputs[2].default_value = 0.68
     links.new(amount, threshold.inputs[0])
     patches = nodes.new("ShaderNodeTexNoise")
-    patches.inputs["Scale"].default_value = MOSS_PATCH_SCALE
+    patches.inputs["Scale"].default_value = patch_scale
     patches.inputs["Detail"].default_value = 8.0
     patches.inputs["Roughness"].default_value = 0.65
     links.new(coords.outputs["Object"], patches.inputs["Vector"])
@@ -507,6 +594,53 @@ def add_moss(nodes, links, coords, colour, cover):
     links.new(mask.outputs["Result"], grown.inputs["Factor"])
     links.new(colour, grown.inputs["A"])
     links.new(moss, grown.inputs["B"])
+    return grown.outputs["Result"]
+
+
+@dataclass(frozen=True)
+class RoofMoss:
+    """Moss on a roof as a field instead of the height bands of moss_cover: broad patches (about 1 / patch_waves
+    metres across) with bare roof between, covering most of `share` of the tiles at the eaves on the side towards
+    `shaded_towards` (plan x, y), thinning to `ridge_share` of that by `bare_height` (metres up) and to `sunny_share`
+    of it on the far, sunny side. The field is worked out over the roof's corners (kit.ruined_roof.MossField), so the
+    moss cushions grow where it is thick, and read here from their ROOF_MOSS_ATTRIBUTE; it follows no tile channel."""
+
+    shaded_towards: tuple
+    share: float = 0.75
+    ridge_share: float = 0.25
+    bare_height: float = 3.5
+    sunny_share: float = 0.15
+    patch_waves: float = 0.45
+
+
+ROOF_MOSS_ATTRIBUTE = "RoofMoss"
+# The field is only known at the tiles' corners, a tile length apart: within it the moss grows thin and thick in tufts
+# (noise this many to a metre, its 0.3-0.7 spread mapped to this share of the cover), so the tile shows through at the
+# patches' edges instead of whole tiles turning green.
+ROOF_MOSS_TUFT_SCALE = 9.0
+ROOF_MOSS_TUFT_COVER = (0.45, 1.0)
+
+
+def add_roof_moss(nodes, links, coords, colour):
+    """Grows a roof's moss over `colour` as thick as its field (ROOF_MOSS_ATTRIBUTE, 0 bare to 1 thick) has it, in
+    tufts."""
+    field = nodes.new("ShaderNodeAttribute")
+    field.attribute_type = "GEOMETRY"
+    field.attribute_name = ROOF_MOSS_ATTRIBUTE
+    tufts = nodes.new("ShaderNodeTexNoise")
+    tufts.inputs["Scale"].default_value = ROOF_MOSS_TUFT_SCALE
+    tufts.inputs["Detail"].default_value = 6.0
+    links.new(coords.outputs["Object"], tufts.inputs["Vector"])
+    cover = nodes.new("ShaderNodeMapRange")
+    cover.inputs["From Min"].default_value = 0.3
+    cover.inputs["From Max"].default_value = 0.7
+    cover.inputs["To Min"].default_value, cover.inputs["To Max"].default_value = ROOF_MOSS_TUFT_COVER
+    links.new(tufts.outputs["Fac"], cover.inputs["Value"])
+    grown = nodes.new("ShaderNodeMix")
+    grown.data_type = "RGBA"
+    links.new(math_node(nodes, links, "MULTIPLY", field.outputs["Fac"], cover.outputs["Result"]), grown.inputs["Factor"])
+    links.new(colour, grown.inputs["A"])
+    links.new(moss_colour(nodes, links, coords), grown.inputs["B"])
     return grown.outputs["Result"]
 
 
@@ -587,6 +721,15 @@ def moss_colour(nodes, links, coords):
     mix.inputs["B"].default_value = (*MOSS_COLOURS[1], 1.0)
     links.new(mottle.outputs["Fac"], mix.inputs["Factor"])
     return mix.outputs["Result"]
+
+
+def add_rust_patches(nodes, links, coords, colour):
+    """Breaks rusted iron up into patches of orange scale, dull brown and blackened iron (RUST_PATCHES)."""
+    patches = nodes.new("ShaderNodeTexNoise")
+    patches.inputs["Scale"].default_value = RUST_PATCH_SCALE
+    patches.inputs["Detail"].default_value = 4.0
+    links.new(coords.outputs["Object"], patches.inputs["Vector"])
+    return multiply_by_palette(nodes, links, colour, (patches.outputs["Fac"], RUST_PATCHES))
 
 
 def add_cavity(nodes, links, colour):

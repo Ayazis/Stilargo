@@ -36,8 +36,8 @@ def build_bracket_stub(mesh, side, at):
     """A lantern bracket's rusted stub: a flat bar out of the wall at (s, h), its end bent down."""
     s, h = at
     root, tip = side.point(s, h, 0.0), side.point(s, h, BRACKET_REACH)
-    mesh.beam(root, tip, BRACKET_BAR, "Iron", (0, 0, 1))
-    mesh.beam(tip, tip - Vector((0, 0, BRACKET_DROP)), BRACKET_BAR, "Iron", tuple(side.outward))
+    mesh.beam(root, tip, BRACKET_BAR, "RustedIron", (0, 0, 1))
+    mesh.beam(tip, tip - Vector((0, 0, BRACKET_DROP)), BRACKET_BAR, "RustedIron", tuple(side.outward))
 
 
 def lean_against(side, at, reach):

@@ -19,6 +19,7 @@ namespace Stilargo.Core.Rendering
             Shots = Array.Empty<IPhotoShot>();
             WarmupSeconds = DefaultWarmupSeconds;
             SettleSeconds = DefaultSettleSeconds;
+            ShowcaseCopies = ShowcaseCopies.None;
         }
 
         private PhotoTourSettings(PhotoTourSettings basis)
@@ -30,6 +31,7 @@ namespace Stilargo.Core.Rendering
             IsFogLifted = basis.IsFogLifted;
             LightingPresetName = basis.LightingPresetName;
             IsHudHidden = basis.IsHudHidden;
+            ShowcaseCopies = basis.ShowcaseCopies;
         }
 
         public PhotoTourSettings(string outputFolder, float warmupSeconds, float settleSeconds, IEnumerable<IPhotoShot> shots)
@@ -64,6 +66,7 @@ namespace Stilargo.Core.Rendering
             WarmupSeconds = warmupSeconds;
             SettleSeconds = settleSeconds;
             Shots = list;
+            ShowcaseCopies = ShowcaseCopies.None;
         }
 
         /// <summary>No tour: the normal game.</summary>
@@ -109,6 +112,15 @@ namespace Stilargo.Core.Rendering
         public PhotoTourSettings WithLightingPreset(string presetName)
         {
             return new PhotoTourSettings(this) { LightingPresetName = string.IsNullOrWhiteSpace(presetName) ? null : presetName };
+        }
+
+        /// <summary>Buildings that show the showcase house's model for this tour (<see cref="Rendering.ShowcaseCopies"/>).</summary>
+        public ShowcaseCopies ShowcaseCopies { get; private set; }
+
+        /// <summary>The same tour with the showcase house's model also standing on <paramref name="copies"/>.</summary>
+        public PhotoTourSettings WithShowcaseCopies(ShowcaseCopies copies)
+        {
+            return new PhotoTourSettings(this) { ShowcaseCopies = copies ?? throw new ArgumentNullException(nameof(copies)) };
         }
     }
 }

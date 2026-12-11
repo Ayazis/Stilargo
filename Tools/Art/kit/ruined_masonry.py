@@ -12,10 +12,11 @@ from mathutils import Vector
 
 from kit import state
 from kit.broken_wall import chance
-from kit.masonry import (ARCH_THICK, build_doorstep, corner_overrun, jamb_stones, lay_stone, quoin_stones,
-                         voussoirs)
+from kit.masonry import (ARCH_THICK, SURROUND_PROUD, bed_in_mortar, build_doorstep, corner_overrun, jamb_stones,
+                         quoin_stones, voussoirs)
 from kit.openings import (BALCONY_BAR, BALCONY_BAR_SPACING, BALCONY_BOTTOM_RAIL, BALCONY_DEPTH, BALCONY_RAIL_HEIGHT,
-                          BALCONY_RAIL_INSET, BALCONY_TOP_RAIL, build_balcony_return, build_balcony_slab)
+                          BALCONY_RAIL_INSET, BALCONY_SLAB, BALCONY_TOP_RAIL, balcony_slab_extent,
+                          build_balcony_corbels, build_balcony_return)
 from kit.state import Ledge
 
 STANDING, LINTEL_FAILED, BROKEN = "standing", "lintel_failed", "broken"
@@ -26,6 +27,16 @@ SHIFTED_SHARE = 0.5
 SHIFT_OUT = (0.008, 0.06)
 SHIFT_DROP = (0.0, 0.03)
 SHIFT_TILT_DEGREES = 6.0
+# A century wore the corner and jamb stones back towards the brick: each stands this far proud (metres; less would not
+# show from the RTS camera), its front edges worn back in a broad chamfer this wide, each edge its own, and its front
+# stays at least this deep before the chamfer starts. A shifted one stands out by only this share of the shift. The
+# arch's wedges wore down by the same share, and round the same way.
+WORN_PROUD = (0.04, 0.05)
+WORN_CHAMFER = (0.025, 0.04)
+WORN_SIDE = 0.004
+WORN_CHAMFER_SHARE = 0.4  # of a stone's smaller face size, at most
+WORN_SHIFT_OUT = 0.35
+WORN_ARCH_PROUD = sum(WORN_PROUD) / 2 / SURROUND_PROUD
 # A keystone that slipped (this share of arches) drops this far (metres); its neighbours follow it by half.
 SLIPPED_KEY_SHARE = 0.4
 KEY_SLIP = (0.03, 0.08)
@@ -60,6 +71,22 @@ FALLEN_STONE_SINK = 0.02
 RUSTED_BAR_SHARE = 0.25
 BAR_STUB = (0.06, 0.3)
 RAIL_BREAK = 0.38
+# The standing rails sag by this much (metres) between the return and the break, and drop by this much more at the
+# broken end; the bottom rail by this share of the top's. Built in this many straight pieces. A third of the bars are
+# gone; the rest lean by up to this much (metres along) where the rails dragged them.
+RAIL_SAG = (0.05, 0.15)
+RAIL_END_DROP = (0.04, 0.1)
+RAIL_BOTTOM_SAG = 0.35
+RAIL_SEGMENTS = 5
+MISSING_BAR_SHARE = 0.35
+BAR_LEAN = 0.03
+RUSTED_IRON = "RustedIron"
+# The slab's front corners broke off: one badly, one chipped (metres back along its end), the break slanting this share
+# of that along its front; its front arris worn back this far.
+SLAB_BROKEN_CORNER = (0.08, 0.18)
+SLAB_CHIPPED_CORNER = (0.02, 0.05)
+SLAB_CUT_SLANT = 1.3
+SLAB_ARRIS_WEAR = (0.015, 0.03)
 # The loose end reaches back this share of the way to the railing's left end, down to this far above the slab and this
 # far out past the railing; bars still hang from it at these shares of its length, this long (metres).
 HANGING_RAIL_END = (0.75, 0.25, 0.3)
@@ -156,7 +183,64 @@ def build_ruined_quoins(masonry, side, outline, fates):
         if fates.is_lost(key):
             lay_fallen_stone(masonry, side, stone.centre[0], stone.size, key)
             continue
-        lay_stone(masonry, side, stone, *fates.shift(key))
+        lay_worn_stone(masonry, side, stone, (fates.shift(key), key))
+
+
+def lay_worn_stone(masonry, side, stone, fate):
+    """A dressed stone worn back towards the brick, its front edges chamfered back each its own way, in its mortar
+    bed. fate: its shift (out, drop, tilt; kit.ruined_masonry.StoneFates.shift) and its key."""
+    (out, drop, tilt), key = fate
+    (s, h), (along, up, _) = stone.centre, stone.size
+    proud = WORN_PROUD[0] + (WORN_PROUD[1] - WORN_PROUD[0]) * chance(*key, 91)
+    cos, sin = math.cos(tilt), math.sin(tilt)
+    # Corners counter-clockwise from the bottom left, so edge k runs bottom, right, top, left.
+    outline = [(s + a * cos - u * sin, h - drop + a * sin + u * cos)
+               for a, u in ((-along / 2, -up / 2), (along / 2, -up / 2), (along / 2, up / 2), (-along / 2, up / 2))]
+    lay_worn_block(masonry, side, (outline, stone.material), (out * WORN_SHIFT_OUT, proud, key))
+    (bed_s, bed_h), (bed_along, bed_up, _) = stone.bed
+    bed_in_mortar(masonry, side, (bed_s, bed_h), (bed_along, bed_up, proud))
+
+
+def lay_worn_block(masonry, side, block, wear):
+    """A block of dressed stone, worn: block: its outline (four (s, h) corners, convex) and material; wear: how far
+    off the wall its back stands, how proud its front stands of that, and its key. Each front edge is chamfered back
+    by its own width. Every face is flat: each ring of the loft lies at one depth, its edges parallel to the outline's."""
+    outline, material = block
+    out, proud, key = wear
+    shortest = min((Vector(b) - Vector(a)).length for a, b in zip(outline, outline[1:] + outline[:1]))
+    widest = min(proud - WORN_SIDE, WORN_CHAMFER_SHARE * shortest)
+    low, high = WORN_CHAMFER
+    chamfers = [min(widest, low + (high - low) * chance(*key, 92, edge)) for edge in range(len(outline))]
+    front = out + proud
+
+    def ring(corners, d):
+        return [side.point(s, h, d) for s, h in corners]
+
+    masonry.loft([ring(outline, out), ring(outline, front - sum(chamfers) / len(chamfers)),
+                  ring(inset_outline(outline, chamfers), front)], material)
+
+
+def inset_outline(outline, insets):
+    """A convex outline with each edge k (corner k to k + 1) moved in by insets[k]."""
+    count = len(outline)
+    points = [Vector(p) for p in outline]
+    area = sum(a.x * b.y - b.x * a.y for a, b in zip(points, points[1:] + points[:1]))
+    turn = 1.0 if area > 0.0 else -1.0
+    lines = []
+    for k in range(count):
+        direction = (points[(k + 1) % count] - points[k]).normalized()
+        inward = Vector((-direction.y, direction.x)) * turn
+        lines.append((points[k] + inward * insets[k], direction))
+    corners = []
+    for k in range(count):
+        (a, da), (b, db) = lines[k - 1], lines[k]
+        cross = da.x * db.y - da.y * db.x
+        if abs(cross) < 1e-6:
+            corners.append(tuple(b))
+            continue
+        t = ((b.x - a.x) * db.y - (b.y - a.y) * db.x) / cross
+        corners.append(tuple(a + da * t))
+    return corners
 
 
 def build_ruined_cornice(masonry, side, outline):
@@ -191,16 +275,16 @@ def build_ruined_opening(detail, masonry, side, ruined, outline, fates):
     their surround, shifted, slipped and with gaps."""
     opening = ruined.opening
     if ruined.fate == BROKEN:
-        for stone in jamb_stones(opening):
+        for k, stone in enumerate(jamb_stones(opening)):
             if stands_below(stone, outline):
-                lay_stone(masonry, side, stone)
+                lay_worn_stone(masonry, side, stone, ((0.0, 0.0, 0.0), (side.index, ruined.index, JAMB, k)))
         return
     for k, stone in enumerate(jamb_stones(opening)):
         key = (side.index, ruined.index, JAMB, k)
         if fates.is_lost(key):
             lay_fallen_stone(masonry, side, stone.centre[0], stone.size, key)
             continue
-        lay_stone(masonry, side, stone, *fates.shift(key))
+        lay_worn_stone(masonry, side, stone, (fates.shift(key), key))
     build_ruined_arch(masonry, side, ruined, (outline, fates))
     if opening.kind == "window" and not opening.balcony:
         build_ruined_sill(masonry, side, ruined, fates)
@@ -230,7 +314,8 @@ def build_ruined_arch(masonry, side, ruined, wall):
         out, drop, _ = fates.shift(key)
         drop += slip if k == middle else (slip / 2 if abs(k - middle) == 1 else 0.0)
         corners = [(s, h - drop) for s, h in wedge.outline]
-        side.block(masonry, corners, out, wedge.proud + out, wedge.material)
+        lay_worn_block(masonry, side, (corners, wedge.material), (out * WORN_SHIFT_OUT, wedge.proud * WORN_ARCH_PROUD,
+                                                                   key))
 
 
 def build_ruined_sill(masonry, side, ruined, fates):
@@ -294,32 +379,103 @@ def lay_fallen_stone(masonry, side, s, size, key):
 
 
 def build_ruined_balcony(detail, masonry, side, opening):
-    """The stone slab still on its corbels; the iron railing rusted thin: bars rusted through, the front rail broken
-    a third of the way along with its loose end hanging off the slab, the left return gone."""
-    width, top = build_balcony_slab(masonry, side, opening)
-    rail_top = top + BALCONY_RAIL_HEIGHT
-    front = BALCONY_DEPTH - BALCONY_RAIL_INSET
+    """The stone slab, its edge chipped, still on its corbels; the iron railing rusted thin: its front rail sagging and
+    broken a third of the way along, its loose end hanging off the slab, a third of its bars gone and others rusted
+    to stubs, the left return gone."""
+    width, top = build_chipped_slab(masonry, side, opening)
     run = width - BALCONY_RAIL_INSET
     left, right = opening.s - run / 2, opening.s + run / 2
     split = left + run * RAIL_BREAK
-    rail_up, rail_out = BALCONY_TOP_RAIL
-    bottom, bottom_h = BALCONY_BOTTOM_RAIL
-    side.box(detail, (split + right) / 2, rail_top, front, (right - split, rail_up, rail_out), "Iron")
-    side.box(detail, opening.s, top + bottom_h, front, (run, bottom, bottom), "Iron")
+    rail = SaggingRail(side, (split, right), top, (side.index, round(opening.s * 100), 72))
+    rail.build(detail)
+    build_rail_bars(detail, rail, (left, run))
+    build_hanging_rail(detail, rail, left)
+    build_balcony_return(detail, side, right, (top, top + BALCONY_RAIL_HEIGHT, rail.front), RUSTED_IRON)
+
+
+class SaggingRail:
+    """A balcony's front rails from where they broke (span[0]) to the standing return (span[1]), sagging between
+    and dropped most at the broken end. key: whole numbers that make its sag its own."""
+
+    def __init__(self, side, span, top, key):
+        self.side, self.span, self.top = side, span, top
+        self.front = BALCONY_DEPTH - BALCONY_RAIL_INSET
+        self.sag = RAIL_SAG[0] + (RAIL_SAG[1] - RAIL_SAG[0]) * chance(*key, 1)
+        self.end_drop = RAIL_END_DROP[0] + (RAIL_END_DROP[1] - RAIL_END_DROP[0]) * chance(*key, 2)
+
+    def drop_at(self, s):
+        """How far the top rail sank at s; the bottom rail sank by RAIL_BOTTOM_SAG of it."""
+        broken, standing = self.span
+        t = min(max((standing - s) / (standing - broken), 0.0), 1.0)  # 0 at the return, 1 at the broken end
+        return self.sag * math.sin(math.pi * t) + self.end_drop * t * t
+
+    def point(self, s, is_top):
+        """The middle of the top or bottom rail at s."""
+        drop = self.drop_at(s)
+        if is_top:
+            return self.side.point(s, self.top + BALCONY_RAIL_HEIGHT - drop, self.front)
+        return self.side.point(s, self.top + BALCONY_BOTTOM_RAIL[1] - drop * RAIL_BOTTOM_SAG, self.front)
+
+    def build(self, mesh):
+        broken, standing = self.span
+        stations = [broken + (standing - broken) * k / RAIL_SEGMENTS for k in range(RAIL_SEGMENTS + 1)]
+        rail_up, rail_out = BALCONY_TOP_RAIL
+        bottom, _ = BALCONY_BOTTOM_RAIL
+        for a, b in zip(stations, stations[1:]):
+            mesh.beam(self.point(a, True), self.point(b, True), (rail_out, rail_up), RUSTED_IRON)
+            mesh.beam(self.point(a, False), self.point(b, False), (bottom, bottom), RUSTED_IRON)
+
+
+def build_rail_bars(mesh, rail, extent):
+    """The railing's bars along it (extent: its left end and run): left of the break only stubs; under the sagging
+    rails a share gone, some rusted to stubs, the rest leaning a little as the rails dragged them."""
+    left, run = extent
+    side, top = rail.side, rail.top
     bars = int(run / BALCONY_BAR_SPACING)
     for i in range(bars + 1):
         s = left + i * run / bars
         key = (side.index, i, 71)
-        if s < split - 1e-3 or chance(*key) < RUSTED_BAR_SHARE:
-            stub = BAR_STUB[0] + (BAR_STUB[1] - BAR_STUB[0]) * chance(*key, 1)
-            side.box(detail, s, top + stub / 2, front, (BALCONY_BAR, stub, BALCONY_BAR), "Iron")
+        if chance(*key, 2) < MISSING_BAR_SHARE:
             continue
-        side.box(detail, s, (top + rail_top) / 2, front, (BALCONY_BAR, rail_top - top, BALCONY_BAR), "Iron")
+        if s < rail.span[0] - 1e-3 or chance(*key) < RUSTED_BAR_SHARE:
+            stub = BAR_STUB[0] + (BAR_STUB[1] - BAR_STUB[0]) * chance(*key, 1)
+            side.box(mesh, s, top + stub / 2, rail.front, (BALCONY_BAR, stub, BALCONY_BAR), RUSTED_IRON)
+            continue
+        lean = BAR_LEAN * (2 * chance(*key, 3) - 1)
+        mesh.beam(rail.point(s, False), rail.point(s + lean, True), (BALCONY_BAR, BALCONY_BAR), RUSTED_IRON)
+
+
+def build_hanging_rail(mesh, rail, left):
+    """The top rail's loose end, hanging off the slab from where it broke, with a few bars still on it."""
     back, down_to, out = HANGING_RAIL_END
-    broken_at = side.point(split, rail_top, front)
-    hanging_end = side.point(split - (split - left) * back, top + down_to, front + out)
-    detail.beam(broken_at, hanging_end, BALCONY_TOP_RAIL, "Iron")
+    split = rail.span[0]
+    broken_at = rail.point(split, True)
+    hanging_end = rail.side.point(split - (split - left) * back, rail.top + down_to, rail.front + out)
+    rail_up, rail_out = BALCONY_TOP_RAIL
+    mesh.beam(broken_at, hanging_end, (rail_out, rail_up), RUSTED_IRON)
     for along, length in HANGING_BARS:
         attach = broken_at.lerp(hanging_end, along)
-        detail.beam(attach, attach - Vector((0.0, 0.0, length)), (BALCONY_BAR, BALCONY_BAR), "Iron")
-    build_balcony_return(detail, side, right, (top, rail_top, front))
+        mesh.beam(attach, attach - Vector((0.0, 0.0, length)), (BALCONY_BAR, BALCONY_BAR), RUSTED_IRON)
+
+
+def build_chipped_slab(masonry, side, opening):
+    """The balcony slab, its front corners broken off (one badly) and its front arris worn round, on its corbels;
+    returns its width and the height of its top."""
+    width, top = balcony_slab_extent(opening)
+    key = (side.index, round(opening.s * 100), 73)
+    left, right = opening.s - width / 2, opening.s + width / 2
+    big = SLAB_BROKEN_CORNER[0] + (SLAB_BROKEN_CORNER[1] - SLAB_BROKEN_CORNER[0]) * chance(*key, 1)
+    small = SLAB_CHIPPED_CORNER[0] + (SLAB_CHIPPED_CORNER[1] - SLAB_CHIPPED_CORNER[0]) * chance(*key, 2)
+    cut_left, cut_right = (big, small) if chance(*key, 3) < 0.5 else (small, big)
+    wear = SLAB_ARRIS_WEAR[0] + (SLAB_ARRIS_WEAR[1] - SLAB_ARRIS_WEAR[0]) * chance(*key, 4)
+    depth = BALCONY_DEPTH
+    # Plan corners (s, out) round the slab from the back left; the front ones are worn back at the top.
+    plan = [(left, 0.0, 0.0), (left, depth - cut_left, 1.0), (left + cut_left * SLAB_CUT_SLANT, depth, 1.0),
+            (right - cut_right * SLAB_CUT_SLANT, depth, 1.0), (right, depth - cut_right, 1.0), (right, 0.0, 0.0)]
+
+    def ring(h, inset):
+        return [side.point(s, h, out - inset * is_front) for s, out, is_front in plan]
+
+    masonry.loft([ring(top - BALCONY_SLAB, 0.0), ring(top - wear, 0.0), ring(top, wear)], "Stone")
+    build_balcony_corbels(masonry, side, opening)
+    return width, top

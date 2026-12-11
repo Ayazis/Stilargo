@@ -395,17 +395,27 @@ def build_balcony_structure(mesh, masonry, side, opening):
     return build_balcony_railing(mesh, side, opening, (width, top))
 
 
+def balcony_slab_extent(opening):
+    """The balcony slab's width and the height of its top."""
+    leaf = opening.width / 2 + SHUTTER_OVERLAP
+    return opening.width + 2 * (leaf + BALCONY_SHUTTER_ROOM), opening.bottom - 0.01
+
+
 def build_balcony_slab(masonry, side, opening):
     """The stone slab on its stepped corbels; returns its width and the height of its top."""
-    leaf = opening.width / 2 + SHUTTER_OVERLAP
-    width = opening.width + 2 * (leaf + BALCONY_SHUTTER_ROOM)
-    top = opening.bottom - 0.01
+    width, top = balcony_slab_extent(opening)
     side.box(masonry, opening.s, top - BALCONY_SLAB / 2, BALCONY_DEPTH / 2, (width, BALCONY_SLAB, BALCONY_DEPTH), "Stone")
+    build_balcony_corbels(masonry, side, opening)
+    return width, top
+
+
+def build_balcony_corbels(masonry, side, opening):
+    """The stepped stone corbels under the slab's ends, and the ledge under the slab."""
+    width, top = balcony_slab_extent(opening)
     state.ledges.append(Ledge(side.index, (opening.s - width / 2, opening.s + width / 2), top - BALCONY_SLAB))
     for s in (opening.s - width / 2 + 0.15, opening.s + width / 2 - 0.15):
         for k, depth in enumerate((0.45, 0.32, 0.2)):
             side.box(masonry, s, top - BALCONY_SLAB - 0.06 - 0.12 * k, depth / 2, (0.18, 0.12, depth), "Stone")
-    return width, top
 
 
 def build_balcony_railing(mesh, side, opening, slab):
@@ -428,17 +438,17 @@ def build_balcony_railing(mesh, side, opening, slab):
     return width, rail_top, front
 
 
-def build_balcony_return(mesh, side, edge, rail):
+def build_balcony_return(mesh, side, edge, rail, material="Iron"):
     """The railing's return from the wall to its front at `edge` along the facade; rail: the slab's top, the rail's
     height and how far out the front rail stands."""
     top, rail_top, front = rail
     rail_up, rail_out = BALCONY_TOP_RAIL
     bottom, bottom_h = BALCONY_BOTTOM_RAIL
-    side.box(mesh, edge, rail_top, front / 2, (rail_out, rail_up, front), "Iron")
-    side.box(mesh, edge, top + bottom_h, front / 2, (bottom, bottom, front), "Iron")
+    side.box(mesh, edge, rail_top, front / 2, (rail_out, rail_up, front), material)
+    side.box(mesh, edge, top + bottom_h, front / 2, (bottom, bottom, front), material)
     d = BALCONY_BAR_SPACING
     while d < front:
-        side.box(mesh, edge, (top + rail_top) / 2, d, (BALCONY_BAR, rail_top - top, BALCONY_BAR), "Iron")
+        side.box(mesh, edge, (top + rail_top) / 2, d, (BALCONY_BAR, rail_top - top, BALCONY_BAR), material)
         d += BALCONY_BAR_SPACING
 
 

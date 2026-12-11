@@ -15,10 +15,12 @@ BEVEL_SEGMENTS = 3
 # camera, 10 m and more away.
 MASONRY_BEVEL_WIDTH = 0.045
 MASONRY_BEVEL_SEGMENTS = 3
-# Worn stone is irregular: each edge is rounded by its own share of the masonry bevel, each corner sits a little off
-# true, and some corners are chipped in. Uniform rounding reads as soap, not stone.
+# Worn stone is irregular: each edge is rounded by its own share of the masonry bevel, each block is skewed a little
+# off true, and some corners are chipped off. Uniform rounding reads as soap, not stone. A block is skewed as a whole
+# (up to this share of its size, about 8 mm over a 40 cm stone) and chipped by cutting a corner off: moving single
+# corners instead bends the faces, and the game model shades each bent quad with a fold across its diagonal.
 EDGE_WEAR_RANGE = (0.5, 1.0)
-CORNER_JITTER = 0.008
+BLOCK_SKEW = 0.02
 CHIP_CHANCE = 0.18
 CHIP_DEPTH = (0.02, 0.04)
 BEVEL_WEIGHT_LAYER = "bevel_weight_edge"
@@ -101,7 +103,8 @@ class Mesh:
         bmesh.ops.remove_doubles(self.bm, verts=verts, dist=WELD_DISTANCE)
 
     def hexahedron(self, front, back, material):
-        """Two matching quads (counter-clockwise seen from the front) joined into a closed block."""
+        """Two matching quads (counter-clockwise seen from the front) joined into a closed block; returns its eight
+        corners, the front's then the back's."""
         v = [self.bm.verts.new(c) for c in list(front) + list(back)]
         for ids in ((0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)):
             face = self.bm.faces.new([v[i] for i in ids])
@@ -111,10 +114,25 @@ class Mesh:
             middle = sum((x.co for x in v), Vector()) / 8
             if face.normal.dot(centre - middle) < 0:
                 face.normal_flip()
+        return v
+
+    def loft(self, rings, material):
+        """A closed solid through rings of corners (each wound alike, as many corners in each), capped at both ends."""
+        layers = [[self.bm.verts.new(c) for c in ring] for ring in rings]
+        middle = sum((v.co for layer in layers for v in layer), Vector()) / sum(len(layer) for layer in layers)
+        count = len(layers[0])
+        quads = [[low[k], low[(k + 1) % count], high[(k + 1) % count], high[k]]
+                 for low, high in zip(layers, layers[1:]) for k in range(count)]
+        for verts in (*quads, layers[0], layers[-1]):
+            face = self.bm.faces.new(verts)
+            face.material_index = MATERIAL_INDEX[material]
+            face.normal_update()
+            if face.normal.dot(face.calc_center_median() - middle) < 0:
+                face.normal_flip()
 
     def beam(self, start, end, section, material, up=(0, 0, 1)):
         """A square-cut beam from start to end (the middles of its ends), section (width, depth) across it, its depth
-        turned towards `up`."""
+        turned towards `up`; returns its corners, the start end's then the far end's."""
         start, end = Vector(start), Vector(end)
         along = (end - start).normalized()
         across = along.cross(Vector(up))
@@ -128,7 +146,7 @@ class Mesh:
             return [centre - across * half_w - depth * half_d, centre + across * half_w - depth * half_d,
                     centre + across * half_w + depth * half_d, centre - across * half_w + depth * half_d]
 
-        self.hexahedron(end_quad(start), end_quad(end), material)
+        return self.hexahedron(end_quad(start), end_quad(end), material)
 
     def box(self, centre, size, material):
         c = Vector(centre)
@@ -163,20 +181,26 @@ class Mesh:
 
     def wear_blocks(self):
         """Knocks every block off true and gives each of its hard edges its own wear (read by a weighted bevel)."""
+        chipped = []
         for island in self._islands():
             if self._is_mortar(island[0].link_faces[0]):
                 continue
-            centre = sum((v.co for v in island), Vector()) / len(island)
-            for vert in island:
-                vert.co += Vector([state.block_rng.uniform(-CORNER_JITTER, CORNER_JITTER) for _ in range(3)])
+            skew_block(island)
             if state.block_rng.random() < CHIP_CHANCE:
-                chipped = state.block_rng.choice(island)
-                chipped.co += (centre - chipped.co).normalized() * state.block_rng.uniform(*CHIP_DEPTH)
+                chipped.append((state.block_rng.choice(island), state.block_rng.uniform(*CHIP_DEPTH)))
+        for vert, depth in chipped:
+            self.chip_corner(vert, depth)
         if state.fidelity.has_edge_breakup:
             self._split_hard_edges()
         weights = self.bm.edges.layers.float.get(BEVEL_WEIGHT_LAYER) or self.bm.edges.layers.float.new(BEVEL_WEIGHT_LAYER)
         for edge in self.bm.edges:
             edge[weights] = state.block_rng.uniform(*EDGE_WEAR_RANGE) if self._is_hard(edge) else 0.0
+
+    def chip_corner(self, vert, depth):
+        """Cuts a corner off a block, this far back along each of its edges (less where an edge is shorter): a new
+        flat face, the faces around it stay flat."""
+        bmesh.ops.bevel(self.bm, geom=[vert], offset=depth, offset_type="OFFSET", segments=1, affect="VERTICES",
+                        clamp_overlap=True, material=-1)
 
     @staticmethod
     def _is_mortar(face):
@@ -246,6 +270,15 @@ class Mesh:
         for edge in self.bm.edges:
             angle = edge.calc_face_angle(None)
             edge.smooth = angle is not None and angle < SMOOTH_ANGLE
+
+
+def skew_block(verts):
+    """Knocks a block off true as a whole: a small random linear map about its middle, so its faces stay flat."""
+    centre = sum((v.co for v in verts), Vector()) / len(verts)
+    skew = Matrix([[float(row == column) + state.block_rng.uniform(-BLOCK_SKEW, BLOCK_SKEW) for column in range(3)]
+                   for row in range(3)])
+    for vert in verts:
+        vert.co = centre + skew @ (vert.co - centre)
 
 
 def add_material_slots(obj):

@@ -13,7 +13,7 @@ References:
 
 | | |
 |---|---|
-| Target | `ConceptArt/PostApocalyptic/House_1_ruined_100_years.webp`: House 1 after 100 years, from the reference angle (`a6`). Follow it for damage, colour and light. The plan still asks for what it lacks: rubble mounds below the collapsed corner, fireplaces inside and ivy over about 75 % of the walls. |
+| Target | `ConceptArt/PostApocalyptic/House_1_ruined_100_years.webp`: House 1 after 100 years, from the reference angle (`a6`). Follow it for damage, colour and light. The plan still asks for what it lacks: rubble mounds below the collapsed corner, fireplaces inside and ivy as lacy curtains over about 47 % of the side walls (the concept shows brick through the leaves, not a blanket). |
 | Earlier impression | `ConceptArt/PostApocalyptic/House_1_ruined.png`: the first artist's impression, roughly 10–20 years of decay. Mood only. |
 | Now | `ConceptArt/PostApocalyptic/House_1_before.webp`: House 1 in the exe, 2026-12-09 |
 | Quality bar | `ConceptArt/QualityReference/coh3-ruined-house-sherman.webp`: ruined masonry, rubble and roof damage at RTS distance. Use it to judge quality only. Copy nothing from it. |
@@ -61,7 +61,7 @@ The chimney stands at the front-right (`CHIMNEY_XY`). The camera usually sees th
 | Balcony | Planter, railing | The stone slab survives on its corbels; the railing is rusted thin, partly hanging; a plant grows on the slab |
 | Gutters, downpipes, lantern | Intact | Gone. A bracket or two and rust stains remain. |
 | "24" plaque | Clean | Kept: an enamel plaque that survived, faded and rust-edged. It is the one sign of the old life outside. |
-| Ivy | None | Over most of the walls: thick old trunks, bushy heads at the broken wall tops, hanging into the openings |
+| Ivy | None | Lacy curtains over about 47 % of the side walls (brick showing through, windows clear): thick old trunks, bushy heads at the broken wall tops, hanging into the openings |
 | Wall foot | Soil lumps, moss cushions | 10–30 cm of soil built up over the plinth; overgrown rubble mounds; grass, brambles, nettles |
 | Around it | Clean cobble pad | The pad mostly buried under soil and grass, cobbles showing in patches, leaf litter under the tree. No war debris. |
 | Light | Sunny, golden, hard shadows | Hazy overcast, soft shadows, muted but green and alive, not monochrome |
@@ -218,7 +218,7 @@ judge in.
        walls=WallDecay(mortar_erosion_metres=0.015, spalled_brick_share=0.08, shell_hits=1, wide_cracks=4,
                        quoins_lost=4),
        openings=OpeningDecay(frame_fragments=2, lintel_collapses=2, surround_stones_lost=3, door="gone"),
-       nature=Overgrowth(tree=TreeBeside(LEFT, height_metres=(14, 18)), ivy_cover=0.75, wall_top_plants=20,
+       nature=Overgrowth(tree=TreeBeside(LEFT, height_metres=(14, 18)), ivy_cover=0.47, wall_top_plants=20,
                          soil_build_up_metres=(0.1, 0.3)),
    )
    ```
@@ -397,6 +397,35 @@ ivy is now a dark, slightly blue green, and the ruin fades its brick, tiles, sto
 (`FADED` in `build_house_1_ruin.py`, `make_materials`' weathering). Not done: ivy on the tree's trunk, the darker wall under the ivy (needs step 5's grime
 on brick), the LOD thinning (ivy stays whole at every level for now), brambles and valerian.
 
+**Rework (2026-12-11), after FL's review ("something looks off"):** the sprig cards leaned 20–55° out from the wall,
+which at the RTS camera's pitch pointed them at the camera (54–80 % within 15° of edge-on), and 58 % of them faced
+down, lit as if they faced the street (the foliage look shades both faces with the mesh normal, and the ivy wrote
+none). The heads were flat rosettes facing down. Now:
+
+- Ivy is a mat: mat cards (`make_ivy_cards.py`: overlapping leaves of 5–9 cm, tips hanging, no stem showing) lie
+  nearly flat on the wall in two or three layers along every shoot; sprigs only at growing tips, hanging strands and
+  drapes. Heads and ground ivy are domes of mat cards facing out.
+- Every card carries bent normals (out from the wall and up, or out from its dome) and a `Keep` rank for the LODs
+  (City scale). Only the old trunks are tubes. Colour: muted olive instead of blue green, young leaves lighter at a
+  mat's edge; smoothness 0.42.
+- The cards on the walls are painted into the bake (`kit.ivy_paint`), so the far LODs keep the walls covered.
+- First pass: 5,225 cards, ivy 15.8k triangles (was 28.7k), trunks 5.4k (was 15.9k); but a uniform blanket, flat-lit,
+  and +10.5 ms GPU at the closest zoom, +2 to +8 ms over the 16-ruin district (overdraw of the layered flat cards).
+- Second pass: one mat layer (`MAT_LAYERS`), mats only on orders 0-1, `COVER_CELL` 0.36, wider opening margin, normals
+  with more jitter and less up-lean, painted ivy darker (`PAINT_SHADE` 0.65): 4,528 cards; brick shows between runs.
+- Third pass: darker, more saturated olive (`GREENS`, `YOUNG`), smoothness 0.3, painted ivy roughness 0.7.
+
+**Handover (2026-12-11, uncommitted on `feature/house1-ruin`):**
+- Measured (all views GPU-bound, CPU 3-4 ms): showcase within -0.6 to +1.5 ms of the original ivy; 16-ruin
+  district +0.4 to +2.1 ms vs the original. Logs: `Builds/PhotoTour/house1_ruin_iter3.log`, `district_iter2.log`;
+  baselines `house1_ruin_before.log`, `district_split.log`. Comparisons in `Builds/House1RuinReview/ivy_iter*.jpg`.
+- Open: (1) the shaded side wall (a6) still reads as grey scales, not green; not the leaf colour (darkening didn't
+  change it): suspects are card shading on the unlit side (`_DoubleSidedNormalMode` None + transmission), the
+  painted layer in the bake, or grazing-angle reflection. (2) District still up to 2 ms slower than the original.
+  (3) FL to decide: plants in a renderer of their own per house (shadow and cull settings), an architecture change.
+  (4) Wall-foot lumps (squashed spheres read as coins), brambles' round leaves, felt-like moss: from the first review,
+  not started. (5) `CollaborationNotes.md` conflicts with `main` (both added entries); not resolved.
+
 ### Step 9: Wall foot and ground
 
 1. **Soil build-up**: 10–30 cm of soil against the walls, burying the plinth in places, with grass, brambles and
@@ -443,12 +472,35 @@ so no wall-foot decal; its bank does that job. Brambles (`bramble_cards`) and gr
 6. Add a "Decay" section to `house-rollout-checklist.md`, so the roll-out copies the steps. Add a
    `CollaborationNotes.md` entry.
 
+## City scale (FL, 2026-12-11)
+
+House 1 is the pilot: every house in town gets this treatment. The town has about 17 building types standing 10–16
+times each (122 buildings), and the RTS camera (10–60 m high, 60° pitch by default) shows dozens of them at once,
+mostly from afar. So every technique is priced per house × the houses in the busiest view, and the coarse Mesh LODs
+carry the look; LOD0 is the exception.
+
+- **Measure a district, not one house.** `Tools/PhotoTours/RuinDistrict.json` puts the ruin's model on the 16
+  buildings nearest building 8 (`showcaseCopies`, `ShowcaseCopies`) and shoots them at 13, 26, 40 and 60 m;
+  `RuinDistrictIntact.json` is the same views with the town's own houses.
+- **Read the frame split.** The tour logs each shot's CPU main and render thread times and how long the main thread
+  waited on the GPU (Frame Timing Stats is on in the Player settings). When the wait is most of the frame, the frame
+  is GPU-bound and its time is the GPU's. Unity's own GPU time is not used: with DX12's split graphics jobs it covers
+  only a sliver of the frame.
+- **Plants thin with distance** (`WildPlants`): each coarser Mesh LOD keeps a smaller share of the ivy (65/40/25/15 %)
+  and weed cards (60/35/20/10 %), ranked in Blender (a `Keep` colour per card): the outline first (heads, drapes,
+  hanging strands, ground ivy, plants on the broken tops and rubble), floor tufts last; weeds go by whole clumps. The
+  ivy trunks are dropped past the first coarser level.
+- **The walls keep their ivy without cards**: the cards that lie on a wall are painted into its bake
+  (`kit.ivy_paint`, the slots in `Weathering.ivied`), so the far LODs show covered walls, not bare brick.
+- **Shared textures only** for plants: one ivy atlas (1024) and the weed atlases for the whole town.
+
 ## Budget (House 1)
 
 | | Now | Limit |
 |---|---|---|
 | Triangles, LOD0 | 94k | ≤ 180k in all: house ~90k (half the roof's tiles, floors, inside faces, rubble), ivy ≤ 50k, weeds and plants ≤ 15k, tree ≤ 25k |
 | LOD1 | | ≤ 50 % of LOD0 |
+| Plants at the coarsest LOD | | ≤ 15 % of their LOD0 triangles: most of the game sees the town from afar (City scale) |
 | Material slots | 6 | ≤ 10 (house, inside and roof sheets, ivy, weeds, tree bark and leaves) |
 | Texture memory | 937 MB town | + ≤ 60 MB (inside sheet, shared ivy and weed atlases; the tree reuses the tree textures) |
 | GPU, closest zoom | baseline | + ≤ 0.7 ms |
@@ -516,3 +568,17 @@ up to date (source, author, licence) for everything that isn't CC0 or ours.
 - **Reactive damage**: looks that change with the game, such as a heavier look when a house hits the gameplay Ruin
   state (`ClaimedHouse`, `HouseRepair`), a patched look after claiming or repair, or chimney smoke as a sign that a
   house is occupied. Later, once the static look is approved. It needs code, so it needs Ci.
+
+## Ivy rework, fix 1 (2026-12-11)
+
+The review found the ivy an opaque, saturated, sheared lime hedge swallowing the side-wall windows. The concept shows lacy
+curtains, so the coverage target is about 47 % of the side walls, not 75 % (`Overgrowth.ivy_cover` is now the most any
+wall is grown over; the field is thinned evenly to it). Reflection and smoothness were tested and are not the cause; hue
+was: the leaves' mean albedo is now about (0.067, 0.100, 0.040), blue 0.40 and red 0.67 of green, with darker, more varied
+leaves (`boston_ivy.py` palette).
+- The mass (`kit/ivy_mass.py`) is a thin dark shell with noise holes (`HOLE_*`); the leaf clumps are gone.
+- Leaf cards stand 8-20 cm off it (`kit.ivy.STANDOFF`): the canopy (`kit/ivy_canopy.py`), the rim fringe, festoon strands
+  off lower rims (never into a clear opening), and mats on the eave climbs.
+- Draping heads are back on broken wall tops (`kit/ivy_canopy.py`): a crown of mats, one across the top, hanging strands.
+- The dark cavity colour is `kit.ivy_atlas.CAVITY_ALBEDO`, in one place only.
+- Still to do: old trunks, the wall foot (bramble, ground ivy, soil apron), roof ivy.

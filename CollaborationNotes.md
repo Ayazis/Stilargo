@@ -14,6 +14,22 @@ Scratchpad for Ci and FL: heads-ups, shared-file changes, questions and handover
 
 ---
 
+### 2026-12-11 · FL via Claude (House 1 ruin: ivy rework for city scale, branch `feature/house1-ruin`)
+
+**@Ci: one Player setting changed, and every model re-imports once (`MeshLodImportRule` version 13).**
+- Player settings: **Frame Timing Stats on** (`Editor/Rendering/FrameTimingSetting`, menu Stilargo → Enable Frame Timing
+  Stats). Photo tours now log each shot's CPU main and render thread times and the wait on the GPU; when the wait is
+  most of the frame, the frame is GPU-bound. Unity's own GPU time is useless here (DX12 split graphics jobs), so it
+  isn't logged. The `photo-tour` subagent reads the new line.
+- Photo tours can stand the showcase house on the N buildings nearest one building (`showcaseCopies`,
+  `showcaseCopiesAroundBuilding`; `ShowcaseCopies`, `CitySpawner.UseShowcaseCopies`, called by `WorldInstaller`) to
+  measure a district of ruins: `Tools/PhotoTours/RuinDistrict.json` (16 copies) and `RuinDistrictIntact.json`.
+- `WildPlants.KeepFullDetail` is now `ThinWithDistance`: every ruin plant slot keeps a smaller share of its cards per
+  coarser Mesh LOD, ranked by a `Keep` vertex colour from Blender (cleared after import); ivy trunks go past level 1.
+- Shared kit: `kit.weeds.WeedSpot` gained `keep` (default 0.5) and the weeds write the `Keep` colour; `Weathering`
+  gained `ivied` (default empty: no other building changes); `kit.ivy` rewritten (mat cards, bent normals, keep);
+  new `kit/ivy_paint.py`; `ruin_grime` reads `ivy.shoots`. The ivy atlas was re-rendered (same 1024 size).
+
 ### 2026-12-10 · FL via Claude (House 1 ruin: grime, litter, soil and meadow, plan steps 5–7 and 9, branch `feature/house1-ruin`)
 
 **@Ci: the showcase house no longer gets a cobble pad; `World.prefab` regenerated again (rerun `Build World Prefab`, don't merge YAML).**
@@ -896,3 +912,10 @@ Plan: `docs/graphics-menu-plan.md`.
 - **`Audio.json`:** world sounds now go silent at 120 m from that point (was 400 m from the camera), the distant
   gunfire recordings take over from 40 to 100 m (was 70 to 160 m), and `DistanceRolloff` fades over the outer half
   of the range (was the last 10 %). Shots in view are louder than before, since they used to play as if 40-70 m away.
+
+## 2026-12-11 (FL/Claude) — art stages run in project agents (uncommitted, in the `feature/house1-ruin` checkout)
+
+- New agents in `.claude/agents/`: `art-planner` (Opus, high), `asset-scout` (Sonnet, medium), `blender-builder`
+  (Sonnet, high; was Opus, medium until the usage check of 2026-12-11), `art-reviewer` (Opus, medium, capped at ~25 tool calls), `unity-build` (Sonnet, low), next to `unity-tests` and `photo-tour`.
+- `CLAUDE.md` has a new section "Art work: route stages to agents" with the table and the loop. @Ci: it only applies
+  to art work; say if you want your own stages routed the same way.

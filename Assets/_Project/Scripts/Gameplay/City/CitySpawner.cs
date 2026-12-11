@@ -46,6 +46,8 @@ namespace Stilargo.Gameplay.City
         private CanalBuilder _canal;
         private RoofHeights _roofs;
         private BuildingTinter _tinter;
+        private ShowcaseCopies _showcaseCopies = ShowcaseCopies.None;
+        private HashSet<Plot> _showcaseCopyPlots = new HashSet<Plot>();
 
         /// <summary>Height of one storey in metres; garrison slots and the fog's skyline use the same value.</summary>
         public float StoreyHeightMetres => _storeyHeight;
@@ -85,6 +87,15 @@ namespace Stilargo.Gameplay.City
         }
 
         /// <summary>
+        /// For a photo tour that measures a district of ruins: these buildings show the showcase house's model instead
+        /// of their own. Call before <see cref="Construct"/>.
+        /// </summary>
+        public void UseShowcaseCopies(ShowcaseCopies copies)
+        {
+            _showcaseCopies = copies ?? throw new ArgumentNullException(nameof(copies));
+        }
+
+        /// <summary>
         /// Builds the <paramref name="plan"/>, with its canal and pond water looking as <paramref name="water"/> says
         /// and each building model tinted per copy as <paramref name="variation"/> says.
         /// </summary>
@@ -109,6 +120,7 @@ namespace Stilargo.Gameplay.City
             SpawnGround(layout);
             _canal.Build(transform, layout.Width * layout.CellSize, _propModels[PropKind.RowingBoat]);
             ShowcaseSite showcase = ShowcaseHouse.Place(layout);
+            _showcaseCopyPlots = new HashSet<Plot>(_showcaseCopies.PlotsIn(layout));
             foreach (Plot plot in layout.Plots.Where(plot => !_canal.IsCanal(plot) && plot != showcase.Replaced))
             {
                 SpawnPlot(plot, layout.CellSize);
@@ -281,6 +293,24 @@ namespace Stilargo.Gameplay.City
             {
                 Chimneys.Add(ToNumerics(frame.GroundCentre), chimneys.WorldTops().Select(ToNumerics));
             }
+
+            if (_showcaseCopyPlots.Contains(frame.Plot))
+            {
+                StandInShowcaseCopy(model, frame);
+            }
+        }
+
+        // The building keeps its own model (its roof and chimneys stay registered for the game) but hides it under a
+        // copy of the showcase house. Plots differ in size, so copies may overlap their neighbours a little.
+        private void StandInShowcaseCopy(GameObject model, PlotFrame frame)
+        {
+            foreach (Renderer renderer in model.GetComponentsInChildren<Renderer>())
+            {
+                renderer.enabled = false;
+            }
+
+            GameObject copy = Instantiate(_showcaseHousePrefab, frame.GroundCentre, FacingRotation.Of(frame.Plot.Front), transform);
+            PropFactory.IgnoredByNavigation(copy);
         }
 
         private static System.Numerics.Vector3 ToNumerics(Vector3 point)
