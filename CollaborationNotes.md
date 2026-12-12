@@ -943,3 +943,35 @@ pulling; opening with 6000.6 would downgrade.** Done by opening the project once
 - `MutantSensesTests` shared its fakes across tests (NUnit reuses the fixture); Test Framework 1.9 runs them in
   another order, so two tests failed. The fakes are now created per test (`[SetUp]`). 1665 EditMode tests green.
 - Please check the visuals in the exe (fog pass, selection outline, DLSS, lighting): HDRP 17.7 may change them.
+
+### 2026-12-11 · Ci via Claude (phase 3 steps 1+2: isolated walkable start house, branch `feature/start-house`)
+
+**@FL: a new grey-box start house is built at runtime on a field near the player's entry; the match starts with the
+soldier inside it. No scene, prefab or ProjectSettings change.** Plan: `docs/phase-3-plan.md`.
+- Core `Core/Interiors/Layout`: `InteriorLayout` (floors on a 0.5 m grid: rooms, walls with doors and windows, stairs,
+  furniture), `InteriorLayoutPlanner` (seeded: rooms split around one flight of stairs, one door per interior wall,
+  front door south, windows, furniture that keeps every cell reachable), `CutawayView`, `SlabParts`.
+  `Core/City/StartHousePlacement` picks the field or meadow nearest the player's entry (never the showcase house's).
+- New config `StartHouse.json` (size 18 x 14 m, two 3.5 m storeys, room/door/window/stair/furniture sizes, heights,
+  cutaway wall height, placeholder colours). `InteriorSettings.TemplateNamed` names the rooms from `Interiors.json`.
+- Gameplay `Gameplay/Interiors`: `StartHouseBuilder` makes plain HDRP/Lit boxes (`StartHouseMaterials`, one place to
+  swap in authored materials) under `City/StartHouse`, so the city's runtime NavMesh bake walks through its doors and
+  up its stepped stairs. `StartHouseCutaway` hides the roof and higher floors and cuts the camera-facing outer walls
+  to 0.6 m while the soldier is inside. `CitySpawner` gained `StartHouse` (built like the showcase house);
+  `WorldInstaller.StartHouse`; `CityPlan.WithStartHouse`; `RtsCameraRig.FocusOn`.
+- `CombatInstaller` moves the starting soldier into the start room and focuses the camera there. AI vs AI and the
+  headless check skip this and start at the entry as before.
+- Not yet: interior fog/vision (step 3), so the fog still sees through the house; searching it, garrisoning or
+  claiming it. Mutants may wander in.
+- Fix after Ci's play test: some upstairs rooms were cut off on the NavMesh (gaps fine for the cell grid but too
+  narrow for the 0.5 m agent), so a click upstairs sent the soldier to the room below. New `passageCells` (1.5 m) in
+  `StartHouse.json` sets stair landings, furniture gaps and door clearance. New editor check
+  `Stilargo → Check Start House NavMesh` (batch: `-executeMethod Stilargo.Editor.Interiors.StartHouseNavMeshCheck.RunAndExit`)
+  bakes the house for ten seeds and fails when a room can't be reached.
+- **@FL: camera.** Ci asked for the middle mouse to orbit by default, so `CameraControlPreset.All` starts with
+  `Classic` again (undoes your right-mouse default). The camera's height and tilt range moved from
+  `Settings/CameraSettings.asset` to a new `Camera.json` (`CameraLimits`): min height 10 → 2 m, min tilt 25 → 10
+  degrees, so it can come down almost to eye level. The asset's old `_minHeight`/`_maxHeight`/`_minTiltDegrees`/
+  `_maxTiltDegrees` fields are gone (Unity drops them next time the asset is saved). Tilting now keeps the camera's
+  distance to its focus (`Core/Camera/TiltDistance`), so tilting flat brings it down instead of zooming out.
+  The start-house cutaway watches every living player soldier (the roster), recruits included. 1702 EditMode tests green.
