@@ -1,4 +1,5 @@
 using System;
+using Stilargo.Core.Interiors.Layout;
 using Stilargo.Gameplay.Composition;
 
 namespace Stilargo.Infrastructure.Config
@@ -9,6 +10,8 @@ namespace Stilargo.Infrastructure.Config
         public static GameConfig Load()
         {
             InteriorsConfig interiors = InteriorsConfig.Load();
+            StartHouseConfig startHouse = StartHouseConfig.Load();
+            StartHouseSettings startHouseLayout = startHouse.ToSettings();
             GameConfig config = new GameConfig(FortificationConfig.Load(), HillConfig.Load(), EconomyConfig.Load(), IncomeConfig.Load())
                 .WithCombat(CombatConfig.Load())
                 .WithVision(VisionConfig.Load())
@@ -33,6 +36,8 @@ namespace Stilargo.Infrastructure.Config
                 .WithTraining(TrainingConfig.Load())
                 .WithCapture(CaptureConfig.Load())
                 .WithInteriors(interiors.ToSettings(), interiors.ToRoomSearchText())
+                .WithStartHouse(startHouseLayout, startHouse.ToLook(startHouseLayout))
+                .WithCameraLimits(CameraConfig.Load())
                 .WithIntel(OwnershipConfig.Load())
                 .WithPerformance(PerformanceConfig.Load())
                 .WithShadows(ShadowsConfig.Load())

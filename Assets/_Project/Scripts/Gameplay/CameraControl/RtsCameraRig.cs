@@ -20,7 +20,7 @@ namespace Stilargo.Gameplay.CameraControl
 
         private bool IsConstructed => _motion != null;
 
-        public void Construct(IPlayerInput input, CameraSettings settings)
+        public void Construct(IPlayerInput input, CameraSettings settings, CameraLimits limits)
         {
             if (input == null)
             {
@@ -33,12 +33,24 @@ namespace Stilargo.Gameplay.CameraControl
             }
 
             _input = input;
-            _motion = new RtsCameraMotion(settings.ToMotionSettings());
-            _orbit = new CameraOrbit(settings.ToOrbitSettings());
+            _motion = new RtsCameraMotion(settings.ToMotionSettings(limits));
+            _orbit = new CameraOrbit(settings.ToOrbitSettings(limits));
             _angles = _orbit.Constrain(new CameraAngles(transform.eulerAngles.y, settings.PitchDegrees));
 
             // Start from wherever the camera was placed in the scene, pulled inside the map.
             _state = _motion.Constrain(StateFromTransform());
+            ApplyPose();
+        }
+
+        /// <summary>Moves the camera so it looks at <paramref name="groundPoint"/>, keeping its height and angles.</summary>
+        public void FocusOn(Vector3 groundPoint)
+        {
+            if (!IsConstructed)
+            {
+                throw new InvalidOperationException($"{nameof(RtsCameraRig)} must be constructed before it can focus.");
+            }
+
+            _state = _motion.Constrain(new CameraState(groundPoint.ToGroundPlane(), _state.Height, _angles.YawDegrees));
             ApplyPose();
         }
 
@@ -51,8 +63,10 @@ namespace Stilargo.Gameplay.CameraControl
 
             // Unscaled time so the camera still moves while the game is paused or slowed.
             float deltaTime = Time.unscaledDeltaTime;
+            float oldPitch = _angles.PitchDegrees;
             _angles = _orbit.Step(_angles, _input, deltaTime);
-            var turned = new CameraState(_state.Focus, _state.Height, _angles.YawDegrees);
+            float height = TiltDistance.HeightAfterTilt(_state.Height, oldPitch, _angles.PitchDegrees);
+            var turned = new CameraState(_state.Focus, height, _angles.YawDegrees);
             _state = _motion.Step(turned, _input, new CameraFrame(new ScreenSize(Screen.width, Screen.height), deltaTime));
             ApplyPose();
         }

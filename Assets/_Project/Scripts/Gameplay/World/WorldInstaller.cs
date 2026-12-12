@@ -5,11 +5,13 @@ using Stilargo.Core.City;
 using Stilargo.Core.City.CanalTown;
 using Stilargo.Core.Economy;
 using Stilargo.Core.Fog;
+using Stilargo.Core.Interiors.Layout;
 using Stilargo.Core.Rendering;
 using Stilargo.Core.Scavenging;
 using Stilargo.Gameplay.City;
 using Stilargo.Gameplay.Composition;
 using Stilargo.Gameplay.Fog;
+using Stilargo.Gameplay.Interiors;
 using Stilargo.Gameplay.Scavenging;
 using UnityEngine;
 
@@ -63,6 +65,9 @@ namespace Stilargo.Gameplay.World
         /// <summary>The spawner that built the town; null-safe after <see cref="Install"/>.</summary>
         public CitySpawner City => _citySpawner;
 
+        /// <summary>The walkable start house the match opens in; null until installed.</summary>
+        public StartHouse StartHouse => _citySpawner.StartHouse;
+
         /// <summary>Where the city's roof tiles are, so roof turrets sit on them; null until installed.</summary>
         public RoofHeights Roofs => _citySpawner.Roofs;
 
@@ -94,7 +99,11 @@ namespace Stilargo.Gameplay.World
             RivalEntry = GroundPointOf(canalTown.RivalEntry);
             _dropOffPoint.position = new Vector3(PlayerEntry.x, _dropOffPoint.position.y, PlayerEntry.z);
             List<StreetProp> streetProps = new StreetFurniturePlanner(town.StreetLife).Plan(CityLayout, _seed);
-            _citySpawner.Construct(new CityPlan(CityLayout, streetProps, canalTown).WithVegetation(config.Vegetation), config.Water, config.BuildingVariation);
+            InteriorLayout startHouse = new InteriorLayoutPlanner(config.StartHouse, config.Interiors).Plan(_seed);
+            CityPlan plan = new CityPlan(CityLayout, streetProps, canalTown)
+                .WithVegetation(config.Vegetation)
+                .WithStartHouse(new StartHouseBlueprint(startHouse, config.StartHouse, config.StartHouseLook));
+            _citySpawner.Construct(plan, config.Water, config.BuildingVariation);
         }
 
         private Vector3 GroundPointOf(GridPosition cell)

@@ -108,6 +108,17 @@ namespace Stilargo.Core.Interiors
             return RequireKind(id);
         }
 
+        /// <summary>The template with this key; fails when there is none, so a misspelt key in a config file shows up.</summary>
+        public InteriorTemplate TemplateNamed(string key)
+        {
+            if (key == null || !_templates.TryGetValue(key, out InteriorTemplate template))
+            {
+                throw new ArgumentException($"There is no interior template '{key}'.", nameof(key));
+            }
+
+            return template;
+        }
+
         /// <summary>Landmarks use the template named after their use, houses the one named after their style.</summary>
         public InteriorTemplate TemplateFor(Plot plot)
         {

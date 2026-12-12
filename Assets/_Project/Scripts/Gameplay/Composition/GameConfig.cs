@@ -1,4 +1,5 @@
 using System;
+using Stilargo.Core.Camera;
 using Stilargo.Core.Capture;
 using Stilargo.Core.City;
 using Stilargo.Core.Combat;
@@ -12,6 +13,7 @@ using Stilargo.Core.Healing;
 using Stilargo.Core.Hud;
 using Stilargo.Core.Income;
 using Stilargo.Core.Interiors;
+using Stilargo.Core.Interiors.Layout;
 using Stilargo.Core.Match;
 using Stilargo.Core.Recruitment;
 using Stilargo.Core.Rival;
@@ -245,6 +247,28 @@ namespace Stilargo.Gameplay.Composition
         {
             Interiors = interiors ?? throw new ArgumentNullException(nameof(interiors));
             RoomSearchText = roomSearchText ?? throw new ArgumentNullException(nameof(roomSearchText));
+            return this;
+        }
+
+        /// <summary>The camera's height and tilt range, from <c>Camera.json</c>; defaults until <see cref="WithCameraLimits"/>.</summary>
+        public CameraLimits CameraLimits { get; private set; } = new CameraLimits();
+
+        public GameConfig WithCameraLimits(CameraLimits cameraLimits)
+        {
+            CameraLimits = cameraLimits ?? throw new ArgumentNullException(nameof(cameraLimits));
+            return this;
+        }
+
+        /// <summary>The start house's interior layout, from <c>StartHouse.json</c>; defaults until <see cref="WithStartHouse"/>.</summary>
+        public StartHouseSettings StartHouse { get; private set; } = new StartHouseSettings();
+
+        /// <summary>How the grey-box start house is built, from <c>StartHouse.json</c>.</summary>
+        public StartHouseLook StartHouseLook { get; private set; } = new StartHouseLook();
+
+        public GameConfig WithStartHouse(StartHouseSettings startHouse, StartHouseLook look)
+        {
+            StartHouse = startHouse ?? throw new ArgumentNullException(nameof(startHouse));
+            StartHouseLook = look ?? throw new ArgumentNullException(nameof(look));
             return this;
         }
 

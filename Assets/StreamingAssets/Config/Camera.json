@@ -1,0 +1,6 @@
+{
+    "minHeightMetres": 2,
+    "maxHeightMetres": 60,
+    "minTiltDegrees": 10,
+    "maxTiltDegrees": 85
+}

@@ -45,6 +45,7 @@ Each step is one playable change with EditMode tests for its Core rules, tunable
    - NavMesh through its doors and stairs. The starting soldier spawns in one room.
    - Camera cutaway: roof and upper floors hidden, near walls cut to stubs, one floor viewed at a time.
    - AI vs AI and the headless check skip this and start as now.
+   - **Status (2026-12-11): steps 1 and 2 built together** on `feature/start-house`. Differences from the text above: the layout and look live in their own `StartHouse.json` (room names still come from an `Interiors.json` template); the house is built at runtime with HDRP/Lit placeholder materials (`StartHouseMaterials`), since `HdrpMaterials` is editor-only; mapping `BuildingInterior` rooms onto the layout moves to step 4, when the house can be searched.
 3. **Interior vision and fog**
    - Units get a floor. Indoors, sight is ray-cast over the layout grid; open doors and windows connect rooms and the outside.
    - At the start, only the character and their room are visible; the outdoor fog stays black.

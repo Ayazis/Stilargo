@@ -30,7 +30,7 @@ namespace Stilargo.Core.Input
         public static CameraControlPreset RightMouseNoEdgeScroll { get; } = new CameraControlPreset("Right mouse, no edge scroll", OrbitButton.Right, false);
 
         /// <summary>Every preset, in the order the settings menu cycles through them; the first is the default.</summary>
-        public static IReadOnlyList<CameraControlPreset> All { get; } = new[] { RightMouse, Classic, RightMouseNoEdgeScroll, ClassicNoEdgeScroll };
+        public static IReadOnlyList<CameraControlPreset> All { get; } = new[] { Classic, RightMouse, ClassicNoEdgeScroll, RightMouseNoEdgeScroll };
 
         public string Name { get; }
 
