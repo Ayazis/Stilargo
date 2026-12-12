@@ -7,7 +7,7 @@ namespace Stilargo.Gameplay.Animation
 {
     /// <summary>
     /// Keeps the rifle in the soldier's hands: the grip at the right hand, the barrel towards the left (support)
-    /// hand on the handguard. Each shot kicks the rifle back and up and shows a brief muzzle flash.
+    /// hand on the handguard, swung the last bit onto the target while aiming. Each shot kicks the rifle back and up and shows a brief muzzle flash.
     /// Sits on the avatar root; runs after <see cref="AimFacing"/> so it follows the twisted upper body.
     /// </summary>
     [DefaultExecutionOrder(ExecutionOrder)]
@@ -19,6 +19,8 @@ namespace Stilargo.Gameplay.Animation
         private const float DefaultRecoverySeconds = 0.12f;
         private const float DefaultFlashSeconds = 0.05f;
         private const float FullTurnDegrees = 360f;
+        // Enough to close what the body twist leaves over, without pulling the rifle out of the left hand.
+        private const float DefaultMaxAimCorrectionDegrees = 30f;
 
         // The hand bone sits at the wrist; the palm, and so the grip, is a few centimetres further along the barrel.
         private static readonly Vector3 DefaultGripOffsetMetres = new Vector3(0f, 0f, 0.05f);
@@ -37,11 +39,13 @@ namespace Stilargo.Gameplay.Animation
         [SerializeField, Min(0f)] private float _recoilPitchDegrees = DefaultRecoilPitchDegrees;
         [SerializeField, Min(0.01f)] private float _recoverySeconds = DefaultRecoverySeconds;
         [SerializeField, Min(0.01f)] private float _flashSeconds = DefaultFlashSeconds;
+        [SerializeField, Range(0f, 90f)] private float _maxAimCorrectionDegrees = DefaultMaxAimCorrectionDegrees;
 
         private Transform _rightHand;
         private Transform _leftHand;
         private RecoilKick _recoil;
         private UnitCombat _combat;
+        private IAim _aim;
         private float _flashRemaining;
         private bool _isSubscribed;
 
@@ -92,13 +96,14 @@ namespace Stilargo.Gameplay.Animation
             _flash.SetActive(false);
         }
 
-        public void Construct(UnitCombat combat)
+        public void Construct(UnitCombat combat, IAim aim)
         {
             if (IsConstructed)
             {
                 throw new InvalidOperationException($"{name} is already constructed.");
             }
 
+            _aim = aim ?? throw new ArgumentNullException(nameof(aim));
             _combat = combat ?? throw new ArgumentNullException(nameof(combat));
             Subscribe();
         }
@@ -112,7 +117,7 @@ namespace Stilargo.Gameplay.Animation
 
         private void HoldInHands()
         {
-            Vector3 barrel = BarrelDirection();
+            Vector3 barrel = AimedDirection(BarrelDirection());
             Quaternion hold = Quaternion.LookRotation(barrel, transform.up) * Quaternion.Euler(_holdRotationDegrees);
             float kick = _recoil.Amount;
             Quaternion recoilPitch = Quaternion.Euler(-_recoilPitchDegrees * kick, 0f, 0f);
@@ -124,6 +129,19 @@ namespace Stilargo.Gameplay.Animation
         {
             Vector3 span = _leftHand.position - _rightHand.position;
             return span.magnitude < MinHandSpanMetres ? transform.forward : span.normalized;
+        }
+
+        private Vector3 AimedDirection(Vector3 held)
+        {
+            if (_aim == null || _aim.Weight <= 0f)
+            {
+                return held;
+            }
+
+            Vector3 wanted = (_aim.Point - _rightHand.position).normalized;
+            float maxRadians = _maxAimCorrectionDegrees * Mathf.Deg2Rad;
+            Vector3 aimed = Vector3.RotateTowards(held, wanted, maxRadians, 0f);
+            return Vector3.Slerp(held, aimed, _aim.Weight);
         }
 
         private void UpdateFlash()

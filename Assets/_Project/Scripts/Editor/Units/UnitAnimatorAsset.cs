@@ -10,52 +10,74 @@ using UnityEngine;
 namespace Stilargo.Editor.Units
 {
     /// <summary>
-    /// Builds the unit Animator Controller from the Mixamo rifle clips under <c>Art/Animations/Mixamo/</c>.
-    /// Clips import as Humanoid, so they retarget onto any humanoid avatar. One state per <see cref="UnitPose"/>,
-    /// named after it; <c>UnitAnimationView</c> cross-fades between them, so the controller needs no transitions.
+    /// Builds the unit Animator Controller. Standing poses are the Mixamo rifle clips under
+    /// <c>Art/Animations/Mixamo/</c>; moving mixes the walk and jog under <c>Art/Animations/Quaternius/</c>, with the
+    /// rifle pose laid over the upper body, and the unarmed standing poses come from there too. Clips import as Humanoid, so they retarget onto any humanoid avatar.
+    /// One state per <see cref="UnitPose"/>, named after it; <c>UnitAnimationView</c> cross-fades between them, so
+    /// the controller needs no transitions.
     /// </summary>
     public static class UnitAnimatorAsset
     {
         private const string ClipFolder = "Assets/_Project/Art/Animations/Mixamo";
+        private const string LocomotionPath = "Assets/_Project/Art/Animations/Quaternius/UAL1_Standard_RM.fbx";
         private const string ControllerPath = "Assets/_Project/Units/UnitAnimator.controller";
+        private const string UpperBodyMaskPath = "Assets/_Project/Units/UpperBody.mask";
+        private const string WalkClipName = "Walk_Loop";
+        private const string JogClipName = "Jog_Fwd_Loop";
+        private const string UnarmedIdleClipName = "Idle_Loop";
+        private const string UnarmedCrouchClipName = "Crouch_Idle_Loop";
+        // Measured from the feet these clips still hover this much; a positive offset lowers them.
+        private const float WalkHeightOffsetMetres = 0.02f;
+        private const float UnarmedStandingHeightOffsetMetres = 0.03f;
+        private const string LocomotionTreeName = "Locomotion";
+        private const string UpperBodyName = "UpperBody";
+        private const string RifleStateName = "Rifle";
+
+        // The file names each clip "<armature>|<clip>".
+        private const char TakeNameSeparator = '|';
 
         public static AnimatorController LoadOrCreate()
         {
-            var existing = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
-            if (existing != null)
+            var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
+            if (controller == null)
             {
-                RefreshClips(existing);
-                DriveRunSpeed(existing);
-                return existing;
+                controller = CreateController();
             }
 
+            ImportLocomotionClips();
+            RefreshClips(controller);
+            MoveOnLocomotionClips(controller);
+            PlayOn(controller, UnitPoseState.UnarmedIdle, UnarmedIdleClipName);
+            PlayOn(controller, UnitPoseState.UnarmedCrouch, UnarmedCrouchClipName);
+            LayRifleOverUpperBody(controller);
+            DriveRunSpeed(controller);
+            return controller;
+        }
+
+        /// <summary>The walk clip as imported, for measuring how fast it moves.</summary>
+        public static AnimationClip LoadWalkClip()
+        {
+            return LoadClip(LocomotionPath, WalkClipName);
+        }
+
+        /// <summary>The jog clip as imported, for measuring how fast it moves.</summary>
+        public static AnimationClip LoadRunClip()
+        {
+            return LoadClip(LocomotionPath, JogClipName);
+        }
+
+        private static AnimatorController CreateController()
+        {
             Directory.CreateDirectory(Path.GetDirectoryName(ControllerPath));
             AnimatorController controller = AnimatorController.CreateAnimatorControllerAtPath(ControllerPath);
             AnimatorStateMachine states = controller.layers[0].stateMachine;
             foreach (UnitPose pose in Enum.GetValues(typeof(UnitPose)))
             {
-                AnimatorState state = states.AddState(pose.ToString());
-                state.motion = ImportLoopingClip(ClipFileFor(pose));
+                states.AddState(pose.ToString());
             }
 
-            states.defaultState = states.states.First(child => child.state.name == UnitPose.Idle.ToString()).state;
-            DriveRunSpeed(controller);
+            states.defaultState = StateFor(controller, UnitPose.Idle);
             return controller;
-        }
-
-        /// <summary>The run clip as imported, for measuring how fast its feet move.</summary>
-        public static AnimationClip LoadRunClip()
-        {
-            string path = $"{ClipFolder}/{ClipFileFor(UnitPose.Run)}.fbx";
-            AnimationClip clip = AssetDatabase.LoadAllAssetsAtPath(path)
-                .OfType<AnimationClip>()
-                .FirstOrDefault(asset => !asset.name.StartsWith("__preview__", StringComparison.Ordinal));
-            if (clip == null)
-            {
-                throw new InvalidOperationException($"{path} has no animation clip.");
-            }
-
-            return clip;
         }
 
         // Reapplies the import settings to every clip, so a controller made before they changed picks them up.
@@ -63,33 +85,127 @@ namespace Stilargo.Editor.Units
         {
             foreach (ChildAnimatorState child in controller.layers[0].stateMachine.states)
             {
-                if (Enum.TryParse(child.state.name, out UnitPose pose))
+                if (Enum.TryParse(child.state.name, out UnitPose pose) && pose != UnitPose.Run)
                 {
                     child.state.motion = ImportLoopingClip(ClipFileFor(pose));
                 }
             }
         }
 
-        // The run state plays at the speed the view sets, so the feet keep pace with the NavMeshAgent. Safe to rerun.
-        private static void DriveRunSpeed(AnimatorController controller)
+        private static void MoveOnLocomotionClips(AnimatorController controller)
         {
-            if (controller.parameters.All(parameter => parameter.name != UnitAnimationView.RunSpeedParameter))
+            AddFloat(controller, UnitAnimationView.JogWeightParameter, 0f);
+            AnimatorState run = StateFor(controller, UnitPose.Run);
+            if (!(run.motion is BlendTree tree))
             {
-                controller.AddParameter(new AnimatorControllerParameter
+                tree = new BlendTree { name = LocomotionTreeName, hideFlags = HideFlags.HideInHierarchy };
+                AssetDatabase.AddObjectToAsset(tree, controller);
+                run.motion = tree;
+            }
+
+            tree.blendType = BlendTreeType.Simple1D;
+            tree.blendParameter = UnitAnimationView.JogWeightParameter;
+            tree.useAutomaticThresholds = false;
+            tree.children = new[]
+            {
+                new ChildMotion { motion = LoadWalkClip(), threshold = 0f, timeScale = 1f },
+                new ChildMotion { motion = LoadRunClip(), threshold = 1f, timeScale = 1f },
+            };
+            // Keeps the retargeted feet where the clip put them on its own skeleton.
+            run.iKOnFeet = true;
+        }
+
+        private static void PlayOn(AnimatorController controller, string stateName, string clipName)
+        {
+            AnimatorStateMachine states = controller.layers[0].stateMachine;
+            AnimatorState state = states.states.Select(child => child.state).FirstOrDefault(found => found.name == stateName);
+            if (state == null)
+            {
+                state = states.AddState(stateName);
+            }
+
+            state.motion = LoadClip(LocomotionPath, clipName);
+            state.iKOnFeet = true;
+        }
+
+        private static void LayRifleOverUpperBody(AnimatorController controller)
+        {
+            if (controller.layers.All(layer => layer.name != UpperBodyName))
+            {
+                var states = new AnimatorStateMachine { name = UpperBodyName, hideFlags = HideFlags.HideInHierarchy };
+                AssetDatabase.AddObjectToAsset(states, controller);
+                states.defaultState = states.AddState(RifleStateName);
+                controller.AddLayer(new AnimatorControllerLayer
                 {
-                    name = UnitAnimationView.RunSpeedParameter,
-                    type = AnimatorControllerParameterType.Float,
-                    defaultFloat = 1f,
+                    name = UpperBodyName,
+                    stateMachine = states,
+                    avatarMask = LoadOrCreateUpperBodyMask(),
+                    defaultWeight = 0f,
                 });
             }
 
-            AnimatorState run = controller.layers[0].stateMachine.states
-                .Select(child => child.state)
-                .First(state => state.name == UnitPose.Run.ToString());
+            AnimatorControllerLayer upperBody = controller.layers.First(layer => layer.name == UpperBodyName);
+            upperBody.stateMachine.defaultState.motion = ImportLoopingClip(ClipFileFor(UnitPose.Aim));
+        }
+
+        private static AvatarMask LoadOrCreateUpperBodyMask()
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<AvatarMask>(UpperBodyMaskPath);
+            if (existing != null)
+            {
+                return existing;
+            }
+
+            var mask = new AvatarMask();
+            for (var part = AvatarMaskBodyPart.Root; part < AvatarMaskBodyPart.LastBodyPart; part++)
+            {
+                mask.SetHumanoidBodyPartActive(part, IsUpperBody(part));
+            }
+
+            AssetDatabase.CreateAsset(mask, UpperBodyMaskPath);
+            return mask;
+        }
+
+        private static bool IsUpperBody(AvatarMaskBodyPart part)
+        {
+            return part != AvatarMaskBodyPart.Root
+                && part != AvatarMaskBodyPart.LeftLeg
+                && part != AvatarMaskBodyPart.RightLeg
+                && part != AvatarMaskBodyPart.LeftFootIK
+                && part != AvatarMaskBodyPart.RightFootIK;
+        }
+
+        // The run state plays at the speed the view sets, so the feet keep pace with the NavMeshAgent. Safe to rerun.
+        private static void DriveRunSpeed(AnimatorController controller)
+        {
+            AddFloat(controller, UnitAnimationView.RunSpeedParameter, 1f);
+            AnimatorState run = StateFor(controller, UnitPose.Run);
             run.speedParameterActive = true;
             run.speedParameter = UnitAnimationView.RunSpeedParameter;
             EditorUtility.SetDirty(controller);
             AssetDatabase.SaveAssets();
+        }
+
+        private static void AddFloat(AnimatorController controller, string name, float value)
+        {
+            if (controller.parameters.Any(parameter => parameter.name == name))
+            {
+                return;
+            }
+
+            controller.AddParameter(new AnimatorControllerParameter
+            {
+                name = name,
+                type = AnimatorControllerParameterType.Float,
+                defaultFloat = value,
+            });
+        }
+
+        private static AnimatorState StateFor(AnimatorController controller, UnitPose pose)
+        {
+            return controller.layers[0].stateMachine.states
+                .Select(child => child.state)
+                .First(state => state.name == pose.ToString());
         }
 
         private static string ClipFileFor(UnitPose pose)
@@ -98,8 +214,6 @@ namespace Stilargo.Editor.Units
             {
                 case UnitPose.Idle:
                     return "RifleIdle";
-                case UnitPose.Run:
-                    return "RifleRun";
                 case UnitPose.Aim:
                     return "RifleAim";
                 case UnitPose.Crouch:
@@ -112,29 +226,9 @@ namespace Stilargo.Editor.Units
         private static AnimationClip ImportLoopingClip(string fileName)
         {
             string path = $"{ClipFolder}/{fileName}.fbx";
-            if (!(AssetImporter.GetAtPath(path) is ModelImporter importer))
-            {
-                throw new InvalidOperationException($"No animation at {path}.");
-            }
-
-            importer.animationType = ModelImporterAnimationType.Human;
-            importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+            ModelImporter importer = ImporterAt(path);
             ModelImporterClipAnimation[] clips = importer.defaultClipAnimations;
-            foreach (ModelImporterClipAnimation clip in clips)
-            {
-                clip.loopTime = true;
-
-                // Units move by NavMeshAgent; the clip must not turn or lift the body. Forward motion stays root
-                // motion, which the Animator discards (applyRootMotion is off): baked into the pose, the run would
-                // carry the body a couple of metres ahead of the unit each cycle and snap it back.
-                clip.lockRootRotation = true;
-                clip.lockRootHeightY = true;
-                clip.lockRootPositionXZ = false;
-                clip.keepOriginalOrientation = true;
-                clip.keepOriginalPositionY = true;
-                clip.keepOriginalPositionXZ = true;
-            }
-
+            Array.ForEach(clips, LoopInPlace);
             importer.clipAnimations = clips;
             importer.SaveAndReimport();
 
@@ -147,6 +241,87 @@ namespace Stilargo.Editor.Units
             }
 
             return result;
+        }
+
+        // Only the clips the soldiers play are taken from the file's many.
+        private static void ImportLocomotionClips()
+        {
+            ModelImporter importer = ImporterAt(LocomotionPath);
+            importer.bakeAxisConversion = true;
+            importer.materialImportMode = ModelImporterMaterialImportMode.None;
+            string[] wanted = { WalkClipName, JogClipName, UnarmedIdleClipName, UnarmedCrouchClipName };
+            ModelImporterClipAnimation[] clips = importer.defaultClipAnimations
+                .Where(clip => wanted.Contains(ShortName(clip.takeName)))
+                .ToArray();
+            foreach (ModelImporterClipAnimation clip in clips)
+            {
+                clip.name = ShortName(clip.takeName);
+                LoopInPlace(clip);
+                // Its own heights leave the retargeted soldier hovering; measured from the feet, they touch the ground.
+                clip.keepOriginalPositionY = false;
+                clip.heightFromFeet = true;
+                clip.heightOffset = HeightOffsetFor(clip.name);
+            }
+
+            importer.clipAnimations = clips;
+            importer.SaveAndReimport();
+        }
+
+        private static float HeightOffsetFor(string clipName)
+        {
+            switch (clipName)
+            {
+                case WalkClipName:
+                    return WalkHeightOffsetMetres;
+                case JogClipName:
+                    return 0f;
+                default:
+                    return UnarmedStandingHeightOffsetMetres;
+            }
+        }
+
+        private static string ShortName(string takeName)
+        {
+            return takeName.Substring(takeName.LastIndexOf(TakeNameSeparator) + 1);
+        }
+
+        private static ModelImporter ImporterAt(string path)
+        {
+            if (!(AssetImporter.GetAtPath(path) is ModelImporter importer))
+            {
+                throw new InvalidOperationException($"No animation at {path}.");
+            }
+
+            importer.animationType = ModelImporterAnimationType.Human;
+            importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+            return importer;
+        }
+
+        // Units move by NavMeshAgent; the clip must not turn or lift the body. Forward motion stays root motion,
+        // which the Animator discards (applyRootMotion is off): baked into the pose, the run would carry the body a
+        // couple of metres ahead of the unit each cycle and snap it back.
+        private static void LoopInPlace(ModelImporterClipAnimation clip)
+        {
+            clip.loopTime = true;
+            clip.lockRootRotation = true;
+            clip.lockRootHeightY = true;
+            clip.lockRootPositionXZ = false;
+            clip.keepOriginalOrientation = true;
+            clip.keepOriginalPositionY = true;
+            clip.keepOriginalPositionXZ = true;
+        }
+
+        private static AnimationClip LoadClip(string path, string clipName)
+        {
+            AnimationClip clip = AssetDatabase.LoadAllAssetsAtPath(path)
+                .OfType<AnimationClip>()
+                .FirstOrDefault(asset => asset.name == clipName);
+            if (clip == null)
+            {
+                throw new InvalidOperationException($"{path} has no '{clipName}' clip.");
+            }
+
+            return clip;
         }
     }
 }

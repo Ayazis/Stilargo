@@ -26,6 +26,13 @@ namespace Stilargo.Tests.EditMode.Rival
 
         public int StopCount { get; private set; }
 
+        public bool IsJogging { get; private set; }
+
+        public void Jog()
+        {
+            IsJogging = !IsIdle;
+        }
+
         public Vector3 LastTarget => MoveTargets[MoveTargets.Count - 1];
 
         public void MoveTo(Vector3 destination)

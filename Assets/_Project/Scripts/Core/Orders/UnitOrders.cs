@@ -25,11 +25,14 @@ namespace Stilargo.Core.Orders
 
         public bool IsIdle => !_queue.HasCurrent;
 
+        public bool IsJogging { get; private set; }
+
         /// <summary>Remaining waypoints, current first. A live read-only view.</summary>
         public IReadOnlyList<Vector3> Waypoints => _queue.Waypoints;
 
         public void MoveTo(Vector3 destination)
         {
+            IsJogging = false;
             _queue.Replace(destination);
             _agent.SetDestination(destination);
             WaypointsChanged?.Invoke();
@@ -42,14 +45,21 @@ namespace Stilargo.Core.Orders
 
             if (wasIdle)
             {
+                IsJogging = false;
                 _agent.SetDestination(destination);
             }
 
             WaypointsChanged?.Invoke();
         }
 
+        public void Jog()
+        {
+            IsJogging = !IsIdle;
+        }
+
         public void Stop()
         {
+            IsJogging = false;
             _queue.Clear();
             _agent.Halt();
             WaypointsChanged?.Invoke();
@@ -77,6 +87,7 @@ namespace Stilargo.Core.Orders
 
             if (!hasNext)
             {
+                IsJogging = false;
                 DestinationReached?.Invoke();
             }
         }

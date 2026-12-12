@@ -18,8 +18,11 @@ namespace Stilargo.Core.Combat
         public const float DefaultEnemyHitChance = 0.55f;
         public const float DefaultWeaponRangeMetres = 14f;
         public const float DefaultSightRangeMetres = 20f;
-        public const float DefaultPlayerMoveSpeedMetresPerSecond = 3.8f;
+        public const float DefaultPlayerMoveSpeedMetresPerSecond = 1.4f;
+        public const float DefaultPlayerJogSpeedMetresPerSecond = 3.8f;
         public const float DefaultCorpseSeconds = 6f;
+        public const float DefaultSoldierTurnSpeedDegreesPerSecond = 720f;
+        public const float DefaultSoldierAccelerationMetresPerSecondSquared = 8f;
 
         public UnitSideSettings Player { get; private set; } = new UnitSideSettings(
             DefaultPlayerMaxHealth,
@@ -31,14 +34,35 @@ namespace Stilargo.Core.Combat
             new WeaponSettings(DefaultEnemyDamage, DefaultWeaponRangeMetres, DefaultEnemyCooldownSeconds).WithHitChance(DefaultEnemyHitChance),
             DefaultSightRangeMetres);
 
-        /// <summary>Top speed of the player's soldiers. The rival's speed comes from <c>Hill.json</c>.</summary>
+        /// <summary>Walking speed of the player's soldiers. The rival's speed comes from <c>Hill.json</c>.</summary>
         public float PlayerMoveSpeedMetresPerSecond { get; private set; } = DefaultPlayerMoveSpeedMetresPerSecond;
+
+        /// <summary>Speed of the player's soldiers when ordered to jog.</summary>
+        public float PlayerJogSpeedMetresPerSecond { get; private set; } = DefaultPlayerJogSpeedMetresPerSecond;
 
         /// <summary>How long a fallen soldier stays on the ground before it is cleared away.</summary>
         public float CorpseSeconds { get; private set; } = DefaultCorpseSeconds;
 
         /// <summary>False when the soldiers the match starts with carry no gun.</summary>
         public bool StartingSoldiersAreArmed { get; private set; } = true;
+
+        /// <summary>How fast any soldier, of either side, turns to the way it walks.</summary>
+        public float SoldierTurnSpeedDegreesPerSecond { get; private set; } = DefaultSoldierTurnSpeedDegreesPerSecond;
+
+        public CombatSettings WithSoldierTurnSpeed(float degreesPerSecond)
+        {
+            SoldierTurnSpeedDegreesPerSecond = RequirePositive(degreesPerSecond, nameof(degreesPerSecond));
+            return this;
+        }
+
+        /// <summary>How quickly any soldier gets up to speed and brakes again.</summary>
+        public float SoldierAccelerationMetresPerSecondSquared { get; private set; } = DefaultSoldierAccelerationMetresPerSecondSquared;
+
+        public CombatSettings WithSoldierAcceleration(float metresPerSecondSquared)
+        {
+            SoldierAccelerationMetresPerSecondSquared = RequirePositive(metresPerSecondSquared, nameof(metresPerSecondSquared));
+            return this;
+        }
 
         public CombatSettings WithUnarmedStart()
         {
@@ -56,6 +80,18 @@ namespace Stilargo.Core.Combat
         public CombatSettings WithPlayerMoveSpeed(float metresPerSecond)
         {
             PlayerMoveSpeedMetresPerSecond = RequirePositive(metresPerSecond, nameof(metresPerSecond));
+            return this;
+        }
+
+        /// <summary>Set the walking speed first: a jog may not be slower than it.</summary>
+        public CombatSettings WithPlayerJogSpeed(float metresPerSecond)
+        {
+            if (metresPerSecond < PlayerMoveSpeedMetresPerSecond)
+            {
+                throw new ArgumentOutOfRangeException(nameof(metresPerSecond), metresPerSecond, "A jog cannot be slower than a walk.");
+            }
+
+            PlayerJogSpeedMetresPerSecond = RequirePositive(metresPerSecond, nameof(metresPerSecond));
             return this;
         }
 

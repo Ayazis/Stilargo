@@ -10,8 +10,11 @@ namespace Stilargo.Gameplay.Combat
     /// Draws a brief tracer from the muzzle to whatever the unit shot. The muzzle is the rifle's barrel tip once
     /// <see cref="UseMuzzle"/> is called, otherwise this transform.
     /// </summary>
+    [DefaultExecutionOrder(ExecutionOrder)]
     public sealed class HitEffectView : MonoBehaviour
     {
+        // After the rifle has been placed for this frame, so the tracer stays on its barrel.
+        private const int ExecutionOrder = 200;
         private const int TracerPointCount = 2;
         private const float DefaultTracerSeconds = 0.1f;
 
@@ -80,14 +83,20 @@ namespace Stilargo.Gameplay.Combat
             _impactDust = impactDust;
         }
 
-        private void Update()
+        private void LateUpdate()
         {
-            if (_lineRenderer == null || !_lineRenderer.enabled || Time.time < _hideAtTime)
+            if (_lineRenderer == null || !_lineRenderer.enabled)
             {
                 return;
             }
 
-            HideTracer();
+            if (Time.time >= _hideAtTime)
+            {
+                HideTracer();
+                return;
+            }
+
+            _lineRenderer.SetPosition(0, TracerStart());
         }
 
         private void OnFired(ICombatTarget target)

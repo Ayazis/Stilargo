@@ -182,6 +182,41 @@ namespace Stilargo.Core.Mutants
             return this;
         }
 
+        public const float DefaultWanderSpeedMetresPerSecond = 0.6f;
+        public const float DefaultTurnDegreesPerSecond = 180f;
+        public const float DefaultHitReactionCooldownSeconds = 2f;
+        public const float DefaultCorpseSeconds = 8f;
+
+        /// <summary>How fast a mutant shambles while it has no prey; it chases at <see cref="MoveSpeedMetresPerSecond"/>.</summary>
+        public float WanderSpeedMetresPerSecond { get; private set; } = DefaultWanderSpeedMetresPerSecond;
+
+        /// <summary>How fast a standing mutant turns to face what it attacks.</summary>
+        public float TurnDegreesPerSecond { get; private set; } = DefaultTurnDegreesPerSecond;
+
+        /// <summary>The least time between two flinches, so steady fire does not freeze a mutant in one.</summary>
+        public float HitReactionCooldownSeconds { get; private set; } = DefaultHitReactionCooldownSeconds;
+
+        /// <summary>How long a dead mutant lies before it sinks away.</summary>
+        public float CorpseSeconds { get; private set; } = DefaultCorpseSeconds;
+
+        public MutantSettings WithIdleMovement(float wanderSpeedMetresPerSecond, float turnDegreesPerSecond)
+        {
+            RequirePositive(wanderSpeedMetresPerSecond, nameof(wanderSpeedMetresPerSecond));
+            RequirePositive(turnDegreesPerSecond, nameof(turnDegreesPerSecond));
+            WanderSpeedMetresPerSecond = wanderSpeedMetresPerSecond;
+            TurnDegreesPerSecond = turnDegreesPerSecond;
+            return this;
+        }
+
+        public MutantSettings WithFeedback(float hitReactionCooldownSeconds, float corpseSeconds)
+        {
+            RequireNonNegative(hitReactionCooldownSeconds, nameof(hitReactionCooldownSeconds));
+            RequireNonNegative(corpseSeconds, nameof(corpseSeconds));
+            HitReactionCooldownSeconds = hitReactionCooldownSeconds;
+            CorpseSeconds = corpseSeconds;
+            return this;
+        }
+
         /// <summary>The melee "weapon" the combat code swings for a mutant.</summary>
         public WeaponSettings ToWeaponSettings()
         {

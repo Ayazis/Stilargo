@@ -14,6 +14,16 @@ Scratchpad for Ci and FL: heads-ups, shared-file changes, questions and handover
 
 ---
 
+### 2026-12-12 · FL via Claude (soldier walk and aim, branch `feature/soldier-animation`)
+
+**@Ci: `Main.unity` changed (only the soldiers' walk and run clip values, set by editor code); `Combat.json` has two new keys.**
+- The rifle now points at the target: `AimFacing` twists the hands' line (not the body's facing) onto it, and `WeaponHold` swings the rifle the rest of the way (`IAim`).
+- Legs: soldiers now walk and jog on Quaternius' CC0 clips (`Art/Animations/Quaternius/`, blend weight from `StrideBlend`), with the Mixamo rifle pose on a new upper-body layer (`Units/UpperBody.mask`). `AimFacing` turns the torso so the rifle points forward-left while moving. `RifleRun.fbx` is no longer used.
+- **Gameplay: soldiers of both sides now walk, 1.4 m/s instead of 3.8** (`Combat.json` `playerMoveSpeedMetresPerSecond`, `Hill.json` rival `moveSpeedMetresPerSecond`). Mutants are unchanged at 3.2, so soldiers can no longer outrun them. A double right-click makes the player's soldiers jog at 3.8 (`playerJogSpeedMetresPerSecond`); `IUnitOrders` gained `IsJogging` and `Jog()`.
+- Unarmed soldiers have their own standing and crouch states (`IdleUnarmed`, `CrouchUnarmed`) and swing their arms when moving.
+- `UnitAnimator.controller` changed: rebuild it with code (`UnitAnimatorAsset.LoadOrCreate`), don't merge its YAML.
+- New in `Combat.json`: `soldierTurnSpeedDegreesPerSecond` (720, was Unity's 120) and `soldierAccelerationMetresPerSecondSquared` (8, was 16).
+
 ### 2026-12-12 · FL via Claude (House 1 ruin: ivy split off the house, `docs/ivy-plan.md` steps 1-3, branch `feature/house1-ruin`)
 
 **@Ci: `MeshLodImportRule` version 14 (every model re-imports once); `GameConfig`, `GameConfigLoader`, `CityPlan`, `WorldInstaller` and `CitySpawner` got small additions; `House1Ruin.prefab` regenerated. `World.prefab` unchanged.**
@@ -982,3 +992,14 @@ soldier inside it. No scene, prefab or ProjectSettings change.** Plan: `docs/pha
   `_maxTiltDegrees` fields are gone (Unity drops them next time the asset is saved). Tilting now keeps the camera's
   distance to its focus (`Core/Camera/TiltDistance`), so tilting flat brings it down instead of zooming out.
   The start-house cutaway watches every living player soldier (the roster), recruits included. 1702 EditMode tests green.
+
+### 2026-12-12 · FL via Claude (Mixamo zombie mutant, branch `claude/zombie-model-014662`)
+
+The mutant is now the Mixamo "Warzombie" (Humanoid, 14,934 triangles) with zombie walk, run, idle, attack, hit
+reaction, death and turn clips; the Quaternius `Mutant_01` art is removed. The prefab keeps its name, so the scene
+is unchanged. Mutants animate through their own `MutantAnimationView` (the soldiers' `UnitAnimationView` is removed
+from the mutant body), so soldier animation work does not touch them.
+- `Mutants.json`: new `wanderSpeedMetresPerSecond` 0.6 (they chased and wandered at 3.2 before),
+  `turnDegreesPerSecond`, `hitReactionCooldownSeconds`, `corpseSeconds`.
+- A downed mutant now falls (death clip) and lies until it has bled out, instead of standing still.
+- Rebuild the prefab after changing the model or clips: `Stilargo → Rebuild Mutant`.

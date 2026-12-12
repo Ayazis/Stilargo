@@ -32,6 +32,11 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private float provokedMemorySeconds = MutantSettings.DefaultProvokedMemorySeconds;
         [SerializeField] private float eyeHeightMetres = MutantSettings.DefaultEyeHeightMetres;
 
+        [SerializeField] private float wanderSpeedMetresPerSecond = MutantSettings.DefaultWanderSpeedMetresPerSecond;
+        [SerializeField] private float turnDegreesPerSecond = MutantSettings.DefaultTurnDegreesPerSecond;
+        [SerializeField] private float hitReactionCooldownSeconds = MutantSettings.DefaultHitReactionCooldownSeconds;
+        [SerializeField] private float corpseSeconds = MutantSettings.DefaultCorpseSeconds;
+
         public static MutantSettings Load()
         {
             return ConfigFile.Read<MutantsConfig>(FileName).ToSettings();
@@ -52,7 +57,9 @@ namespace Stilargo.Infrastructure.Config
                     .WithWander(wanderRadiusMetres, wanderPauseSeconds)
                     .WithHomeDrift(homeDriftMetres)
                     .WithSenses(viewAngleDegrees, alertMemorySeconds, provokedMemorySeconds)
-                    .WithEyeHeight(eyeHeightMetres);
+                    .WithEyeHeight(eyeHeightMetres)
+                    .WithIdleMovement(wanderSpeedMetresPerSecond, turnDegreesPerSecond)
+                    .WithFeedback(hitReactionCooldownSeconds, corpseSeconds);
             }
             catch (ArgumentException exception)
             {

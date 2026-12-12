@@ -398,6 +398,9 @@ MonoBehaviour:
   blendDistance: 0
   weight: 1
   sharedProfile: {fileID: 11400000, guid: 0828d6acd7973d249a63112b1f85d600, type: 2}
+  m_SceneObjectReference:
+    m_OverrideState: 0
+    m_Value: {fileID: 0}
 --- !u!4 &88280203
 Transform:
   m_ObjectHideFlags: 0
@@ -627,7 +630,10 @@ MonoBehaviour:
   _runThresholdMetresPerSecond: 0.5
   _aimHoldSeconds: 2
   _crossFadeSeconds: 0.2
-  _runClipMetresPerSecond: 3.502106
+  _runClipMetresPerSecond: 5.2530127
+  _runClipSeconds: 0.9333334
+  _walkClipMetresPerSecond: 0.95605
+  _walkClipSeconds: 1.3333334
 --- !u!195 &162790382
 NavMeshAgent:
   m_ObjectHideFlags: 0
@@ -1579,7 +1585,10 @@ MonoBehaviour:
   _runThresholdMetresPerSecond: 0.5
   _aimHoldSeconds: 2
   _crossFadeSeconds: 0.2
-  _runClipMetresPerSecond: 3.5652785
+  _runClipMetresPerSecond: 5.34777
+  _runClipSeconds: 0.9333334
+  _walkClipMetresPerSecond: 0.97329605
+  _walkClipSeconds: 1.3333334
 --- !u!195 &629687921
 NavMeshAgent:
   m_ObjectHideFlags: 0
@@ -2124,7 +2133,10 @@ MonoBehaviour:
   _runThresholdMetresPerSecond: 0.5
   _aimHoldSeconds: 2
   _crossFadeSeconds: 0.2
-  _runClipMetresPerSecond: 3.5652785
+  _runClipMetresPerSecond: 5.34777
+  _runClipSeconds: 0.9333334
+  _walkClipMetresPerSecond: 0.97329605
+  _walkClipSeconds: 1.3333334
 --- !u!195 &786688403
 NavMeshAgent:
   m_ObjectHideFlags: 0
@@ -3716,7 +3728,10 @@ MonoBehaviour:
   _runThresholdMetresPerSecond: 0.5
   _aimHoldSeconds: 2
   _crossFadeSeconds: 0.2
-  _runClipMetresPerSecond: 3.5652785
+  _runClipMetresPerSecond: 5.34777
+  _runClipSeconds: 0.9333334
+  _walkClipMetresPerSecond: 0.97329605
+  _walkClipSeconds: 1.3333334
 --- !u!195 &1554773200
 NavMeshAgent:
   m_ObjectHideFlags: 0
@@ -4185,7 +4200,10 @@ MonoBehaviour:
   _runThresholdMetresPerSecond: 0.5
   _aimHoldSeconds: 2
   _crossFadeSeconds: 0.2
-  _runClipMetresPerSecond: 3.5652785
+  _runClipMetresPerSecond: 5.34777
+  _runClipSeconds: 0.9333334
+  _walkClipMetresPerSecond: 0.97329605
+  _walkClipSeconds: 1.3333334
 --- !u!195 &2095972936
 NavMeshAgent:
   m_ObjectHideFlags: 0
