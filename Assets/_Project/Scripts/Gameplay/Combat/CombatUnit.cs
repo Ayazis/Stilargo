@@ -38,6 +38,7 @@ namespace Stilargo.Gameplay.Combat
         private bool _isSubscribed;
         private float _appliedSpeedMultiplier = NoEffect;
         private float _bleedMultiplier = NoEffect;
+        private float _jogSpeedMultiplier = NoEffect;
 
         /// <summary>Raised once, when the unit bled out; it is destroyed right after.</summary>
         public event Action Died;
@@ -150,6 +151,12 @@ namespace Stilargo.Gameplay.Combat
             _impairments.Add(impairment);
         }
 
+        /// <summary>How many times faster than its walk the unit moves while its orders say to jog.</summary>
+        public void SetJogSpeedMultiplier(float multiplier)
+        {
+            _jogSpeedMultiplier = multiplier;
+        }
+
         /// <summary>How fast this downed unit bleeds; lowered while a teammate gives first aid.</summary>
         public void SetBleedMultiplier(float multiplier)
         {
@@ -203,7 +210,7 @@ namespace Stilargo.Gameplay.Combat
 
             _vitals.Tick(Time.deltaTime, NoEffect);
             Suppression.Tick(Time.deltaTime);
-            ApplyImpairments();
+            ApplyModifiers();
             UpdateAnchorWhenOrdersFinish();
             _combat.SetPositionBonus(CurrentBonus());
             UnitCombatPose pose = new UnitCombatPose(Position, _anchor);
@@ -211,10 +218,10 @@ namespace Stilargo.Gameplay.Combat
             Execute(_combat.Tick(Time.deltaTime, situation));
         }
 
-        private void ApplyImpairments()
+        private void ApplyModifiers()
         {
             float hitChance = NoEffect;
-            float speed = NoEffect;
+            float speed = _orders != null && _orders.IsJogging ? _jogSpeedMultiplier : NoEffect;
             foreach (IImpairment impairment in _impairments)
             {
                 hitChance *= impairment.HitChanceMultiplier;

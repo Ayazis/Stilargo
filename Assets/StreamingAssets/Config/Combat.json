@@ -15,7 +15,10 @@
         "weaponHitChance": 0.55,
         "sightRangeMetres": 20
     },
-    "playerMoveSpeedMetresPerSecond": 3.8,
+    "playerMoveSpeedMetresPerSecond": 1.4,
+    "playerJogSpeedMetresPerSecond": 3.8,
+    "soldierTurnSpeedDegreesPerSecond": 720,
+    "soldierAccelerationMetresPerSecondSquared": 8,
     "corpseSeconds": 6,
     "startingSoldiersAreArmed": false
 }

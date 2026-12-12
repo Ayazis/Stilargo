@@ -34,6 +34,60 @@ namespace Stilargo.Tests.EditMode.Orders
         }
 
         [Test]
+        public void Jog_HurriesTheCurrentOrders()
+        {
+            _orders.MoveTo(First);
+
+            _orders.Jog();
+
+            Assert.That(_orders.IsJogging, Is.True);
+        }
+
+        [Test]
+        public void Jog_WhileIdle_DoesNothing()
+        {
+            _orders.Jog();
+
+            Assert.That(_orders.IsJogging, Is.False);
+        }
+
+        [Test]
+        public void MoveTo_WalksAgain()
+        {
+            _orders.MoveTo(First);
+            _orders.Jog();
+
+            _orders.MoveTo(Second);
+
+            Assert.That(_orders.IsJogging, Is.False);
+        }
+
+        [Test]
+        public void Jog_LastsThroughQueuedWaypointsAndEndsOnArrival()
+        {
+            _orders.MoveTo(First);
+            _orders.QueueMoveTo(Second);
+            _orders.Jog();
+
+            _orders.NotifyWaypointReached();
+            Assert.That(_orders.IsJogging, Is.True);
+
+            _orders.NotifyWaypointReached();
+            Assert.That(_orders.IsJogging, Is.False);
+        }
+
+        [Test]
+        public void Stop_EndsTheJog()
+        {
+            _orders.MoveTo(First);
+            _orders.Jog();
+
+            _orders.Stop();
+
+            Assert.That(_orders.IsJogging, Is.False);
+        }
+
+        [Test]
         public void NewOrders_AreIdle()
         {
             Assert.That(_orders.IsIdle, Is.True);

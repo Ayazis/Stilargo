@@ -17,6 +17,9 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private UnitSideEntry player = UnitSideEntry.DefaultsFor(new CombatSettings().Player);
         [SerializeField] private UnitSideEntry enemy = UnitSideEntry.DefaultsFor(new CombatSettings().Enemy);
         [SerializeField] private float playerMoveSpeedMetresPerSecond = CombatSettings.DefaultPlayerMoveSpeedMetresPerSecond;
+        [SerializeField] private float playerJogSpeedMetresPerSecond = CombatSettings.DefaultPlayerJogSpeedMetresPerSecond;
+        [SerializeField] private float soldierTurnSpeedDegreesPerSecond = CombatSettings.DefaultSoldierTurnSpeedDegreesPerSecond;
+        [SerializeField] private float soldierAccelerationMetresPerSecondSquared = CombatSettings.DefaultSoldierAccelerationMetresPerSecondSquared;
         [SerializeField] private float corpseSeconds = CombatSettings.DefaultCorpseSeconds;
         [SerializeField] private bool startingSoldiersAreArmed = true;
 
@@ -32,6 +35,9 @@ namespace Stilargo.Infrastructure.Config
                 CombatSettings settings = new CombatSettings()
                     .WithSides(player.ToSettings(PlayerSection), enemy.ToSettings(EnemySection))
                     .WithPlayerMoveSpeed(playerMoveSpeedMetresPerSecond)
+                    .WithPlayerJogSpeed(playerJogSpeedMetresPerSecond)
+                    .WithSoldierTurnSpeed(soldierTurnSpeedDegreesPerSecond)
+                    .WithSoldierAcceleration(soldierAccelerationMetresPerSecondSquared)
                     .WithCorpseTime(corpseSeconds);
                 return startingSoldiersAreArmed ? settings : settings.WithUnarmedStart();
             }

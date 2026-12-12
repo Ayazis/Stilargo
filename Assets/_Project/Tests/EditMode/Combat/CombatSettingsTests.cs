@@ -48,6 +48,24 @@ namespace Stilargo.Tests.EditMode.Combat
         }
 
         [Test]
+        public void WithSoldierTurnSpeed_RejectsZero()
+        {
+            Assert.That(() => new CombatSettings().WithSoldierTurnSpeed(0f), Throws.InstanceOf<ArgumentOutOfRangeException>());
+        }
+
+        [Test]
+        public void WithSoldierAcceleration_RejectsZero()
+        {
+            Assert.That(() => new CombatSettings().WithSoldierAcceleration(0f), Throws.InstanceOf<ArgumentOutOfRangeException>());
+        }
+
+        [Test]
+        public void WithPlayerJogSpeed_RejectsSlowerThanTheWalk()
+        {
+            Assert.That(() => new CombatSettings().WithPlayerJogSpeed(1f), Throws.InstanceOf<ArgumentOutOfRangeException>());
+        }
+
+        [Test]
         public void WithCorpseTime_AllowsZero()
         {
             Assert.AreEqual(0f, new CombatSettings().WithCorpseTime(0f).CorpseSeconds);

@@ -34,6 +34,13 @@ namespace Stilargo.Gameplay.Rival
 
         public bool IsIdle => _orders.IsIdle;
 
+        public bool IsJogging => _orders.IsJogging;
+
+        public void Jog()
+        {
+            _orders.Jog();
+        }
+
         public void MoveTo(Vector3 destination)
         {
             _occupant.Leave();

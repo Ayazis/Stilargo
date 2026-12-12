@@ -12,7 +12,8 @@ namespace Stilargo.Gameplay.Orders
 {
     /// <summary>
     /// Turns right clicks on the ground into formation moves for the selected units,
-    /// queued while the queue modifier is held. The cycle key switches formation.
+    /// queued while the queue modifier is held. A double right click makes them jog; otherwise they walk.
+    /// The cycle key switches formation.
     /// </summary>
     public sealed class MoveOrderController : MonoBehaviour
     {
@@ -23,6 +24,9 @@ namespace Stilargo.Gameplay.Orders
 
         private const string FormationTypeSuffix = "Formation";
 
+        // How far the pointer may wander between the two clicks of a double click.
+        private const float DoubleClickRadiusPixels = 24f;
+
         [SerializeField] private float _formationSpacing = DefaultFormationSpacing;
 
         private IPlayerInput _input;
@@ -31,6 +35,7 @@ namespace Stilargo.Gameplay.Orders
         private FormationCycle _cycle;
         private GroupMoveOrder _order;
         private readonly List<IPointerCommandHandler> _handlers = new List<IPointerCommandHandler>();
+        private readonly ScreenDoubleClick _doubleClick = new ScreenDoubleClick(DoubleClick.DefaultWindowSeconds, DoubleClickRadiusPixels);
 
         /// <summary>Raised with the destination each time a move order is given.</summary>
         public event Action<Vector3> MoveOrdered;
@@ -108,15 +113,41 @@ namespace Stilargo.Gameplay.Orders
         private void TryOrderCommand()
         {
             Ray ray = _camera.ScreenPointToRay(_input.PointerScreenPosition.ToScreenPoint());
+            bool isDoubleClick = _doubleClick.Register(_input.PointerScreenPosition, Time.unscaledTime);
+            if (!TryHandle(ray))
+            {
+                // The first click already queued this waypoint; queuing it twice would add a stop.
+                if (!(isDoubleClick && _input.IsQueueModifierHeld))
+                {
+                    TryOrderMove(ray);
+                }
+            }
+
+            if (isDoubleClick)
+            {
+                JogSelected();
+            }
+        }
+
+        private bool TryHandle(Ray ray)
+        {
             foreach (IPointerCommandHandler handler in _handlers)
             {
                 if (handler.TryHandle(ray, _selection.Selected))
                 {
-                    return;
+                    return true;
                 }
             }
 
-            TryOrderMove(ray);
+            return false;
+        }
+
+        private void JogSelected()
+        {
+            foreach (ISelectable unit in _selection.Selected)
+            {
+                unit.Orders.Jog();
+            }
         }
 
         private void TryOrderMove(Ray ray)

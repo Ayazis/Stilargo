@@ -10,7 +10,7 @@ namespace Stilargo.Core.Rival
     public sealed class RivalSettings
     {
         public const int DefaultSquadSize = 4;
-        public const float DefaultMoveSpeedMetresPerSecond = 3.8f;
+        public const float DefaultMoveSpeedMetresPerSecond = 1.4f;
         public const float DefaultScavengeReachMetres = 2.5f;
         public const float DefaultScavengeRadiusMetres = 30f;
         public const float DefaultHillSpreadMetres = 2f;

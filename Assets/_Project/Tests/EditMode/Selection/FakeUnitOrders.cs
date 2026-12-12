@@ -13,6 +13,12 @@ namespace Stilargo.Tests.EditMode.Selection
 
         public bool IsIdle => true;
 
+        public bool IsJogging => false;
+
+        public void Jog()
+        {
+        }
+
         public void MoveTo(Vector3 destination)
         {
         }

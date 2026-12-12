@@ -22,6 +22,13 @@ namespace Stilargo.Tests.EditMode.Orders
 
         public int StopCount { get; private set; }
 
+        public bool IsJogging { get; private set; }
+
+        public void Jog()
+        {
+            IsJogging = true;
+        }
+
         public void MoveTo(Vector3 destination)
         {
             MoveTargets.Add(destination);

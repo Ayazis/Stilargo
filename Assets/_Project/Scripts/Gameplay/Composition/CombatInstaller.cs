@@ -64,6 +64,9 @@ namespace Stilargo.Gameplay.Composition
         private CombatRoster _roster;
         private float _corpseSeconds;
         private float _playerMoveSpeed;
+        private float _playerJogSpeed;
+        private float _soldierTurnSpeed;
+        private float _soldierAcceleration;
         private VisionSettings _vision;
         private SelectableUnit _playerTemplate;
         private CombatUnit _enemyTemplate;
@@ -206,6 +209,9 @@ namespace Stilargo.Gameplay.Composition
             var roster = new CombatRoster(rosterSettings, playerVisibility, rivalVisibility);
             _corpseSeconds = combat.CorpseSeconds;
             _playerMoveSpeed = combat.PlayerMoveSpeedMetresPerSecond;
+            _playerJogSpeed = combat.PlayerJogSpeedMetresPerSecond;
+            _soldierTurnSpeed = combat.SoldierTurnSpeedDegreesPerSecond;
+            _soldierAcceleration = combat.SoldierAccelerationMetresPerSecondSquared;
             _vision = context.Config.Vision;
             foreach (SelectableUnit unit in _units)
             {
@@ -315,6 +321,7 @@ namespace Stilargo.Gameplay.Composition
             ComponentOf<NavMeshAgent>(unit).speed = _playerMoveSpeed;
             unit.Construct();
             CombatUnit combatUnit = ComponentOf<CombatUnit>(unit);
+            combatUnit.SetJogSpeedMultiplier(_playerJogSpeed / _playerMoveSpeed);
             roster.AddPlayerUnit(unit, combatUnit, ChildComponentOf<HitEffectView>(unit));
             Animate(combatUnit);
             CasualtyCarrier carrier = combatUnit.gameObject.AddComponent<CasualtyCarrier>();
@@ -358,18 +365,27 @@ namespace Stilargo.Gameplay.Composition
         {
             UnitAnimationView view = ComponentOf<UnitAnimationView>(unit);
             view.Construct(unit.Combat);
+            TuneMovement(ComponentOf<NavMeshAgent>(unit));
             ArmWithRifle(unit);
             DownedPose.Attach(unit, view);
             unit.Downed += () => LeaveGarrison(unit);
             unit.Died += () => FallenBody.Lay(view.Body, _corpseSeconds);
         }
 
+        // A slow-turning agent slides sideways through corners; a snappy start leaves the legs no time to get going.
+        private void TuneMovement(NavMeshAgent agent)
+        {
+            agent.angularSpeed = _soldierTurnSpeed;
+            agent.acceleration = _soldierAcceleration;
+        }
+
         // The rifle sits in the hands and kicks on each shot; the body turns and twists to aim it at the target.
         private void ArmWithRifle(CombatUnit unit)
         {
             WeaponHold hold = ChildComponentOf<WeaponHold>(unit);
-            hold.Construct(unit.Combat);
-            unit.gameObject.AddComponent<AimFacing>().Construct(unit.Combat);
+            AimFacing aim = unit.gameObject.AddComponent<AimFacing>();
+            aim.Construct(unit.Combat);
+            hold.Construct(unit.Combat, aim);
             HitEffectView hitEffect = ChildComponentOf<HitEffectView>(unit);
             hitEffect.UseMuzzle(hold.Muzzle);
             hitEffect.UseImpactDust(_atmosphere.ImpactDust);
@@ -379,6 +395,9 @@ namespace Stilargo.Gameplay.Composition
         {
             unit.Combat.Disarm();
             ChildComponentOf<WeaponHold>(unit).Stow();
+            ComponentOf<UnitAnimationView>(unit).DropRifle();
+            // Nothing to point at anyone, and its twist would wring the swinging arms.
+            ComponentOf<AimFacing>(unit).enabled = false;
         }
 
         // A soldier that goes down in a building drops out of its slot onto the street by the door.

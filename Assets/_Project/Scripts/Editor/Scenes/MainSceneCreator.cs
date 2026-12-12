@@ -100,6 +100,9 @@ namespace Stilargo.Editor.Scenes
         private const string AvatarName = "Avatar";
         private const string AnimatorField = "_animator";
         private const string RunClipSpeedField = "_runClipMetresPerSecond";
+        private const string RunClipSecondsField = "_runClipSeconds";
+        private const string WalkClipSpeedField = "_walkClipMetresPerSecond";
+        private const string WalkClipSecondsField = "_walkClipSeconds";
         private const string AudioName = "Audio";
         private const string AudioField = "_audio";
         private const string CombatField = "_combat";
@@ -359,14 +362,20 @@ namespace Stilargo.Editor.Scenes
             return body;
         }
 
-        /// <summary>The run plays at the measured speed of its feet, so the view can match it to the agent.</summary>
+        /// <summary>The walk and run play at their measured speeds, so the view can match them to the agent.</summary>
         private static void AssignRunClipSpeed(UnitAnimationView animation, GameObject avatar)
         {
-            float metresPerSecond = RunClipSpeed.MeasureMetresPerSecond(avatar, UnitAnimatorAsset.LoadRunClip());
             var fields = new SerializedObject(animation);
-            fields.FindProperty(RunClipSpeedField).floatValue = metresPerSecond;
+            AssignGait(fields.FindProperty(WalkClipSpeedField), fields.FindProperty(WalkClipSecondsField), avatar, UnitAnimatorAsset.LoadWalkClip());
+            AssignGait(fields.FindProperty(RunClipSpeedField), fields.FindProperty(RunClipSecondsField), avatar, UnitAnimatorAsset.LoadRunClip());
             fields.ApplyModifiedPropertiesWithoutUndo();
-            Debug.Log($"{avatar.name}: run clip covers {metresPerSecond:0.00} m/s.");
+        }
+
+        private static void AssignGait(SerializedProperty speed, SerializedProperty seconds, GameObject avatar, AnimationClip clip)
+        {
+            speed.floatValue = RunClipSpeed.MeasureMetresPerSecond(avatar, clip);
+            seconds.floatValue = clip.length;
+            Debug.Log($"{avatar.name}: {clip.name} covers {speed.floatValue:0.00} m/s.");
         }
 
         private static void CreateMuzzle(Transform unit, Material material)

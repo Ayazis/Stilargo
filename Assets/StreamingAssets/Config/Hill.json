@@ -10,7 +10,7 @@
     },
     "rival": {
         "squadSize": 4,
-        "moveSpeedMetresPerSecond": 3.8,
+        "moveSpeedMetresPerSecond": 1.4,
         "scavengeReachMetres": 2.5,
         "scavengeRadiusMetres": 30,
         "hillSpreadMetres": 2,
