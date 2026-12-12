@@ -15,6 +15,7 @@ using Stilargo.Gameplay.CameraControl;
 using Stilargo.Gameplay.Combat;
 using Stilargo.Gameplay.Fog;
 using Stilargo.Gameplay.Garrison;
+using Stilargo.Gameplay.Interiors;
 using Stilargo.Gameplay.Mutants;
 using Stilargo.Gameplay.Orders;
 using Stilargo.Gameplay.Rendering;
@@ -59,6 +60,7 @@ namespace Stilargo.Gameplay.Composition
         [SerializeField] private GameObject _mutantAvatar;
 
         private readonly List<CombatUnit> _playerUnits = new List<CombatUnit>();
+        private StartHouseCutaway _startHouseCutaway;
         private CombatRoster _roster;
         private float _corpseSeconds;
         private float _playerMoveSpeed;
@@ -181,7 +183,8 @@ namespace Stilargo.Gameplay.Composition
             _recruits = context.Recruits;
             CreateRecruitTemplates();
 
-            _cameraRig.Construct(context.PlayerInput, _cameraSettings);
+            _cameraRig.Construct(context.PlayerInput, _cameraSettings, context.Config.CameraLimits);
+            OpenInStartHouse(context.Config);
             InstallViewFittedShadows(context.Config.Shadows);
             InstallPhotoTour(context.Config.PhotoTour);
 
@@ -221,6 +224,7 @@ namespace Stilargo.Gameplay.Composition
             }
 
             _roster = roster;
+            WatchStartHouse(roster);
 
             _selectionController.Construct(context.PlayerInput, _camera, roster.SelectableUnits);
             roster.AttachSelection(_selectionController.Selection);
@@ -412,6 +416,37 @@ namespace Stilargo.Gameplay.Composition
             if (_roster == null)
             {
                 throw new InvalidOperationException($"Run {nameof(CombatInstaller)}.{nameof(Install)} first.");
+            }
+        }
+
+        // The match opens with the starting characters inside the start house. AI vs AI skips the opening, so its
+        // soldiers start at the entry as before. Runs before the units are constructed, so they snap onto the
+        // house's floor when they join the NavMesh.
+        private void OpenInStartHouse(GameConfig config)
+        {
+            StartHouse house = _world.StartHouse;
+            if (house == null || config.AiVsAi.IsEnabled)
+            {
+                return;
+            }
+
+            var characters = new List<Transform>();
+            foreach (SelectableUnit unit in _units)
+            {
+                characters.Add(unit.transform);
+            }
+
+            var opening = new StartHouseOpening(house);
+            _cameraRig.FocusOn(opening.PlaceCharacters(characters));
+            _startHouseCutaway = opening.OpenUp(config.StartHouseLook, _camera.transform);
+        }
+
+        // Every player soldier, recruits included, opens the start house up when inside it.
+        private void WatchStartHouse(CombatRoster roster)
+        {
+            if (_startHouseCutaway != null)
+            {
+                _startHouseCutaway.Watch(roster.PlayerUnits);
             }
         }
 

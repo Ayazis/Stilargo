@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using Stilargo.Core.City;
 using Stilargo.Core.City.CanalTown;
+using Stilargo.Core.Interiors.Layout;
 using Stilargo.Core.Rendering;
+using Stilargo.Gameplay.Interiors;
 using Unity.AI.Navigation;
 using UnityEngine;
 
@@ -75,6 +77,9 @@ namespace Stilargo.Gameplay.City
         /// <summary>The spawned showcase house, the assets plan's test house; null before the city is built.</summary>
         public GameObject ShowcaseBuilding { get; private set; }
 
+        /// <summary>The walkable start house; null when the plan has none or before the city is built.</summary>
+        public StartHouse StartHouse { get; private set; }
+
         /// <summary>
         /// Every tree, shrub and reed bed in the built town. Props are found by their instance name, which Unity
         /// makes from the prefab's ("PlaneTree(Clone)").
@@ -115,7 +120,8 @@ namespace Stilargo.Gameplay.City
             SpawnGround(layout);
             _canal.Build(transform, layout.Width * layout.CellSize, _propModels[PropKind.RowingBoat]);
             ShowcaseSite showcase = ShowcaseHouse.Place(layout);
-            foreach (Plot plot in layout.Plots.Where(plot => !_canal.IsCanal(plot) && plot != showcase.Replaced))
+            StartHouseSite startSite = plan.StartHouse?.Placement(layout.CellSize).Place(layout, plan.Town.PlayerEntry, new[] { showcase.Replaced });
+            foreach (Plot plot in layout.Plots.Where(plot => !_canal.IsCanal(plot) && plot != showcase.Replaced && plot != startSite?.Replaced))
             {
                 SpawnPlot(plot, layout.CellSize);
             }
@@ -123,6 +129,10 @@ namespace Stilargo.Gameplay.City
             SpawnStreetProps(plan.StreetProps, layout.CellSize);
             SpawnEntryMarkers(plan.Town, layout.CellSize);
             SpawnShowcaseHouse(showcase.House, layout.CellSize);
+            if (startSite != null)
+            {
+                SpawnStartHouse(plan.StartHouse, startSite, layout.CellSize);
+            }
             FenceInMapEdges(layout);
             _navMeshSurface.BuildNavMesh();
 
@@ -245,6 +255,26 @@ namespace Stilargo.Gameplay.City
             pad.transform.localScale = new Vector3(frame.Width + margin, _groundThickness, frame.Depth + margin);
             ShowcaseBuilding = Instantiate(_showcaseHousePrefab, frame.GroundCentre, Quaternion.Euler(0f, _showcaseFacingDegrees, 0f), transform);
             PropFactory.IgnoredByNavigation(ShowcaseBuilding);
+        }
+
+        // The walkable grey-box start house stands alone on its own patch of ground; it is part of the NavMesh bake.
+        private void SpawnStartHouse(StartHouseBlueprint blueprint, StartHouseSite site, float cellSize)
+        {
+            StartHouseSettings settings = blueprint.Settings;
+            float siteWidth = site.House.Width * cellSize;
+            float siteDepth = site.House.Height * cellSize;
+            var origin = new Vector3(
+                (site.House.Min.X * cellSize) + ((siteWidth - settings.WidthMetres) * Half),
+                0f,
+                (site.House.Min.Y * cellSize) + ((siteDepth - settings.DepthMetres) * Half));
+            var frame = new StartHouseFrame(origin, settings);
+            float margin = blueprint.Look.GroundMarginMetres + blueprint.Look.GroundMarginMetres;
+            GameObject pad = Instantiate(_groundPrefab, frame.Centre + (Vector3.down * (_groundThickness * Half)), Quaternion.identity, transform);
+            pad.transform.localScale = new Vector3(settings.WidthMetres + margin, _groundThickness, settings.DepthMetres + margin);
+            var root = new GameObject("StartHouse").transform;
+            root.SetParent(transform, false);
+            var builder = new StartHouseBuilder(blueprint.Look, new StartHouseMaterials(blueprint.Look));
+            StartHouse = new StartHouse(blueprint.Layout, frame, builder.Build(blueprint.Layout, frame, root));
         }
 
         // A building's model carries everything its old dressing added (doors, towers, flags), so only open ground is dressed.

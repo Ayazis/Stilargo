@@ -1,11 +1,13 @@
+using System;
 using Stilargo.Core.Camera;
 using UnityEngine;
 
 namespace Stilargo.Gameplay.CameraControl
 {
     /// <summary>
-    /// Designer-tunable RTS camera values. Validation happens in Core when converted,
-    /// so a bad asset fails as soon as the camera is constructed.
+    /// Designer-tunable RTS camera values. The height and tilt range come from <c>Camera.json</c> instead
+    /// (<see cref="CameraLimits"/>). Validation happens in Core when converted, so a bad asset fails as soon as the
+    /// camera is constructed.
     /// </summary>
     [CreateAssetMenu(fileName = "CameraSettings", menuName = "Stilargo/Camera Settings")]
     public sealed class CameraSettings : ScriptableObject
@@ -16,14 +18,10 @@ namespace Stilargo.Gameplay.CameraControl
         private const float DefaultPanSpeedPerHeight = 1.5f;
         private const float DefaultEdgeScrollMarginPixels = 12f;
         private const float DefaultHeightPerZoomStep = 4f;
-        private const float DefaultMinHeight = 10f;
-        private const float DefaultMaxHeight = 60f;
         private const float DefaultBoundsExtent = 100f;
         private const float DefaultPitchDegrees = 60f;
         private const float DefaultTurnDegreesPerSecond = 90f;
         private const float DefaultDragDegreesPerPixel = 0.25f;
-        private const float DefaultMinTiltDegrees = 25f;
-        private const float DefaultMaxTiltDegrees = 85f;
 
         [Header("Pan")]
         [Tooltip("World units per second for each unit of camera height, so panning feels the same at every zoom.")]
@@ -35,10 +33,6 @@ namespace Stilargo.Gameplay.CameraControl
         [Header("Zoom")]
         [Tooltip("Height change for one unit of zoom input.")]
         [SerializeField] private float _heightPerZoomStep = DefaultHeightPerZoomStep;
-
-        [SerializeField] private float _minHeight = DefaultMinHeight;
-
-        [SerializeField] private float _maxHeight = DefaultMaxHeight;
 
         [Header("Map bounds (world X, world Z)")]
         [SerializeField] private Vector2 _boundsMin = new Vector2(-DefaultBoundsExtent, -DefaultBoundsExtent);
@@ -57,27 +51,26 @@ namespace Stilargo.Gameplay.CameraControl
         [Tooltip("Turn and tilt per pixel of mouse movement while the middle button is held.")]
         [SerializeField] private float _dragDegreesPerPixel = DefaultDragDegreesPerPixel;
 
-        [Range(MinPitchDegrees, MaxPitchDegrees)]
-        [SerializeField] private float _minTiltDegrees = DefaultMinTiltDegrees;
-
-        [Range(MinPitchDegrees, MaxPitchDegrees)]
-        [SerializeField] private float _maxTiltDegrees = DefaultMaxTiltDegrees;
-
         public float PitchDegrees => _pitchDegrees;
 
-        public OrbitSettings ToOrbitSettings()
+        public OrbitSettings ToOrbitSettings(CameraLimits limits)
         {
             return new OrbitSettings(
                 _turnDegreesPerSecond,
                 _dragDegreesPerPixel,
-                new PitchLimits(_minTiltDegrees, _maxTiltDegrees));
+                (limits ?? throw new ArgumentNullException(nameof(limits))).Tilt);
         }
 
-        public CameraMotionSettings ToMotionSettings()
+        public CameraMotionSettings ToMotionSettings(CameraLimits limits)
         {
+            if (limits == null)
+            {
+                throw new ArgumentNullException(nameof(limits));
+            }
+
             return new CameraMotionSettings(
                 new PanSettings(_panSpeedPerHeight, _edgeScrollMarginPixels),
-                new ZoomSettings(_heightPerZoomStep, _minHeight, _maxHeight),
+                new ZoomSettings(_heightPerZoomStep, limits.MinHeightMetres, limits.MaxHeightMetres),
                 new CameraBounds(_boundsMin.ToNumerics(), _boundsMax.ToNumerics()));
         }
     }

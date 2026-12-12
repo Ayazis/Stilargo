@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Stilargo.Core.City;
 using Stilargo.Core.City.CanalTown;
+using Stilargo.Gameplay.Interiors;
 
 namespace Stilargo.Gameplay.City
 {
@@ -24,6 +25,15 @@ namespace Stilargo.Gameplay.City
 
         /// <summary>How densely parks and gardens are planted; the defaults until <see cref="WithVegetation"/>.</summary>
         public VegetationSettings Vegetation { get; private set; } = new VegetationSettings();
+
+        /// <summary>The isolated start house to build, or null for none (until <see cref="WithStartHouse"/>).</summary>
+        public StartHouseBlueprint StartHouse { get; private set; }
+
+        public CityPlan WithStartHouse(StartHouseBlueprint startHouse)
+        {
+            StartHouse = startHouse ?? throw new ArgumentNullException(nameof(startHouse));
+            return this;
+        }
 
         public CityPlan WithVegetation(VegetationSettings vegetation)
         {
