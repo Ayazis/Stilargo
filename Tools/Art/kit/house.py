@@ -15,6 +15,7 @@ from kit.build import (bake, bake_specs, bevelled_parts, export, join, remove_hi
                        save_blend, write_chimney_tops)
 from kit.fidelity import DETAILED, SLIM
 from kit.fittings import build_lantern, build_lettering, build_plaque
+from kit.grime import paint_facade_grime
 from kit.layout import HouseLayout
 from kit.masonry import build_backing, build_core, build_cornice, build_plinth, build_quoins
 from kit.materials import make_materials
@@ -22,7 +23,7 @@ from kit.mesh import FRONT, Mesh, sides
 from kit.openings import WindowFates, assign_window_looks, build_opening
 from kit.plants import build_plants
 from kit.plaster import (DEFAULT_DAMAGE, PlasterDamage, build_party_wall, build_plastered_wall, build_string_course,
-                         facade_atlas, paint_facade_grime)
+                         facade_atlas, render_extent)
 from kit.roof import build_chimney, build_drainpipes, build_roof
 from kit.wall_foot import build_debris, build_moss_cushions
 
@@ -88,7 +89,7 @@ def build_house(building, openings_of, fidelity, extras=None):
     if extras is not None:
         extras(parts, facades)
     if fidelity.is_detailed and atlas is not None:
-        paint_facade_grime(atlas, facades, spalls_by_side)
+        paint_facade_grime(atlas, facades, spalls_by_side, render_extent)
     parts.masonry.wear_blocks()
     build_roof(parts.roof)
     for position in building.chimneys:

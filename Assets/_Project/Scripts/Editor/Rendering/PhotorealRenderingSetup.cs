@@ -19,7 +19,7 @@ namespace Stilargo.Editor.Rendering
         private const string PipelinePath = SettingsFolder + "/HdrpPipeline.asset";
         private const int FullResolutionMipLimit = 0;
 
-        private const float BloomIntensity = 0.15f;
+        private const float BloomIntensity = 0f;
         private const float VignetteIntensity = 0.2f;
 
         // Shadows: the RTS camera sees far, so cascades reach the whole city at a sharp resolution.

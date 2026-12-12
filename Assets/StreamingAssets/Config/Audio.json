@@ -3,9 +3,9 @@
     "effectsVolume": 0.8,
     "interfaceVolume": 0.6,
     "fullVolumeDistanceMetres": 20,
-    "silentDistanceMetres": 400,
-    "distantBlendStartMetres": 70,
-    "distantBlendEndMetres": 160,
+    "silentDistanceMetres": 120,
+    "distantBlendStartMetres": 40,
+    "distantBlendEndMetres": 100,
     "pitchVariation": 0.05,
     "recordings": [
         {

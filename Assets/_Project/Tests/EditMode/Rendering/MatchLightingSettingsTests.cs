@@ -40,6 +40,45 @@ namespace Stilargo.Tests.EditMode.Rendering
         }
 
         [Test]
+        public void RandomPreset_NeverPicksOneLeftOut()
+        {
+            var settings = new MatchLightingSettings(new[] { Preset("a"), Preset("b").LeftOutOfRandom() }, MatchLightingSettings.RandomPresetName);
+            var random = new System.Random(7);
+
+            for (int i = 0; i < 50; i++)
+            {
+                Assert.AreEqual("a", settings.PresetFor(random).Name);
+            }
+        }
+
+        [Test]
+        public void PresetLeftOutOfRandom_CanStillBeAskedForByName()
+        {
+            var settings = new MatchLightingSettings(new[] { Preset("a"), Preset("b").LeftOutOfRandom() }, MatchLightingSettings.RandomPresetName);
+
+            Assert.AreEqual("b", settings.Pinned("b").PresetFor(new System.Random(1)).Name);
+        }
+
+        [Test]
+        public void RandomWithEveryPresetLeftOut_Throws()
+        {
+            Assert.Throws<ArgumentException>(() => new MatchLightingSettings(new[] { Preset("a").LeftOutOfRandom() }, MatchLightingSettings.RandomPresetName));
+        }
+
+        [Test]
+        public void ConfigFromJson_ReadsWhetherAPresetIsLeftOutOfRandom()
+        {
+            var config = new LightingConfig();
+            JsonUtility.FromJsonOverwrite(
+                "{ \"presetName\": \"a\", \"presets\": [ { \"name\": \"a\" }, { \"name\": \"b\", \"isLeftOutOfRandom\": true } ] }", config);
+
+            MatchLightingSettings settings = config.ToSettings();
+
+            Assert.IsTrue(settings.Presets[0].IsPickedAtRandom);
+            Assert.IsFalse(settings.Presets[1].IsPickedAtRandom);
+        }
+
+        [Test]
         public void UnknownPresetName_Throws()
         {
             Assert.Throws<ArgumentException>(() => new MatchLightingSettings(new[] { Preset("a") }, "b"));

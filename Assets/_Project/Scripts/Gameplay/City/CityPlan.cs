@@ -29,6 +29,15 @@ namespace Stilargo.Gameplay.City
         /// <summary>The isolated start house to build, or null for none (until <see cref="WithStartHouse"/>).</summary>
         public StartHouseBlueprint StartHouse { get; private set; }
 
+        /// <summary>How the ruins' ivy is shown; the defaults until <see cref="WithIvy"/>.</summary>
+        public IvySettings Ivy { get; private set; } = new IvySettings();
+
+        public CityPlan WithIvy(IvySettings ivy)
+        {
+            Ivy = ivy ?? throw new ArgumentNullException(nameof(ivy));
+            return this;
+        }
+
         public CityPlan WithStartHouse(StartHouseBlueprint startHouse)
         {
             StartHouse = startHouse ?? throw new ArgumentNullException(nameof(startHouse));

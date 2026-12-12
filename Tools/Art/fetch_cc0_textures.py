@@ -4,6 +4,11 @@ Ids are Poly Haven ids, or ambientCG ids prefixed with `ambientcg:` (e.g. ambien
 For each id: <id>_albedo.jpg, <id>_normal.jpg (OpenGL), <id>_mask.png (HDRP mask: occlusion from the AO map when there
 is one, smoothness from roughness) and, with --height, <id>_height.jpg for parallax. Sets already present are skipped.
 Usage: python -I Tools/Art/fetch_cc0_textures.py [--resolution 2k] [--height] <id> [<id> ...]
+Sets fetched for the ruins: dry_decay_leaves (the leaf-strewn soil round a ruin's walls, kit.wall_foot).
+
+With --leaf-scans it instead fetches the raw ambientCG leaf scans the Boston ivy textures are modelled on
+(boston_ivy.py: LeafSet029 healthy, LeafSet017 old and damaged), every map as shipped, into Builds/Assets/ivy_boston/:
+    python -I Tools/Art/fetch_cc0_textures.py --leaf-scans
 """
 import json
 import sys
@@ -43,6 +48,22 @@ AMBIENTCG_PREFIX = "ambientcg:"
 AMBIENTCG_URL = "https://ambientcg.com/get?file={}_{}-JPG.zip"
 AMBIENTCG_MAPS = {"albedo": "Color", "normal": "NormalGL", "roughness": "Roughness", "ao": "AmbientOcclusion",
                   "height": "Displacement"}
+
+
+LEAF_SCAN_ROOT = Path("Builds/Assets/ivy_boston")
+LEAF_SCANS = {"LeafSet029": "4K", "LeafSet017": "4K"}  # ambientCG id: resolution
+
+
+def download_leaf_scans():
+    """The leaf scans, unpacked whole (opacity and scattering included): they are sources, not game textures."""
+    for asset, resolution in LEAF_SCANS.items():
+        folder = LEAF_SCAN_ROOT / asset
+        if (folder / f"{asset}_{resolution}-JPG_Color.jpg").exists():
+            print(f"{asset}: already present")
+            continue
+        folder.mkdir(parents=True, exist_ok=True)
+        zipfile.ZipFile(BytesIO(fetch(AMBIENTCG_URL.format(asset, resolution)))).extractall(folder)
+        print(f"{asset}: done")
 
 
 def download_ambientcg_set(asset, resolution, with_height):
@@ -104,6 +125,9 @@ def save_mask(path, roughness, ambient_occlusion):
 
 
 def main(args):
+    if "--leaf-scans" in args:
+        download_leaf_scans()
+        return
     resolution = "2k"
     with_height = "--height" in args
     if "--resolution" in args:

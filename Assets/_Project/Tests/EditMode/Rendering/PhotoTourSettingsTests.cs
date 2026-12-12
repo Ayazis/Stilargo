@@ -2,6 +2,7 @@ using System;
 using NUnit.Framework;
 using Stilargo.Core.Rendering;
 using Stilargo.Infrastructure.Config;
+using UnityEngine;
 
 namespace Stilargo.Tests.EditMode.Rendering
 {
@@ -99,6 +100,55 @@ namespace Stilargo.Tests.EditMode.Rendering
         public void FolderFrom_FlagWithoutFolder_Fails()
         {
             Assert.Throws<InvalidOperationException>(() => PhotoTourConfig.FolderFrom(new[] { "game.exe", PhotoTourConfig.CommandLineFlag }));
+        }
+
+        [Test]
+        public void NewTour_HasNoShowcaseCopies()
+        {
+            Assert.IsFalse(new PhotoTourSettings("Shots", 5f, 1f, new[] { Pose("a") }).ShowcaseCopies.AreRequested);
+            Assert.IsFalse(PhotoTourSettings.Off.ShowcaseCopies.AreRequested);
+        }
+
+        [Test]
+        public void WithShowcaseCopies_KeepsTheRestOfTheTour()
+        {
+            PhotoTourSettings settings = new PhotoTourSettings("Shots", 5f, 1f, new[] { Pose("a") })
+                .WithLightingPreset("ashenOvercast")
+                .WithShowcaseCopies(new ShowcaseCopies(16, 8))
+                .WithHudHidden(true);
+
+            Assert.AreEqual(16, settings.ShowcaseCopies.Count);
+            Assert.AreEqual(8, settings.ShowcaseCopies.AroundBuildingIndex);
+            Assert.AreEqual("ashenOvercast", settings.LightingPresetName);
+            Assert.IsTrue(settings.IsHudHidden);
+        }
+
+        [Test]
+        public void TourFile_ReadsShowcaseCopies()
+        {
+            var config = JsonUtility.FromJson<PhotoTourConfig>(
+                "{ \"showcaseCopies\": 16, \"showcaseCopiesAroundBuilding\": 8, \"poses\": [ { \"name\": \"a\" } ] }");
+
+            ShowcaseCopies copies = config.ToSettings("Shots").ShowcaseCopies;
+
+            Assert.AreEqual(16, copies.Count);
+            Assert.AreEqual(8, copies.AroundBuildingIndex);
+        }
+
+        [Test]
+        public void TourFile_WithoutShowcaseCopies_HasNone()
+        {
+            var config = JsonUtility.FromJson<PhotoTourConfig>("{ \"poses\": [ { \"name\": \"a\" } ] }");
+
+            Assert.IsFalse(config.ToSettings("Shots").ShowcaseCopies.AreRequested);
+        }
+
+        [Test]
+        public void TourFile_NegativeShowcaseCopies_IsRejected()
+        {
+            var config = JsonUtility.FromJson<PhotoTourConfig>("{ \"showcaseCopies\": -2, \"poses\": [ { \"name\": \"a\" } ] }");
+
+            Assert.Throws<InvalidOperationException>(() => config.ToSettings("Shots"));
         }
     }
 }

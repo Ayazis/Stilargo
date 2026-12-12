@@ -238,11 +238,12 @@ def build_roof(mesh):
     roof_shape().build(mesh)
 
 
-def build_tiled_surface(mesh, face):
+def build_tiled_surface(mesh, face, sag_range=ROOF_SAG, keeps=None):
     """The tiled surface, sagging a little in the middle between eave, hips and ridge: every tile on a dark deck that
     shows in the gaps. A flat sheet with the tiles baked on read as a picture from above: real barrels catch the light
-    along one side and shade the channel beside them."""
-    sag = state.wear_rng.uniform(*ROOF_SAG)
+    along one side and shade the channel beside them. keeps: a ruin's SurfaceKeeps (which tiles and deck are left);
+    returns the sheet's lift(u, p) off the deck."""
+    sag = state.wear_rng.uniform(*sag_range)
     run = face.run
 
     def sheet_lift(u, p):
@@ -251,13 +252,19 @@ def build_tiled_surface(mesh, face):
         along = min(1.0, max(0.0, (u - start) / width)) if width > 0 else 0.5
         return ROOF_COVER - sag * math.sin(math.pi * along) * math.sin(math.pi * min(1.0, max(0.0, p / run)))
 
-    build_sheet(mesh, face, lambda u, p: sheet_lift(u, p) - TILE_DECK_DEPTH, "RoofUnder")
-    build_tiles(mesh, face, sheet_lift)
+    if keeps is None:
+        build_sheet(mesh, face, lambda u, p: sheet_lift(u, p) - TILE_DECK_DEPTH, "RoofUnder")
+        build_tiles(mesh, face, sheet_lift)
+    else:
+        build_sheet(mesh, face, lambda u, p: sheet_lift(u, p) - TILE_DECK_DEPTH, "RoofUnder", keeps.deck, keeps.grid)
+        build_tiles(mesh, face, sheet_lift, keeps.tile)
+    return sheet_lift
 
 
-def build_sheet(mesh, face, lift, material):
-    """The face as one smooth sheet, lift(u, p) off the deck, on a grid fine enough to follow the sag."""
-    cells_u, cells_p = ROOF_SAG_GRID
+def build_sheet(mesh, face, lift, material, keeps=None, grid=ROOF_SAG_GRID):
+    """The face as one smooth sheet, lift(u, p) off the deck, on a grid fine enough to follow the sag; keeps(point):
+    whether a cell is there, by its middle."""
+    cells_u, cells_p = grid
 
     def plan(i, j):
         """Grid point i along the eave, j up the slope (a hipped face narrows towards its ridge)."""
@@ -269,14 +276,17 @@ def build_sheet(mesh, face, lift, material):
     for i in range(cells_u):
         for j in range(cells_p):
             points = [plan(a, b) for a, b in ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))]
+            if keeps is not None and not keeps(face.at(*plan(i + 0.5, j + 0.5))):
+                continue
             cells.append(mesh.poly_uv([face.at(u, p, lift(u, p)) for u, p in points],
                                       [(u, p * face.slope_len) for u, p in points], material, face.normal))
     mesh.weld(cells)
 
 
-def build_tiles(mesh, face, sheet_lift):
+def build_tiles(mesh, face, sheet_lift, keeps=None):
     """Rows of channel tiles down the slope with cover rows over their joints, course by course from the eave; each
-    row stops at the hips (or the ridge), where the hip or ridge tiles cover its cut ends."""
+    row stops at the hips (or the ridge), where the hip or ridge tiles cover its cut ends. keeps(point, kind): whether
+    a tile is still there, by its middle."""
     rows = int(face.length / TILE_PITCH)
     first = (face.length - (rows - 1) * TILE_PITCH) / 2
     for row in range(-1, rows):
@@ -286,7 +296,10 @@ def build_tiles(mesh, face, sheet_lift):
             top = face.top_at(centre)
             start = -TILE_EAVE_OVERHANG
             while start < top - SHORTEST_TILE:
-                build_tile(mesh, face, sheet_lift, TilePlacement(kind, centre, (start, min(start + TILE_LENGTH, top))))
+                placement = TilePlacement(kind, centre, (start, min(start + TILE_LENGTH, top)))
+                middle = face.at(centre, (placement.low + placement.high) / 2 / face.slope_len)
+                if keeps is None or keeps(middle, kind):
+                    build_tile(mesh, face, sheet_lift, placement)
                 start += TILE_EXPOSURE
 
 
@@ -331,12 +344,15 @@ def build_tile(mesh, face, sheet_lift, tile):
     mesh.tile((low, high, lip), material, facings, -face.slope)
 
 
-def build_ridge_tiles(mesh, a, b):
-    """Round tiles laid end to end along a hip, ridge or verge from a to b, covering the cut ends of the rows."""
+def build_ridge_tiles(mesh, a, b, keeps=None):
+    """Round tiles laid end to end along a hip, ridge or verge from a to b, covering the cut ends of the rows;
+    keeps(point): whether a tile is still there, by its middle."""
     pieces = max(1, int((b - a).length / RIDGE_TILE_LENGTH))
     for k in range(pieces):
         s0 = a + (b - a) * (k / pieces)
         s1 = a + (b - a) * ((k + 0.97) / pieces)
+        if keeps is not None and not keeps((s0 + s1) / 2):
+            continue
         mesh.cylinder(s0 + Vector((0, 0, 0.1)), s1 + Vector((0, 0, 0.1)), RIDGE_TILE_RADIUS, "RoofTileC", segments=8)
 
 

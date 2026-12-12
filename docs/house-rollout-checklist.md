@@ -99,6 +99,35 @@ Built from the House 1 sessions and reviews of 2026-11-26 to 2026-12-09 and from
 - [ ] FL reviews it in the exe; iterate until it's up to par before the next building.
 - [ ] All EditMode tests pass; `CollaborationNotes.md` entry if shared files changed.
 
+## Decay (a ruin, as on House 1)
+
+A building a century abandoned is a second script beside its intact one, as `build_house_1_ruin.py` is beside
+`build_house_1.py`: it imports the layout and openings and builds them through the ruin kit. The reasons and the
+look are in [post-apocalyptic-look-plan.md](post-apocalyptic-look-plan.md); these are the steps.
+
+- [ ] **Profile** (`kit/ruin.py`): a `Ruin` with its shell, openings, floors, roof and overgrowth decay. Draw every
+      cause once in the damage plan (`kit/damage_plan.py`): corner breaks, wall tops, floor holes, failed lintels,
+      crater, cracks, scars, ivy roots. Both builds draw the same numbers, so they match part for part.
+- [ ] **Walls**: a `WallGrid` per side (`kit/broken_wall.py`), carved by the plan and the profile's wear (missing
+      bricks, small holes, face losses, scars); `build` returns its faces for the facade UVs (`ruin_atlas`).
+- [ ] **Dressed stone, roof, chimney**: `kit/ruined_masonry.py` (stone fates, broken arches, sills, balcony, frame
+      remnants) and `kit/ruined_roof.py` (fallen part, rafters, battens, chimney).
+- [ ] **Inside**: storeys with rooms (`kit/shell.py`), floors rotted through and sagging, rubble mounds
+      (`kit/rubble.py`) under the breaks and under the floor holes, on the first floor still there.
+- [ ] **Ground**: the soil banked against the walls (`kit/wall_foot.SoilBank`, the profile's
+      `soil_build_up_metres`), weeds lifted onto it, a fallen shutter or two (`kit/ruin_litter.py`).
+- [ ] **Colour**: `make_materials(layout, colours, Weathering(...))`: moss cover, faded saturation per slot (brick
+      about 0.5, tiles about 0.7), lichen on stone, tiles and brick, and `grimed` for the brick, which shows the grime
+      `kit/ruin_grime.py` paints: run-off below broken tops, sills and pockets, algae low on the shaded walls, damp
+      under the ivy, soot above a few windows, rust below iron.
+- [ ] **Plants**: weeds (`kit/weeds.py`) and ivy (`kit/ivy.py`) join the game model after the bake, so they cast no
+      baked shadow; their slots are in `kit.build.UNBAKED_SLOTS` and get looks in `BakedBuildingLooks.ForRuin`.
+      Ivy covers about two thirds and keeps out of openings; check the damage still reads.
+- [ ] **Bake**: house 4096, roof 2048 and inside 2048 sheets (`bake_specs(..., inside_sheet=2048)`).
+- [ ] **Unity**: `<Name>RuinAssets` like `House1RuinAssets`; the ground round it is grass, not paving.
+- [ ] **Check**: the PhotoTour against the intact building under the same light; triangles (House 1 ruin: about
+      69k game faces with plants), texture memory (+60 MB at most), GPU ms; FL reviews it in the exe.
+
 ## After the roll-out
 
 - Full PhotoTour set against the 2026-12-06 baseline.

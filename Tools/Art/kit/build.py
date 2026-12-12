@@ -9,16 +9,18 @@ from mathutils import Vector
 
 import house_bake
 from kit import state
-from kit.materials import ROOF_TILES
+from kit.materials import INSIDE_SLOTS, ROOF_TILES
 from kit.mesh import BEVEL_WIDTH, EDGE_BREAKUP_METRES, MASONRY_BEVEL_SEGMENTS, MASONRY_BEVEL_WIDTH, sides
 
 # Option A of docs/aaa-assets-plan.md: a model is built twice, once in full detail as the bake source and once slim,
 # and the detail is baked onto the slim model in two sheets named after it: the modelled roof tiles into one of their
 # own (they need the pixels), everything else into the house sheet. These slots stay out of both and keep their own
 # material; Unity's BakedBuildingLooks gives them (and the two sheets) their looks, so the names must match.
-UNBAKED_SLOTS = ("Glass", "PlantPink", "PlantRed", "LampGlow", "RoofUnder", "PartyWall")
+UNBAKED_SLOTS = ("Glass", "PlantPink", "PlantRed", "LampGlow", "RoofUnder", "PartyWall", "WeedGrass", "WeedFern", "WeedBramble", "IvyLeaf", "IvyStem",
+                 "IvyMass")
 HOUSE_SHEET_SUFFIX = "Baked"
 ROOF_SHEET_SUFFIX = "RoofBaked"
+INSIDE_SHEET_SUFFIX = "InsideBaked"
 
 MODEL_ROOT = Path("Assets/_Project/Art/Models")
 
@@ -28,11 +30,15 @@ HIDDEN_FACE_TOLERANCE = 0.015
 FACING_INTO = -0.9
 
 
-def bake_specs(model, house_sheet, roof_sheet):
-    """The roof bake and the house bake for `model`, in the order to run them, with these sheet sizes (pixels)."""
-    roof = house_bake.BakeSpec(model + ROOF_SHEET_SUFFIX, roof_sheet, only_materials=ROOF_TILES)
-    house = house_bake.BakeSpec(model + HOUSE_SHEET_SUFFIX, house_sheet, (*UNBAKED_SLOTS, roof.name, *ROOF_TILES))
-    return roof, house
+def bake_specs(model, house_sheet, roof_sheet, inside_sheet=None):
+    """The bakes for `model`, in the order to run them, with these sheet sizes (pixels): the roof, the inside (a ruin's
+    rooms; only with inside_sheet) and the house."""
+    parts = [house_bake.BakeSpec(model + ROOF_SHEET_SUFFIX, roof_sheet, only_materials=ROOF_TILES)]
+    if inside_sheet is not None:
+        parts.append(house_bake.BakeSpec(model + INSIDE_SHEET_SUFFIX, inside_sheet, only_materials=INSIDE_SLOTS))
+    taken = [slot for part in parts for slot in (part.name, *part.only_materials)]
+    house = house_bake.BakeSpec(model + HOUSE_SHEET_SUFFIX, house_sheet, (*UNBAKED_SLOTS, *taken))
+    return (*parts, house)
 
 
 def bake(detailed, slim, specs):
@@ -98,10 +104,16 @@ def remove_hidden_faces(house):
     print(f"Removed {len(hidden)} hidden faces")
 
 
-def export(house, output):
+def export(house, output, children=()):
+    """Writes the house as an FBX; `children` are objects Unity renders on their own (a ruin's ivy), parented to it."""
     output.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.object.select_all(action="DESELECT")
-    house.select_set(True)
+    for child in children:
+        child.parent = house
+        child.matrix_parent_inverse = house.matrix_world.inverted()
+    parts = (house, *children)
+    for part in parts:
+        part.select_set(True)
     bpy.ops.export_scene.fbx(
         filepath=str(output),
         use_selection=True,
@@ -113,7 +125,7 @@ def export(house, output):
         add_leaf_bones=False,
         path_mode="STRIP",
     )
-    print(f"Exported {output} with {len(house.data.polygons)} faces")
+    print(f"Exported {output} with " + ", ".join(f"{len(part.data.polygons)} faces in {part.name}" for part in parts))
 
 
 def write_chimney_tops(model):
@@ -174,5 +186,6 @@ def render_view(folder, name, location, target, ortho_scale=None, size=(900, 110
     else:
         camera.data.lens = 35
     scene.render.resolution_x, scene.render.resolution_y = size
-    scene.render.filepath = str(Path(folder) / f"{name}.png")
+    # Resolved here: Blender reads a relative render path against the drive's root, not the working folder.
+    scene.render.filepath = str(Path(folder).resolve() / f"{name}.png")
     bpy.ops.render.render(write_still=True)

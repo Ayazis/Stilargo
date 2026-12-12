@@ -1,0 +1,16 @@
+{
+    "warmupSeconds": 25,
+    "settleSeconds": 3,
+    "isFogLifted": true,
+    "isHudHidden": true,
+    "lightingPresetName": "ashenOvercast",
+    "showcaseCopies": 16,
+    "showcaseCopiesAroundBuilding": 8,
+    "poses": [
+        { "name": "r1_district_13m", "buildingIndex": 8, "subject": "front", "heightMetres": 13, "pitchDegrees": 45, "yawDegrees": 25 },
+        { "name": "r2_district_26m", "buildingIndex": 8, "subject": "front", "heightMetres": 26, "pitchDegrees": 60, "yawDegrees": 20 },
+        { "name": "r3_district_40m", "buildingIndex": 8, "subject": "front", "heightMetres": 40, "pitchDegrees": 60 },
+        { "name": "r4_district_60m", "buildingIndex": 8, "subject": "front", "heightMetres": 60, "pitchDegrees": 60 },
+        { "name": "r5_district_60m_side", "buildingIndex": 8, "subject": "front", "heightMetres": 60, "pitchDegrees": 55, "yawDegrees": 90 }
+    ]
+}

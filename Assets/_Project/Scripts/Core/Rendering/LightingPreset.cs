@@ -45,6 +45,16 @@ namespace Stilargo.Core.Rendering
         /// <summary>Fog, light shafts and clouds; clear air until <see cref="WithAtmosphere"/> is called.</summary>
         public SkyAtmosphere Atmosphere { get; private set; } = SkyAtmosphere.Clear;
 
+        /// <summary>Whether a match that draws a random preset may draw this one.</summary>
+        public bool IsPickedAtRandom { get; private set; } = true;
+
+        /// <summary>Keeps the preset out of random matches; it is only used when asked for by name.</summary>
+        public LightingPreset LeftOutOfRandom()
+        {
+            IsPickedAtRandom = false;
+            return this;
+        }
+
         public LightingPreset WithAtmosphere(SkyAtmosphere atmosphere)
         {
             Atmosphere = atmosphere ?? throw new ArgumentNullException(nameof(atmosphere));

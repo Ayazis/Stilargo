@@ -6,13 +6,14 @@ namespace Stilargo.Core.Audio
 {
     /// <summary>
     /// How loud a world sound is at each distance from the listener. Volume falls off with the inverse of the distance,
-    /// like real sound, and fades to silence at the far end. A cue with close and distant recordings plays both: the
+    /// like real sound, and fades to silence over the outer half of the range, so fights out of earshot are not heard. A cue with close and distant recordings plays both: the
     /// close layer hands over to the distant one across the blend band, so far-off gunfire sounds like distant thunder.
     /// </summary>
     public sealed class DistanceRolloff
     {
         private const int SampleCount = 48;
-        private const float SilentFadeFraction = 0.9f;
+        // Fading over the whole outer half, not just its last stretch, keeps a short range from cutting loud shots off at the edge.
+        private const float SilentFadeFraction = 0.5f;
 
         private readonly float _fullVolumeMetres;
         private readonly float _silentMetres;

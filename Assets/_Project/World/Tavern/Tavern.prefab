@@ -61,10 +61,10 @@ PrefabInstance:
       addedObject: {fileID: 8500706862724705089}
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 529ccafd535d3024ca3dea19b4e0b42d, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 1193600190267374060}
+      addedObject: {fileID: 2526311033634781824}
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 529ccafd535d3024ca3dea19b4e0b42d, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 730293043459169821}
+      addedObject: {fileID: 2569930919117284888}
   m_SourcePrefab: {fileID: 100100000, guid: 529ccafd535d3024ca3dea19b4e0b42d, type: 3}
 --- !u!1 &452146836551575921 stripped
 GameObject:
@@ -85,7 +85,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Stilargo.Gameplay::Stilargo.Gameplay.City.BuildingFootprint
   _min: {x: -4.3682137, y: -4.372134}
   _max: {x: 4.357997, y: 5.982}
---- !u!114 &1193600190267374060
+--- !u!114 &2526311033634781824
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1693,7 +1693,7 @@ MonoBehaviour:
   - NaN
   - NaN
   - NaN
---- !u!114 &730293043459169821
+--- !u!114 &2569930919117284888
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

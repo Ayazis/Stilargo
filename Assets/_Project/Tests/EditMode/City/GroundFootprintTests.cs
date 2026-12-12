@@ -63,6 +63,39 @@ namespace Stilargo.Tests.EditMode.City
         }
 
         [Test]
+        public void TryFind_FindsTheSameWallLinesAsFind()
+        {
+            Assert.IsTrue(GroundFootprint.TryFind(Walls(), out Footprint footprint));
+            Assert.AreEqual(GroundFootprint.Find(Walls()).MinX, footprint.MinX);
+            Assert.AreEqual(GroundFootprint.Find(Walls()).MaxZ, footprint.MaxZ);
+        }
+
+        [Test]
+        public void TryFind_NoWallsAsUnderATree_IsFalse()
+        {
+            var trunk = new List<(float X, float Z)>();
+            for (int k = 0; k < 12; k++)
+            {
+                double angle = k * Math.PI / 6;
+                trunk.Add(((float)Math.Cos(angle) * 0.3f, (float)Math.Sin(angle) * 0.3f));
+            }
+
+            Assert.IsFalse(GroundFootprint.TryFind(trunk, out _));
+        }
+
+        [Test]
+        public void TryFind_OneLineOnly_IsFalse()
+        {
+            var line = new List<(float X, float Z)>();
+            for (int k = 0; k < 20; k++)
+            {
+                line.Add((0f, k * 0.1f));
+            }
+
+            Assert.IsFalse(GroundFootprint.TryFind(line, out _));
+        }
+
+        [Test]
         public void Footprint_NeedsMaxAboveMin()
         {
             Assert.Throws<ArgumentException>(() => new Footprint(1f, 0f, 1f, 2f));

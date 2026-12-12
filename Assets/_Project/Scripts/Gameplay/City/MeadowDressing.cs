@@ -7,7 +7,6 @@ namespace Stilargo.Gameplay.City
     /// <summary>Open grassland in the countryside: wildflowers, rocks and a few grazing sheep on a lawn units walk over.</summary>
     internal sealed class MeadowDressing : IPlotDressing
     {
-        private const float GrassHeightMetres = 0.04f;
         private const float SpotSpacingMetres = 5f;
         private const float SpotMarginMetres = 1f;
         private const float SquareMetresPerItem = 45f;
@@ -30,7 +29,7 @@ namespace Stilargo.Gameplay.City
         public void Dress(PlotFrame frame, PropFactory props)
         {
             System.Random random = PlotRandom.For(frame.Plot);
-            GroundCover.Lay(props, frame, GrassHeightMetres, _materials.Grass);
+            GroundCover.Lay(props, frame, GroundCover.GrassHeightMetres, _materials.Grass);
             int count = Math.Max(1, (int)(frame.Width * frame.Depth / SquareMetresPerItem));
             foreach (Vector3 spot in PropScatter.Spots(frame, SpotSpacingMetres, SpotMarginMetres, random).Take(count))
             {

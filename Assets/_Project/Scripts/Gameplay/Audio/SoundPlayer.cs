@@ -8,7 +8,7 @@ using GameAudioSettings = Stilargo.Core.Audio.AudioSettings;
 namespace Stilargo.Gameplay.Audio
 {
     /// <summary>
-    /// Plays the game's sounds: world sounds from a pool of 3D sources so they fade with distance from the camera,
+    /// Plays the game's sounds: world sounds from a pool of 3D sources so they fade with distance from the listener,
     /// and interface sounds flat. Every play picks one of the cue's takes and a slightly different pitch, so a
     /// firefight never sounds like one sample on repeat. A cue with distant takes plays a close and a distant layer
     /// together; their rolloff curves hand over from one to the other with distance.

@@ -106,6 +106,38 @@ def build_plinth(mesh, side, holes):
 
 def build_quoins(mesh, side):
     """Long and short stones up both corners, from the plinth to the cornice."""
+    for quoin in quoin_stones(side):
+        lay_stone(mesh, side, quoin)
+
+
+class DressedStone:
+    """One dressed block of a facade: its centre (s, h), size (along, up, out), material, and the mortar bed it is
+    laid in: the bed's centre (s, h) and size (along, up, out)."""
+
+    def __init__(self, centre, size, material, bed):
+        self.centre = centre
+        self.size = size
+        self.material = material
+        self.bed = bed
+
+
+def lay_stone(mesh, side, stone, out=0.0, drop=0.0, tilt=0.0):
+    """Lays a stone in its bed, standing `out` further off the wall, `drop` lower and turned by `tilt` (radians, in
+    the wall's plane) from how it was set."""
+    (s, h), (along, up, proud) = stone.centre, stone.size
+    if tilt == 0.0:
+        side.box(mesh, s, h - drop, proud / 2 + out, stone.size, stone.material)
+    else:
+        cos, sin = math.cos(tilt), math.sin(tilt)
+        corners = [(sa * along / 2, su * up / 2) for sa, su in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        side.block(mesh, [(s + a * cos - u * sin, h - drop + a * sin + u * cos) for a, u in corners], out, proud + out,
+                   stone.material)
+    bed_in_mortar(mesh, side, *stone.bed)
+
+
+def quoin_stones(side):
+    """The corner stones of a facade, course by course from the plinth to the cornice, each course's two (its left
+    corner, then its right)."""
     layout = state.layout
     course, h = 0, layout.plinth
     while h + QUOIN_COURSE <= layout.eaves - layout.cornice + 0.01:
@@ -116,8 +148,9 @@ def build_quoins(mesh, side):
         for s in (width / 2 - overrun, side.length - width / 2 + overrun):
             material = stone_material(h)
             proud = SURROUND_PROUD + state.rng.uniform(-STONE_JITTER, STONE_JITTER)
-            side.box(mesh, s, h + height / 2, proud / 2, (width + state.rng.uniform(-0.03, 0.0), height, proud), material)
-            bed_in_mortar(mesh, side, (s, h + QUOIN_COURSE / 2), (width, QUOIN_COURSE, SURROUND_PROUD))
+            size = (width + state.rng.uniform(-0.03, 0.0), height, proud)
+            yield DressedStone((s, h + height / 2), size, material,
+                               ((s, h + QUOIN_COURSE / 2), (width, QUOIN_COURSE, SURROUND_PROUD)))
         h += QUOIN_COURSE
         course += 1
 
@@ -139,28 +172,37 @@ def build_cornice(mesh, side):
 
 def build_reveal(mesh, side, opening):
     """The opening goes back into the wall; its sides and arched head are lined with stone."""
-    lining = "PlasterTrim" if opening.surround == "band" else "StoneDark"
-    depth = opening.reveal_depth
+    build_reveal_sides(mesh, side, opening)
+    build_reveal_head(mesh, side, opening)
+
+
+def reveal_lining(opening):
+    return "PlasterTrim" if opening.surround == "band" else "StoneDark"
+
+
+def build_reveal_sides(mesh, side, opening):
+    """The opening's sides through the wall and, for a window, the stone at its foot."""
+    lining, depth = reveal_lining(opening), opening.reveal_depth
     mid = opening.bottom + opening.height / 2
     for s in (opening.left - 0.02, opening.right + 0.02):
         side.box(mesh, s, mid, -depth / 2, (0.04, opening.height, depth), lining)
-    arc = opening.arc(opening.radius, 10)
-    for (s0, h0, _), (s1, h1, _) in zip(arc, arc[1:]):
-        mesh.poly([side.point(s0, h0, 0.0), side.point(s1, h1, 0.0), side.point(s1, h1, -depth), side.point(s0, h0, -depth)],
-                  lining, side.point(opening.s, opening.centre_h, 0.0) - side.point(s0, h0, 0.0))
     if opening.kind == "window":
         side.box(mesh, opening.s, opening.bottom - 0.02, -depth / 2, (opening.width + 0.04, 0.04, depth), "Stone")
 
 
+def build_reveal_head(mesh, side, opening):
+    """The underside of the arched head, through the wall."""
+    lining, depth = reveal_lining(opening), opening.reveal_depth
+    arc = opening.arc(opening.radius, 10)
+    for (s0, h0, _), (s1, h1, _) in zip(arc, arc[1:]):
+        mesh.poly([side.point(s0, h0, 0.0), side.point(s1, h1, 0.0), side.point(s1, h1, -depth), side.point(s0, h0, -depth)],
+                  lining, side.point(opening.s, opening.centre_h, 0.0) - side.point(s0, h0, 0.0))
+
+
 def build_surround(mesh, side, opening):
     """Alternating jamb stones up both sides, the arch, and (windows without a balcony) a sill on a drip course."""
-    for bottom, top, width in opening.jamb_courses():
-        height = top - bottom - MORTAR_JOINT
-        material = stone_material(bottom)
-        for edge, sign in ((opening.left, -1), (opening.right, 1)):
-            side.box(mesh, edge + sign * width / 2, bottom + MORTAR_JOINT / 2 + height / 2, SURROUND_PROUD / 2,
-                     (width, height, SURROUND_PROUD), material)
-            bed_in_mortar(mesh, side, (edge + sign * width / 2, (bottom + top) / 2), (width, top - bottom, SURROUND_PROUD))
+    for stone in jamb_stones(opening):
+        lay_stone(mesh, side, stone)
     build_arch(mesh, side, opening)
     if opening.kind == "window" and not opening.balcony:
         side.box(mesh, opening.s, opening.bottom - 0.07, 0.07, (opening.width + 0.5, 0.12, 0.14), "Stone")
@@ -169,8 +211,35 @@ def build_surround(mesh, side, opening):
                                   opening.bottom - 0.19))
 
 
+def jamb_stones(opening):
+    """The jamb stones course by course from the bottom, each course's left stone, then its right."""
+    for bottom, top, width in opening.jamb_courses():
+        height = top - bottom - MORTAR_JOINT
+        material = stone_material(bottom)
+        for edge, sign in ((opening.left, -1), (opening.right, 1)):
+            s = edge + sign * width / 2
+            yield DressedStone((s, bottom + MORTAR_JOINT / 2 + height / 2), (width, height, SURROUND_PROUD), material,
+                               ((s, (bottom + top) / 2), (width, top - bottom, SURROUND_PROUD)))
+
+
 def build_arch(mesh, side, opening):
     """Voussoirs fanned around the arch with a taller, prouder keystone in the middle."""
+    for voussoir in voussoirs(opening):
+        side.block(mesh, voussoir.outline, 0.0, voussoir.proud, voussoir.material)
+
+
+class Voussoir:
+    """One wedge of an arch: its four (s, h) corners (inner edge first), how proud it stands and its material."""
+
+    def __init__(self, outline, proud, material, is_key):
+        self.outline = outline
+        self.proud = proud
+        self.material = material
+        self.is_key = is_key
+
+
+def voussoirs(opening):
+    """The arch's wedges from its left spring to its right, the keystone taller and prouder in the middle."""
     count = 9 if opening.kind == "door" else 7
     inner = opening.arc(opening.radius, count)
     outer = opening.arc(opening.radius + ARCH_THICK, count)
@@ -188,7 +257,7 @@ def build_arch(mesh, side, opening):
         a, b = shrink((s0, h0), (s1, h1)), shrink((s1, h1), (s0, h0))
         c, d = shrink((t1, g1), (t0, g0)), shrink((t0, g0), (t1, g1))
         material = "Stone" if is_key else stone_material(opening.spring)
-        side.block(mesh, [a, b, c, d], 0.0, proud, material)
+        yield Voussoir([a, b, c, d], proud, material, is_key)
 
 
 def build_doorstep(masonry, side, opening):
