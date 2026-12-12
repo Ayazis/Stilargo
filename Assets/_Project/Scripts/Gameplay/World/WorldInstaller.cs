@@ -103,6 +103,7 @@ namespace Stilargo.Gameplay.World
             InteriorLayout startHouse = new InteriorLayoutPlanner(config.StartHouse, config.Interiors).Plan(_seed);
             CityPlan plan = new CityPlan(CityLayout, streetProps, canalTown)
                 .WithVegetation(config.Vegetation)
+                .WithIvy(config.Ivy)
                 .WithStartHouse(new StartHouseBlueprint(startHouse, config.StartHouse, config.StartHouseLook));
             _citySpawner.Construct(plan, config.Water, config.BuildingVariation);
         }

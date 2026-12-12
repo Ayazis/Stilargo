@@ -33,7 +33,7 @@ from kit.ruined_masonry import (BROKEN, LINTEL_FAILED, SILL_MIDDLE_OUT, SILL_TOP
                                 build_ruined_opening, build_ruined_quoins, quoin_keys, ruined_openings, surround_keys)
 from kit.ruined_roof import FallenRoof, build_fallen_rafters, build_ruined_chimney, build_ruined_roof  # noqa: E402
 from kit.rubble import Mound, build_rubble_mound  # noqa: E402
-from kit.ivy import IvyWall, build_ivy, dress_ivy, grow_ivy  # noqa: E402
+from kit.ivy import IvyWall, build_ivy_body, build_ivy_leaves, dress_ivy, grow_ivy  # noqa: E402
 from kit.ivy_audit import audit_growth  # noqa: E402
 from kit.ivy_canopy import dress_canopy  # noqa: E402
 from kit.ivy_mass import build_ground_mass, build_ground_patch  # noqa: E402
@@ -628,7 +628,7 @@ def sill_spots(side, ruined):
 
 
 def build_ruin(fidelity):
-    """The ruin at a fidelity, and its plants: where its weeds grow and how its ivy grew (they join the game model
+    """The ruin at a fidelity, and its plants: where its weeds grow and how its ivy grew (they are added to the game model
     after the bake)."""
     plan = damage_plan()
     state.begin(house_1.LAYOUT, fidelity)
@@ -671,9 +671,10 @@ def build_ruin(fidelity):
 
 
 def with_plants(house, plants):
-    """The game model with its weeds and ivy joined in: after the bake, so they cast no baked shadow on the walls."""
+    """The game model with its weeds joined in, and the ivy's own objects: all after the bake, so the plants cast no
+    baked shadow on the walls."""
     spots, ivy = plants
-    return join([house, build_weeds(spots), build_ivy(ivy)], house, MODEL)
+    return join([house, build_weeds(spots)], house, MODEL), (build_ivy_body(ivy), build_ivy_leaves(ivy))
 
 
 def main():
@@ -684,8 +685,8 @@ def main():
     house, plants = build_ruin(SLIM)
     remove_hidden_faces(house)
     bake(detailed, house, BAKES)
-    house = with_plants(house, plants)
-    export(house, OUTPUT)
+    house, ivy_parts = with_plants(house, plants)
+    export(house, OUTPUT, ivy_parts)
     save_blend(BLEND_OUTPUT)
     if "--preview" in args:
         render_previews(args[args.index("--preview") + 1])

@@ -365,6 +365,15 @@ namespace Stilargo.Gameplay.Composition
             return this;
         }
 
+        /// <summary>From <c>Ivy.json</c>; defaults until <see cref="WithIvy"/> is called.</summary>
+        public IvySettings Ivy { get; private set; } = new IvySettings();
+
+        public GameConfig WithIvy(IvySettings ivy)
+        {
+            Ivy = ivy ?? throw new ArgumentNullException(nameof(ivy));
+            return this;
+        }
+
         /// <summary>From <c>StreetDetail.json</c>; defaults until <see cref="WithStreetDetail"/> is called.</summary>
         public StreetDetailSettings StreetDetail { get; private set; } = new StreetDetailSettings().Disabled();
 

@@ -48,6 +48,7 @@ namespace Stilargo.Gameplay.City
         private CanalBuilder _canal;
         private RoofHeights _roofs;
         private BuildingTinter _tinter;
+        private HouseIvy _ivy;
         private ShowcaseCopies _showcaseCopies = ShowcaseCopies.None;
         private HashSet<Plot> _showcaseCopyPlots = new HashSet<Plot>();
 
@@ -118,6 +119,7 @@ namespace Stilargo.Gameplay.City
 
             _tinter = new BuildingTinter(variation ?? throw new ArgumentNullException(nameof(variation)));
 
+            _ivy = new HouseIvy(plan.Ivy);
             RequireAssets();
             CacheComponents();
             CityLayout layout = plan.Layout;
@@ -263,6 +265,7 @@ namespace Stilargo.Gameplay.City
             var frame = new PlotFrame(showcase.House, cellSize, _storeyHeight);
             ShowcaseBuilding = Instantiate(_showcaseHousePrefab, frame.GroundCentre, Quaternion.Euler(0f, _showcaseFacingDegrees, 0f), transform);
             PropFactory.IgnoredByNavigation(ShowcaseBuilding);
+            _ivy.Dress(ShowcaseBuilding, BuildingVariationSettings.SeedFor(frame.Plot.Area.Min));
         }
 
         // The walkable grey-box start house stands alone on its own patch of ground; it is part of the NavMesh bake.
@@ -347,6 +350,7 @@ namespace Stilargo.Gameplay.City
 
             GameObject copy = Instantiate(_showcaseHousePrefab, frame.GroundCentre, FacingRotation.Of(frame.Plot.Front), transform);
             PropFactory.IgnoredByNavigation(copy);
+            _ivy.Dress(copy, BuildingVariationSettings.SeedFor(frame.Plot.Area.Min));
         }
 
         private static System.Numerics.Vector3 ToNumerics(Vector3 point)

@@ -11,12 +11,14 @@ grows what the backing hides and the cards that fringe it; the cards over its mi
   hang off its lower edges and over openings, and its climbs over the eaves. Every card takes its shading normal from
   the shell next to it, and a `Keep` rank for the coarser Mesh LODs (WildPlants): the outline first.
 
-Like the weeds, the ivy is geometry in the game model, in slots of its own that the bake leaves out (IvyLeaf, IvyStem,
-IvyMass), joined after the bake. Its growth is drawn from its own seeded stream, so it is the same on every build.
+The ivy is geometry in the game model, in slots of its own that the bake leaves out, built after the bake. Unlike the
+weeds it isn't joined into the house: the model holds it as two objects Unity renders on their own, the body (BODY_NAME:
+trunks and mass, slots IvyStem and IvyMass) and the leaves (LEAVES_NAME: cards and fallen leaves, slot IvyLeaf). Its
+growth is drawn from its own seeded stream, so it is the same on every build.
 """
 import math
 import random
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import bmesh
 import bpy
@@ -30,7 +32,9 @@ from kit.materials import TEXTURE_ROOT
 from kit.weeds import KEEP_ATTRIBUTE, cutout_material
 
 IVY_LEAF, IVY_STEM, IVY_MASS = "IvyLeaf", "IvyStem", "IvyMass"
-IVY_SLOTS = (IVY_LEAF, IVY_STEM, IVY_MASS)
+BODY_SLOTS = (IVY_STEM, IVY_MASS)
+BODY_NAME, LEAVES_NAME = "IvyBody", "IvyLeavesA"  # Unity finds the ivy's renderers by these names
+LOOSENESS_UV = "Looseness"  # the leaves' second UV channel: u is how loose a corner is, 0 at the stem, 1 hanging free
 ATLAS = "ivy_cards"
 MASS_TEXTURE = "ivy_mass"
 TEXTURE_EXTENSIONS = (".png", ".jpg")
@@ -108,12 +112,13 @@ DRAPE = "drape"
 
 @dataclass(frozen=True)
 class IvyCard:
-    """One card: its four corners and atlas UVs, the way it faces, the shading normal at each corner, how long the
-    coarser Mesh LODs keep it (KEEP_*), the wall it lies on (a side index; None off the walls) and its role (DRAPE
+    """One card: its four corners, their atlas UVs and looseness, the way it faces, the shading normal at each corner,
+    how long the coarser Mesh LODs keep it (KEEP_*), the wall it lies on (a side index; None off the walls) and its role (DRAPE
     for hanging strands, which leaf litter gathers under)."""
 
     corners: tuple
     uvs: tuple
+    looseness: tuple
     facing: Vector
     normals: tuple
     keep: float
@@ -326,7 +331,7 @@ def drape_card(ivy_field, point, rng):
 
 
 def as_drape(card):
-    return IvyCard(card.corners, card.uvs, card.facing, card.normals, card.keep, card.wall, DRAPE)
+    return replace(card, role=DRAPE)
 
 
 def wall_card(ivy_field, anchor, angles, look, rng, normal=None):
@@ -339,10 +344,10 @@ def wall_card(ivy_field, anchor, angles, look, rng, normal=None):
     in_wall = side.along * math.sin(heading) + UP * math.cos(heading)
     axis = (in_wall * math.cos(tip) + side.outward * math.sin(tip)).normalized()
     across = in_wall.cross(side.outward).normalized()
-    corners, uvs = card_corners(side.point(s, h, off), (axis, across), height, cell)
+    shape = card_corners(side.point(s, h, off), (axis, across), height, cell)
     shell_normal = normal if normal is not None else ivy_field.normal(s, h)
     shading = (shell_normal + UP * NORMAL_UP + jitter(rng)).normalized()
-    return IvyCard(corners, uvs, side.outward, (shading,) * 4, keep, side.index)
+    return IvyCard(*shape, side.outward, (shading,) * 4, keep, side.index)
 
 
 def surface_card(rim, look, rng):
@@ -359,9 +364,9 @@ def surface_card(rim, look, rng):
     axis = (axis * math.cos(yaw) + plane_normal.cross(axis) * math.sin(yaw)).normalized()
     across = axis.cross(plane_normal).normalized()
     cell = ivy_atlas.YOUNG_MAT if rng.random() < YOUNG_SHARE else ivy_atlas.EDGE_MAT
-    corners, uvs = card_corners(middle, (axis, across), height, cell)
+    shape = card_corners(middle, (axis, across), height, cell)
     shading = (rim.normal + UP * NORMAL_UP + jitter(rng)).normalized()
-    return IvyCard(corners, uvs, plane_normal, (shading,) * 4, keep, rim.wall)
+    return IvyCard(*shape, plane_normal, (shading,) * 4, keep, rim.wall)
 
 
 def jitter(rng):
@@ -377,7 +382,7 @@ def card_frame_uvs(cell):
 
 
 def card_corners(anchor, frame, height, cell):
-    """A card's four corners and UVs: its cell's (kit.ivy_atlas.AtlasCell) anchor at `anchor`, growing along frame's
+    """A card's four corners, UVs and looseness: its cell's (kit.ivy_atlas.AtlasCell) anchor at `anchor`, growing along frame's
     axis, as wide across as its leafy part is for this height."""
     axis, across = frame
     anchor_u, anchor_v = cell.anchor
@@ -386,39 +391,63 @@ def card_corners(anchor, frame, height, cell):
     grid, uvs = card_frame_uvs(cell)
     corners = tuple(anchor + across * (cu - anchor_u) / (lu1 - lu0) * width
                     + axis * (cv - anchor_v) / (lv1 - lv0) * height for cu, cv in grid)
-    return corners, uvs
+    return corners, uvs, cell.corner_looseness(grid)
 
 
-def build_ivy(growth):
-    """One object with the old trunks (IVY_STEM), the cards (IVY_LEAF) and the dark mass (IVY_MASS): the
-    cards with their bent normals and, in KEEP_ATTRIBUTE, how long the LODs keep them."""
+def build_ivy_body(growth):
+    """BODY_NAME: the old trunks (IVY_STEM) and the dark mass (IVY_MASS), which the LODs always keep."""
     mesh = bmesh.new()
     uv = mesh.loops.layers.uv.new("UVMap")
     for points, radii in growth.trunks:
         build_stem(mesh, (points, radii), TRUNK_SIDES)
-    loop_normals, keeps = [], []
-    for card in growth.cards:
-        corners, uvs, normals = card.corners, card.uvs, card.normals
-        if (corners[1] - corners[0]).cross(corners[2] - corners[0]).dot(card.facing) < 0:
-            corners, uvs, normals = corners[::-1], uvs[::-1], normals[::-1]
-        face = mesh.faces.new([mesh.verts.new(corner) for corner in corners])
-        face.material_index = IVY_SLOTS.index(IVY_LEAF)
-        for loop, coordinate in zip(face.loops, uvs):
-            loop[uv].uv = coordinate
-        loop_normals.append(normals)
-        keeps.append(card.keep)
     if growth.mass is not None:
         build_shell(mesh, uv, growth.mass.shell)
-    data = bpy.data.meshes.new("Ivy")
-    mesh.to_mesh(data)
-    mesh.free()
-    set_card_normals_and_keep(data, loop_normals, keeps)
-    data.materials.append(cutout_material(IVY_LEAF, load_atlas("albedo"), (atlas_path("normal"), (1.0, 1.0, 1.0))))
+    data = mesh_data(mesh, BODY_NAME)
+    store_keep(data, [KEEP_SOLID] * len(data.polygons))
     data.materials.append(stem_material())
     data.materials.append(mass_material())
-    ivy = bpy.data.objects.new("Ivy", data)
-    bpy.context.collection.objects.link(ivy)
-    return ivy
+    return linked_object(data)
+
+
+def build_ivy_leaves(growth):
+    """LEAVES_NAME: the cards and fallen leaves (IVY_LEAF) with their bent normals; in KEEP_ATTRIBUTE how long the LODs
+    keep each, and in LOOSENESS_UV how loose each corner is."""
+    mesh = bmesh.new()
+    layers = (mesh.loops.layers.uv.new("UVMap"), mesh.loops.layers.uv.new(LOOSENESS_UV))
+    loop_normals = [normal for card in growth.cards for normal in build_card(mesh, layers, card)]
+    data = mesh_data(mesh, LEAVES_NAME)
+    data.normals_split_custom_set(loop_normals)
+    store_keep(data, [card.keep for card in growth.cards])
+    data.materials.append(cutout_material(IVY_LEAF, load_atlas("albedo"), (atlas_path("normal"), (1.0, 1.0, 1.0))))
+    return linked_object(data)
+
+
+def build_card(mesh, layers, card):
+    """The card's face, wound to face its way; returns its corners' shading normals in the face's order. layers: the
+    atlas and looseness UV layers."""
+    corners, uvs, looseness, normals = card.corners, card.uvs, card.looseness, card.normals
+    if (corners[1] - corners[0]).cross(corners[2] - corners[0]).dot(card.facing) < 0:
+        corners, uvs, looseness, normals = corners[::-1], uvs[::-1], looseness[::-1], normals[::-1]
+    face = mesh.faces.new([mesh.verts.new(corner) for corner in corners])
+    atlas_uv, looseness_uv = layers
+    for loop, coordinate, loose in zip(face.loops, uvs, looseness):
+        loop[atlas_uv].uv = coordinate
+        loop[looseness_uv].uv = (loose, 0.0)
+    return normals
+
+
+def mesh_data(mesh, name):
+    data = bpy.data.meshes.new(name)
+    mesh.to_mesh(data)
+    mesh.free()
+    return data
+
+
+def linked_object(data):
+    """An object named like its mesh data, in the scene."""
+    obj = bpy.data.objects.new(data.name, data)
+    bpy.context.collection.objects.link(obj)
+    return obj
 
 
 def build_shell(mesh, uv, shell):
@@ -432,7 +461,7 @@ def build_shell(mesh, uv, shell):
         if len(set(face_verts)) < 3 or mesh.faces.get(face_verts) is not None:
             continue
         face = mesh.faces.new(face_verts)
-        face.material_index = IVY_SLOTS.index(IVY_MASS)
+        face.material_index = BODY_SLOTS.index(IVY_MASS)
         face.smooth = True
         for loop, (_, coordinate) in zip(face.loops, corners):
             loop[uv].uv = coordinate
@@ -446,29 +475,16 @@ def build_shell(mesh, uv, shell):
     shell_faces += [face for face in faces if face.is_valid and face not in shell_faces]
     before = len(faces)
     bmesh.ops.triangulate(mesh, faces=shell_faces)
-    print(f"Ivy mass: {before} faces built, {len([f for f in mesh.faces if f.material_index == IVY_SLOTS.index(IVY_MASS)])}"
+    print(f"Ivy mass: {before} faces built, {len([f for f in mesh.faces if f.material_index == BODY_SLOTS.index(IVY_MASS)])}"
           " triangles after merging its flat stretches")
 
 
-def set_card_normals_and_keep(data, card_normals, keeps):
-    """Custom corner normals: the cards' bent ones and the trunks' and shell's own; and each card's keep in
-    KEEP_ATTRIBUTE (red), the trunks' and shell's KEEP_SOLID."""
-    leaf = IVY_SLOTS.index(IVY_LEAF)
-    corner_normals = [None] * len(data.loops)
+def store_keep(data, face_keeps):
+    """Each face's keep in KEEP_ATTRIBUTE (red) on its corners."""
     keep_attribute = data.color_attributes.new(KEEP_ATTRIBUTE, "BYTE_COLOR", "CORNER")
-    cards = iter(zip(card_normals, keeps))
-    for polygon in data.polygons:
-        loops = range(polygon.loop_start, polygon.loop_start + polygon.loop_total)
-        if polygon.material_index != leaf:
-            for k in loops:
-                corner_normals[k] = data.corner_normals[k].vector.copy()
-                keep_attribute.data[k].color_srgb = (KEEP_SOLID, 0.0, 0.0, 1.0)
-            continue
-        normals, keep = next(cards)
-        for k, normal in zip(loops, normals):
-            corner_normals[k] = normal
+    for polygon, keep in zip(data.polygons, face_keeps):
+        for k in polygon.loop_indices:
             keep_attribute.data[k].color_srgb = (keep, 0.0, 0.0, 1.0)
-    data.normals_split_custom_set(corner_normals)
 
 
 def build_stem(mesh, stem, sides):
@@ -495,7 +511,7 @@ def build_stem(mesh, stem, sides):
             verts = [ring[j], ring[nxt], following[0]] if len(following) == 1 else \
                 [ring[j], ring[nxt], following[nxt], following[j]]
             face = mesh.faces.new(verts)
-            face.material_index = IVY_SLOTS.index(IVY_STEM)
+            face.material_index = BODY_SLOTS.index(IVY_STEM)
             face.smooth = True
 
 

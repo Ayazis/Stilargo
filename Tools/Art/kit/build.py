@@ -104,10 +104,16 @@ def remove_hidden_faces(house):
     print(f"Removed {len(hidden)} hidden faces")
 
 
-def export(house, output):
+def export(house, output, children=()):
+    """Writes the house as an FBX; `children` are objects Unity renders on their own (a ruin's ivy), parented to it."""
     output.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.object.select_all(action="DESELECT")
-    house.select_set(True)
+    for child in children:
+        child.parent = house
+        child.matrix_parent_inverse = house.matrix_world.inverted()
+    parts = (house, *children)
+    for part in parts:
+        part.select_set(True)
     bpy.ops.export_scene.fbx(
         filepath=str(output),
         use_selection=True,
@@ -119,7 +125,7 @@ def export(house, output):
         add_leaf_bones=False,
         path_mode="STRIP",
     )
-    print(f"Exported {output} with {len(house.data.polygons)} faces")
+    print(f"Exported {output} with " + ", ".join(f"{len(part.data.polygons)} faces in {part.name}" for part in parts))
 
 
 def write_chimney_tops(model):

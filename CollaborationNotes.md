@@ -14,6 +14,13 @@ Scratchpad for Ci and FL: heads-ups, shared-file changes, questions and handover
 
 ---
 
+### 2026-12-12 · FL via Claude (House 1 ruin: ivy split off the house, `docs/ivy-plan.md` steps 1-3, branch `feature/house1-ruin`)
+
+**@Ci: `MeshLodImportRule` version 14 (every model re-imports once); `GameConfig`, `GameConfigLoader`, `CityPlan`, `WorldInstaller` and `CitySpawner` got small additions; `House1Ruin.prefab` regenerated. `World.prefab` unchanged.**
+- `House1Ruin.fbx` has child objects `IvyBody` and `IvyLeavesA`; `Gameplay/City/HouseIvy` picks the variant and shares bounds with the house. New `Editor/Rendering/IvyMeshLods`.
+- New config `Ivy.json`: `isShown`, `variantsInUse` (only 1 until variants B and C are built), `leavesCastShadows`.
+- Shared kit: `kit/build.py` `export` takes optional child objects; `build_ivy` is split into `build_ivy_body` and `build_ivy_leaves`; leaves carry a second UV channel (looseness).
+
 ### 2026-12-11 · FL via Claude (House 1 ruin: ivy rework for city scale, branch `feature/house1-ruin`)
 
 **@Ci: one Player setting changed, and every model re-imports once (`MeshLodImportRule` version 13).**

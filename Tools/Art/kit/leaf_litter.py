@@ -86,5 +86,5 @@ def litter_card(middle, leaf, rng):
     axis = Vector((math.cos(yaw), math.sin(yaw), rng.uniform(-TILT, TILT))).normalized()
     across = axis.cross(UP).normalized()
     facing = across.cross(axis).normalized()
-    corners, uvs = card_corners(middle, (axis, across), rng.uniform(*CARD_LENGTH), leaf)
-    return IvyCard(corners, uvs, facing, (UP,) * 4, KEEP_LITTER)
+    shape = card_corners(middle, (axis, across), rng.uniform(*CARD_LENGTH), leaf)
+    return IvyCard(*shape, facing, (UP,) * 4, KEEP_LITTER)

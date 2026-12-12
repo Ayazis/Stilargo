@@ -261,10 +261,10 @@ def crest_card(ivy_field, crest, rng):
     across = axis.cross(side.outward).normalized()
     cell = pick_cell(rng, 1)
     height = rng.uniform(*CREST_HEIGHT)
-    corners, uvs = card_corners(side.point(s, top + CREST_RISE, CREST_OUT), (axis, across), height, cell)
+    shape = card_corners(side.point(s, top + CREST_RISE, CREST_OUT), (axis, across), height, cell)
     facing = (UP + side.outward).normalized()
     shading = (facing + UP * NORMAL_UP + jitter(rng)).normalized()
-    return IvyCard(corners, uvs, facing, (shading,) * 4, KEEP_OUTLINE, side.index)
+    return IvyCard(*shape, facing, (shading,) * 4, KEEP_OUTLINE, side.index)
 
 
 def climb_canopy(shell, rng):

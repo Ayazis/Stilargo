@@ -24,6 +24,12 @@ MASS_TILE_METRES = 2.4
 CAVITY_ALBEDO = (0.012, 0.016, 0.008)
 
 
+# How freely a card's far end moves: the ivy's leaf cards store it for the wind (kit.ivy.LOOSENESS_UV).
+HANGS_FREE = 1.0  # a hanging strand or a growing tip
+CLINGS = 0.35  # a mat held against its wall or lying on what it covers
+LIES_STILL = 0.0  # a fallen leaf
+
+
 @dataclass(frozen=True)
 class AtlasCell:
     name: str
@@ -31,6 +37,14 @@ class AtlasCell:
     row: int
     leafy: tuple
     anchor: tuple
+    looseness: float
+
+    def corner_looseness(self, grid):
+        """How loose each corner (cell u, v) of a card is: not at all at the leafy part's stem end, the cell's own
+        looseness at its far end."""
+        _, low, _, high = self.leafy
+        far = low if self.anchor[1] > 0.5 else high
+        return tuple(self.looseness if v == far else 0.0 for _, v in grid)
 
     def uv_rect(self):
         """The whole cell in atlas UVs (u0, v0, u1, v1)."""
@@ -48,12 +62,12 @@ class AtlasCell:
         return CELL_ASPECT * (lu1 - lu0) / (lv1 - lv0)
 
 
-YOUNG_MAT = AtlasCell("young_mat", 0, 1, (0.22, 0.12, 0.74, 0.96), (0.5, 0.5))
-DENSE_MAT = AtlasCell("dense_mat", 1, 1, (0.13, 0.12, 0.81, 0.95), (0.5, 0.5))
-EDGE_MAT = AtlasCell("edge_mat", 2, 1, (0.23, 0.12, 0.76, 0.97), (0.5, 0.5))
-TIP = AtlasCell("tip", 0, 0, (0.06, 0.02, 0.98, 0.99), (0.5, 0.03))
-DRAPE = AtlasCell("drape", 1, 0, (0.12, 0.03, 0.97, 0.98), (0.5, 0.97))
-LITTER = AtlasCell("litter", 2, 0, (0.0, 0.0, 1.0, 1.0), (0.5, 0.5))
+YOUNG_MAT = AtlasCell("young_mat", 0, 1, (0.22, 0.12, 0.74, 0.96), (0.5, 0.5), CLINGS)
+DENSE_MAT = AtlasCell("dense_mat", 1, 1, (0.13, 0.12, 0.81, 0.95), (0.5, 0.5), CLINGS)
+EDGE_MAT = AtlasCell("edge_mat", 2, 1, (0.23, 0.12, 0.76, 0.97), (0.5, 0.5), CLINGS)
+TIP = AtlasCell("tip", 0, 0, (0.06, 0.02, 0.98, 0.99), (0.5, 0.03), HANGS_FREE)
+DRAPE = AtlasCell("drape", 1, 0, (0.12, 0.03, 0.97, 0.98), (0.5, 0.97), HANGS_FREE)
+LITTER = AtlasCell("litter", 2, 0, (0.0, 0.0, 1.0, 1.0), (0.5, 0.5), LIES_STILL)
 LITTER_GRID = (3, 5)  # columns, rows of single leaves in the litter cell
 
 CELLS = (YOUNG_MAT, DENSE_MAT, EDGE_MAT, TIP, DRAPE, LITTER)
@@ -68,5 +82,5 @@ def litter_leaves():
         for column in range(columns):
             u0, v0, u1, v1 = column / columns, row / rows, (column + 1) / columns, (row + 1) / rows
             leaves.append(AtlasCell(f"litter_{column}_{row}", LITTER.column, LITTER.row, (u0, v0, u1, v1),
-                                    ((u0 + u1) / 2, (v0 + v1) / 2)))
+                                    ((u0 + u1) / 2, (v0 + v1) / 2), LIES_STILL))
     return tuple(leaves)
