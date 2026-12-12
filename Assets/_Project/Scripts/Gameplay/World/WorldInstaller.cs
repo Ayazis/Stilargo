@@ -99,6 +99,7 @@ namespace Stilargo.Gameplay.World
             RivalEntry = GroundPointOf(canalTown.RivalEntry);
             _dropOffPoint.position = new Vector3(PlayerEntry.x, _dropOffPoint.position.y, PlayerEntry.z);
             List<StreetProp> streetProps = new StreetFurniturePlanner(town.StreetLife).Plan(CityLayout, _seed);
+            _citySpawner.UseShowcaseCopies(config.PhotoTour.ShowcaseCopies);
             InteriorLayout startHouse = new InteriorLayoutPlanner(config.StartHouse, config.Interiors).Plan(_seed);
             CityPlan plan = new CityPlan(CityLayout, streetProps, canalTown)
                 .WithVegetation(config.Vegetation)

@@ -11,9 +11,9 @@ namespace Stilargo.Core.Audio
         public const float DefaultEffectsVolume = 0.8f;
         public const float DefaultInterfaceVolume = 0.6f;
         public const float DefaultFullVolumeDistanceMetres = 20f;
-        public const float DefaultSilentDistanceMetres = 400f;
-        public const float DefaultDistantBlendStartMetres = 70f;
-        public const float DefaultDistantBlendEndMetres = 160f;
+        public const float DefaultSilentDistanceMetres = 120f;
+        public const float DefaultDistantBlendStartMetres = 40f;
+        public const float DefaultDistantBlendEndMetres = 100f;
         public const float DefaultPitchVariation = 0.05f;
 
         public float MasterVolume { get; private set; } = DefaultMasterVolume;
@@ -22,10 +22,10 @@ namespace Stilargo.Core.Audio
 
         public float InterfaceVolume { get; private set; } = DefaultInterfaceVolume;
 
-        /// <summary>World sounds play at full volume within this distance of the camera; beyond it they fall off with the inverse of the distance.</summary>
+        /// <summary>World sounds play at full volume within this distance of the listener; beyond it they fall off with the inverse of the distance.</summary>
         public float FullVolumeDistanceMetres { get; private set; } = DefaultFullVolumeDistanceMetres;
 
-        /// <summary>World sounds fade out completely at this distance from the camera.</summary>
+        /// <summary>World sounds fade out completely at this distance from the listener, the ground point the camera looks at.</summary>
         public float SilentDistanceMetres { get; private set; } = DefaultSilentDistanceMetres;
 
         /// <summary>From here on a cue's distant recordings start to take over from its close ones.</summary>

@@ -58,6 +58,58 @@ The user plays the game as a Windows exe, not in the Unity editor. When a featur
 - Don't change Graphics/Quality/Player settings or volume profiles without logging it in `CollaborationNotes.md`.
 - Claude can't judge looks from code: after a visual change, build and ask the user to check it in the exe.
 
+## Art work: route stages to agents
+
+The main session orchestrates, talks with the user and makes the calls; each stage runs in a project agent
+(`.claude/agents/`) on a model and effort that suits it. Don't do these stages in the main session yourself.
+
+| Stage | Agent | Model / effort |
+| --- | --- | --- |
+| Planning a step, or picking up where a plan left off | `art-planner` | Opus, high |
+| One narrow measurement question about a look problem | `art-diagnoser` | Sonnet, low |
+| Finding and downloading free assets | `asset-scout` | Sonnet, medium |
+| Changing Blender build scripts, running Blender | `blender-builder` | Sonnet, high |
+| Building the exe | `unity-build` | Sonnet, low |
+| EditMode tests | `unity-tests` | Sonnet, low |
+| Photo tour: shots and performance numbers; crops and side-by-side images | `photo-tour` | Sonnet, low |
+| Judging one image, or comparing two | `art-reviewer` | Opus, low |
+
+The main session doesn't read plan docs, scripts or screenshots to do a stage's work: it passes the agent the file
+paths and section names ("Step 8 Rework and Handover in docs/post-apocalyptic-look-plan.md") and lets the agent read
+them. When an agent picks up something that was looked at before, the prompt includes the earlier conclusions and
+where their files are, so the agent doesn't redo them. One job per agent run: don't ask the reviewer for performance
+numbers. The exception is `art-reviewer`: it is a pure eye. It gets 1 image plus a review instruction, or 2 images
+(before/after, game/reference) plus what to compare, and returns a written judgement. It doesn't crop, measure or trace
+causes: `photo-tour` makes the small copies and cuts crops and side-by-side images before the call, and
+`art-diagnoser` only measures one narrow question with the links the caller names (max 8 calls). The main session
+forms the hypothesis and asks the user before any deeper investigation. Never use `general-purpose` (or any agent not in the table) for art stages: it runs on the main model
+without the lean rules. It reads an agent's report, and opens a single image only to show the user. It never runs `Unity.exe`,
+`blender.exe` or `Stilargo.exe` itself: those runs belong to `unity-build`/`unity-tests`, `blender-builder` and
+`photo-tour`.
+
+**Look levels, coarse to fine.** L1 massing, silhouette, colour/value balance and light at game camera distance; L2
+materials; L3 detail (props, edges, wear, plants). Work and review in that order: no L2 work while L1 fails, no L3
+work while L2 fails. The planner orders steps by level, `art-reviewer` stops at the first failing level and says
+"details not judged", and the main session doesn't hand the user or `blender-builder` detail fixes before the level
+above holds.
+
+Every task-list item names its agent in brackets, one agent per item, for example:
+
+- Measure wall albedo vs lit wall in the baked texture (art-diagnoser)
+- Fix the wall bake (blender-builder)
+- Build the exe (unity-build)
+- Run the House1Ruin tour (photo-tour)
+- Review the shots (art-reviewer)
+
+An item that names no agent is only for talking with the user or deciding; anything else gets routed.
+
+**One run per job, no loops.** When the user gives a job, the whole workflow runs once: plan (the user approves) →
+scout → build in Blender → build exe → tour → show the result to the user. No review step and no automatic rework
+passes in that run. If the user doesn't like the result, they say so; only then `art-reviewer` judges the shots, and
+the main session turns its verdict into suggested improvements. The user approves them before another run starts.
+Agents can't ask the user: the main session passes their questions on. Run independent agents in parallel (e.g.
+scout while planning the next step).
+
 ## Structure
 
 - Own code under `Assets/_Project/Scripts/`, split into `Core` (plain C# game logic), `Gameplay`, `UI`, `Infrastructure`, `Editor`, each with its own `.asmdef`. `Core` depends on nothing of ours.

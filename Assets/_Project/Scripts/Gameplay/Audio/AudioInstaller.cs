@@ -16,11 +16,14 @@ namespace Stilargo.Gameplay.Audio
     /// <summary>
     /// Gives the game its sound: every shot, hit and death, turret fire, claims, new fortifications, the end of the
     /// match. Volumes and the recorded takes per cue come from <c>Audio.json</c>; recordings load in the background
-    /// and replace the synthesised sounds as they arrive. List it after the combat, fortification and
+    /// and replace the synthesised sounds as they arrive. World sounds are heard from the ground point the camera looks
+    /// at, not from the camera itself. List it after the combat, fortification and
     /// hill installers, and before the HUD, which plays button clicks through <see cref="Sounds"/>.
     /// </summary>
     public sealed class AudioInstaller : Installer
     {
+        private const string ListenerName = "Focus Listener";
+
         [SerializeField] private CombatInstaller _combat;
         [SerializeField] private FortificationInstaller _fortification;
         [SerializeField] private HillRivalInstaller _hill;
@@ -38,6 +41,7 @@ namespace Stilargo.Gameplay.Audio
             }
 
             ValidateReferences();
+            HearFromCameraFocus();
             GameAudioSettings settings = context.Config.Audio;
             var random = new System.Random();
             var bank = new SoundBank(new SoundLibrary(), UnityEngine.AudioSettings.outputSampleRate, () => new VariationPicker(random, settings.PitchVariation));
@@ -59,6 +63,24 @@ namespace Stilargo.Gameplay.Audio
             context.Recruits.EnemyUnitJoined += unit => ListenToUnit(unit, SoundCue.EnemyRifleShot);
             ListenToFortifications();
             _hill.Referee.Decided += OnMatchDecided;
+        }
+
+        /// <summary>
+        /// The scene's camera carries Unity's default listener, which hears from high above and behind the view, so a
+        /// fight in the middle of the screen sounded far away and zooming changed what was heard.
+        /// </summary>
+        private void HearFromCameraFocus()
+        {
+            var cameraListener = _combat.Camera.GetComponent<AudioListener>();
+            if (cameraListener != null)
+            {
+                cameraListener.enabled = false;
+            }
+
+            var listener = new GameObject(ListenerName);
+            listener.transform.SetParent(transform, false);
+            listener.AddComponent<AudioListener>();
+            listener.AddComponent<FocusListener>().Construct(_combat.CameraRig);
         }
 
         private void ListenToUnit(CombatUnit unit, SoundCue shot)

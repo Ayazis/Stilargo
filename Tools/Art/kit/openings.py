@@ -66,6 +66,10 @@ BALCONY_DEPTH = 0.6
 BALCONY_SLAB = 0.12
 BALCONY_RAIL_HEIGHT = 0.95
 BALCONY_BAR_SPACING = 0.12
+BALCONY_RAIL_INSET = 0.04  # the railing stands this much in from the slab's front and ends
+BALCONY_TOP_RAIL = (0.045, 0.05)  # (up, out)
+BALCONY_BOTTOM_RAIL = (0.025, 0.08)  # (thickness, height above the slab)
+BALCONY_BAR = 0.018
 # A Juliet railing: this much wider than the window, this tall, standing this far off the wall.
 JULIET_REACH = 0.1
 JULIET_HEIGHT = 0.95
@@ -384,31 +388,73 @@ def weighted_choice(weights):
     return state.look_rng.choices(list(weights), weights=list(weights.values()))[0]
 
 
-def build_balcony(mesh, masonry, side, opening):
-    """A stone slab on stepped corbels in front of the French window, with an iron railing round its edge."""
+def build_balcony_structure(mesh, masonry, side, opening):
+    """A stone slab on stepped corbels in front of the French window, with an iron railing round its edge. Returns the
+    slab's width, the rail's height and how far out the front rail stands."""
+    width, top = build_balcony_slab(masonry, side, opening)
+    return build_balcony_railing(mesh, side, opening, (width, top))
+
+
+def balcony_slab_extent(opening):
+    """The balcony slab's width and the height of its top."""
     leaf = opening.width / 2 + SHUTTER_OVERLAP
-    width = opening.width + 2 * (leaf + BALCONY_SHUTTER_ROOM)
-    top = opening.bottom - 0.01
+    return opening.width + 2 * (leaf + BALCONY_SHUTTER_ROOM), opening.bottom - 0.01
+
+
+def build_balcony_slab(masonry, side, opening):
+    """The stone slab on its stepped corbels; returns its width and the height of its top."""
+    width, top = balcony_slab_extent(opening)
     side.box(masonry, opening.s, top - BALCONY_SLAB / 2, BALCONY_DEPTH / 2, (width, BALCONY_SLAB, BALCONY_DEPTH), "Stone")
+    build_balcony_corbels(masonry, side, opening)
+    return width, top
+
+
+def build_balcony_corbels(masonry, side, opening):
+    """The stepped stone corbels under the slab's ends, and the ledge under the slab."""
+    width, top = balcony_slab_extent(opening)
     state.ledges.append(Ledge(side.index, (opening.s - width / 2, opening.s + width / 2), top - BALCONY_SLAB))
     for s in (opening.s - width / 2 + 0.15, opening.s + width / 2 - 0.15):
         for k, depth in enumerate((0.45, 0.32, 0.2)):
             side.box(masonry, s, top - BALCONY_SLAB - 0.06 - 0.12 * k, depth / 2, (0.18, 0.12, depth), "Stone")
+
+
+def build_balcony_railing(mesh, side, opening, slab):
+    """The iron railing round the slab's edge (slab: its width and top); returns the slab's width, the rail's height
+    and how far out the front rail stands."""
+    width, top = slab
     rail_top = top + BALCONY_RAIL_HEIGHT
-    front = BALCONY_DEPTH - 0.04
-    side.box(mesh, opening.s, rail_top, front, (width - 0.04, 0.045, 0.05), "Iron")
-    side.box(mesh, opening.s, top + 0.08, front, (width - 0.04, 0.025, 0.025), "Iron")
-    bars = int((width - 0.04) / BALCONY_BAR_SPACING)
+    front = BALCONY_DEPTH - BALCONY_RAIL_INSET
+    run = width - BALCONY_RAIL_INSET
+    rail_up, rail_out = BALCONY_TOP_RAIL
+    bottom, bottom_h = BALCONY_BOTTOM_RAIL
+    side.box(mesh, opening.s, rail_top, front, (run, rail_up, rail_out), "Iron")
+    side.box(mesh, opening.s, top + bottom_h, front, (run, bottom, bottom), "Iron")
+    bars = int(run / BALCONY_BAR_SPACING)
     for i in range(bars + 1):
-        s = opening.s - (width - 0.04) / 2 + i * (width - 0.04) / bars
-        side.box(mesh, s, (top + rail_top) / 2, front, (0.018, rail_top - top, 0.018), "Iron")
-    for edge in (opening.s - width / 2 + 0.02, opening.s + width / 2 - 0.02):
-        side.box(mesh, edge, rail_top, front / 2, (0.05, 0.045, front), "Iron")
-        side.box(mesh, edge, top + 0.08, front / 2, (0.025, 0.025, front), "Iron")
-        d = BALCONY_BAR_SPACING
-        while d < front:
-            side.box(mesh, edge, (top + rail_top) / 2, d, (0.018, rail_top - top, 0.018), "Iron")
-            d += BALCONY_BAR_SPACING
+        s = opening.s - run / 2 + i * run / bars
+        side.box(mesh, s, (top + rail_top) / 2, front, (BALCONY_BAR, rail_top - top, BALCONY_BAR), "Iron")
+    for edge in (opening.s - run / 2, opening.s + run / 2):
+        build_balcony_return(mesh, side, edge, (top, rail_top, front))
+    return width, rail_top, front
+
+
+def build_balcony_return(mesh, side, edge, rail, material="Iron"):
+    """The railing's return from the wall to its front at `edge` along the facade; rail: the slab's top, the rail's
+    height and how far out the front rail stands."""
+    top, rail_top, front = rail
+    rail_up, rail_out = BALCONY_TOP_RAIL
+    bottom, bottom_h = BALCONY_BOTTOM_RAIL
+    side.box(mesh, edge, rail_top, front / 2, (rail_out, rail_up, front), material)
+    side.box(mesh, edge, top + bottom_h, front / 2, (bottom, bottom, front), material)
+    d = BALCONY_BAR_SPACING
+    while d < front:
+        side.box(mesh, edge, (top + rail_top) / 2, d, (BALCONY_BAR, rail_top - top, BALCONY_BAR), material)
+        d += BALCONY_BAR_SPACING
+
+
+def build_balcony(mesh, masonry, side, opening):
+    """The balcony and the planter on its railing."""
+    width, rail_top, front = build_balcony_structure(mesh, masonry, side, opening)
     # A planter hooked over the outside of the railing, its top just above the rail, as balcony boxes hang.
     planter_depth = front + BALCONY_PLANTER_GAP + BOX_DEPTH / 2
     place_flower_box(mesh, FlowerBox(side, opening.s, rail_top + BALCONY_PLANTER_RISE - BOX_HEIGHT,

@@ -34,7 +34,6 @@ namespace Stilargo.Gameplay.City
         [SerializeField] private GameObject _buildingPrefab;
         [SerializeField] private float _storeyHeight = 3f;
         [SerializeField] private float _groundThickness = 0.2f;
-        [SerializeField] private float _showcasePadMarginMetres = 4f;
         [SerializeField] private GameObject _showcaseHousePrefab;
         [SerializeField] private float _showcaseFacingDegrees = 180f;
         [SerializeField] private LandmarkMaterials _landmarkMaterials = new LandmarkMaterials();
@@ -49,6 +48,8 @@ namespace Stilargo.Gameplay.City
         private CanalBuilder _canal;
         private RoofHeights _roofs;
         private BuildingTinter _tinter;
+        private ShowcaseCopies _showcaseCopies = ShowcaseCopies.None;
+        private HashSet<Plot> _showcaseCopyPlots = new HashSet<Plot>();
 
         /// <summary>Height of one storey in metres; garrison slots and the fog's skyline use the same value.</summary>
         public float StoreyHeightMetres => _storeyHeight;
@@ -96,6 +97,15 @@ namespace Stilargo.Gameplay.City
         }
 
         /// <summary>
+        /// For a photo tour that measures a district of ruins: these buildings show the showcase house's model instead
+        /// of their own. Call before <see cref="Construct"/>.
+        /// </summary>
+        public void UseShowcaseCopies(ShowcaseCopies copies)
+        {
+            _showcaseCopies = copies ?? throw new ArgumentNullException(nameof(copies));
+        }
+
+        /// <summary>
         /// Builds the <paramref name="plan"/>, with its canal and pond water looking as <paramref name="water"/> says
         /// and each building model tinted per copy as <paramref name="variation"/> says.
         /// </summary>
@@ -120,6 +130,7 @@ namespace Stilargo.Gameplay.City
             SpawnGround(layout);
             _canal.Build(transform, layout.Width * layout.CellSize, _propModels[PropKind.RowingBoat]);
             ShowcaseSite showcase = ShowcaseHouse.Place(layout);
+            _showcaseCopyPlots = new HashSet<Plot>(_showcaseCopies.PlotsIn(layout));
             StartHouseSite startSite = plan.StartHouse?.Placement(layout.CellSize).Place(layout, plan.Town.PlayerEntry, new[] { showcase.Replaced });
             foreach (Plot plot in layout.Plots.Where(plot => !_canal.IsCanal(plot) && plot != showcase.Replaced && plot != startSite?.Replaced))
             {
@@ -128,7 +139,7 @@ namespace Stilargo.Gameplay.City
 
             SpawnStreetProps(plan.StreetProps, layout.CellSize);
             SpawnEntryMarkers(plan.Town, layout.CellSize);
-            SpawnShowcaseHouse(showcase.House, layout.CellSize);
+            SpawnShowcaseHouse(showcase, layout.CellSize);
             if (startSite != null)
             {
                 SpawnStartHouse(plan.StartHouse, startSite, layout.CellSize);
@@ -245,14 +256,11 @@ namespace Stilargo.Gameplay.City
             _props.Model(_propModels[second], new Vector3(x, 0f, roadZ - offset), FacingRotation.Of(Facing.North));
         }
 
-        // The concept-art showcase house (built in Blender by a script under Tools/Art) stands in the countryside on its own patch of cobbles.
-        private void SpawnShowcaseHouse(Plot plot, float cellSize)
+        // The concept-art showcase house (built in Blender by a script under Tools/Art), a ruin a century abandoned, stands
+        // straight on the ground of the site it took over, its own soil and rubble round its walls.
+        private void SpawnShowcaseHouse(ShowcaseSite showcase, float cellSize)
         {
-            var frame = new PlotFrame(plot, cellSize, _storeyHeight);
-            Vector3 position = frame.GroundCentre + (Vector3.down * (_groundThickness * Half));
-            GameObject pad = Instantiate(_groundPrefab, position, Quaternion.identity, transform);
-            float margin = _showcasePadMarginMetres + _showcasePadMarginMetres;
-            pad.transform.localScale = new Vector3(frame.Width + margin, _groundThickness, frame.Depth + margin);
+            var frame = new PlotFrame(showcase.House, cellSize, _storeyHeight);
             ShowcaseBuilding = Instantiate(_showcaseHousePrefab, frame.GroundCentre, Quaternion.Euler(0f, _showcaseFacingDegrees, 0f), transform);
             PropFactory.IgnoredByNavigation(ShowcaseBuilding);
         }
@@ -321,6 +329,24 @@ namespace Stilargo.Gameplay.City
             {
                 Chimneys.Add(ToNumerics(frame.GroundCentre), chimneys.WorldTops().Select(ToNumerics));
             }
+
+            if (_showcaseCopyPlots.Contains(frame.Plot))
+            {
+                StandInShowcaseCopy(model, frame);
+            }
+        }
+
+        // The building keeps its own model (its roof and chimneys stay registered for the game) but hides it under a
+        // copy of the showcase house. Plots differ in size, so copies may overlap their neighbours a little.
+        private void StandInShowcaseCopy(GameObject model, PlotFrame frame)
+        {
+            foreach (Renderer renderer in model.GetComponentsInChildren<Renderer>())
+            {
+                renderer.enabled = false;
+            }
+
+            GameObject copy = Instantiate(_showcaseHousePrefab, frame.GroundCentre, FacingRotation.Of(frame.Plot.Front), transform);
+            PropFactory.IgnoredByNavigation(copy);
         }
 
         private static System.Numerics.Vector3 ToNumerics(Vector3 point)

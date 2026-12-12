@@ -1,7 +1,8 @@
 """Downloads single-material Poly Haven CC0 models into Assets/_Project/Art/Models/Scanned/<id>/.
 
 Writes <id>.fbx plus <id>_albedo.png, <id>_normal.png (OpenGL) and <id>_mask.png (HDRP mask: R metallic, G occlusion,
-B detail mask, A smoothness) packed from Poly Haven's ARM map. Sets already present are skipped.
+B detail mask, A smoothness) packed from Poly Haven's ARM map. A cutout model (leaves, grass) keeps its coverage in the
+albedo's alpha. Sets already present are skipped.
 Usage: python -I Tools/Art/fetch_cc0_models.py [--resolution 1k] <id> [<id> ...]
 """
 import json
@@ -30,6 +31,13 @@ def image(files, key, resolution):
     return Image.open(BytesIO(fetch(entry[fmt]["url"])))
 
 
+def albedo(files, resolution):
+    colour = image(files, "Diffuse", resolution).convert("RGB")
+    if "Alpha" in files:
+        colour.putalpha(image(files, "Alpha", resolution).convert("L"))
+    return colour
+
+
 def mask_from_arm(arm):
     """Poly Haven ARM is R occlusion, G roughness, B metallic."""
     occlusion, roughness, metallic = arm.convert("RGB").split()
@@ -44,7 +52,7 @@ def download(asset, resolution):
     folder.mkdir(parents=True, exist_ok=True)
     files = json.loads(fetch(API.format(asset)))
     (folder / f"{asset}.fbx").write_bytes(fetch(files["fbx"][resolution]["fbx"]["url"]))
-    image(files, "Diffuse", resolution).convert("RGB").save(folder / f"{asset}_albedo.png")
+    albedo(files, resolution).save(folder / f"{asset}_albedo.png")
     image(files, "nor_gl", resolution).convert("RGB").save(folder / f"{asset}_normal.png")
     mask_from_arm(image(files, "arm", resolution)).save(folder / f"{asset}_mask.png")
     print(f"{asset}: done")

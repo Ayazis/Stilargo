@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 
@@ -8,8 +9,9 @@ namespace Stilargo.Editor.Rendering
     /// mortar in one plane flickered). Then each mesh gets Mesh LODs: the buildings carry hundreds of thousands of
     /// triangles and were drawn at full detail into every shadow cascade, however far away. Models whose faces all
     /// meet at hard edges get their levels from <see cref="GeometryOnlyMeshLods"/>, as Unity's generator stops there.
-    /// Characters (skinned) are left alone; meshes with leaf cards (<see cref="FoliageCards"/>) get no LODs, and the
-    /// plants on houses (<see cref="HousePlants"/>) are drawn at full detail only.
+    /// Characters (skinned) are left alone; meshes with leaf cards (<see cref="FoliageCards"/>) get no LODs, the
+    /// plants on houses (<see cref="HousePlants"/>) are drawn at full detail only, and a ruin's weeds and ivy
+    /// (<see cref="WildPlants"/>) keep a smaller share of their cards at each level, the outline first.
     /// </summary>
     public sealed class MeshLodImportRule : AssetPostprocessor
     {
@@ -17,7 +19,7 @@ namespace Stilargo.Editor.Rendering
         private const string CharactersFolder = "Assets/_Project/Art/Models/Units/";
 
         // Raise when the rule changes, so Unity re-imports the models it covers.
-        private const uint RuleVersion = 11;
+        private const uint RuleVersion = 13;
 
         public override uint GetVersion()
         {
@@ -62,6 +64,7 @@ namespace Stilargo.Editor.Rendering
 
                     GenerateLods(mesh, earlierGeometry, importer);
                     DropHousePlants(filter);
+                    KeepWildPlants(filter);
                 }
                 finally
                 {
@@ -90,6 +93,27 @@ namespace Stilargo.Editor.Rendering
             if (dropped > 0)
             {
                 Debug.Log($"{assetPath}: {dropped} plant sub-meshes drawn at full detail only.");
+            }
+        }
+
+        private void KeepWildPlants(MeshFilter filter)
+        {
+            Renderer renderer = filter.GetComponent<Renderer>();
+            if (renderer == null)
+            {
+                return;
+            }
+
+            var slotNames = new List<string>();
+            foreach (Material slot in renderer.sharedMaterials)
+            {
+                slotNames.Add(slot == null ? null : slot.name);
+            }
+
+            int thinned = WildPlants.ThinWithDistance(filter.sharedMesh, slotNames);
+            if (thinned > 0)
+            {
+                Debug.Log($"{assetPath}: {thinned} wild-plant sub-meshes thinned level by level.");
             }
         }
 
