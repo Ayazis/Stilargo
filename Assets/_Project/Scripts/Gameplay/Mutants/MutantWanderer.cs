@@ -21,6 +21,9 @@ namespace Stilargo.Gameplay.Mutants
         private MutantWander _wander;
         private MutantMind _mind;
         private float _lastHealthFraction;
+        private NavMeshAgent _agent;
+        private MutantSettings _settings;
+        private float _paceMetresPerSecond;
 
         private bool IsConstructed => _unit != null;
 
@@ -37,6 +40,16 @@ namespace Stilargo.Gameplay.Mutants
             _lastHealthFraction = unit.HealthFraction;
         }
 
+        /// <summary>
+        /// Makes the mutant shamble while it wanders and run while it chases; its agent must be at the chase speed.
+        /// </summary>
+        public void UsePaces(MutantSettings settings)
+        {
+            _settings = settings ?? throw new ArgumentNullException(nameof(settings));
+            _agent = GetComponent<NavMeshAgent>();
+            _paceMetresPerSecond = settings.MoveSpeedMetresPerSecond;
+        }
+
         private void Update()
         {
             if (!IsConstructed || !_unit.IsAlive || _unit.Orders == null)
@@ -48,9 +61,12 @@ namespace Stilargo.Gameplay.Mutants
             IUnitOrders orders = _unit.Orders;
             if (_mind.SeesPrey(_unit.Position))
             {
+                SetPace(_settings.MoveSpeedMetresPerSecond);
                 StopWandering(orders);
                 return;
             }
+
+            SetPace(_settings.WanderSpeedMetresPerSecond);
 
             if (!orders.IsIdle)
             {
@@ -66,6 +82,18 @@ namespace Stilargo.Gameplay.Mutants
             {
                 TryWalkTo(orders, destination.ToUnity());
             }
+        }
+
+        // Scaled by the ratio, not assigned: injuries and suppression have already slowed the agent's speed.
+        private void SetPace(float metresPerSecond)
+        {
+            if (Mathf.Approximately(metresPerSecond, _paceMetresPerSecond))
+            {
+                return;
+            }
+
+            _agent.speed *= metresPerSecond / _paceMetresPerSecond;
+            _paceMetresPerSecond = metresPerSecond;
         }
 
         // Shots aimed at the mutant (hit or miss) leave a threat in its suppression; turret hits only show as lost health.

@@ -1,8 +1,8 @@
 using System;
 using System.IO;
 using System.Linq;
-using Stilargo.Core.Animation;
-using Stilargo.Gameplay.Animation;
+using Stilargo.Core.Mutants;
+using Stilargo.Gameplay.Mutants;
 using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
@@ -10,130 +10,162 @@ using UnityEngine;
 namespace Stilargo.Editor.Units
 {
     /// <summary>
-    /// Builds the mutant Animator Controller from the clips inside the mutant model itself. Its rig has no hand
-    /// bones, so it cannot be Humanoid: model and clips stay Generic on their own skeleton. States are named after
-    /// <see cref="UnitPose"/> like the soldiers' controller, so <c>UnitAnimationView</c> drives both the same way;
-    /// mutants fight hand-to-hand, so "Aim" plays an attack swing and "Crouch" a plain idle.
+    /// Builds the mutant Animator Controller from the Mixamo zombie clips (Humanoid) under
+    /// <c>Art/Animations/Mixamo/Zombie/</c>. One state per <see cref="MutantPose"/>, named after it;
+    /// <see cref="MutantAnimationView"/> cross-fades between them, so the controller needs no transitions.
     /// </summary>
     public static class MutantAnimatorAsset
     {
-        private const string ModelPath = "Assets/_Project/Art/Models/Units/Mutant_01/Mutant_01.fbx";
+        private const string ClipFolder = "Assets/_Project/Art/Animations/Mixamo/Zombie";
         private const string ControllerPath = "Assets/_Project/Units/MutantAnimator.controller";
 
-        // Blender names each FBX take "<armature>|<action>"; the clips are renamed to the action alone.
-        private const char TakeNameSeparator = '|';
+        // A walk or run clip slower than this was exported in place, so its speed cannot be matched.
+        private const float SlowestMovingClipMetresPerSecond = 0.1f;
 
-        private const string IdleClip = "Idle";
-        private const string RunClip = "Run";
-        private const string AttackClip = "Idle_Attack";
+        private const string WalkClipField = "_walkClipMetresPerSecond";
+        private const string RunClipField = "_runClipMetresPerSecond";
+        private const string AttackClipField = "_attackClipSeconds";
+        private const string HitClipField = "_hitClipSeconds";
+        private const string AnimatorField = "_animator";
 
-        /// <summary>Sets the mutant model's importer to a Generic rig with looping, plainly named clips.</summary>
-        public static void ConfigureRig(ModelImporter importer)
+        /// <summary>Imports the clips and builds the controller anew.</summary>
+        public static AnimatorController Create()
         {
-            if (importer == null)
-            {
-                throw new ArgumentNullException(nameof(importer));
-            }
-
-            importer.animationType = ModelImporterAnimationType.Generic;
-            importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
-            importer.importAnimation = true;
-            ModelImporterClipAnimation[] clips = importer.defaultClipAnimations;
-            foreach (ModelImporterClipAnimation clip in clips)
-            {
-                clip.name = ActionName(clip.takeName);
-                clip.loopTime = true;
-            }
-
-            importer.clipAnimations = clips;
-        }
-
-        /// <summary>Loads the controller, creating it (or refreshing its clips) from the imported mutant model.</summary>
-        public static AnimatorController LoadOrCreate()
-        {
-            var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
-            if (controller == null)
-            {
-                controller = CreateController();
-            }
-
-            foreach (ChildAnimatorState child in controller.layers[0].stateMachine.states)
-            {
-                if (Enum.TryParse(child.state.name, out UnitPose pose))
-                {
-                    child.state.motion = LoadClip(ClipNameFor(pose));
-                }
-            }
-
-            DriveRunSpeed(controller);
-            return controller;
-        }
-
-        private static AnimatorController CreateController()
-        {
+            AssetDatabase.DeleteAsset(ControllerPath);
             Directory.CreateDirectory(Path.GetDirectoryName(ControllerPath));
             AnimatorController controller = AnimatorController.CreateAnimatorControllerAtPath(ControllerPath);
             AnimatorStateMachine states = controller.layers[0].stateMachine;
-            foreach (UnitPose pose in Enum.GetValues(typeof(UnitPose)))
+            foreach (MutantPose pose in Enum.GetValues(typeof(MutantPose)))
             {
-                states.AddState(pose.ToString());
+                AnimatorState state = states.AddState(pose.ToString());
+                state.motion = ImportClip(pose);
+                DriveSpeed(controller, state, SpeedParameterFor(pose));
+                if (pose == MutantPose.Idle)
+                {
+                    states.defaultState = state;
+                }
             }
 
-            states.defaultState = states.states.First(child => child.state.name == UnitPose.Idle.ToString()).state;
-            controller.AddParameter(new AnimatorControllerParameter
-            {
-                name = UnitAnimationView.RunSpeedParameter,
-                type = AnimatorControllerParameterType.Float,
-                defaultFloat = 1f,
-            });
+            EditorUtility.SetDirty(controller);
+            AssetDatabase.SaveAssets();
             return controller;
         }
 
-        // The run state plays at the speed the view sets, so the feet keep pace with the NavMeshAgent.
-        private static void DriveRunSpeed(AnimatorController controller)
+        /// <summary>Puts the view that drives the controller on the avatar, with the clips' measured numbers.</summary>
+        public static void AddView(GameObject avatar, Animator animator)
         {
-            AnimatorState run = controller.layers[0].stateMachine.states
-                .Select(child => child.state)
-                .First(state => state.name == UnitPose.Run.ToString());
-            run.speedParameterActive = true;
-            run.speedParameter = UnitAnimationView.RunSpeedParameter;
-            EditorUtility.SetDirty(controller);
-            AssetDatabase.SaveAssets();
+            if (avatar == null)
+            {
+                throw new ArgumentNullException(nameof(avatar));
+            }
+
+            var fields = new SerializedObject(avatar.AddComponent<MutantAnimationView>());
+            fields.FindProperty(AnimatorField).objectReferenceValue = animator;
+            fields.FindProperty(WalkClipField).floatValue = GroundSpeed(MutantPose.Walk);
+            fields.FindProperty(RunClipField).floatValue = GroundSpeed(MutantPose.Run);
+            fields.FindProperty(AttackClipField).floatValue = LoadClip(MutantPose.Attack).length;
+            fields.FindProperty(HitClipField).floatValue = LoadClip(MutantPose.Hit).length;
+            fields.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static string ClipNameFor(UnitPose pose)
+        private static void DriveSpeed(AnimatorController controller, AnimatorState state, string parameter)
+        {
+            if (parameter == null)
+            {
+                return;
+            }
+
+            controller.AddParameter(new AnimatorControllerParameter
+            {
+                name = parameter,
+                type = AnimatorControllerParameterType.Float,
+                defaultFloat = 1f,
+            });
+            state.speedParameterActive = true;
+            state.speedParameter = parameter;
+        }
+
+        private static string SpeedParameterFor(MutantPose pose)
         {
             switch (pose)
             {
-                case UnitPose.Idle:
-                case UnitPose.Crouch:
-                    return IdleClip;
-                case UnitPose.Run:
-                    return RunClip;
-                case UnitPose.Aim:
-                    return AttackClip;
+                case MutantPose.Walk:
+                    return MutantAnimationView.WalkSpeedParameter;
+                case MutantPose.Run:
+                    return MutantAnimationView.RunSpeedParameter;
+                case MutantPose.Attack:
+                    return MutantAnimationView.AttackSpeedParameter;
                 default:
-                    throw new ArgumentOutOfRangeException(nameof(pose), pose, "No mutant clip for this pose.");
+                    return null;
             }
         }
 
-        private static AnimationClip LoadClip(string clipName)
+        private static float GroundSpeed(MutantPose pose)
         {
-            AnimationClip clip = AssetDatabase.LoadAllAssetsAtPath(ModelPath)
+            Vector3 velocity = LoadClip(pose).averageSpeed;
+            float speed = new Vector2(velocity.x, velocity.z).magnitude;
+            if (speed < SlowestMovingClipMetresPerSecond)
+            {
+                throw new InvalidOperationException($"{PathFor(pose)} moves only {speed:0.00} m/s; download it without 'In Place'.");
+            }
+
+            Debug.Log($"[Mutant] {pose} clip covers {speed:0.00} m/s.");
+            return speed;
+        }
+
+        private static AnimationClip ImportClip(MutantPose pose)
+        {
+            string path = PathFor(pose);
+            if (!(AssetImporter.GetAtPath(path) is ModelImporter importer))
+            {
+                throw new InvalidOperationException($"No animation at {path}.");
+            }
+
+            importer.animationType = ModelImporterAnimationType.Human;
+            importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+            importer.materialImportMode = ModelImporterMaterialImportMode.None;
+            ModelImporterClipAnimation[] clips = importer.defaultClipAnimations;
+            foreach (ModelImporterClipAnimation clip in clips)
+            {
+                Configure(clip, pose);
+            }
+
+            importer.clipAnimations = clips;
+            importer.SaveAndReimport();
+            return LoadClip(pose);
+        }
+
+        // Root motion is discarded (applyRootMotion is off), so whatever must be seen is locked into the pose: the
+        // lunge and the fall of the standing clips. Travel stays out of the walk and run, and rotation out of the
+        // turn, because the unit itself moves and turns.
+        private static void Configure(ModelImporterClipAnimation clip, MutantPose pose)
+        {
+            clip.loopTime = pose != MutantPose.Death && pose != MutantPose.Hit;
+            clip.lockRootRotation = pose != MutantPose.Turn;
+            clip.lockRootHeightY = true;
+            clip.lockRootPositionXZ = pose != MutantPose.Walk && pose != MutantPose.Run;
+            clip.keepOriginalOrientation = true;
+            clip.keepOriginalPositionY = true;
+            clip.keepOriginalPositionXZ = true;
+        }
+
+        private static AnimationClip LoadClip(MutantPose pose)
+        {
+            string path = PathFor(pose);
+            AnimationClip clip = AssetDatabase.LoadAllAssetsAtPath(path)
                 .OfType<AnimationClip>()
-                .FirstOrDefault(asset => asset.name == clipName);
+                .FirstOrDefault(asset => !asset.name.StartsWith("__preview__", StringComparison.Ordinal));
             if (clip == null)
             {
-                throw new InvalidOperationException($"{ModelPath} has no '{clipName}' clip; was its rig configured by {nameof(ConfigureRig)}?");
+                throw new InvalidOperationException($"{path} has no animation clip.");
             }
 
             return clip;
         }
 
-        private static string ActionName(string takeName)
+        private static string PathFor(MutantPose pose)
         {
-            int separator = takeName.LastIndexOf(TakeNameSeparator);
-            return separator < 0 ? takeName : takeName.Substring(separator + 1);
+            return $"{ClipFolder}/Zombie{pose}.fbx";
         }
     }
 }

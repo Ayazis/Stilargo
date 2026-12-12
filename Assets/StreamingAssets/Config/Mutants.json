@@ -19,5 +19,9 @@
     "viewAngleDegrees": 120,
     "alertMemorySeconds": 4,
     "provokedMemorySeconds": 12,
-    "eyeHeightMetres": 1.6
+    "eyeHeightMetres": 1.6,
+    "wanderSpeedMetresPerSecond": 0.6,
+    "turnDegreesPerSecond": 180,
+    "hitReactionCooldownSeconds": 2,
+    "corpseSeconds": 8
 }

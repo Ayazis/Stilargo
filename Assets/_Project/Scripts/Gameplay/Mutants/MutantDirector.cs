@@ -111,10 +111,23 @@ namespace Stilargo.Gameplay.Mutants
             combat.UseTargetFilter(senses);
             var vitals = new SoldierVitals(Settings.MaxHealth, _setup.Injuries, _random);
             body.Construct(new CombatUnitSetup(combat, vitals, _setup.Humans).WithOrders(legs.Orders));
-            body.GetComponent<UnitAnimationView>().Construct(combat);
+            Animate(body, combat);
             AddWanderer(body, home, senses);
             _world.Registry.Register(body);
             return body;
+        }
+
+        // The fallback look (a tinted soldier) keeps the soldier's animation view.
+        private void Animate(CombatUnit body, UnitCombat combat)
+        {
+            MutantAnimationView view = body.GetComponentInChildren<MutantAnimationView>();
+            if (view == null)
+            {
+                body.GetComponent<UnitAnimationView>().Construct(combat);
+                return;
+            }
+
+            view.Construct(body, Settings);
         }
 
         private UnitCombat CreateCombat()
@@ -130,7 +143,9 @@ namespace Stilargo.Gameplay.Mutants
         {
             var wander = new MutantWander(Settings, _random, home.ToNumerics());
             var mind = new MutantMind(senses, new PreySense(_setup.Humans), _setup.Humans);
-            body.gameObject.AddComponent<MutantWanderer>().Construct(body, wander, mind);
+            MutantWanderer wanderer = body.gameObject.AddComponent<MutantWanderer>();
+            wanderer.Construct(body, wander, mind);
+            wanderer.UsePaces(Settings);
         }
 
         // Mutants bite instead of shoot, so the soldier's muzzle flash and tracer effect must not play.
