@@ -6,8 +6,8 @@ namespace Stilargo.Gameplay.Mutants
 {
     /// <summary>
     /// Dresses a cloned soldier body as a mutant: its "Avatar" child (the soldier model and rifle) is replaced by
-    /// the mutant model, and the body's animation view plays on the new model. Use on an inactive, unconstructed
-    /// body, so nothing has cached the old avatar yet.
+    /// the mutant model, which animates itself with its <see cref="MutantAnimationView"/> instead of the soldier's
+    /// view. Use on an inactive, unconstructed body, so nothing has cached the old avatar yet.
     /// </summary>
     public static class MutantAvatar
     {
@@ -37,19 +37,16 @@ namespace Stilargo.Gameplay.Mutants
             avatar.transform.SetLocalPositionAndRotation(old.localPosition, old.localRotation);
             Discard(old.gameObject);
 
-            Animator animator = avatar.GetComponentInChildren<Animator>(true);
-            if (animator == null)
+            if (avatar.GetComponent<MutantAnimationView>() == null)
             {
-                throw new InvalidOperationException($"{avatarPrefab.name} has no Animator.");
+                throw new InvalidOperationException($"{avatarPrefab.name} has no {nameof(MutantAnimationView)}; rebuild it with Stilargo > Rebuild Mutant.");
             }
 
-            UnitAnimationView view = body.GetComponent<UnitAnimationView>();
-            if (view == null)
+            UnitAnimationView soldierView = body.GetComponent<UnitAnimationView>();
+            if (soldierView != null)
             {
-                throw new InvalidOperationException($"'{body.name}' has no {nameof(UnitAnimationView)}.");
+                UnityEngine.Object.DestroyImmediate(soldierView);
             }
-
-            view.UseAvatar(animator);
         }
 
         // Destroy only runs at the end of the frame; detached and deactivated now, the old model is never copied

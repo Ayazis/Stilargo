@@ -982,3 +982,14 @@ soldier inside it. No scene, prefab or ProjectSettings change.** Plan: `docs/pha
   `_maxTiltDegrees` fields are gone (Unity drops them next time the asset is saved). Tilting now keeps the camera's
   distance to its focus (`Core/Camera/TiltDistance`), so tilting flat brings it down instead of zooming out.
   The start-house cutaway watches every living player soldier (the roster), recruits included. 1702 EditMode tests green.
+
+### 2026-12-12 · FL via Claude (Mixamo zombie mutant, branch `claude/zombie-model-014662`)
+
+The mutant is now the Mixamo "Warzombie" (Humanoid, 14,934 triangles) with zombie walk, run, idle, attack, hit
+reaction, death and turn clips; the Quaternius `Mutant_01` art is removed. The prefab keeps its name, so the scene
+is unchanged. Mutants animate through their own `MutantAnimationView` (the soldiers' `UnitAnimationView` is removed
+from the mutant body), so soldier animation work does not touch them.
+- `Mutants.json`: new `wanderSpeedMetresPerSecond` 0.6 (they chased and wandered at 3.2 before),
+  `turnDegreesPerSecond`, `hitReactionCooldownSeconds`, `corpseSeconds`.
+- A downed mutant now falls (death clip) and lies until it has bled out, instead of standing still.
+- Rebuild the prefab after changing the model or clips: `Stilargo → Rebuild Mutant`.

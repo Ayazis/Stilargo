@@ -9,7 +9,7 @@ namespace Stilargo.Editor.Units
 {
     /// <summary>
     /// Turns the avatars under <c>Art/Models/Units/&lt;name&gt;/</c> into HDRP prefabs: the Rocketbox soldiers
-    /// (Humanoid, armed with a rifle by <see cref="RifleAssets"/>) and the unarmed mutant (see <see cref="MutantAnimatorAsset"/>).
+    /// (Humanoid, armed with a rifle by <see cref="RifleAssets"/>) and the unarmed Mixamo zombie (see <see cref="MutantAnimatorAsset"/>).
     /// Each FBX material <c>&lt;m&gt;</c> is remapped to an HDRP/Lit material built from
     /// <c>Textures/&lt;m&gt;_albedo.png</c> and, when present, <c>_normal.png</c> and <c>_mask.png</c>.
     /// </summary>
@@ -20,7 +20,9 @@ namespace Stilargo.Editor.Units
         public const string PlayerAvatarC = "Military_Female_01";
         public const string EnemyAvatar = "Military_Male_02";
 
+        // The prefab keeps its first name, so the scene's reference to it survives a change of model.
         public const string MutantAvatar = "Mutant_01";
+        private const string MutantModel = "Warzombie";
 
         public static readonly string[] AllAvatars = { PlayerAvatarA, PlayerAvatarB, PlayerAvatarC, EnemyAvatar };
 
@@ -36,10 +38,17 @@ namespace Stilargo.Editor.Units
             return LoadOrCreatePrefab(avatarName, () => BuildSoldier(avatarName));
         }
 
-        /// <summary>Loads the unarmed mutant avatar prefab, building it from its own rig and clips when missing.</summary>
+        /// <summary>Loads the unarmed mutant avatar prefab, building it from the zombie model and clips when missing.</summary>
         public static GameObject LoadOrCreateMutant()
         {
             return LoadOrCreatePrefab(MutantAvatar, BuildMutant);
+        }
+
+        /// <summary>Builds the mutant prefab again over the old one, after its model or clips changed.</summary>
+        [MenuItem("Stilargo/Rebuild Mutant")]
+        public static void RebuildMutant()
+        {
+            SavePrefab(MutantAvatar, BuildMutant);
         }
 
         private static GameObject LoadOrCreatePrefab(string avatarName, Func<GameObject> build)
@@ -51,11 +60,16 @@ namespace Stilargo.Editor.Units
                 return existing;
             }
 
+            return SavePrefab(avatarName, build);
+        }
+
+        private static GameObject SavePrefab(string avatarName, Func<GameObject> build)
+        {
             Directory.CreateDirectory(PrefabFolder);
             GameObject root = build();
             try
             {
-                return PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
+                return PrefabUtility.SaveAsPrefabAsset(root, $"{PrefabFolder}/{avatarName}.prefab");
             }
             finally
             {
@@ -74,8 +88,10 @@ namespace Stilargo.Editor.Units
 
         private static GameObject BuildMutant()
         {
-            GameObject model = ImportModel(MutantAvatar, MutantAnimatorAsset.ConfigureRig);
-            return CreateRoot(MutantAvatar, model, MutantAnimatorAsset.LoadOrCreate());
+            GameObject model = ImportModel(MutantModel, ConfigureHumanoid);
+            GameObject root = CreateRoot(MutantAvatar, model, MutantAnimatorAsset.Create());
+            MutantAnimatorAsset.AddView(root, root.GetComponentInChildren<Animator>());
+            return root;
         }
 
         // The model sits under a plain root, so its scale and feet offset survive placing the prefab anywhere.
