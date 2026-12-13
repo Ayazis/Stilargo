@@ -60,10 +60,10 @@ Shader "Stilargo/FogOfWar"
         // resolution in its corner, so the pixel is scaled down to find its depth.
         float depth = LoadCameraDepth(uint2(varyings.positionCS.xy * _DepthScale));
 
-        // Leave the sky alone: there is nothing on it to hide.
+        // Sky is not part of the map, so it is as dark as the land past the edge (clear while the fog is off).
         if (depth == UNITY_RAW_FAR_CLIP_VALUE)
         {
-            return float4(0, 0, 0, 0);
+            return _OutsideColor;
         }
 
         PositionInputs posInput = GetPositionInput(varyings.positionCS.xy, _ScreenSize.zw, depth, UNITY_MATRIX_I_VP, UNITY_MATRIX_V);
