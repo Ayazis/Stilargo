@@ -9,8 +9,8 @@ namespace Stilargo.Gameplay.Fog
     /// <summary>
     /// Paints the visibility grid into a texture that a full-screen pass lays over the rendered frame. Unseen cells
     /// are black (nothing shows, not even the map), explored cells out of view are in shadow (the map shows dimmed,
-    /// units there are hidden by <see cref="FogHideable"/>), visible cells are clear. The pass softens the edges
-    /// between cells and fades from the previous fog state to the newest one between refreshes.
+    /// units there are hidden by <see cref="FogHideable"/>), visible cells are clear. Everything that is not map,
+    /// the sky included, is black too. The pass softens the edges between cells and fades from the previous fog state to the newest one between refreshes.
     /// </summary>
     public sealed class FogOverlay : MonoBehaviour
     {
