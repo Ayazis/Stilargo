@@ -39,19 +39,25 @@ namespace Stilargo.Gameplay.Intel
 
         public void Draw(Vector3 centre, float radiusMetres, float widthMetres, Color color)
         {
-            if (_used == _rings.Count)
-            {
-                _rings.Add(CreateRing());
-            }
-
-            LineRenderer ring = _rings[_used++];
             for (int i = 0; i < SegmentCount; i++)
             {
                 float angle = FullTurnRadians * i / SegmentCount;
                 _points[i] = centre + new Vector3(Mathf.Cos(angle) * radiusMetres, 0f, Mathf.Sin(angle) * radiusMetres);
             }
 
-            ring.SetPositions(_points);
+            DrawLoop(_points, widthMetres, color);
+        }
+
+        public void DrawLoop(Vector3[] points, float widthMetres, Color color)
+        {
+            if (_used == _rings.Count)
+            {
+                _rings.Add(CreateRing());
+            }
+
+            LineRenderer ring = _rings[_used++];
+            ring.positionCount = points.Length;
+            ring.SetPositions(points);
             ring.widthMultiplier = widthMetres;
             _propertyBlock.SetColor(UnlitColorId, color);
             ring.SetPropertyBlock(_propertyBlock);
@@ -78,7 +84,6 @@ namespace Stilargo.Gameplay.Intel
             LineRenderer ring = ringObject.AddComponent<LineRenderer>();
             ring.loop = true;
             ring.useWorldSpace = true;
-            ring.positionCount = SegmentCount;
             ring.sharedMaterial = _material;
             ring.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             ring.receiveShadows = false;

@@ -6,7 +6,7 @@ namespace Stilargo.Gameplay.Mutants
 {
     /// <summary>
     /// Passes each new mutant on to the target lists and keeps a list of the living ones, so the AI can watch for
-    /// them. Dead mutants are dropped when the next one joins.
+    /// them. Only final death removes one, so a knocked-out mutant stays registered until it wakes.
     /// </summary>
     public sealed class LiveMutantList : IMutantTargetRegistry
     {
@@ -18,14 +18,14 @@ namespace Stilargo.Gameplay.Mutants
             _inner = inner ?? throw new ArgumentNullException(nameof(inner));
         }
 
-        /// <summary>The mutants that joined; readers skip any that died since.</summary>
+        /// <summary>Readers skip downed or unconscious mutants while they cannot act.</summary>
         public IReadOnlyList<ICombatTarget> Mutants => _mutants;
 
         public void Register(ICombatTarget mutant)
         {
             _inner.Register(mutant);
-            _mutants.RemoveAll(existing => !existing.IsAlive);
             _mutants.Add(mutant);
+            mutant.Died += () => _mutants.Remove(mutant);
         }
     }
 }

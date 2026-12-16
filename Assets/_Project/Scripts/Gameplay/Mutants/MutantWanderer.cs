@@ -16,6 +16,8 @@ namespace Stilargo.Gameplay.Mutants
     public sealed class MutantWanderer : MonoBehaviour
     {
         private const float DestinationSnapMetres = 4f;
+        private const float SearchRepathMetres = 0.75f;
+        private const float FullTurnDegrees = 360f;
 
         private CombatUnit _unit;
         private MutantWander _wander;
@@ -24,6 +26,24 @@ namespace Stilargo.Gameplay.Mutants
         private NavMeshAgent _agent;
         private MutantSettings _settings;
         private float _paceMetresPerSecond;
+        private Vector3? _investigating;
+        private Renderer _ring;
+        private MaterialPropertyBlock _tint;
+
+        public MutantMind Mind => _mind;
+        public Vector3 Feet => _ring.transform.position;
+        public bool CanKnockOut => _unit != null && _unit.IsAlive && _mind.IsUnaware;
+
+        public bool TryKnockOut()
+        {
+            if (!CanKnockOut)
+            {
+                return false;
+            }
+
+            _unit.Vitals.KnockOut(_settings.KnockOutSeconds);
+            return true;
+        }
 
         private bool IsConstructed => _unit != null;
 
@@ -38,6 +58,16 @@ namespace Stilargo.Gameplay.Mutants
             _wander = wander ?? throw new ArgumentNullException(nameof(wander));
             _mind = mind ?? throw new ArgumentNullException(nameof(mind));
             _lastHealthFraction = unit.HealthFraction;
+            _ring = MutantLook.GroundRingOf(unit.gameObject);
+            _tint = new MaterialPropertyBlock();
+        }
+
+        public void Hear(System.Numerics.Vector3 point, float radiusMetres)
+        {
+            if (_unit != null && _unit.IsAlive)
+            {
+                _mind.Hear(_unit.Position, point, radiusMetres);
+            }
         }
 
         /// <summary>
@@ -58,16 +88,30 @@ namespace Stilargo.Gameplay.Mutants
             }
 
             UpdateSenses();
+            _mind.Tick(_unit.Position, Time.deltaTime);
+            MutantLook.ShowAlertness(_ring, _tint, _mind);
             IUnitOrders orders = _unit.Orders;
-            if (_mind.SeesPrey(_unit.Position))
+            if (_mind.IsChasing)
             {
+                _investigating = null;
                 SetPace(_settings.MoveSpeedMetresPerSecond);
                 StopWandering(orders);
                 return;
             }
 
-            SetPace(_settings.WanderSpeedMetresPerSecond);
+            if (_mind.IsSearching)
+            {
+                Investigate(orders);
+                return;
+            }
 
+            if (_investigating.HasValue)
+            {
+                StopWandering(orders);
+                _investigating = null;
+            }
+
+            SetPace(_settings.WanderSpeedMetresPerSecond);
             if (!orders.IsIdle)
             {
                 return;
@@ -81,6 +125,25 @@ namespace Stilargo.Gameplay.Mutants
             if (_wander.TryNextDestination(Time.deltaTime, out System.Numerics.Vector3 destination))
             {
                 TryWalkTo(orders, destination.ToUnity());
+            }
+        }
+
+        // A noise can change the destination halfway through a patrol. Once there, look around.
+        private void Investigate(IUnitOrders orders)
+        {
+            float speed = Mathf.Lerp(_settings.WanderSpeedMetresPerSecond, _settings.MoveSpeedMetresPerSecond, _mind.Suspicion);
+            SetPace(speed);
+            Vector3 point = _mind.SearchPoint.ToUnity();
+            if (!_investigating.HasValue || Vector3.Distance(_investigating.Value, point) > SearchRepathMetres)
+            {
+                _investigating = point;
+                TryWalkTo(orders, point);
+                return;
+            }
+
+            if (orders.IsIdle)
+            {
+                transform.Rotate(Vector3.up, FullTurnDegrees * Time.deltaTime / _settings.SearchSeconds);
             }
         }
 
@@ -100,7 +163,6 @@ namespace Stilargo.Gameplay.Mutants
         private void UpdateSenses()
         {
             MutantSenses senses = _mind.Senses;
-            senses.Tick(Time.deltaTime);
             senses.Face(transform.forward.ToNumerics());
             bool wasHurt = _unit.HealthFraction < _lastHealthFraction;
             _lastHealthFraction = _unit.HealthFraction;

@@ -49,6 +49,15 @@ namespace Stilargo.Core.Hud
         /// <summary>Status, rooms and territory of the focused building; null until <see cref="WithBuildingReport"/>, and then not shown.</summary>
         public BuildingReport BuildingReport { get; private set; }
 
+        public RoomSearchMenu RoomSearchMenu { get; private set; }
+
+        public HudContent WithRoomSearch(RoomSearchMenu menu)
+        {
+            HudContent copy = (HudContent)MemberwiseClone();
+            copy.RoomSearchMenu = menu ?? throw new ArgumentNullException(nameof(menu));
+            return copy;
+        }
+
         public HudContent WithSettings(HudSettings settings)
         {
             HudContent copy = (HudContent)MemberwiseClone();

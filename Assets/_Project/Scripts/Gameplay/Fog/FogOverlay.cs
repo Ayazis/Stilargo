@@ -29,6 +29,7 @@ namespace Stilargo.Gameplay.Fog
         [SerializeField] private Color32 _outsideColor = new Color32(5, 5, 6, 255);
         [SerializeField] private Material _screenMaterial;
 
+        private InteriorFogMap _interior;
         private Material _material;
         private IFogView _grid;
         private readonly FogFade _fade = new FogFade();
@@ -70,6 +71,16 @@ namespace Stilargo.Gameplay.Fog
             Repaint();
         }
 
+        public void ShowInterior(InteriorFog fog, Interiors.StartHouse house)
+        {
+            _interior = new InteriorFogMap(fog, house, _colorByState);
+        }
+
+        private void LateUpdate()
+        {
+            _interior?.UpdateFloor(_material, _grid);
+        }
+
         private void OnEnable()
         {
             if (_grid == null)
@@ -104,6 +115,7 @@ namespace Stilargo.Gameplay.Fog
 
         private void OnDestroy()
         {
+            _interior?.Dispose();
             if (_material != null)
             {
                 Destroy(_material);
@@ -159,6 +171,7 @@ namespace Stilargo.Gameplay.Fog
         // The newest state goes into the older texture, which then becomes the newest: the pass fades between them.
         private void Repaint()
         {
+            _interior?.Repaint();
             _grid.CopyStatesTo(_states);
             for (int i = 0; i < _states.Length; i++)
             {

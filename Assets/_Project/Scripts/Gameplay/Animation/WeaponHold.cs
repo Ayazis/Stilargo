@@ -49,13 +49,6 @@ namespace Stilargo.Gameplay.Animation
         private float _flashRemaining;
         private bool _isSubscribed;
 
-        /// <summary>Puts the rifle away for good, for a soldier who has no gun.</summary>
-        public void Stow()
-        {
-            _rifle.gameObject.SetActive(false);
-            enabled = false;
-        }
-
         /// <summary>The barrel tip, where tracers start.</summary>
         public Transform Muzzle => _muzzle;
 
@@ -110,6 +103,16 @@ namespace Stilargo.Gameplay.Animation
 
         private void LateUpdate()
         {
+            if (IsConstructed && _rifle.gameObject.activeSelf != _combat.IsArmed)
+            {
+                _rifle.gameObject.SetActive(_combat.IsArmed);
+            }
+
+            if (!_rifle.gameObject.activeSelf)
+            {
+                return;
+            }
+
             _recoil.Tick(Time.deltaTime);
             HoldInHands();
             UpdateFlash();

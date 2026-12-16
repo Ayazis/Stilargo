@@ -15,6 +15,7 @@ namespace Stilargo.Core.Injuries
 
         private readonly InjurySettings _settings;
         private readonly IRandomSource _random;
+        private float _unconsciousSeconds;
 
         public SoldierVitals(float maxHealth, InjurySettings settings, IRandomSource random)
         {
@@ -56,6 +57,26 @@ namespace Stilargo.Core.Injuries
 
         public bool IsDown => State == InjuryState.Down;
 
+        public bool IsUnconscious => _unconsciousSeconds > 0f;
+
+        /// <summary>Incapacitation uses the same pose and navigation shutdown as a fall, without injury or bleeding.</summary>
+        public void KnockOut(float durationSeconds)
+        {
+            if (!(durationSeconds > 0f) || float.IsInfinity(durationSeconds))
+            {
+                throw new ArgumentOutOfRangeException(nameof(durationSeconds));
+            }
+
+            if (!IsAlive)
+            {
+                throw new InvalidOperationException("Only an active unit can be knocked out.");
+            }
+
+            _unconsciousSeconds = durationSeconds;
+            SetState(InjuryState.Down);
+            Downed?.Invoke();
+        }
+
         public float HitChanceMultiplier => Site == InjurySite.Arm ? _settings.ArmInjuryHitChanceMultiplier : NoEffect;
 
         public float MoveSpeedMultiplier => Site == InjurySite.Leg ? _settings.LegInjuryMoveSpeedMultiplier : NoEffect;
@@ -93,6 +114,20 @@ namespace Stilargo.Core.Injuries
             if (!(bleedMultiplier >= 0f && bleedMultiplier <= NoEffect))
             {
                 throw new ArgumentOutOfRangeException(nameof(bleedMultiplier), bleedMultiplier, "Bleed multiplier must be in [0, 1].");
+            }
+
+            if (IsUnconscious)
+            {
+                if (deltaSeconds >= _unconsciousSeconds)
+                {
+                    Rescue();
+                }
+                else
+                {
+                    _unconsciousSeconds -= deltaSeconds;
+                }
+
+                return;
             }
 
             if (IsDown)
@@ -134,7 +169,15 @@ namespace Stilargo.Core.Injuries
                 throw new InvalidOperationException($"Only a downed soldier can be rescued, not one that is {State}.");
             }
 
-            Current = Max * _settings.RescuedHealthFraction;
+            if (IsUnconscious)
+            {
+                _unconsciousSeconds = 0f;
+            }
+            else
+            {
+                Current = Max * _settings.RescuedHealthFraction;
+            }
+
             UpdateStateFromHealth();
             Rescued?.Invoke();
         }

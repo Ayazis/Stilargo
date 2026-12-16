@@ -50,6 +50,13 @@ namespace Stilargo.Gameplay.Interiors
             return Corner(cell, floor) + new Vector3(CellMetres * Half, 0f, CellMetres * Half);
         }
 
+        /// <summary>The layout cell under a world point. Points beyond the walls stay outside the grid.</summary>
+        public GridPosition CellOf(Vector3 point)
+        {
+            Vector3 local = point - Origin;
+            return new GridPosition(Mathf.FloorToInt(local.x / CellMetres), Mathf.FloorToInt(local.z / CellMetres));
+        }
+
         /// <summary>The middle of a rectangle of cells on a floor's surface.</summary>
         public Vector3 AreaCentre(GridRect area, int floor)
         {

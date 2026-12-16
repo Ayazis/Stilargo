@@ -10,6 +10,7 @@ namespace Stilargo.Core.Interiors.Layout
     public sealed class StartHouseSettings
     {
         public const float DefaultCellMetres = 0.5f;
+        public const float DefaultRifleChancePerRoom = 0.25f;
         public const float DefaultStoreyHeightMetres = 3.5f;
         public const int DefaultWidthCells = 36;
         public const int DefaultDepthCells = 28;
@@ -33,6 +34,19 @@ namespace Stilargo.Core.Interiors.Layout
         private const float MaxStairRisePerRun = 1f;
 
         public float CellMetres { get; private set; } = DefaultCellMetres;
+
+        public float RifleChancePerRoom { get; private set; } = DefaultRifleChancePerRoom;
+
+        public StartHouseSettings WithRifleChance(float chance)
+        {
+            if (!(chance >= 0f && chance <= 1f))
+            {
+                throw new ArgumentOutOfRangeException(nameof(chance), chance, "Rifle chance must be between zero and one.");
+            }
+
+            RifleChancePerRoom = chance;
+            return this;
+        }
 
         public float StoreyHeightMetres { get; private set; } = DefaultStoreyHeightMetres;
 

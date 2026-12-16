@@ -1,11 +1,14 @@
 using System;
+using System.Collections.Generic;
 using Stilargo.Core.Combat;
 using Stilargo.Core.Combat.Stances;
 using Stilargo.Core.Combat.Targeting;
 using Stilargo.Core.Injuries;
 using Stilargo.Core.Mutants;
 using Stilargo.Gameplay.Animation;
+using Stilargo.Gameplay.City;
 using Stilargo.Gameplay.Combat;
+using Stilargo.Gameplay.Interiors;
 using Stilargo.Gameplay.Units;
 using UnityEngine;
 using UnityEngine.AI;
@@ -27,6 +30,7 @@ namespace Stilargo.Gameplay.Mutants
         private MutantPopulation _population;
         private IRandomSource _random;
         private int _aliveGroupCount;
+        private readonly List<MutantWanderer> _listeners = new List<MutantWanderer>();
 
         public int AliveGroupCount => _aliveGroupCount;
 
@@ -57,6 +61,38 @@ namespace Stilargo.Gameplay.Mutants
             _random = new SystemRandomSource();
         }
 
+        public void MakeNoise(System.Numerics.Vector3 point, float radiusMetres)
+        {
+            foreach (MutantWanderer listener in _listeners)
+            {
+                if (listener != null)
+                {
+                    listener.Hear(point, radiusMetres);
+                }
+            }
+        }
+
+        public void HearGunshot(System.Numerics.Vector3 point)
+        {
+            MakeNoise(point, Settings.GunshotRadiusMetres);
+        }
+
+        /// <summary>One-time sentries. Clearing the house never causes another group to spawn in it.</summary>
+        public void GuardHouse(StartHouse house)
+        {
+            if (Settings.HousePatrolMetres <= 0f || Settings.StartGroupCount == 0)
+            {
+                return;
+            }
+
+            var posts = new HousePatrols(house, Settings.HousePatrolMetres);
+            foreach (var route in posts.Routes())
+            {
+                var guard = new MutantWander(Settings, _random, route.home.ToNumerics()).PatrolTo(route.post.ToNumerics());
+                SpawnMutant(route.home, guard);
+            }
+        }
+
         private void Update()
         {
             if (!IsConstructed)
@@ -85,7 +121,8 @@ namespace Stilargo.Gameplay.Mutants
             int size = UnityEngine.Random.Range(Settings.MinGroupSize, Settings.MaxGroupSize + 1);
             for (int member = 0; member < size; member++)
             {
-                group.Add(SpawnMutant(home, RingOffset(member, size)));
+                var wander = new MutantWander(Settings, _random, home.ToNumerics());
+                group.Add(SpawnMutant(home + RingOffset(member, size), wander));
             }
 
             _aliveGroupCount++;
@@ -98,21 +135,24 @@ namespace Stilargo.Gameplay.Mutants
             return new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * GroupSpacingMetres;
         }
 
-        private CombatUnit SpawnMutant(Vector3 home, Vector3 offset)
+        private CombatUnit SpawnMutant(Vector3 position, MutantWander wander)
         {
-            CombatUnit body = _world.Bodies.Create(home + offset);
+            CombatUnit body = _world.Bodies.Create(position);
             HideHitEffect(body);
-            body.GetComponent<NavMeshAgent>().speed = Settings.MoveSpeedMetresPerSecond;
+            NavMeshAgent agent = body.GetComponent<NavMeshAgent>();
+            agent.speed = Settings.MoveSpeedMetresPerSecond;
+            agent.areaMask &= ~CanalFerry.AreaMask;
 
             AutonomousUnit legs = body.GetComponent<AutonomousUnit>();
             legs.Construct();
             var senses = new MutantSenses(Settings, _world.SightLine, _world.Shelters);
+            var mind = new MutantMind(senses, Settings, _setup.Humans);
             UnitCombat combat = CreateCombat();
-            combat.UseTargetFilter(senses);
+            combat.UseTargetFilter(mind);
             var vitals = new SoldierVitals(Settings.MaxHealth, _setup.Injuries, _random);
             body.Construct(new CombatUnitSetup(combat, vitals, _setup.Humans).WithOrders(legs.Orders));
             Animate(body, combat);
-            AddWanderer(body, home, senses);
+            AddWanderer(body, wander, mind);
             _world.Registry.Register(body);
             return body;
         }
@@ -139,13 +179,13 @@ namespace Stilargo.Gameplay.Mutants
             return combat;
         }
 
-        private void AddWanderer(CombatUnit body, Vector3 home, MutantSenses senses)
+        private void AddWanderer(CombatUnit body, MutantWander wander, MutantMind mind)
         {
-            var wander = new MutantWander(Settings, _random, home.ToNumerics());
-            var mind = new MutantMind(senses, new PreySense(_setup.Humans), _setup.Humans);
             MutantWanderer wanderer = body.gameObject.AddComponent<MutantWanderer>();
             wanderer.Construct(body, wander, mind);
             wanderer.UsePaces(Settings);
+            _listeners.RemoveAll(other => other == null);
+            _listeners.Add(wanderer);
         }
 
         // Mutants bite instead of shoot, so the soldier's muzzle flash and tracer effect must not play.

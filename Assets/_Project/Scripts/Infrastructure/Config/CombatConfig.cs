@@ -23,6 +23,19 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private float corpseSeconds = CombatSettings.DefaultCorpseSeconds;
         [SerializeField] private bool startingSoldiersAreArmed = true;
 
+        [SerializeField] private float walkNoiseMetres = StealthSettings.DefaultWalkNoise;
+        [SerializeField] private float jogNoiseMetres = StealthSettings.DefaultJogNoise;
+        [SerializeField] private float crouchNoiseMetres = StealthSettings.DefaultCrouchNoise;
+        [SerializeField] private float crouchSpeedMultiplier = StealthSettings.DefaultCrouchSpeed;
+        [SerializeField] private float crouchVisibilityMultiplier = StealthSettings.DefaultCrouchVisibility;
+        [SerializeField] private float proneNoiseMetres = StealthSettings.DefaultProneNoise;
+        [SerializeField] private float proneSpeedMultiplier = StealthSettings.DefaultProneSpeed;
+        [SerializeField] private float proneVisibilityMultiplier = StealthSettings.DefaultProneVisibility;
+        [SerializeField] private float knockOutReachMetres = StealthSettings.DefaultKnockOutReach;
+        [SerializeField] private float throwRangeMetres = StealthSettings.DefaultThrowRange;
+        [SerializeField] private float lureNoiseMetres = StealthSettings.DefaultLureNoise;
+        [SerializeField] private float lureCooldownSeconds = StealthSettings.DefaultLureCooldown;
+
         public static CombatSettings Load()
         {
             return ConfigFile.Read<CombatConfig>(FileName).ToSettings();
@@ -32,7 +45,14 @@ namespace Stilargo.Infrastructure.Config
         {
             try
             {
+                var stealth = new StealthSettings()
+                    .WithFootsteps(walkNoiseMetres, jogNoiseMetres)
+                    .WithCrouch(crouchSpeedMultiplier, crouchVisibilityMultiplier, crouchNoiseMetres)
+                    .WithProne(proneSpeedMultiplier, proneVisibilityMultiplier, proneNoiseMetres)
+                    .WithKnockOutReach(knockOutReachMetres)
+                    .WithDistraction(throwRangeMetres, lureNoiseMetres, lureCooldownSeconds);
                 CombatSettings settings = new CombatSettings()
+                    .WithStealth(stealth)
                     .WithSides(player.ToSettings(PlayerSection), enemy.ToSettings(EnemySection))
                     .WithPlayerMoveSpeed(playerMoveSpeedMetresPerSecond)
                     .WithPlayerJogSpeed(playerJogSpeedMetresPerSecond)

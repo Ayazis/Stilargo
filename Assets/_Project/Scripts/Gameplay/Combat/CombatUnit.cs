@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Stilargo.Core.Combat;
 using Stilargo.Core.Injuries;
 using Stilargo.Core.Orders;
+using Stilargo.Core.Mutants;
 using Stilargo.Core.Soldiers;
 using Stilargo.Gameplay.Units;
 using UnityEngine;
@@ -16,7 +17,7 @@ namespace Stilargo.Gameplay.Combat
     /// it stops moving and fighting and bleeds out unless it is rescued.
     /// </summary>
     [RequireComponent(typeof(NavMeshAgent))]
-    public sealed class CombatUnit : MonoBehaviour, ICombatTarget
+    public sealed class CombatUnit : MonoBehaviour, ICombatTarget, IStealthTarget
     {
         // Covers a pivot at the body's centre, about a metre above the NavMesh, plus some slack.
         private const float NavMeshSampleRadius = 2f;
@@ -68,6 +69,12 @@ namespace Stilargo.Gameplay.Combat
         public bool CanWalk => _agent != null && _agent.enabled;
 
         public System.Numerics.Vector3 Position => transform.position.ToNumerics();
+
+        public float VisibilityMultiplier => IsConstructed ? _combat.Movement.VisibilityMultiplier : NoEffect;
+
+        public float NoiseRadiusMetres => IsAlive && CanWalk && _agent.isOnNavMesh
+            ? _combat.Movement.Footsteps(_agent.velocity.magnitude, _agent.speed / _appliedSpeedMultiplier)
+            : 0f;
 
         public float HealthFraction => _vitals.Fraction;
 
@@ -221,7 +228,7 @@ namespace Stilargo.Gameplay.Combat
         private void ApplyModifiers()
         {
             float hitChance = NoEffect;
-            float speed = _orders != null && _orders.IsJogging ? _jogSpeedMultiplier : NoEffect;
+            float speed = _combat.Movement.SpeedMultiplier(_orders != null && _orders.IsJogging ? _jogSpeedMultiplier : NoEffect);
             foreach (IImpairment impairment in _impairments)
             {
                 hitChance *= impairment.HitChanceMultiplier;
@@ -271,6 +278,12 @@ namespace Stilargo.Gameplay.Combat
                 return;
             }
 
+            // ResetPath would instantly finish a crossing. Let the boat own movement until disembarkation.
+            if (_agent.isOnOffMeshLink)
+            {
+                return;
+            }
+
             switch (command.Action)
             {
                 case CombatCommandAction.MoveTo:
@@ -316,6 +329,11 @@ namespace Stilargo.Gameplay.Combat
 
         private void OnDowned()
         {
+            if (_agent.enabled && _agent.isOnOffMeshLink)
+            {
+                City.CanalFerry.PutAshore(_agent);
+            }
+
             // Listeners (garrison, lists) act while the agent is still on, so a garrisoned unit can step out first.
             Downed?.Invoke();
             if (_orders != null)

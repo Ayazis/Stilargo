@@ -49,7 +49,8 @@ namespace Stilargo.Core.Combat
                 return false;
             }
 
-            return _visibility.IsVisible(to);
+            return _visibility.IsVisible(to)
+                && (!(_visibility is IInteriorVisibility interior) || interior.HasClearPath(from, to));
         }
     }
 }

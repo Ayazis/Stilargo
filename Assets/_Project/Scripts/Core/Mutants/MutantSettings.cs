@@ -145,6 +145,14 @@ namespace Stilargo.Core.Mutants
         public const float DefaultAlertMemorySeconds = 4f;
         public const float DefaultProvokedMemorySeconds = 12f;
         public const float DefaultEyeHeightMetres = 1.6f;
+        public const float DefaultCloseAwarenessMetres = 1.5f;
+        public const float DefaultDetectionSeconds = 1.6f;
+        public const float DefaultSearchSeconds = 10f;
+        public const float DefaultGunshotRadiusMetres = 40f;
+        public const float DefaultObstructedNoiseFraction = 0.45f;
+        public const float DefaultNoiseSuspicion = 0.35f;
+        public const float DefaultHousePatrolMetres = 3f;
+        public const float DefaultKnockOutSeconds = 30f;
 
         private const float FullCircleDegrees = 360f;
 
@@ -159,6 +167,60 @@ namespace Stilargo.Core.Mutants
 
         /// <summary>How high a mutant's eyes are: obstacles at least this tall block its view.</summary>
         public float EyeHeightMetres { get; private set; } = DefaultEyeHeightMetres;
+
+        public float CloseAwarenessMetres { get; private set; } = DefaultCloseAwarenessMetres;
+        public float DetectionSeconds { get; private set; } = DefaultDetectionSeconds;
+        public float SearchSeconds { get; private set; } = DefaultSearchSeconds;
+        public float GunshotRadiusMetres { get; private set; } = DefaultGunshotRadiusMetres;
+        public float ObstructedNoiseFraction { get; private set; } = DefaultObstructedNoiseFraction;
+        public float NoiseSuspicion { get; private set; } = DefaultNoiseSuspicion;
+        public float HousePatrolMetres { get; private set; } = DefaultHousePatrolMetres;
+        public float KnockOutSeconds { get; private set; } = DefaultKnockOutSeconds;
+
+        public MutantSettings WithKnockOutDuration(float seconds)
+        {
+            RequirePositive(seconds, nameof(seconds));
+            KnockOutSeconds = seconds;
+            return this;
+        }
+
+        public MutantSettings WithDetection(float closeAwarenessMetres, float detectionSeconds, float searchSeconds)
+        {
+            RequireNonNegative(closeAwarenessMetres, nameof(closeAwarenessMetres));
+            RequirePositive(detectionSeconds, nameof(detectionSeconds));
+            RequirePositive(searchSeconds, nameof(searchSeconds));
+            CloseAwarenessMetres = closeAwarenessMetres;
+            DetectionSeconds = detectionSeconds;
+            SearchSeconds = searchSeconds;
+            return this;
+        }
+
+        public MutantSettings WithHearing(float gunshotRadiusMetres, float obstructedNoiseFraction, float noiseSuspicion)
+        {
+            RequireNonNegative(gunshotRadiusMetres, nameof(gunshotRadiusMetres));
+            if (!(obstructedNoiseFraction >= 0f && obstructedNoiseFraction <= 1f))
+            {
+                throw new ArgumentOutOfRangeException(nameof(obstructedNoiseFraction));
+            }
+
+            if (!(noiseSuspicion >= 0f && noiseSuspicion < 1f))
+            {
+                throw new ArgumentOutOfRangeException(nameof(noiseSuspicion));
+            }
+
+            GunshotRadiusMetres = gunshotRadiusMetres;
+            ObstructedNoiseFraction = obstructedNoiseFraction;
+            NoiseSuspicion = noiseSuspicion;
+            return this;
+        }
+
+        /// <summary>Zero disables the two opening patrols.</summary>
+        public MutantSettings WithHousePatrol(float metres)
+        {
+            RequireNonNegative(metres, nameof(metres));
+            HousePatrolMetres = metres;
+            return this;
+        }
 
         public MutantSettings WithSenses(float viewAngleDegrees, float alertMemorySeconds, float provokedMemorySeconds)
         {

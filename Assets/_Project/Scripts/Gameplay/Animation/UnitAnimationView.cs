@@ -55,7 +55,6 @@ namespace Stilargo.Gameplay.Animation
         private StrideBlend _stride;
         private float _lastShotTime = float.NegativeInfinity;
         private string _stateName = UnitPose.Idle.ToString();
-        private bool _isArmed = true;
         private bool _isSubscribed;
 
         /// <summary>The avatar that is seen; it stays behind as a body when the unit dies.</summary>
@@ -99,12 +98,6 @@ namespace Stilargo.Gameplay.Animation
             _runClipMetresPerSecond = DefaultRunClipMetresPerSecond;
         }
 
-        /// <summary>For a soldier who has no gun: its arms hang and swing instead of holding one.</summary>
-        public void DropRifle()
-        {
-            _isArmed = false;
-        }
-
         public void Construct(UnitCombat combat)
         {
             if (IsConstructed)
@@ -132,7 +125,7 @@ namespace Stilargo.Gameplay.Animation
             MatchRunToSpeed(speed);
             UnitPose pose = _picker.Pick(CurrentInput(speed));
             FadeUpperBody(pose);
-            string stateName = UnitPoseState.NameFor(pose, _isArmed);
+            string stateName = UnitPoseState.NameFor(pose, _combat.IsArmed);
             if (stateName == _stateName)
             {
                 return;
@@ -170,7 +163,7 @@ namespace Stilargo.Gameplay.Animation
                 return;
             }
 
-            float goal = _isArmed && pose == UnitPose.Run ? 1f : 0f;
+            float goal = _combat.IsArmed && pose == UnitPose.Run ? 1f : 0f;
             float step = Time.deltaTime / Mathf.Max(_crossFadeSeconds, Time.deltaTime);
             _animator.SetLayerWeight(UpperBodyLayer, Mathf.MoveTowards(_animator.GetLayerWeight(UpperBodyLayer), goal, step));
         }
@@ -182,7 +175,7 @@ namespace Stilargo.Gameplay.Animation
 
         private UnitPoseInput CurrentInput(float speedMetresPerSecond)
         {
-            bool isInCover = _combat.Protection.HitChanceMultiplier < 1f;
+            bool isInCover = _combat.Movement.IsSneaking || _combat.Protection.HitChanceMultiplier < 1f;
             return new UnitPoseInput(speedMetresPerSecond, Time.time - _lastShotTime, isInCover);
         }
 

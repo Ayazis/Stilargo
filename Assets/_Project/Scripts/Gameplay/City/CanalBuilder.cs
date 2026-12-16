@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Stilargo.Core.City;
 using Stilargo.Core.City.CanalTown;
@@ -28,6 +29,8 @@ namespace Stilargo.Gameplay.City
         private readonly CanalModels _models;
         private readonly WaterBodies _water;
         private readonly float _cellSize;
+        private readonly IReadOnlyCollection<float> _landings;
+        private readonly List<CanalFerry> _ferries = new List<CanalFerry>();
 
         public CanalBuilder(Canal canal, CanalModels models, WaterBodies water, float cellSize)
         {
@@ -35,6 +38,7 @@ namespace Stilargo.Gameplay.City
             _models = models ?? throw new ArgumentNullException(nameof(models));
             _water = water ?? throw new ArgumentNullException(nameof(water));
             _cellSize = cellSize;
+            _landings = canal.Ferries.LandingCentres(canal, cellSize, models.SegmentLengthMetres);
         }
 
         /// <summary>South bank of the canal in world metres (z).</summary>
@@ -42,6 +46,15 @@ namespace Stilargo.Gameplay.City
 
         /// <summary>North bank of the canal in world metres (z).</summary>
         public float NorthBank => _canal.Water.YMax * _cellSize;
+
+        /// <summary>Connect the two walking surfaces once the bake is registered.</summary>
+        public void LaunchFerries(int agentType)
+        {
+            foreach (CanalFerry ferry in _ferries)
+            {
+                ferry.Connect(_canal.Ferries, agentType, (SouthBank, NorthBank));
+            }
+        }
 
         /// <summary>True for the water plots that make up the canal, which the canal draws itself.</summary>
         public bool IsCanal(Plot plot)
@@ -88,7 +101,8 @@ namespace Stilargo.Gameplay.City
                     continue;
                 }
 
-                GameObject piece = index % _models.SegmentsPerSteps == _models.SegmentsPerSteps / 2 ? _models.QuaySteps : _models.QuayWall;
+                bool hasSteps = _landings.Contains(x) || index % _models.SegmentsPerSteps == _models.SegmentsPerSteps / 2;
+                GameObject piece = hasSteps ? _models.QuaySteps : _models.QuayWall;
                 // The ground beside the canal is what units walk on; the quay is only seen.
                 PropFactory.IgnoredByNavigation(UnityEngine.Object.Instantiate(piece, new Vector3(x, QuayLiftMetres, bankZ), facingWater, root));
             }
@@ -97,11 +111,18 @@ namespace Stilargo.Gameplay.City
         private void MoorBoats(Transform root, float mapWidthMetres, GameObject boat)
         {
             var props = new PropFactory(root);
+            foreach (float landing in _landings)
+            {
+                var position = new Vector3(landing, -_models.WaterDepthMetres, NorthBank);
+                GameObject ferry = props.Model(boat, position, Quaternion.Euler(0f, HalfTurn * Half, 0f));
+                _ferries.Add(ferry.AddComponent<CanalFerry>());
+            }
+
             float spacing = _models.SegmentLengthMetres * SegmentsPerBoat;
             for (float x = spacing * Half; x < mapWidthMetres; x += spacing)
             {
                 bool south = Mathf.RoundToInt(x / spacing) % 2 == 0;
-                if (UnderBridge(x, BoatLengthMetres))
+                if (UnderBridge(x, BoatLengthMetres) || _landings.Any(landing => Mathf.Abs(landing - x) < BoatLengthMetres))
                 {
                     continue;
                 }

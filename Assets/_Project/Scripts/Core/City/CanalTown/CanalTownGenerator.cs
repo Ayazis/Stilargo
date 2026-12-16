@@ -98,7 +98,7 @@ namespace Stilargo.Core.City.CanalTown
 
             plots.Add(new Plot(RectCarving.Rect(waterStart, water.Min.Y, water.XMax - waterStart, water.Height), 1, PlotUse.Water));
             ClearRingOverWater(grid, water, inner);
-            return new Canal(water, southQuay.Min.Y, northQuay.YMax, bridges, street);
+            return new Canal(water, southQuay.Min.Y, northQuay.YMax, bridges, street).WithFerries(_settings.Ferries);
         }
 
         // The canal flows out of town under the ring road, so the ring has no road where the water passes.

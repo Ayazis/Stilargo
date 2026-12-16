@@ -1,5 +1,6 @@
 ﻿{
     "cellMetres": 0.5,
+    "rifleChancePerRoom": 0.25,
     "storeyHeightMetres": 3.5,
     "widthCells": 36,
     "depthCells": 28,

@@ -23,6 +23,13 @@ namespace Stilargo.UI.Hud
         private readonly List<Action> _panelRefreshes = new List<Action>();
         private IPlayerInput _input;
         private HudContent _content;
+        private Gameplay.Orders.StealthOrders _stealth;
+
+        public void UseStealthOrders(Gameplay.Orders.StealthOrders orders)
+        {
+            _stealth = orders ?? throw new ArgumentNullException(nameof(orders));
+        }
+
         private HudStyle _style;
         private VisualElement _root;
         private LevelUpPanel _levelUpPanel;
@@ -213,6 +220,11 @@ namespace Stilargo.UI.Hud
 
             var stanceBar = new StanceBar(_style, _content.StanceMenu);
             AddPanel(top, stanceBar, stanceBar.Refresh);
+            if (_stealth != null)
+            {
+                var stealth = new StealthBar(_style, _stealth);
+                AddPanel(top, stealth, stealth.Refresh);
+            }
             column.Add(top);
             AddPanel(column, new MarkerLegend(_style), null);
             return column;
@@ -222,6 +234,12 @@ namespace Stilargo.UI.Hud
         {
             VisualElement column = CreateColumn(_content.Settings.RightColumnWidthPixels);
             VisualElement top = CreateBox(FlexDirection.Column);
+            if (_content.RoomSearchMenu != null)
+            {
+                var roomSearchPanel = new RoomSearchPanel(_style, _content.RoomSearchMenu);
+                AddPanel(top, roomSearchPanel, roomSearchPanel.Refresh);
+            }
+
             if (_content.BuildingReport != null)
             {
                 var buildingPanel = new BuildingPanel(_style, _content.FortifyMenu, _content.BuildingReport);

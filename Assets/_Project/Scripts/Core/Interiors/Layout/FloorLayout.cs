@@ -103,6 +103,17 @@ namespace Stilargo.Core.Interiors.Layout
             return Rooms.FirstOrDefault(room => room.Area.Contains(cell));
         }
 
+        /// <summary>Walkable cells nearest the room's middle first, for spawning and navigation.</summary>
+        public IEnumerable<GridPosition> FreeCells(LayoutRoom room)
+        {
+            GridRect area = room.Area;
+            double middleX = area.Min.X + (area.Width / 2.0);
+            double middleY = area.Min.Y + (area.Height / 2.0);
+            return area.Cells()
+                .Where(cell => !IsBlocked(cell))
+                .OrderBy(cell => Math.Pow(cell.X + 0.5 - middleX, 2) + Math.Pow(cell.Y + 0.5 - middleY, 2));
+        }
+
         private static IReadOnlyList<T> RequireNoNulls<T>(IReadOnlyList<T> items, string name)
             where T : class
         {

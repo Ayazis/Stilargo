@@ -13,6 +13,7 @@ namespace Stilargo.Infrastructure.Config
 
         // JsonUtility maps field names to JSON keys, so these fields are named like the keys instead of _camelCase.
         [SerializeField] private float cellMetres = StartHouseSettings.DefaultCellMetres;
+        [SerializeField] private float rifleChancePerRoom = StartHouseSettings.DefaultRifleChancePerRoom;
         [SerializeField] private float storeyHeightMetres = StartHouseSettings.DefaultStoreyHeightMetres;
         [SerializeField] private int widthCells = StartHouseSettings.DefaultWidthCells;
         [SerializeField] private int depthCells = StartHouseSettings.DefaultDepthCells;
@@ -58,6 +59,7 @@ namespace Stilargo.Infrastructure.Config
             {
                 return new StartHouseSettings()
                     .WithGrid(cellMetres, storeyHeightMetres)
+                    .WithRifleChance(rifleChancePerRoom)
                     .WithSize(widthCells, depthCells, storeys)
                     .WithRoomCells(minRoomCells, maxRoomCells)
                     .WithOpenings(doorWidthCells, windowWidthCells, windowSpacingCells)

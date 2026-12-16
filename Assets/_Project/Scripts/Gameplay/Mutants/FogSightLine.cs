@@ -23,7 +23,7 @@ namespace Stilargo.Gameplay.Mutants
 
         public bool IsClear(System.Numerics.Vector3 from, System.Numerics.Vector3 to)
         {
-            return _grid.HasLineOfSight(new WorldPoint(from.X, from.Z), new WorldPoint(to.X, to.Z), _eyeHeightMetres);
+            return _grid.HasLineOfSight(from, to, _eyeHeightMetres);
         }
     }
 }

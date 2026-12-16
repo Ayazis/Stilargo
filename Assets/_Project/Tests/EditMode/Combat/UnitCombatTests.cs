@@ -78,6 +78,19 @@ namespace Stilargo.Tests.EditMode.Combat
             Assert.That(reported, Is.SameAs(next));
         }
 
+        [TestCase(Posture.Crouched)]
+        [TestCase(Posture.Prone)]
+        public void Sneaking_HoldsFireWhileMovingUntilStandingAgain(Posture posture)
+        {
+            FakeCombatTarget target = TargetAt(3f);
+            _combat.Movement.Choose(posture);
+            Assert.AreEqual(CombatCommandAction.FollowOrders, _combat.Tick(DeltaSeconds, Moving(target)).Action);
+            Assert.AreEqual(CombatCommandAction.Idle, _combat.Tick(DeltaSeconds, Idle(target)).Action);
+            Assert.AreEqual(TargetHealth, target.CurrentHealth);
+            _combat.Movement.Choose(Posture.Standing);
+            Assert.AreEqual(CombatCommandAction.Fire, _combat.Tick(DeltaSeconds, Idle(target)).Action);
+        }
+
         [Test]
         public void Disarm_StopsTheUnitFiringAtAnEnemyInRange()
         {
@@ -92,6 +105,19 @@ namespace Stilargo.Tests.EditMode.Combat
             Assert.That(command.Action, Is.EqualTo(CombatCommandAction.Idle));
             Assert.IsFalse(didFire);
             Assert.AreEqual(TargetHealth, target.CurrentHealth);
+        }
+
+        [Test]
+        public void Arm_RestoresCombatAfterStartingUnarmed()
+        {
+            FakeCombatTarget target = TargetAt(3f);
+            _combat.Disarm();
+            _combat.Arm();
+
+            CombatCommand command = _combat.Tick(DeltaSeconds, Idle(target));
+
+            Assert.AreEqual(CombatCommandAction.Fire, command.Action);
+            Assert.AreEqual(TargetHealth - Damage, target.CurrentHealth);
         }
 
         [Test]

@@ -5,25 +5,105 @@ using Stilargo.Core.Combat;
 
 namespace Stilargo.Core.Mutants
 {
-    /// <summary>One mutant's view of the humans it hunts: whether it sees any now, and where the nearest one is.</summary>
-    public sealed class MutantMind
+    /// <summary>
+    /// Suspicion belongs to the mutant. A sound only suggests a place to investigate.
+    /// Confirmed sight gives combat control, until the target is lost behind cover.
+    /// </summary>
+    public sealed class MutantMind : ITargetFilter
     {
+        private readonly MutantSettings _settings;
         private readonly PreySense _nearest;
         private readonly IReadOnlyList<ICombatTarget> _prey;
+        private float _searchRemaining;
 
-        public MutantMind(MutantSenses senses, PreySense nearest, IReadOnlyList<ICombatTarget> prey)
+        public MutantMind(MutantSenses senses, MutantSettings settings, IReadOnlyList<ICombatTarget> prey)
         {
             Senses = senses ?? throw new ArgumentNullException(nameof(senses));
-            _nearest = nearest ?? throw new ArgumentNullException(nameof(nearest));
+            _settings = settings ?? throw new ArgumentNullException(nameof(settings));
             _prey = prey ?? throw new ArgumentNullException(nameof(prey));
+            _nearest = new PreySense(prey);
         }
 
         public MutantSenses Senses { get; }
+        public float Suspicion { get; private set; }
+        public bool IsChasing { get; private set; }
+        public bool IsSearching => !IsChasing && _searchRemaining > 0f;
+        public bool IsUnaware => !IsChasing && !IsSearching && !Senses.IsAlert && !Senses.IsProvoked;
+        public Vector3 SearchPoint { get; private set; }
 
-        /// <summary>True when it sees prey it may attack; seeing any keeps it alert.</summary>
-        public bool SeesPrey(Vector3 position)
+        public bool Allows(Vector3 unitPosition, ICombatTarget target)
         {
-            return Senses.Spot(position, _prey);
+            return IsChasing && Senses.Allows(unitPosition, target);
+        }
+
+        public void Tick(Vector3 position, float deltaSeconds)
+        {
+            Senses.Tick(deltaSeconds);
+            ICombatTarget visible = Senses.Spot(position, _prey);
+            if (visible == null)
+            {
+                IsChasing = false;
+                _searchRemaining = Math.Max(0f, _searchRemaining - deltaSeconds);
+                Suspicion = Math.Max(0f, Suspicion - deltaSeconds / _settings.SearchSeconds);
+                ListenForMovement(position);
+                return;
+            }
+
+            Remember(visible.Position);
+            if (Senses.IsAlert || Senses.IsClose(position, visible.Position))
+            {
+                Suspicion = 1f;
+            }
+            else
+            {
+                float exposure = visible is IStealthTarget stealth ? stealth.VisibilityMultiplier : 1f;
+                Suspicion = Math.Min(1f, Suspicion + deltaSeconds * exposure / _settings.DetectionSeconds);
+            }
+
+            IsChasing = Suspicion >= 1f;
+            if (IsChasing)
+            {
+                Senses.ConfirmSight();
+            }
+        }
+
+        public void Hear(Vector3 position, Vector3 source, float radiusMetres)
+        {
+            if (!IsChasing && Senses.CanHear(position, source, radiusMetres))
+            {
+                Investigate(source);
+            }
+        }
+
+        private void ListenForMovement(Vector3 position)
+        {
+            float nearest = float.PositiveInfinity;
+            foreach (ICombatTarget human in _prey)
+            {
+                if (!(human is IStealthTarget stealth) || !human.IsAlive || stealth.NoiseRadiusMetres <= 0f)
+                {
+                    continue;
+                }
+
+                float distance = Vector3.Distance(position, human.Position);
+                if (distance < nearest && Senses.CanHear(position, human.Position, stealth.NoiseRadiusMetres))
+                {
+                    nearest = distance;
+                    Investigate(human.Position);
+                }
+            }
+        }
+
+        private void Investigate(Vector3 point)
+        {
+            Suspicion = Math.Max(Suspicion, _settings.NoiseSuspicion);
+            Remember(point);
+        }
+
+        private void Remember(Vector3 point)
+        {
+            SearchPoint = point;
+            _searchRemaining = _settings.SearchSeconds;
         }
 
         public bool TryFindNearestPrey(Vector3 position, out Vector3 preyPosition)

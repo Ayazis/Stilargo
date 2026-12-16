@@ -33,5 +33,13 @@ namespace Stilargo.Core.City.CanalTown
 
         /// <summary>Width of each bridge (and the street it carries) in cells.</summary>
         public int BridgeWidthCells { get; }
+
+        public FerrySettings Ferries { get; private set; } = new FerrySettings();
+
+        public Canal WithFerries(FerrySettings ferries)
+        {
+            Ferries = ferries ?? throw new ArgumentNullException(nameof(ferries));
+            return this;
+        }
     }
 }

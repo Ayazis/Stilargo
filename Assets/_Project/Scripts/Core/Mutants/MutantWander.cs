@@ -15,6 +15,8 @@ namespace Stilargo.Core.Mutants
         private readonly MutantSettings _settings;
         private readonly IRandomSource _random;
         private Vector3 _centre;
+        private Vector3? _post;
+        private bool _returning;
         private float _pauseRemainingSeconds;
 
         public MutantWander(MutantSettings settings, IRandomSource random, Vector3 centre)
@@ -26,9 +28,22 @@ namespace Stilargo.Core.Mutants
 
         public Vector3 Centre => _centre;
 
+        /// <summary>A house guard keeps two posts instead of drifting toward unseen soldiers.</summary>
+        public MutantWander PatrolTo(Vector3 post)
+        {
+            _post = post;
+            _pauseRemainingSeconds = _settings.WanderPauseSeconds;
+            return this;
+        }
+
         /// <summary>Moves the home a set distance towards <paramref name="point"/>, never past it.</summary>
         public void DriftHomeToward(Vector3 point)
         {
+            if (_post.HasValue)
+            {
+                return;
+            }
+
             Vector3 offset = new Vector3(point.X - _centre.X, 0f, point.Z - _centre.Z);
             float distance = offset.Length();
             if (distance <= 0f)
@@ -55,7 +70,16 @@ namespace Stilargo.Core.Mutants
                 return false;
             }
 
-            destination = RandomPointAroundCentre();
+            if (_post.HasValue)
+            {
+                destination = _returning ? _centre : _post.Value;
+                _returning = !_returning;
+            }
+            else
+            {
+                destination = RandomPointAroundCentre();
+            }
+
             _pauseRemainingSeconds = _settings.WanderPauseSeconds;
             return true;
         }

@@ -1,10 +1,13 @@
 using System;
 using System.Collections.Generic;
+using Stilargo.Core.Capture;
 using Stilargo.Core.Combat;
 using Stilargo.Core.Combat.Stances;
 using Stilargo.Core.Fog;
 using Stilargo.Core.Fortification;
 using Stilargo.Core.Injuries;
+using Stilargo.Core.Interiors;
+using Stilargo.Core.Interiors.Layout;
 using Stilargo.Core.Mutants;
 using Stilargo.Core.Rendering;
 using Stilargo.Core.City;
@@ -68,6 +71,7 @@ namespace Stilargo.Gameplay.Composition
         private float _soldierTurnSpeed;
         private float _soldierAcceleration;
         private VisionSettings _vision;
+        private StealthSettings _stealth;
         private SelectableUnit _playerTemplate;
         private CombatUnit _enemyTemplate;
         private CombatUnit _mutantTemplate;
@@ -81,6 +85,10 @@ namespace Stilargo.Gameplay.Composition
         private readonly Dictionary<ISelectable, ICasualtyCarrier> _carrierByUnit = new Dictionary<ISelectable, ICasualtyCarrier>();
 
         public SelectionController SelectionController => _selectionController;
+
+        public HouseSearch HouseSearch { get; private set; }
+
+        public WalkableInterior OpeningInterior { get; private set; }
 
         public UnityEngine.Camera Camera => _camera;
 
@@ -98,6 +106,8 @@ namespace Stilargo.Gameplay.Composition
         /// <summary>Live list of the rival's living soldiers, recruits included; null until <see cref="Install"/>.</summary>
         /// <summary>Mutants that joined the match; readers skip dead ones. Empty until <see cref="Install"/> has run.</summary>
         public IReadOnlyList<ICombatTarget> LiveMutants { get; private set; } = Array.Empty<ICombatTarget>();
+
+        public MutantDirector Mutants { get; private set; }
 
         public IReadOnlyList<ICombatTarget> LiveEnemyUnits => _roster == null ? null : _roster.EnemyUnits;
 
@@ -141,6 +151,8 @@ namespace Stilargo.Gameplay.Composition
         }
 
         /// <summary>Sets and reads the selected units' stance; null until <see cref="Install"/> has run.</summary>
+        public StealthOrders StealthOrders { get; private set; }
+
         public SelectionStance SelectionStance { get; private set; }
 
         /// <summary>Lets enemies shoot something that is not a unit, such as the claimed house. Call after <see cref="Install"/>.</summary>
@@ -213,12 +225,13 @@ namespace Stilargo.Gameplay.Composition
             _soldierTurnSpeed = combat.SoldierTurnSpeedDegreesPerSecond;
             _soldierAcceleration = combat.SoldierAccelerationMetresPerSecondSquared;
             _vision = context.Config.Vision;
+            _stealth = combat.Stealth;
             foreach (SelectableUnit unit in _units)
             {
                 CombatUnit startingUnit = AddPlayerUnit(roster, unit);
                 if (!combat.StartingSoldiersAreArmed)
                 {
-                    TakeGunAway(startingUnit);
+                    startingUnit.Combat.Disarm();
                 }
 
                 _playerUnits.Add(startingUnit);
@@ -236,6 +249,7 @@ namespace Stilargo.Gameplay.Composition
 
             _selectionController.Construct(context.PlayerInput, _camera, roster.SelectableUnits);
             roster.AttachSelection(_selectionController.Selection);
+            InstallRoomSearch(context.Config);
             _selectionBoxView.Construct(_selectionController.Drag);
             _moveOrderController.Construct(context.PlayerInput, _camera, _selectionController.Selection);
             _formationLabelView.Construct(_moveOrderController);
@@ -243,6 +257,9 @@ namespace Stilargo.Gameplay.Composition
             SelectionStance = new SelectionStance(stances, roster.CombatByUnit);
             _stanceController.Construct(context.PlayerInput, _selectionController.Selection, SelectionStance);
             ReleaseMutants(context);
+            StealthOrders = new StealthOrders(_selectionController.Selection, roster.CombatByUnit, _stealth);
+            StealthOrders.Watch(Mutants, LiveMutants, _world.VisibilityGrid);
+            _moveOrderController.AddHandler(StealthOrders);
         }
 
         /// <summary>A fresh, unconstructed mutant body (a rival soldier copy wearing the mutant look) at <paramref name="position"/>.</summary>
@@ -267,7 +284,12 @@ namespace Stilargo.Gameplay.Composition
             LiveMutants = registry.Mutants;
             var world = new MutantWorld(new MutantBodySource(CreateMutantBody), area, registry)
                 .WithSight(new FogSightLine(_world.VisibilityGrid, mutants.EyeHeightMetres), new GarrisonShelters());
-            gameObject.AddComponent<MutantDirector>().Construct(new MutantSpawnSetup(mutants, _injuries, humans), world);
+            Mutants = gameObject.AddComponent<MutantDirector>();
+            Mutants.Construct(new MutantSpawnSetup(mutants, _injuries, humans), world);
+            if (_startHouseCutaway != null)
+            {
+                Mutants.GuardHouse(_world.StartHouse);
+            }
         }
 
         // Rival shots the player can't see show as a pulse on the map. Added here so the scene needs no regenerating.
@@ -336,6 +358,8 @@ namespace Stilargo.Gameplay.Composition
             if (_roster != null)
             {
                 _roster.TickFirstAid();
+                StealthOrders.Tick(Time.deltaTime);
+                HouseSearch?.Tick(Time.deltaTime);
             }
         }
 
@@ -363,7 +387,9 @@ namespace Stilargo.Gameplay.Composition
         // The avatar outlives the unit for a few seconds as a fallen body.
         private void Animate(CombatUnit unit)
         {
+            unit.gameObject.AddComponent<GunshotNoise>().Construct(unit, position => Mutants.HearGunshot(position));
             UnitAnimationView view = ComponentOf<UnitAnimationView>(unit);
+            unit.Combat.Movement.Configure(_stealth);
             view.Construct(unit.Combat);
             TuneMovement(ComponentOf<NavMeshAgent>(unit));
             ArmWithRifle(unit);
@@ -389,15 +415,6 @@ namespace Stilargo.Gameplay.Composition
             HitEffectView hitEffect = ChildComponentOf<HitEffectView>(unit);
             hitEffect.UseMuzzle(hold.Muzzle);
             hitEffect.UseImpactDust(_atmosphere.ImpactDust);
-        }
-
-        private void TakeGunAway(CombatUnit unit)
-        {
-            unit.Combat.Disarm();
-            ChildComponentOf<WeaponHold>(unit).Stow();
-            ComponentOf<UnitAnimationView>(unit).DropRifle();
-            // Nothing to point at anyone, and its twist would wring the swinging arms.
-            ComponentOf<AimFacing>(unit).enabled = false;
         }
 
         // A soldier that goes down in a building drops out of its slot onto the street by the door.
@@ -468,7 +485,35 @@ namespace Stilargo.Gameplay.Composition
             if (_startHouseCutaway != null)
             {
                 _startHouseCutaway.Watch(roster.PlayerUnits);
+                System.Numerics.Vector3 start = roster.PlayerUnits[0].Position;
+                _world.VisibilityGrid.Interior.StartInRoom(new WorldPoint(start.X, start.Y, start.Z));
             }
+        }
+
+        private void InstallRoomSearch(GameConfig config)
+        {
+            if (_startHouseCutaway == null)
+            {
+                return;
+            }
+
+            OpeningInterior = new WalkableInterior(_world.StartHouse.Layout, config.Interiors.FloorNames);
+            HouseSearch = new HouseSearch(OpeningInterior.Building, config.Capture, new SystemRandomSource())
+                .WithRifles(config.StartHouse)
+                .Watch(_roster.CombatByUnit, OccupiedRoom, _world.Wallet);
+            _selectionController.Selection.Replace(new[] { _units[0] });
+        }
+
+        private InteriorRoom OccupiedRoom(ISelectable unit)
+        {
+            if (!_roster.VitalsByUnit.TryGetValue(unit, out SoldierVitals vitals) || !vitals.IsAlive)
+            {
+                return null;
+            }
+
+            Vector3 point = WorldVectorConversion.ToUnity(unit.Position);
+            StartHouseFrame frame = _world.StartHouse.Frame;
+            return OpeningInterior.RoomAt(frame.FloorOf(point), frame.CellOf(point));
         }
 
         // Added at runtime on the rig's camera, so no scene change is needed.

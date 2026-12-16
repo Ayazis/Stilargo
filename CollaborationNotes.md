@@ -14,6 +14,16 @@ Scratchpad for Ci and FL: heads-ups, shared-file changes, questions and handover
 
 ---
 
+### 2026-12-16 · Codex (phase 3 gameplay, branch `feature/stealth-opening`)
+
+**@both** The opening, fog, combat and canal changes are wired at runtime. No scene, prefab, package or asmdef changes.
+
+- `WorldInstaller`, `CombatInstaller`, `HudInstaller` and `FogOfWar.shader` now support the start house. `WorldPoint` carries height. Each floor has its own visibility and exploration map. Moving out of the starting spot opens sight through doors and windows. AI vs AI skips the opening.
+- The starter is selected. The right panel searches rooms, shows floor and house progress, and routes to rooms and stairs. Movement pauses a search. `StartHouse.json` sets the rifle chance per room, with a guaranteed find for an unarmed final searcher.
+- `Combat.json` sets posture speed, visibility, footsteps, distraction and knockout reach. Both low postures hold fire. Prone currently shares the crouch idle pose. `Mutants.json` controls patrols, suspicion, investigation, hearing and knockout duration. Hover a visible mutant for sight range.
+- `Town.json` now sets ferry landing shares, capacity, crossing time and boarding time. The existing boats use runtime NavMesh links on the Jump area. Both sides can board. Mutants exclude this area. Right-click across the canal for automatic routing.
+- Still open in the phase 3 plan are doors that open and close, peeking, climbing through windows, hiding bodies and extending walkable interiors to the town. The first EditMode run passed before the final stealth controls and knockout changes. Further testing was stopped at the user's request.
+
 ### 2026-12-12 · FL via Claude (soldier walk and aim, branch `feature/soldier-animation`)
 
 **@Ci: `Main.unity` changed (only the soldiers' walk and run clip values, set by editor code); `Combat.json` has two new keys.**

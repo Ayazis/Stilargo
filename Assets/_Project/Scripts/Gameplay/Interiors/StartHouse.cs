@@ -22,6 +22,8 @@ namespace Stilargo.Gameplay.Interiors
 
         public StartHouseParts Parts { get; }
 
+        public int ViewedFloor { get; internal set; } = -1;
+
         /// <summary>World points on the start room's floor, nearest its middle first, for the starting characters.</summary>
         public IReadOnlyList<Vector3> StartPoints()
         {

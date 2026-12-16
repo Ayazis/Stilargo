@@ -5,6 +5,7 @@ using Stilargo.Core.Performance;
 using Stilargo.Gameplay.Audio;
 using Stilargo.Gameplay.Composition;
 using Stilargo.Gameplay.Fortification;
+using Stilargo.Gameplay.Units;
 using Stilargo.Gameplay.World;
 using UnityEngine;
 
@@ -72,7 +73,15 @@ namespace Stilargo.UI.Hud
                 .WithCarryMenu(new CarryMenu(_combat.SelectionController.Selection, _combat.CarrierByUnit))
                 .WithLevelUpNotices(new LevelUpNotices(_combat.SkillProgression, Team.Blue, context.Config.Experience))
                 .WithOptions(CreateOptions(context));
+            if (_combat.HouseSearch != null)
+            {
+                var roomSearch = new RoomSearchMenu(_combat.SelectionController.Selection, _combat.HouseSearch)
+                    .WithDirections(_combat.OpeningInterior, (cell, level) => _world.StartHouse.Frame.CellCentre(cell, level).ToNumerics());
+                content = content.WithRoomSearch(roomSearch);
+            }
+
             var pauseMenu = new PauseMenu(_world.Wallet, new ApplicationQuitter());
+            _view.UseStealthOrders(_combat.StealthOrders);
             _view.Construct(content, context.PlayerInput, pauseMenu);
             _view.ShowHealthBars(_combat.HealthBars, _combat.Camera);
             _view.UseClickSound(_audio.Sounds);

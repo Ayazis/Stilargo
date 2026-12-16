@@ -7,6 +7,8 @@ Shader "Stilargo/FogOfWar"
     Properties
     {
         _FogMap("Fog Map", 2D) = "black" {}
+        _InteriorFog("Cutaway Fog", 2D) = "black" {}
+        _InteriorBounds("Cutaway Origin and Size", Vector) = (0, 0, 0, 0)
         _PreviousFogMap("Previous Fog Map", 2D) = "black" {}
         _FogBlend("Blend From Previous (0-1)", Range(0, 1)) = 1
         _EdgeSoftnessMetres("Edge Softness (m)", Float) = 1
@@ -24,6 +26,8 @@ Shader "Stilargo/FogOfWar"
     #include "Packages/com.unity.render-pipelines.high-definition/Runtime/RenderPipeline/RenderPass/CustomPass/CustomPassCommon.hlsl"
 
     TEXTURE2D(_FogMap);
+    TEXTURE2D(_InteriorFog);
+    float4 _InteriorBounds;
     TEXTURE2D(_PreviousFogMap);
     SAMPLER(sampler_FogMap);
     float4 _FogMapWorldSize;
@@ -72,6 +76,13 @@ Shader "Stilargo/FogOfWar"
         if (any(uv < 0) || any(uv > 1))
         {
             return _OutsideColor;
+        }
+
+        // The large outdoor blur would show rooms through the walls. Use the cutaway's finer cells here.
+        float2 local = positionWS.xz - _InteriorBounds.xy;
+        if (_InteriorBounds.z > 0 && all(local >= 0) && all(local <= _InteriorBounds.zw))
+        {
+            return SAMPLE_TEXTURE2D_LOD(_InteriorFog, sampler_FogMap, local / _InteriorBounds.zw, 0);
         }
 
         float2 radiusUv = _EdgeSoftnessMetres / _FogMapWorldSize.xy;

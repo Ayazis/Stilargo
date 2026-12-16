@@ -53,12 +53,19 @@ namespace Stilargo.Core.Combat
         /// <summary>How far the unit notices enemies now, bonuses included.</summary>
         public float EffectiveSightRange => _awareness.EffectiveSightRange;
 
-        /// <summary>False for a soldier who has no gun: it still sees enemies but never fires at or chases them.</summary>
+        public StealthMovement Movement { get; } = new StealthMovement();
+
+        /// <summary>An unarmed soldier still sees enemies but never fires at or chases them.</summary>
         public bool IsArmed { get; private set; } = true;
 
         public void Disarm()
         {
             IsArmed = false;
+        }
+
+        public void Arm()
+        {
+            IsArmed = true;
         }
 
         /// <summary>Adds a check every enemy in sight range must also pass to be seen; without it all of them are.</summary>
@@ -102,7 +109,7 @@ namespace Stilargo.Core.Combat
             _weapon.Tick(deltaSeconds);
             ICombatTarget target = ChooseVisibleTarget(situation);
 
-            if (!IsArmed)
+            if (!IsArmed || Movement.IsSneaking)
             {
                 return situation.IsFollowingMoveOrder ? CombatCommand.FollowOrders : CombatCommand.Idle;
             }

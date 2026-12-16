@@ -152,6 +152,7 @@ namespace Stilargo.Gameplay.City
             // BuildNavMesh only registers the data once the surface is enabled. The bootstrapper runs before
             // that, and installers after it place units right away, so register now. AddData is idempotent.
             _navMeshSurface.AddData();
+            _canal.LaunchFerries(_navMeshSurface.agentTypeID);
         }
 
         private Dictionary<PlotUse, IPlotDressing> CreateDressings(WaterBodies water, VegetationSettings vegetation)
