@@ -14,7 +14,6 @@ namespace Stilargo.UI.Hud
         public const string RivalRingText = "Rival building (as last seen)";
         public const string LastKnownText = "Enemy last seen here";
         public const string SoundPulseText = "Sound heard";
-        private const string FerryHint = "Right-click the far bank to take a boat.";
         private const float SwatchSizePixels = 12f;
 
         public MarkerLegend(HudStyle style)
@@ -30,7 +29,6 @@ namespace Stilargo.UI.Hud
             AddRow(style, palette.LastKnownRing, LastKnownText);
             AddRow(style, palette.SoundPulse, SoundPulseText);
             Add(style.CreateSmallLabel(FortifyMenu.ClaimHint));
-            Add(style.CreateSmallLabel(FerryHint));
         }
 
         private void AddRow(HudStyle style, HudColor color, string text)

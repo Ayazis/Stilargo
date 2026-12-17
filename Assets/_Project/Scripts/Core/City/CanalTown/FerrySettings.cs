@@ -10,8 +10,8 @@ namespace Stilargo.Core.City.CanalTown
         private const int Seats = 3;
         private const float HalfSegment = 0.5f;
 
-        /// <summary>Fractions of the town's quay, from west to east. An empty array disables boats.</summary>
-        public float[] LandingShares { get; set; } = new[] { 0.2f, 0.5f, 0.8f };
+        /// <summary>Fractions of the quay to connect by ferry. Empty keeps the banks disconnected.</summary>
+        public float[] LandingShares { get; set; } = Array.Empty<float>();
 
         public int Capacity { get; set; } = Seats;
 

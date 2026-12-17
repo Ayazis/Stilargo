@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#141714">
+  <title>Stilargo · HUD Playground</title>
+  <link rel="stylesheet" href="hud.css">
+  <link rel="stylesheet" href="directions.css">
+  <link rel="stylesheet" href="concepts.css">
+  <link rel="stylesheet" href="frontline.css">
+  <script src="minimap.js" defer></script>
+  <script src="concepts.js" defer></script>
+  <script src="hud.js" defer></script>
+</head>
+<body>
+  <header class="toolbar">
+    <div class="brand">
+      <span class="brand-icon" data-icon="brand"></span>
+      <div><h1>Stilargo</h1><p>HUD playground</p></div>
+    </div>
+    <nav class="scenarios" aria-label="Gameplay scenario">
+      <button type="button" data-scenario="solo" aria-pressed="true"><span data-icon="person"></span>Solo</button>
+      <button type="button" data-scenario="squad" aria-pressed="false"><span data-icon="group"></span>Squad</button>
+      <button type="button" data-scenario="army" aria-pressed="false"><span data-icon="army"></span>Army</button>
+    </nav>
+    <div class="toolbar-actions">
+      <button type="button" class="direction-toggle" popovertarget="style-directions" aria-label="Art direction: Baseline"><span data-icon="styles"></span><span id="direction-name">Baseline</span><span class="direction-chevron" data-icon="chevron"></span></button>
+      <button type="button" class="customize" data-panel="settings" aria-controls="settings" aria-expanded="false"><span data-icon="sliders"></span><span>Customize</span></button>
+      <button type="button" class="icon-button fullscreen" id="fullscreen" aria-label="Toggle fullscreen" title="Toggle fullscreen"><span data-icon="fullscreen"></span></button>
+    </div>
+  </header>
+
+  <nav class="concept-tabs" aria-label="HUD layout">
+    <span class="concept-label">HUD layout</span>
+    <button type="button" data-concept-choice="field" aria-pressed="true" title="Orders anchored to the selected unit"><span data-icon="target"></span>Field</button>
+    <button type="button" data-concept-choice="command" aria-pressed="false" title="Fixed orders and a dedicated roster"><span data-icon="army"></span>Command</button>
+    <button type="button" data-concept-choice="district" aria-pressed="false" title="Map-led property management"><span data-icon="map"></span>District</button>
+    <button type="button" data-concept-choice="corners" aria-pressed="false" title="Fixed command grid and a clear center"><span data-icon="corners"></span>Corners</button>
+    <button type="button" data-concept-choice="classic" aria-pressed="false" title="Original HUD layout"><span data-icon="styles"></span>Classic</button>
+    <button type="button" data-concept-choice="frontline" aria-pressed="false" title="Compass map, unit portrait and command grid"><span data-icon="target"></span>Frontline</button>
+  </nav>
+
+  <section class="direction-picker" id="style-directions" popover aria-labelledby="directions-title">
+    <div class="panel-heading"><h2 id="directions-title"><span data-icon="styles"></span>Art direction</h2><button type="button" class="icon-button" popovertarget="style-directions" popovertargetaction="hide" aria-label="Close art directions"><span data-icon="close"></span></button></div>
+    <div class="direction-options">
+      <button type="button" class="direction-option" data-direction="baseline" data-spacing="24" data-opacity="91" data-layout="balanced" aria-pressed="true"><span class="direction-swatch" aria-hidden="true"></span><strong>Baseline</strong><small>Graphite and olive</small></button>
+      <button type="button" class="direction-option" data-direction="cinematic" data-short-name="Cinematic" data-spacing="32" data-opacity="76" data-layout="compact" aria-pressed="false"><span class="direction-swatch" aria-hidden="true"></span><strong>Cinematic survival</strong><small>Soft edges and warm light</small></button>
+      <button type="button" class="direction-option" data-direction="military" data-short-name="Tactical" data-spacing="18" data-opacity="96" data-layout="balanced" aria-pressed="false"><span class="direction-swatch" aria-hidden="true"></span><strong>Military tactical</strong><small>Hard edges and clear signals</small></button>
+      <button type="button" class="direction-option" data-direction="cartographic" data-spacing="24" data-opacity="97" data-layout="mirrored" aria-pressed="false"><span class="direction-swatch" aria-hidden="true"></span><strong>Cartographic</strong><small>Limestone and cadastral maps</small></button>
+      <button type="button" class="direction-option" data-direction="analogue" data-short-name="Analogue" data-spacing="22" data-opacity="96" data-layout="balanced" aria-pressed="false"><span class="direction-swatch" aria-hidden="true"></span><strong>Analogue survival</strong><small>Brass and field instruments</small></button>
+      <button type="button" class="direction-option" data-direction="contemporary" data-short-name="Contemporary" data-spacing="28" data-opacity="86" data-layout="compact" aria-pressed="false"><span class="direction-swatch" aria-hidden="true"></span><strong>Contemporary premium</strong><small>Frosted glass and clean type</small></button>
+    </div>
+  </section>
+
+  <main class="scene" id="scene" data-layout="balanced" aria-label="Interactive gameplay preview">
+    <div class="image-plane" id="image-plane">
+      <img src="assets/safehouse.png" id="backdrop" alt="" draggable="false">
+    </div>
+    <div class="scene-shade" aria-hidden="true"></div>
+    <button class="field" id="field" type="button" aria-label="Issue pending order in the scene" tabindex="-1"></button>
+    <div class="image-plane" id="world-overlays"></div>
+
+    <section class="mission" aria-labelledby="mission-title">
+      <div class="sector"><span data-icon="pin"></span><span id="sector"></span></div>
+      <h2 id="mission-title"></h2>
+      <div class="objective"><span class="objective-symbol" data-icon="diamond"></span><div><span class="eyebrow">Objective</span><strong id="objective"></strong></div></div>
+    </section>
+
+    <aside class="threat" aria-label="Local threat" id="threat"></aside>
+    <div id="layout-mount">
+    <aside class="dock" aria-label="Gameplay HUD">
+      <section class="minimap panel" aria-labelledby="map-title">
+        <div class="panel-heading"><h2 id="map-title"><span data-icon="map"></span><span id="map-name">Minimap</span></h2><button class="icon-button" type="button" id="recenter" aria-label="Center minimap on selection" title="Center minimap on selection"><span data-icon="target"></span></button></div>
+        <div class="map-frame">
+          <canvas id="map-image" width="520" height="276" aria-hidden="true"></canvas>
+          <button type="button" id="map-target" aria-label="Inspect map position"></button>
+          <div id="map-sites" hidden></div>
+          <div class="map-north" aria-hidden="true"><span>N</span><span data-icon="north"></span></div>
+          <span class="map-scale" aria-hidden="true">50 m</span>
+        </div>
+        <div class="map-caption"><span><i class="map-friendly"></i>Friendly</span><span><i class="map-contact"></i>Contact</span><span id="map-grid">D4</span></div>
+      </section>
+
+      <section class="selection panel" aria-label="Unit selection and orders" id="selection"></section>
+      <section class="management" aria-label="Operations">
+        <section class="panel flyout" id="operations" aria-labelledby="operations-title" hidden></section>
+        <div class="operations-launcher panel" id="operations-launcher">
+          <div class="panel-heading"><h2>Operations</h2><kbd>O</kbd></div>
+          <div class="operations-buttons">
+            <button type="button" data-panel="forces" aria-controls="operations" aria-expanded="false"><span data-icon="army"></span>Forces</button>
+            <button type="button" data-panel="territory" aria-controls="operations" aria-expanded="false"><span data-icon="flag"></span>Territory</button>
+          </div>
+        </div>
+      </section>
+    </aside>
+    </div>
+
+    <aside class="panel settings" id="settings" aria-labelledby="settings-title" hidden>
+      <div class="panel-heading"><h2 id="settings-title"><span data-icon="sliders"></span>HUD settings</h2><button type="button" class="icon-button" data-panel="settings" aria-label="Close HUD settings"><span data-icon="close"></span></button></div>
+      <form id="design-controls">
+        <div class="setting-row" id="classic-dock-control"><label for="layout">Classic dock</label><select name="layout" id="layout"><option value="direction">Direction default</option><option value="balanced">Balanced</option><option value="mirrored">Mirrored</option><option value="compact">Compact</option></select></div>
+        <div class="setting-row"><label for="palette">Palette</label><select name="palette" id="palette"><option value="direction">Direction default</option><option value="graphite">Graphite</option><option value="slate">Adriatic</option><option value="clay">Terracotta</option></select></div>
+        <div class="setting-row"><label for="font">Typography</label><select name="font" id="font"><option value="direction">Direction default</option><option value="system">System sans</option><option value="condensed">Condensed</option><option value="mono">Monospace</option></select></div>
+        <div class="setting-row"><label for="accent">Selection color</label><input id="accent" name="accent" type="color" value="#d4ab70"></div>
+        <div class="setting-range"><label for="opacity">Panel opacity <output for="opacity" id="opacity-value"></output></label><input id="opacity" name="opacity" type="range" min="45" max="100" value="91"></div>
+        <div class="setting-range"><label for="spacing">HUD spacing <output for="spacing" id="spacing-value"></output></label><input id="spacing" name="spacing" type="range" min="8" max="40" value="24"></div>
+        <label class="setting-toggle"><input type="checkbox" name="world" checked> In-world markers</label>
+        <div class="backdrop-controls">
+          <label for="upload" class="upload-label"><span data-icon="image"></span>Load screenshot</label>
+          <input type="file" id="upload" accept="image/*">
+          <button type="button" id="restore-backdrop" hidden>Restore original</button>
+        </div>
+        <button type="reset" class="reset-button">Reset direction settings</button>
+      </form>
+    </aside>
+    <div class="toast" id="toast" role="status" hidden></div>
+  </main>
+
+  <footer class="footer">
+    <span class="live"><i></i><span>Real-time preview</span></span>
+    <span id="simulation-status" aria-live="polite"></span>
+    <button type="button" data-panel="shortcuts" aria-controls="shortcuts" aria-expanded="false"><span data-icon="keyboard"></span>Shortcuts <kbd>?</kbd></button>
+  </footer>
+
+  <dialog id="shortcuts" class="panel" aria-labelledby="shortcuts-title">
+    <div class="panel-heading"><h2 id="shortcuts-title"><span data-icon="keyboard"></span>Shortcuts</h2><button type="button" class="icon-button" data-panel="shortcuts" aria-label="Close shortcuts"><span data-icon="close"></span></button></div>
+    <dl><div><dt>Move, or right-click the field</dt><dd><kbd>M</kbd></dd></div><div><dt>Stand / Crouch / Prone</dt><dd><kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd></dd></div><div><dt>Aggressive / Defensive / Hold fire</dt><dd><kbd>Z</kbd> <kbd>X</kbd> <kbd>C</kbd></dd></div><div><dt>Distract / Search room</dt><dd><kbd>F</kbd> <kbd>R</kbd></dd></div><div><dt>Select a squad or soldier</dt><dd><kbd>1</kbd>–<kbd>8</kbd></dd></div><div><dt>Cycle operations</dt><dd><kbd>O</kbd></dd></div><div><dt>Cancel targeting or close panel</dt><dd><kbd>Esc</kbd></dd></div></dl>
+  </dialog>
+
+  <template id="layout-field">
+    <aside class="field-layout" aria-label="Field HUD">
+      <div class="field-nav" data-slot="map roster"></div>
+      <div class="field-quick" data-slot="selection"></div>
+      <div class="field-radio" data-slot="operations"></div>
+    </aside>
+  </template>
+  <template id="layout-command">
+    <aside class="command-layout" aria-label="Command deck">
+      <div class="deck-roster" data-slot="roster"></div>
+      <div class="deck" data-slot="map selection operations"></div>
+    </aside>
+  </template>
+  <template id="layout-district">
+    <aside class="district-layout" aria-label="District HUD">
+      <div class="district-orders" data-slot="roster selection"></div>
+      <div class="district-atlas" data-slot="map sites operations"></div>
+    </aside>
+  </template>
+  <template id="layout-corners">
+    <aside class="corners-layout" aria-label="Corner HUD">
+      <div class="corner-intel" data-slot="map roster"></div>
+      <div class="corner-control" data-slot="selection operations"></div>
+    </aside>
+  </template>
+  <template id="layout-classic">
+    <aside class="dock" aria-label="Classic HUD" data-slot="map selection operations"></aside>
+  </template>
+  <template id="layout-frontline">
+    <aside class="frontline" aria-label="Frontline HUD">
+      <div class="frontline-score" role="img" aria-label="Sample sector score. Friendly 485, rival 472. One point each and one neutral.">
+        <strong>485</strong>
+        <span data-icon="diamond"></span><span data-icon="diamond"></span><span data-icon="diamond"></span>
+        <strong>472</strong>
+      </div>
+      <button class="frontline-menu" type="button" data-panel="settings" aria-controls="settings">Menu</button>
+      <div class="frontline-intel" data-slot="map roster"></div>
+      <div class="frontline-orders" data-slot="operations selection"></div>
+    </aside>
+  </template>
+</body>
+</html>

@@ -500,6 +500,7 @@ namespace Stilargo.Gameplay.Composition
             OpeningInterior = new WalkableInterior(_world.StartHouse.Layout, config.Interiors.FloorNames);
             HouseSearch = new HouseSearch(OpeningInterior.Building, config.Capture, new SystemRandomSource())
                 .WithRifles(config.StartHouse)
+                .StockStartingRoom(OpeningInterior.StartingRoom)
                 .Watch(_roster.CombatByUnit, OccupiedRoom, _world.Wallet);
             _selectionController.Selection.Replace(new[] { _units[0] });
         }

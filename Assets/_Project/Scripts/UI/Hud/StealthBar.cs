@@ -14,11 +14,14 @@ namespace Stilargo.UI.Hud
         private readonly Button _lure;
         private readonly Button _knockOut;
         private readonly Label _hint;
+        private readonly Label _noise;
+        private readonly Label _patrol;
 
         public StealthBar(HudStyle style, StealthOrders orders)
         {
             _style = style;
             _orders = orders;
+            Add(style.CreateLabel("Stealth"));
             var movement = Row();
             _stand = Action(movement, "Stand", () => orders.Choose(Posture.Standing));
             _crouch = Action(movement, "Crouch", () => orders.Choose(Posture.Crouched));
@@ -27,6 +30,10 @@ namespace Stilargo.UI.Hud
             _lure = Action(actions, "Distract", orders.AimDistraction);
             _knockOut = Action(actions, "Knock out", orders.KnockOut);
             _hint = style.CreateSmallLabel(string.Empty);
+            _noise = style.CreateSmallLabel(string.Empty);
+            _patrol = style.CreateSmallLabel(string.Empty);
+            Add(_noise);
+            Add(_patrol);
             Add(_hint);
             Refresh();
         }
@@ -47,6 +54,9 @@ namespace Stilargo.UI.Hud
                 : _orders.IsAiming ? "Cancel" : "Distract";
             _style.MarkActive(_lure, _orders.IsAiming);
             _knockOut.SetEnabled(_orders.CanKnockOut);
+            float radius = _orders.FootstepRadius;
+            _noise.text = radius > 0f ? $"Footsteps audible within {radius:0.#} m" : "Footsteps silent";
+            _patrol.text = _orders.PatrolStatus;
             _hint.text = _orders.Hint;
         }
 

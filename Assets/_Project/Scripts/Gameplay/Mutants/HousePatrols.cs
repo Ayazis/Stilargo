@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Stilargo.Core.City;
 using Stilargo.Core.Interiors.Layout;
 using Stilargo.Gameplay.Interiors;
 using UnityEngine;
@@ -25,31 +26,45 @@ namespace Stilargo.Gameplay.Mutants
         public IEnumerable<(Vector3 home, Vector3 post)> Routes()
         {
             StartHouseFrame frame = _house.Frame;
-            Vector3 street = frame.Origin + Vector3.back * FrontSetbackMetres;
+            WallLine entrance = _house.Layout.Entrance.Line;
+            Vector3 door = Vector3.Lerp(frame.Corner(entrance.Start, 0), frame.Corner(entrance.End, 0), 0.5f);
+            Vector3 street = door + Vector3.back * FrontSetbackMetres;
             if (TryStand(street, out Vector3 home) && TryStand(street + Vector3.right * _length, out Vector3 post))
             {
                 yield return (home, post);
             }
 
             InteriorLayout layout = _house.Layout;
-            FloorLayout top = layout.Floors.Last();
             Vector3 start = frame.AreaCentre(layout.StartRoom.Area, 0);
-            var rooms = top.Rooms.Where(room => room != layout.StartRoom)
-                .OrderByDescending(room => Vector3.Distance(start, frame.AreaCentre(room.Area, top.Index)));
+            foreach (FloorLayout floor in layout.Floors)
+            {
+                if (TryFindRoomPatrol(floor, start, out var route))
+                {
+                    yield return route;
+                }
+            }
+        }
+
+        private bool TryFindRoomPatrol(FloorLayout floor, Vector3 start, out (Vector3 home, Vector3 post) route)
+        {
+            StartHouseFrame frame = _house.Frame;
+            var rooms = floor.Rooms.Where(room => room != _house.Layout.StartRoom)
+                .OrderByDescending(room => Vector3.Distance(start, frame.AreaCentre(room.Area, floor.Index)));
             foreach (LayoutRoom room in rooms)
             {
-                Vector3 centre = frame.AreaCentre(room.Area, top.Index);
-                var candidates = room.Area.Cells().Where(cell => !top.IsBlocked(cell))
-                    .Select(cell => frame.CellCentre(cell, top.Index)).OrderBy(point => Vector3.Distance(centre, point));
+                var candidates = floor.FreeCells(room).Select(cell => frame.CellCentre(cell, floor.Index));
                 foreach (Vector3 point in candidates)
                 {
-                    if (TryStand(point, out home))
+                    if (TryStand(point, out Vector3 home))
                     {
-                        yield return (home, NextPost(home, candidates));
-                        yield break;
+                        route = (home, NextPost(home, candidates));
+                        return true;
                     }
                 }
             }
+
+            route = default;
+            return false;
         }
 
         private Vector3 NextPost(Vector3 home, IEnumerable<Vector3> candidates)

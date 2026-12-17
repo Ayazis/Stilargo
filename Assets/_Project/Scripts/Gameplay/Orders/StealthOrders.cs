@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Stilargo.Core.Combat;
 using Stilargo.Core.Fog;
+using Stilargo.Core.Mutants;
 using Stilargo.Core.Selection;
 using Stilargo.Gameplay.Combat;
 using Stilargo.Gameplay.Mutants;
@@ -48,6 +49,59 @@ namespace Stilargo.Gameplay.Orders
         public bool IsAiming => _thrower != null && Single == _thrower;
         public bool CanKnockOut => FindTarget() != null;
         public float Cooldown => _actions.RemainingSeconds;
+
+        public float FootstepRadius
+        {
+            get
+            {
+                float radius = 0f;
+                foreach (ISelectable unit in _selection.Selected)
+                {
+                    if (unit is Component body && body != null && body.TryGetComponent(out CombatUnit soldier))
+                    {
+                        radius = Mathf.Max(radius, soldier.NoiseRadiusMetres);
+                    }
+                }
+
+                return radius;
+            }
+        }
+
+        public string PatrolStatus
+        {
+            get
+            {
+                MutantMind mostAlert = null;
+                foreach (ICombatTarget target in _mutants)
+                {
+                    if (!(target is CombatUnit body) || body == null || !body.IsAlive
+                        || !_visibility.IsVisible(new WorldPoint(target.Position.X, target.Position.Y, target.Position.Z))
+                        || !body.TryGetComponent(out MutantWanderer mutant))
+                    {
+                        continue;
+                    }
+
+                    MutantMind mind = mutant.Mind;
+                    if (mind.IsChasing)
+                    {
+                        return "Mutant spotted a soldier";
+                    }
+
+                    if (mostAlert == null || mind.Suspicion > mostAlert.Suspicion)
+                    {
+                        mostAlert = mind;
+                    }
+                }
+
+                if (mostAlert == null)
+                {
+                    return "No mutants in sight";
+                }
+
+                return mostAlert.IsSearching ? $"Mutant investigating · {mostAlert.Suspicion:P0} suspicion"
+                    : "Mutant patrolling";
+            }
+        }
 
         private ISelectable Single => _selection.Selected.Count == 1 ? _selection.Selected[0] : null;
 

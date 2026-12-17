@@ -14,9 +14,11 @@ namespace Stilargo.Core.Capture
     {
         private readonly Dictionary<InteriorRoom, RoomSearch> _rooms = new Dictionary<InteriorRoom, RoomSearch>();
         private readonly RoomLoot _money;
+        private readonly int _startingCash;
         private readonly IRandomSource _random;
         private float _rifleChance = StartHouseSettings.DefaultRifleChancePerRoom;
         private Wallet _wallet;
+        private InteriorRoom _startingRoom;
         private Func<ISelectable, InteriorRoom> _occupiedRoom;
         private IReadOnlyDictionary<ISelectable, UnitCombat> _combat;
 
@@ -28,6 +30,7 @@ namespace Stilargo.Core.Capture
             }
 
             _money = new RoomLoot(capture, random);
+            _startingCash = capture.LootMinMoney;
             _random = random;
             foreach (InteriorFloor floor in building.Floors)
             {
@@ -66,6 +69,22 @@ namespace Stilargo.Core.Capture
         {
             RoomSearch search = _rooms[room];
             return !search.IsComplete && !search.IsSearching;
+        }
+
+        public HouseSearch StockStartingRoom(InteriorRoom room)
+        {
+            if (room == null || !_rooms.ContainsKey(room))
+            {
+                throw new ArgumentException("The starting room must belong to this house.", nameof(room));
+            }
+
+            _startingRoom = room;
+            return this;
+        }
+
+        public bool HasStartingStash(RoomSearch search)
+        {
+            return _startingRoom != null && search.Room == _startingRoom && !search.IsComplete;
         }
 
         public bool IsArmed(ISelectable unit)
@@ -134,13 +153,14 @@ namespace Stilargo.Core.Capture
         private void Reward(RoomSearch room, UnitCombat combat)
         {
             // A solo survivor who clears the entire house should always be able to leave armed.
-            if (!combat.IsArmed && (RoomsSearched == RoomCount || _random.NextFloat() < _rifleChance))
+            bool isStartingRoom = room.Room == _startingRoom;
+            if (!combat.IsArmed && (isStartingRoom || RoomsSearched == RoomCount || _random.NextFloat() < _rifleChance))
             {
                 room.FoundRifle = true;
                 combat.Arm();
             }
 
-            room.MoneyFound = _money.Roll(room.Room.Kind);
+            room.MoneyFound = isStartingRoom ? _startingCash : _money.Roll(room.Room.Kind);
             if (room.MoneyFound > 0)
             {
                 _wallet.Deposit(room.MoneyFound);

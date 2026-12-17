@@ -35,6 +35,8 @@ namespace Stilargo.Core.Interiors.Layout
 
         public BuildingInterior Building { get; }
 
+        public InteriorRoom StartingRoom => RoomAt(0, _layout.StartCells()[0]);
+
         public FloorLayout LayoutOf(InteriorFloor floor)
         {
             return _floors[floor];

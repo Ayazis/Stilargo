@@ -84,6 +84,16 @@ namespace Stilargo.UI.Hud
             _view.UseStealthOrders(_combat.StealthOrders);
             _view.Construct(content, context.PlayerInput, pauseMenu);
             _view.ShowHealthBars(_combat.HealthBars, _combat.Camera);
+            if (content.RoomSearchMenu != null)
+            {
+                _view.ShowRoomSearch(_combat.Camera, room =>
+                {
+                    var floor = _combat.OpeningInterior.LayoutOf(room.Floor);
+                    return _world.StartHouse.ViewedFloor == floor.Index
+                        ? _world.StartHouse.Frame.AreaCentre(floor.Rooms[room.Number - 1].Area, floor.Index)
+                        : (Vector3?)null;
+                });
+            }
             _view.UseClickSound(_audio.Sounds);
             _combat.SelectionController.UseUiPointerBlocker(_view);
             ShowFrameRate(context.Config.Performance);

@@ -1,0 +1,412 @@
+body { grid-template-columns: minmax(0, 1fr); grid-template-rows: 64px 42px minmax(0, 1fr) 36px; }
+.concept-tabs {
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 24px;
+  background: color-mix(in srgb, rgb(var(--surface)) 90%, black);
+  border-bottom: 1px solid var(--line);
+}
+[data-direction="cartographic"] .concept-tabs { background: #e2d6bc; }
+.concept-label { color: var(--muted); font-size: 10px; font-weight: 650; letter-spacing: .13em; text-transform: uppercase; margin-right: 9px; }
+.concept-tabs button { display: flex; align-items: center; gap: 6px; min-height: 28px; padding: 3px 11px; color: var(--muted); font-size: 12px; }
+.concept-tabs button[aria-pressed="true"] { color: var(--paper); }
+.concept-tabs button[aria-pressed="true"] [data-icon] { color: var(--accent); }
+.concept-tabs svg { width: 14px; height: 14px; }
+.field-layout, .command-layout, .district-layout, .corners-layout { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+:is(.field-layout, .command-layout, .district-layout, .corners-layout) :is(.panel, .management, button) { pointer-events: auto; }
+.concept-roster .panel-heading h2, .concept-roster .panel-heading button { white-space: nowrap; }
+.concept-roster .roster-all { display: inline-flex; gap: 4px; align-items: center; padding: 2px 6px; font-size: 11px; }
+.concept-roster .roster-all svg { width: 13px; height: 13px; }
+.concept-units button {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 6px;
+  text-align: left;
+  font-size: 11px;
+}
+.concept-units button kbd { min-width: 16px; }
+.concept-units small { display: block; color: var(--muted); font-size: 9px; }
+.concept-identity { display: flex; align-items: center; gap: 9px; padding: 8px 10px; }
+.concept-identity .unit-symbol { display: grid; place-items: center; }
+.concept-identity .inspect-lead, .field-palette .inspect-lead { border-color: var(--line); padding: 4px 6px; font-size: 10px; }
+
+/* Field orders follow the selection. Manage troops and territory from the radio. */
+.field-nav { position: absolute; left: var(--hud-gap); bottom: var(--hud-gap); width: min(216px, 42%); display: grid; gap: 6px; }
+.field-nav .minimap { grid-row: 2; }
+.field-nav .concept-roster { grid-row: 1; background: rgb(var(--surface) / .95); }
+.field-nav .concept-units { display: flex; flex-wrap: wrap; gap: 3px; padding: 4px; }
+.field-nav .concept-units button { padding: 3px 6px; }
+.field-quick {
+  position: absolute;
+  left: clamp(12px, calc(var(--unit-x, 48cqw) + 32px), calc(100% - 350px));
+  top: clamp(120px, calc(var(--unit-y, 45cqh) - 25px), calc(100% - 139px));
+  width: min(324px, calc(100% - 24px));
+  transform: translateY(-100%);
+}
+.field-quick .selection {
+  position: relative;
+  border-radius: 9px;
+  border-color: color-mix(in srgb, var(--accent) 37%, transparent);
+  background: rgb(var(--surface) / max(var(--panel-opacity), .89));
+  box-shadow: 0 9px 24px #0007;
+}
+.field-quick .selection::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 38px;
+  height: 24px;
+  border-bottom: 1px solid var(--accent);
+  border-right: 1px solid var(--accent);
+  transform: skewX(-38deg) translateX(-51%);
+  pointer-events: none;
+  opacity: .7;
+}
+.field-unit { width: 100%; display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 8px; padding: 7px 9px; text-align: left; }
+.field-unit[aria-expanded="true"] { border-color: transparent; background: transparent; }
+.field-unit > [data-icon] { color: var(--accent); }
+.field-unit strong { display: block; font-size: 13px; }
+.field-unit small { display: block; color: var(--muted); font-size: 10px; }
+.field-condition { min-width: 36px; color: var(--friendly); font-size: 10px; text-align: right; }
+.field-condition .condition-track { margin-top: 3px; height: 3px; }
+.field-palette { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 6px 6px; border-top: 1px solid var(--line); }
+.field-palette .command { flex: 1 1 38px; border-color: transparent; padding: 4px 1px 3px; gap: 2px; }
+.field-palette .command svg { width: 15px; height: 15px; }
+.field-palette .command[aria-pressed="true"] { border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
+.field-palette .command::after { display: none; }
+.field-palette .inspect-lead { flex: 1 1 100%; }
+[data-concept="field"][data-world] .field-palette [data-command="search"] { display: none; }
+.field-radio { position: absolute; right: var(--hud-gap); bottom: var(--hud-gap); }
+.field-radio .management { display: grid; justify-items: end; }
+.field-radio .operations-launcher { background: rgb(var(--surface) / .95); min-width: 104px; }
+.radio-toggle { width: 100%; display: flex; align-items: center; justify-content: center; gap: 7px; padding: 7px 9px; font-size: 12px; }
+.radio-toggle svg { color: var(--accent); }
+#radio-menu { border-top: 1px solid var(--line); min-width: 164px; }
+[data-concept="field"] .threat { min-width: auto; }
+
+/* The command deck reserves a fixed region for orders and keeps the roster visible. */
+[data-concept="command"] .image-plane { top: 41%; }
+[data-concept="command"] .mission h2 { font-size: clamp(22px, 2.4vw, 35px); margin-block: 4px 10px; }
+.command-layout {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  align-items: end;
+  gap: 5px;
+  padding: var(--hud-gap);
+}
+.deck {
+  display: grid;
+  grid-template-columns: minmax(170px, 235px) minmax(350px, 1fr) minmax(140px, 230px);
+  align-items: stretch;
+  gap: 0;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--accent);
+  background: rgb(var(--surface) / max(var(--panel-opacity), .90));
+  box-shadow: 0 12px 35px #0008;
+}
+.deck > .panel, .deck .operations-launcher { border: 0; border-radius: 0; box-shadow: none; }
+.deck > .panel, .deck .operations-launcher { background: transparent; }
+.deck .minimap .panel-heading { margin-right: 4px; }
+.deck .selection { border-inline: 1px solid var(--line); }
+.deck .management { padding-left: 5px; }
+.deck .management .operations-buttons { grid-template-columns: 1fr; }
+.deck .operations-buttons button { justify-content: flex-start; padding-left: 8px; }
+.deck .management .flyout { bottom: calc(100% + 10px); }
+.deck .concept-identity { min-height: 57px; background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.deck-orders { display: grid; grid-template-columns: 1.5fr 1fr; gap: 5px; padding: 7px; }
+.order-block { min-width: 0; }
+.order-block h3 { margin: 0 0 4px; color: var(--muted); font-size: 9px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; }
+.order-block .commands { padding: 0; border: 0; }
+.order-block .command { min-height: 55px; }
+.deck-roster { width: 225px; }
+.deck-roster .concept-roster { background: rgb(var(--surface) / max(var(--panel-opacity), .90)); }
+.deck-roster .concept-units { display: grid; padding: 4px; gap: 2px; }
+.deck-roster .concept-units button { padding: 3px 6px; }
+.roster-condition { display: grid; gap: 2px; min-width: 40px; text-align: right; color: var(--friendly); font-size: 9px; }
+.roster-condition i { height: 3px; background: linear-gradient(90deg, var(--friendly) 0 var(--health), var(--line) var(--health) 100%); }
+
+/* The district atlas has a persistent map and a docked property inspector. */
+[data-concept="district"] .image-plane { left: calc(50% - min(12cqw, 150px)); }
+[data-concept="district"] .threat { right: calc(var(--hud-gap) + min(32cqw, 342px) + 14px); }
+.district-atlas {
+  position: absolute;
+  inset: var(--hud-gap) var(--hud-gap) auto auto;
+  width: min(32%, 342px);
+  min-width: 250px;
+  max-height: calc(100% - var(--hud-gap) * 2);
+  align-content: start;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: auto;
+  pointer-events: auto;
+  color: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: rgb(var(--surface) / max(var(--panel-opacity), .92));
+  box-shadow: 0 12px 35px #0007;
+}
+.district-atlas .minimap, .district-atlas .operations-launcher, .district-atlas .flyout {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none !important;
+  background: transparent;
+}
+.district-atlas .minimap .panel-heading { min-height: 42px; }
+.district-atlas .map-frame { aspect-ratio: 1.55; margin: 0; border: 0; border-radius: 0; }
+.district-atlas #map-image { object-fit: fill; }
+.district-atlas .map-caption { padding: 6px 9px; }
+#map-sites { position: absolute; inset: 0; pointer-events: none; }
+.map-site {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  color: var(--accent);
+  background: rgb(var(--surface) / .95);
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+.map-site[aria-pressed="true"], .map-site:hover { background: var(--accent); color: rgb(var(--surface)); border-color: rgb(var(--surface)); }
+.map-site svg { width: 14px; height: 14px; }
+.district-sites { border-top: 1px solid var(--line); }
+.district-sites .panel-heading > span { color: var(--muted); font-size: 10px; }
+.property-list { display: grid; padding: 5px 7px; gap: 3px; }
+.property-list button { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 7px; min-height: 33px; text-align: left; padding: 3px 6px; font-size: 11px; }
+.property-list button [data-icon] { color: var(--accent); }
+.property-list button small { display: block; color: var(--muted); font-size: 9px; }
+.site-state { color: var(--muted); font-size: 9px; }
+.district-atlas .management { display: flex; flex-direction: column-reverse; border-top: 1px solid var(--line); }
+.district-atlas .flyout { position: static; width: auto; }
+.district-atlas .operations-buttons { grid-template-columns: 1fr 1fr; }
+.district-atlas .operations-buttons button { min-height: 28px; }
+.district-atlas .flyout-content .balance { font-size: 12px; }
+.district-atlas .flyout .offer { background: color-mix(in srgb, var(--accent) 5%, transparent); }
+.district-atlas .map-caption #map-grid { font-weight: 700; }
+.district-orders {
+  position: absolute;
+  left: var(--hud-gap);
+  right: calc(min(32cqw, 342px) + var(--hud-gap) + 15px);
+  bottom: var(--hud-gap);
+  max-width: 510px;
+  display: grid;
+  gap: 5px;
+}
+.district-orders > .panel { background: rgb(var(--surface) / max(var(--panel-opacity), .90)); }
+.district-orders .concept-roster { display: flex; align-items: center; min-width: 0; }
+.district-orders .concept-roster .panel-heading { border-bottom: 0; padding: 0 5px 0 8px; }
+.district-orders .concept-units { display: flex; flex-wrap: wrap; gap: 2px; padding: 4px 2px; }
+.district-orders .concept-units button { gap: 3px; padding: 3px 4px; }
+.district-orders .command { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 3px 5px; min-height: 30px; }
+.district-orders .command svg { width: 14px; height: 14px; }
+
+/* Corner clusters leave the center open for the property and unit markers. */
+.corner-intel {
+  position: absolute;
+  left: var(--hud-gap);
+  bottom: var(--hud-gap);
+  width: min(41%, 416px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .9fr);
+  align-items: end;
+  gap: 5px;
+}
+.corner-intel > .panel, .corner-control > .panel, .corner-control .operations-launcher {
+  background-color: rgb(var(--surface) / var(--panel-opacity));
+  box-shadow: 0 7px 25px #0005;
+}
+.corner-intel .map-frame { aspect-ratio: 1.55; }
+.corner-intel .concept-identity { padding: 0; }
+.corner-intel .unit-symbol { border: 0; width: 26px; height: 28px; }
+.corner-intel .unit-symbol svg { width: 16px; height: 16px; }
+.corner-intel .selection-title h2 { font-size: 13px; overflow-wrap: anywhere; }
+.corner-intel .selection-title p { font-size: 10px; }
+.corner-status { display: grid; gap: 7px; padding: 8px; }
+.corner-condition { display: grid; grid-template-columns: 1fr auto; gap: 3px; color: var(--muted); font-size: 10px; }
+.corner-condition .condition-track { grid-column: 1 / -1; }
+.corner-condition strong { color: var(--friendly); }
+.corner-detail { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: 10px; }
+.corner-detail svg { width: 13px; height: 13px; }
+.corner-status .inspect-lead { border-color: var(--line); padding: 4px; font-size: 10px; }
+.corner-intel .concept-roster .panel-heading { border-top: 1px solid var(--line); min-height: 27px; padding-inline: 8px; }
+.corner-intel .concept-units { display: flex; flex-wrap: wrap; gap: 2px; padding: 4px; }
+.corner-intel .concept-units button { gap: 3px; padding: 3px; font-size: 10px; }
+
+.corner-control {
+  position: absolute;
+  right: var(--hud-gap);
+  bottom: var(--hud-gap);
+  width: min(28%, 298px);
+  min-width: 193px;
+  display: grid;
+  gap: 5px;
+}
+.corner-control .selection { border-top: 2px solid color-mix(in srgb, var(--accent) 74%, transparent); }
+.corner-control .selection .panel-heading > span { color: var(--muted); font-size: 10px; }
+.corner-command-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 6px; }
+.corner-command-grid .command {
+  align-content: center;
+  min-height: 54px;
+  gap: 3px;
+  padding: 4px 1px;
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+  font-size: 10px;
+}
+.corner-command-grid .command:disabled { opacity: .43; }
+.corner-command-grid .command[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 17%, transparent); }
+.corner-command-grid .command kbd { min-width: 13px; }
+.corner-control .management { position: static; pointer-events: none; }
+.corner-control .flyout { right: calc(100% + 8px); bottom: 0; width: min(265px, calc(100vw - 24px)); }
+
+.corner-site {
+  position: absolute;
+  z-index: 1;
+  left: 59%;
+  top: 59%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid color-mix(in srgb, var(--accent) 65%, transparent);
+  background: rgb(var(--surface) / .95);
+  box-shadow: 0 4px 12px #0007;
+  padding: 4px 7px;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  text-align: left;
+  white-space: nowrap;
+}
+.corner-site > [data-icon] { color: var(--accent); }
+.corner-site strong { display: block; font-size: 11px; }
+.corner-site small { display: block; color: var(--muted); font-size: 9px; }
+.corner-site:is(:hover, :focus-visible, [aria-expanded="true"]) { background: rgb(var(--surface)); border-color: var(--accent); }
+.corner-site-outline {
+  --edge: #f7e9c9;
+  --length: 16px;
+  --width: 2px;
+  position: absolute;
+  left: 51.6%;
+  top: 50.3%;
+  width: 23%;
+  height: 16%;
+  opacity: .65;
+  transform: translate(-50%, -50%) skewX(-5deg);
+  pointer-events: none;
+  background:
+    linear-gradient(var(--edge), var(--edge)) top left / var(--length) var(--width) no-repeat,
+    linear-gradient(var(--edge), var(--edge)) top left / var(--width) var(--length) no-repeat,
+    linear-gradient(var(--edge), var(--edge)) top right / var(--length) var(--width) no-repeat,
+    linear-gradient(var(--edge), var(--edge)) top right / var(--width) var(--length) no-repeat,
+    linear-gradient(var(--edge), var(--edge)) bottom left / var(--length) var(--width) no-repeat,
+    linear-gradient(var(--edge), var(--edge)) bottom left / var(--width) var(--length) no-repeat,
+    linear-gradient(var(--edge), var(--edge)) bottom right / var(--length) var(--width) no-repeat,
+    linear-gradient(var(--edge), var(--edge)) bottom right / var(--width) var(--length) no-repeat;
+}
+.corner-site:is(:hover, :focus-visible, [aria-expanded="true"]) + .corner-site-outline {
+  --edge: color-mix(in srgb, var(--accent) 45%, #faf0dc);
+  --length: 25px;
+  opacity: 1;
+}
+
+@media (max-width: 960px) {
+  .deck { grid-template-columns: minmax(135px, 185px) minmax(300px, 1fr) minmax(105px, 170px); }
+  .deck-roster { width: min(30%, 205px); }
+  [data-concept="district"] .threat { right: calc(var(--hud-gap) + max(32cqw, 250px) + 10px); }
+  .district-orders { right: calc(max(32cqw, 250px) + var(--hud-gap) + 10px); }
+}
+@media (max-width: 650px) {
+  body { grid-template-rows: 56px 36px minmax(0, 1fr) 33px; }
+  .concept-tabs { padding-inline: 8px; gap: 3px; }
+  .concept-label { margin-right: 4px; }
+  .concept-tabs button { gap: 4px; padding-inline: 5px; font-size: 11px; }
+  .concept-tabs button svg { width: 12px; height: 12px; }
+  .field-nav { left: 9px; bottom: 9px; width: min(158px, 46%); }
+  .field-radio { right: 9px; bottom: 9px; }
+  .field-quick { left: 50%; width: min(290px, calc(100% - 20px)); top: clamp(240px, calc(var(--unit-y, 45cqh) - 35px), calc(100% - 233px)); transform: translate(-50%, -100%); }
+  .field-quick .selection::after { left: 29%; }
+  .field-nav .concept-units button { padding-inline: 3px; font-size: 10px; }
+  .command-layout { padding: 8px; }
+  .deck { grid-template-columns: minmax(125px, 1fr) minmax(106px, .7fr); }
+  .deck .selection { grid-column: 1 / -1; grid-row: 1; border: 0; }
+  .deck .minimap { grid-row: 2; }
+  .deck .management { grid-row: 2; align-self: end; }
+  .deck .management .flyout { bottom: calc(100% + 5px); }
+  .deck .concept-identity { min-height: auto; padding: 4px 6px; }
+  .deck .unit-symbol { width: 25px; height: 25px; }
+  .deck-orders { padding: 4px; gap: 6px; grid-template-columns: 1fr; }
+  .deck .command { min-height: 35px; font-size: 9px; gap: 0; padding: 2px 1px; }
+  .deck .command svg { width: 13px; height: 13px; }
+  .deck .order-block:nth-child(2) .command { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 24px; }
+  .deck-roster { width: auto; }
+  .deck-roster .concept-roster { display: flex; align-items: center; }
+  .deck-roster .concept-units { display: flex; flex-wrap: wrap; gap: 2px; }
+  .deck-roster .concept-units button { padding: 2px; gap: 2px; font-size: 10px; }
+  .deck-roster .roster-condition, .deck-roster .concept-units small { display: none; }
+  [data-concept="command"] .image-plane { top: 31%; }
+  [data-concept="district"] { min-height: 710px; }
+  [data-concept="district"] .image-plane { left: 50%; top: 34%; }
+  [data-concept="district"] .threat { right: 8px; }
+  .district-atlas {
+    inset: auto 8px 8px;
+    width: auto;
+    min-width: 0;
+    height: 222px;
+    grid-template-columns: minmax(125px, 1fr) minmax(140px, 1.1fr);
+  }
+  .district-atlas .minimap { grid-column: 1; grid-row: 1; }
+  .district-atlas .district-sites { grid-column: 1; grid-row: 2; }
+  .district-atlas .management { grid-column: 2; grid-row: 1 / 3; border-top: 0; border-left: 1px solid var(--line); justify-content: start; }
+  .district-atlas .map-frame { max-height: 74px; }
+  .district-atlas .property-list { padding: 2px; gap: 1px; }
+  .district-atlas .property-list button { min-height: 23px; padding: 1px 4px; }
+  .district-atlas .property-list button small { display: none; }
+  .district-atlas .panel-heading { min-height: 24px; }
+  .district-atlas .minimap .panel-heading { min-height: 30px; }
+  .district-orders { inset: auto 8px 235px; }
+  .district-orders .concept-identity { padding: 4px 6px; }
+  .district-orders .concept-units button { font-size: 10px; }
+  .district-orders .concept-roster .panel-heading h2 { display: none; }
+  .district-orders .command svg { width: 12px; height: 12px; }
+  .district-orders .command kbd { display: none; }
+  .district-orders .commands { padding: 3px; }
+  [data-concept="field"][data-world] .field-palette [data-command="search"] { display: grid; }
+  .corner-intel {
+    left: 8px;
+    bottom: 8px;
+    width: calc(50% - 11px);
+    max-width: 240px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .corner-intel .minimap { grid-row: 2; }
+  .corner-intel .map-frame { aspect-ratio: 2.1; }
+  .corner-intel .concept-roster { grid-row: 1; }
+  .corner-intel .concept-roster .panel-heading { min-height: 22px; }
+  .corner-intel .concept-units button { padding: 1px; }
+  .corner-intel .corner-status { gap: 4px; padding: 5px; }
+  .corner-control { right: 8px; bottom: 8px; width: calc(50% - 11px); min-width: 0; max-width: 260px; }
+  .corner-command-grid { gap: 2px; padding: 4px; }
+  .corner-command-grid .command { min-height: 44px; font-size: 9px; }
+  .corner-command-grid .command svg { width: 14px; height: 14px; }
+  .corner-control .flyout { right: 0; bottom: calc(100% + 6px); }
+  .corner-control .operations-buttons { grid-template-columns: 1fr 1fr; gap: 3px; padding: 4px; }
+  .corner-control .operations-buttons button { min-height: 27px; font-size: 10px; }
+  .corner-control .operations-buttons svg { width: 12px; height: 12px; }
+  .corner-site { top: 57%; }
+}
+@media (max-width: 410px) {
+  .toolbar { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .scenarios { justify-self: center; }
+  .brand h1 { font-size: 12px; }
+}
+@media (max-width: 470px) {
+  .concept-label { display: none; }
+}
+@media (max-width: 370px) {
+  .concept-tabs button { white-space: nowrap; }
+  .concept-tabs button > [data-icon] { display: none; }
+}
