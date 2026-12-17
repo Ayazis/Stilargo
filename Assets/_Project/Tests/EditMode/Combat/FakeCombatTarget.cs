@@ -1,10 +1,11 @@
 using System;
 using System.Numerics;
 using Stilargo.Core.Combat;
+using Stilargo.Core.Mutants;
 
 namespace Stilargo.Tests.EditMode.Combat
 {
-    public sealed class FakeCombatTarget : ICombatTarget
+    public sealed class FakeCombatTarget : ICombatTarget, IStealthTarget
     {
         private readonly Health _health;
 
@@ -28,6 +29,10 @@ namespace Stilargo.Tests.EditMode.Combat
         }
 
         public Vector3 Position { get; set; }
+
+        public float VisibilityMultiplier { get; set; } = 1f;
+
+        public float NoiseRadiusMetres { get; set; }
 
         public float HealthFraction => _health.Fraction;
 

@@ -1,4 +1,5 @@
 using System;
+using Stilargo.Core.Mutants;
 using Stilargo.Gameplay.Animation;
 using UnityEngine;
 
@@ -25,6 +26,9 @@ namespace Stilargo.Gameplay.Mutants
 
         // Near-black but still within PBR range, so it never reads as a hole in the ground.
         private static readonly Color GroundRingColor = new Color(0.04f, 0.04f, 0.04f);
+        private static readonly Color SearchingColor = new Color(0.98f, 0.68f, 0.09f);
+        private static readonly Color ChasingColor = new Color(0.94f, 0.12f, 0.06f);
+        private static readonly Color CalmSightColor = new Color(0.44f, 0.79f, 0.68f);
 
         public static void Apply(GameObject body)
         {
@@ -47,6 +51,13 @@ namespace Stilargo.Gameplay.Mutants
                 throw new ArgumentNullException(nameof(body));
             }
 
+            Material material = GroundRingOf(body).material;
+            material.SetColor(UnlitColorId, GroundRingColor);
+            material.SetColor(BaseColorId, GroundRingColor);
+        }
+
+        public static Renderer GroundRingOf(GameObject body)
+        {
             Transform root = body.transform;
             Transform ring = root.Find(GroundRingName);
             if (ring == null)
@@ -54,9 +65,25 @@ namespace Stilargo.Gameplay.Mutants
                 throw new InvalidOperationException($"'{root.name}' has no '{GroundRingName}' child to darken.");
             }
 
-            Material material = ring.GetComponent<Renderer>().material;
-            material.SetColor(UnlitColorId, GroundRingColor);
-            material.SetColor(BaseColorId, GroundRingColor);
+            return ring.GetComponent<Renderer>();
+        }
+
+        public static void ShowAlertness(Renderer ring, MaterialPropertyBlock tint, MutantMind mind)
+        {
+            Color color = mind.IsChasing || mind.IsSearching ? SightColor(mind) : GroundRingColor;
+            tint.SetColor(UnlitColorId, color);
+            tint.SetColor(BaseColorId, color);
+            ring.SetPropertyBlock(tint);
+        }
+
+        public static Color SightColor(MutantMind mind)
+        {
+            if (mind.IsChasing)
+            {
+                return ChasingColor;
+            }
+
+            return mind.IsSearching ? Color.Lerp(SearchingColor, ChasingColor, mind.Suspicion) : CalmSightColor;
         }
 
         private static void TintRenderers(GameObject body)

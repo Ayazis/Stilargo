@@ -17,6 +17,7 @@ namespace Stilargo.Gameplay.Units
         private const float NavMeshSampleRadius = 2f;
 
         private readonly NavMeshAgent _agent;
+        private readonly NavMeshNavigationAgent _navigation;
         private int _lastOrderFrame = -1;
 
         /// <summary>Places the agent on the NavMesh, so call it after the NavMesh is baked.</summary>
@@ -29,7 +30,8 @@ namespace Stilargo.Gameplay.Units
 
             _agent = agent;
             PlaceOnNavMesh();
-            Orders = new UnitOrders(new NavMeshNavigationAgent(agent));
+            _navigation = new NavMeshNavigationAgent(agent);
+            Orders = new UnitOrders(_navigation);
 
             // The driver owns these orders for its whole life, so this subscription never needs removing.
             Orders.WaypointsChanged += () => _lastOrderFrame = Time.frameCount;
@@ -40,7 +42,7 @@ namespace Stilargo.Gameplay.Units
         /// <summary>Call every frame.</summary>
         public void ReportArrival()
         {
-            if (Orders.IsIdle || !HasArrived())
+            if (_navigation.IsCrossing() || Orders.IsIdle || !HasArrived())
             {
                 return;
             }

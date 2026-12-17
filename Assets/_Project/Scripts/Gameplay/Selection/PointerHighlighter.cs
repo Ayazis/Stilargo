@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Stilargo.Core.Selection;
+using Stilargo.Gameplay.Mutants;
 using UnityEngine;
 using UnityEngine.Rendering.HighDefinition;
 
@@ -22,6 +23,7 @@ namespace Stilargo.Gameplay.Selection
         private SelectionHighlightPass _pass;
         private HoverCursor _cursor;
         private SelectionFlash<GameObject> _flash;
+        private StealthRings _stealth;
 
         private bool IsConstructed => _setup != null;
 
@@ -47,6 +49,7 @@ namespace Stilargo.Gameplay.Selection
             _setup = setup;
             _flash = new SelectionFlash<GameObject>(setup.Settings);
             _cursor = new HoverCursor();
+            _stealth = new StealthRings(transform);
             _pass = new SelectionHighlightPass(setup.Shader, setup.Settings);
             AddPassVolume();
             Units.Changed += OnUnitsChanged;
@@ -63,6 +66,7 @@ namespace Stilargo.Gameplay.Selection
             Units.Changed -= OnUnitsChanged;
             _setup.Buildings.Changed -= OnBuildingChanged;
             _cursor.Dispose();
+            _stealth.Dispose();
         }
 
         private void Update()
@@ -75,6 +79,7 @@ namespace Stilargo.Gameplay.Selection
             // Unscaled, so the flash still plays while the game is paused or sped up.
             _flash.Tick(Time.unscaledDeltaTime);
             HoverTarget hover = PickHover();
+            _stealth.Show(Units, hover.Look);
             _cursor.Show(hover.Kind);
             CollectDraws(hover.Look);
             _pass.Show(_draws);

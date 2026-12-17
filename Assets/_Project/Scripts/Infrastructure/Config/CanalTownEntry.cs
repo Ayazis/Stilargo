@@ -24,6 +24,10 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private int canalWidthCells = Defaults.CanalWidthCells;
         [SerializeField] private float canalPositionShare = Defaults.CanalPositionShare;
         [SerializeField] private int bridgeCount = Defaults.BridgeCount;
+        [SerializeField] private float[] ferryLandingShares = Defaults.Ferries.LandingShares;
+        [SerializeField] private int ferryCapacity = Defaults.Ferries.Capacity;
+        [SerializeField] private float ferryCrossingSeconds = Defaults.Ferries.CrossingSeconds;
+        [SerializeField] private float ferryBoardingSeconds = Defaults.Ferries.BoardingSeconds;
         [SerializeField] private int minBlockCells = Defaults.MinBlockCells;
         [SerializeField] private int maxBlockCells = Defaults.MaxBlockCells;
         [SerializeField] private int houseDepthCells = Defaults.HouseDepthCells;
@@ -53,6 +57,13 @@ namespace Stilargo.Infrastructure.Config
                 CanalWidthCells = canalWidthCells,
                 CanalPositionShare = canalPositionShare,
                 BridgeCount = bridgeCount,
+                Ferries = new FerrySettings
+                {
+                    LandingShares = ferryLandingShares,
+                    Capacity = ferryCapacity,
+                    CrossingSeconds = ferryCrossingSeconds,
+                    BoardingSeconds = ferryBoardingSeconds,
+                },
                 MinBlockCells = minBlockCells,
                 MaxBlockCells = maxBlockCells,
                 HouseDepthCells = houseDepthCells,

@@ -1,15 +1,18 @@
 // Full-screen fog of war. Runs after post processing, so auto exposure can't brighten the fog back up, and it covers
 // every surface (ground, roofs, water, units) because it works from the depth buffer instead of projecting onto materials.
-// Each pixel averages a small disc of the fog map, so cell edges blend instead of showing steps, and fades from the
+// Each pixel takes a tent-weighted average of the fog map over the softness radius, so cell edges blend instead of showing steps, and fades from the
 // previous fog state to the newest one, so revealed ground glides between refreshes.
 Shader "Stilargo/FogOfWar"
 {
     Properties
     {
         _FogMap("Fog Map", 2D) = "black" {}
+        _InteriorFog("Cutaway Fog", 2D) = "black" {}
+        _PreviousInteriorFog("Previous Cutaway Fog", 2D) = "black" {}
+        _InteriorBounds("Cutaway Origin and Size", Vector) = (0, 0, 0, 0)
         _PreviousFogMap("Previous Fog Map", 2D) = "black" {}
         _FogBlend("Blend From Previous (0-1)", Range(0, 1)) = 1
-        _EdgeSoftnessMetres("Edge Softness (m)", Float) = 1
+        _EdgeSoftnessMetres("Edge Softness (m)", Float) = 1.5
         _FogMapWorldSize("Fog Map World Size (m)", Vector) = (1, 1, 0, 0)
         _OutsideColor("Outside Map Color", Color) = (0.02, 0.02, 0.025, 1)
         _DepthScale("Depth Buffer Scale", Range(0.1, 1)) = 1
@@ -24,6 +27,9 @@ Shader "Stilargo/FogOfWar"
     #include "Packages/com.unity.render-pipelines.high-definition/Runtime/RenderPipeline/RenderPass/CustomPass/CustomPassCommon.hlsl"
 
     TEXTURE2D(_FogMap);
+    TEXTURE2D(_InteriorFog);
+    TEXTURE2D(_PreviousInteriorFog);
+    float4 _InteriorBounds;
     TEXTURE2D(_PreviousFogMap);
     SAMPLER(sampler_FogMap);
     float4 _FogMapWorldSize;
@@ -32,25 +38,30 @@ Shader "Stilargo/FogOfWar"
     float _EdgeSoftnessMetres;
     float _DepthScale;
 
-    #define SOFT_TAP_COUNT 8
+    #define SOFT_TAPS_PER_AXIS 5
+    #define SOFT_WEIGHT_SUM 81.0
 
-    // Two rings of four, the inner one turned 45 degrees, as fractions of the softness radius.
-    static const float2 SoftTaps[SOFT_TAP_COUNT] =
-    {
-        float2(1, 0), float2(0, 1), float2(-1, 0), float2(0, -1),
-        float2(0.354, 0.354), float2(-0.354, 0.354), float2(-0.354, -0.354), float2(0.354, -0.354)
-    };
+    // Tent weights across one axis; the 2D weight is their product, so the blur has no visible rings or direction.
+    static const float SoftWeights[SOFT_TAPS_PER_AXIS] = { 1, 2, 3, 2, 1 };
 
+    // The taps cover the full softness radius in both directions, spaced a half radius apart. Each tap is bilinear, so
+    // the kernel spans several fog cells and the stair steps of the mask average out.
     float4 SampleSoft(TEXTURE2D_PARAM(fogMap, fogSampler), float2 uv, float2 radiusUv)
     {
-        float4 sum = SAMPLE_TEXTURE2D_LOD(fogMap, fogSampler, uv, 0);
+        float4 sum = 0;
+        float2 stepUv = radiusUv / ((SOFT_TAPS_PER_AXIS - 1) / 2);
         [unroll]
-        for (int i = 0; i < SOFT_TAP_COUNT; i++)
+        for (int y = 0; y < SOFT_TAPS_PER_AXIS; y++)
         {
-            sum += SAMPLE_TEXTURE2D_LOD(fogMap, fogSampler, uv + (SoftTaps[i] * radiusUv), 0);
+            [unroll]
+            for (int x = 0; x < SOFT_TAPS_PER_AXIS; x++)
+            {
+                float2 offset = float2(x - 2, y - 2) * stepUv;
+                sum += SAMPLE_TEXTURE2D_LOD(fogMap, fogSampler, uv + offset, 0) * (SoftWeights[x] * SoftWeights[y]);
+            }
         }
 
-        return sum / (SOFT_TAP_COUNT + 1);
+        return sum / SOFT_WEIGHT_SUM;
     }
 
     float4 FullScreenPass(Varyings varyings) : SV_Target
@@ -74,10 +85,30 @@ Shader "Stilargo/FogOfWar"
             return _OutsideColor;
         }
 
+        // The cutaway uploads a prefiltered mask for the current floor.
+        float2 local = positionWS.xz - _InteriorBounds.xy;
+        if (_InteriorBounds.z > 0 && all(local >= 0) && all(local <= _InteriorBounds.zw))
+        {
+            float2 interiorUv = local / _InteriorBounds.zw;
+            float4 interior = SAMPLE_TEXTURE2D_LOD(_InteriorFog, sampler_FogMap, interiorUv, 0);
+            if (_FogBlend < 1)
+            {
+                float4 previousInterior = SAMPLE_TEXTURE2D_LOD(_PreviousInteriorFog, sampler_FogMap, interiorUv, 0);
+                interior = lerp(previousInterior, interior, _FogBlend);
+            }
+
+            return interior;
+        }
+
         float2 radiusUv = _EdgeSoftnessMetres / _FogMapWorldSize.xy;
-        float4 previous = SampleSoft(TEXTURE2D_ARGS(_PreviousFogMap, sampler_FogMap), uv, radiusUv);
         float4 current = SampleSoft(TEXTURE2D_ARGS(_FogMap, sampler_FogMap), uv, radiusUv);
-        return lerp(previous, current, _FogBlend);
+        if (_FogBlend < 1)
+        {
+            float4 previous = SampleSoft(TEXTURE2D_ARGS(_PreviousFogMap, sampler_FogMap), uv, radiusUv);
+            current = lerp(previous, current, _FogBlend);
+        }
+
+        return current;
     }
 
     ENDHLSL

@@ -4,5 +4,6 @@
     "sightMetresPerMetreOfHeight": 1.5,
     "maxVisionRadiusMetres": 60,
     "fogCellsPerCityCell": 4,
-    "fogEdgeSoftnessMetres": 1
+    "fogEdgeSoftnessMetres": 1.5,
+    "fogRefreshIntervalSeconds": 0.05
 }

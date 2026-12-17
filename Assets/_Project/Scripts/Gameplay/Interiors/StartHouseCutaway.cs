@@ -59,6 +59,7 @@ namespace Stilargo.Gameplay.Interiors
             }
 
             _shownFloor = floor;
+            _house.ViewedFloor = floor;
             _shownSides = sides;
             Apply(floor, yaw);
         }

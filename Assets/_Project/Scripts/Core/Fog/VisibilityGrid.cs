@@ -42,6 +42,13 @@ namespace Stilargo.Core.Fog
 
         public event Action Refreshed;
 
+        public InteriorFog Interior { get; private set; }
+
+        public void UseInterior(InteriorSight sight)
+        {
+            Interior = new InteriorFog(sight);
+        }
+
         public int Width { get; }
 
         public int Height { get; }
@@ -121,6 +128,7 @@ namespace Stilargo.Core.Fog
             }
 
             DemoteVisibleCells();
+            Interior?.BeginRefresh();
             for (int i = 0; i < _sources.Count; i++)
             {
                 RevealAround(_sources[i], _memos[i]);
@@ -158,9 +166,19 @@ namespace Stilargo.Core.Fog
         /// <summary>Positions outside the grid count as not visible, so off-map objects stay hidden.</summary>
         public bool IsVisible(WorldPoint position)
         {
+            if (IsFogEnabled && Interior != null && Interior.Sight.Contains(position))
+            {
+                return Interior.StateAt(position) == VisibilityState.Visible;
+            }
+
             int x = ToCell(position.X);
             int y = ToCell(position.Z);
             return IsInside(x, y) && _states[ToIndex(x, y)] == VisibilityState.Visible;
+        }
+
+        public bool HasLineOfSight(System.Numerics.Vector3 from, System.Numerics.Vector3 to, float eyeHeightMetres)
+        {
+            return HasLineOfSight(new WorldPoint(from.X, from.Y, from.Z), new WorldPoint(to.X, to.Y, to.Z), eyeHeightMetres);
         }
 
         /// <summary>
@@ -169,6 +187,11 @@ namespace Stilargo.Core.Fog
         /// </summary>
         public bool HasLineOfSight(WorldPoint from, WorldPoint to, float eyeHeightMetres)
         {
+            if (Interior != null && !Interior.Sight.IsClear(from, to))
+            {
+                return false;
+            }
+
             if (_sightLines == null)
             {
                 return true;
@@ -217,6 +240,12 @@ namespace Stilargo.Core.Fog
                 memo.LookFrom(origin, _sightLines.EyeLevelOf(source.EyeHeightMetres), reach);
             }
 
+            if (Interior != null && !Interior.Reveal(center, radius, point =>
+                CanSee(memo, new FogCell(ToCell(point.X), ToCell(point.Z)))))
+            {
+                return;
+            }
+
             for (int y = minY; y <= maxY; y++)
             {
                 float dz = ((y + HalfCell) * CellSize) - center.Z;
@@ -229,12 +258,30 @@ namespace Stilargo.Core.Fog
                     float dx = ((x + HalfCell) * CellSize) - center.X;
                     if (_states[index] != VisibilityState.Visible
                         && (dx * dx) + dzSquared <= radiusSquared
-                        && CanSee(memo, new FogCell(x, y)))
+                        && CanSee(memo, new FogCell(x, y))
+                        && CanSeePastHouse(center, new WorldPoint(center.X + dx, center.Z + dz)))
                     {
                         _states[index] = VisibilityState.Visible;
                     }
                 }
             }
+        }
+
+        // Only the city facade uses the coarse cells inside the footprint. In cutaway view the fine map takes over.
+        private bool CanSeePastHouse(WorldPoint source, WorldPoint target)
+        {
+            if (Interior == null)
+            {
+                return true;
+            }
+
+            InteriorSight sight = Interior.Sight;
+            if (sight.Contains(target))
+            {
+                return !sight.Contains(source);
+            }
+
+            return sight.IsClear(source, target);
         }
 
         // The farthest the scanned area reaches from the source's cell along either axis.

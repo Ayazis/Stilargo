@@ -74,7 +74,7 @@ namespace Stilargo.Gameplay.Fog
         private void UpdateVisibility()
         {
             Vector3 position = _transform.position;
-            bool isVisible = _grid.IsVisible(new WorldPoint(position.x, position.z));
+            bool isVisible = _grid.IsVisible(new WorldPoint(position.x, position.y, position.z));
             foreach (Renderer childRenderer in _renderers)
             {
                 childRenderer.enabled = isVisible;

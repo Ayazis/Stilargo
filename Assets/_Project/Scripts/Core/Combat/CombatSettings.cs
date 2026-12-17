@@ -24,6 +24,14 @@ namespace Stilargo.Core.Combat
         public const float DefaultSoldierTurnSpeedDegreesPerSecond = 720f;
         public const float DefaultSoldierAccelerationMetresPerSecondSquared = 8f;
 
+        public StealthSettings Stealth { get; private set; } = new StealthSettings();
+
+        public CombatSettings WithStealth(StealthSettings stealth)
+        {
+            Stealth = stealth ?? throw new ArgumentNullException(nameof(stealth));
+            return this;
+        }
+
         public UnitSideSettings Player { get; private set; } = new UnitSideSettings(
             DefaultPlayerMaxHealth,
             new WeaponSettings(DefaultPlayerDamage, DefaultWeaponRangeMetres, DefaultPlayerCooldownSeconds).WithHitChance(DefaultPlayerHitChance),

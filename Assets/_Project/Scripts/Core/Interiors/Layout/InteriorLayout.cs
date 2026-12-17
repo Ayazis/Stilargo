@@ -44,13 +44,7 @@ namespace Stilargo.Core.Interiors.Layout
         /// <summary>Free cells of the start room, nearest its middle first, for placing the starting characters.</summary>
         public IReadOnlyList<GridPosition> StartCells()
         {
-            GridRect area = StartRoom.Area;
-            double middleX = area.Min.X + (area.Width / 2.0);
-            double middleY = area.Min.Y + (area.Height / 2.0);
-            return area.Cells()
-                .Where(cell => !Ground.IsBlocked(cell))
-                .OrderBy(cell => Math.Pow(cell.X + 0.5 - middleX, 2) + Math.Pow(cell.Y + 0.5 - middleY, 2))
-                .ToList();
+            return Ground.FreeCells(StartRoom).ToList();
         }
     }
 }

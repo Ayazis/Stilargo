@@ -17,6 +17,7 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private float maxVisionRadiusMetres = VisionSettings.DefaultMaxVisionRadiusMetres;
         [SerializeField] private int fogCellsPerCityCell = VisionSettings.DefaultFogCellsPerCityCell;
         [SerializeField] private float fogEdgeSoftnessMetres = VisionSettings.DefaultFogEdgeSoftnessMetres;
+        [SerializeField] private float fogRefreshIntervalSeconds = VisionSettings.DefaultFogRefreshIntervalSeconds;
 
         public static VisionSettings Load()
         {
@@ -31,7 +32,8 @@ namespace Stilargo.Infrastructure.Config
                     .WithUnitVision(unitVisionRadiusMetres, eyeHeightMetres)
                     .WithHeightBonus(sightMetresPerMetreOfHeight, maxVisionRadiusMetres)
                     .WithFogResolution(fogCellsPerCityCell)
-                    .WithFogEdgeSoftness(fogEdgeSoftnessMetres);
+                    .WithFogEdgeSoftness(fogEdgeSoftnessMetres)
+                    .WithFogRefreshInterval(fogRefreshIntervalSeconds);
             }
             catch (ArgumentException exception)
             {

@@ -137,7 +137,7 @@ namespace Stilargo.Gameplay.Animation
 
         private void Update()
         {
-            if (!IsAiming)
+            if (!IsConstructed || !_combat.IsArmed || !IsAiming)
             {
                 return;
             }
@@ -163,7 +163,7 @@ namespace Stilargo.Gameplay.Animation
         {
             _recoil.Tick(Time.deltaTime);
             // Twisting bones the Animator no longer re-poses would add up frame after frame.
-            if (!IsPosed)
+            if (!IsConstructed || !_combat.IsArmed || !IsPosed)
             {
                 _twistWeight = 0f;
                 _carryWeight = 0f;

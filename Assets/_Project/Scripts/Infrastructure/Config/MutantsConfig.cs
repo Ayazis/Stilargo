@@ -31,6 +31,14 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private float alertMemorySeconds = MutantSettings.DefaultAlertMemorySeconds;
         [SerializeField] private float provokedMemorySeconds = MutantSettings.DefaultProvokedMemorySeconds;
         [SerializeField] private float eyeHeightMetres = MutantSettings.DefaultEyeHeightMetres;
+        [SerializeField] private float closeAwarenessMetres = MutantSettings.DefaultCloseAwarenessMetres;
+        [SerializeField] private float detectionSeconds = MutantSettings.DefaultDetectionSeconds;
+        [SerializeField] private float searchSeconds = MutantSettings.DefaultSearchSeconds;
+        [SerializeField] private float gunshotRadiusMetres = MutantSettings.DefaultGunshotRadiusMetres;
+        [SerializeField] private float obstructedNoiseFraction = MutantSettings.DefaultObstructedNoiseFraction;
+        [SerializeField] private float noiseSuspicion = MutantSettings.DefaultNoiseSuspicion;
+        [SerializeField] private float housePatrolMetres = MutantSettings.DefaultHousePatrolMetres;
+        [SerializeField] private float knockOutSeconds = MutantSettings.DefaultKnockOutSeconds;
 
         [SerializeField] private float wanderSpeedMetresPerSecond = MutantSettings.DefaultWanderSpeedMetresPerSecond;
         [SerializeField] private float turnDegreesPerSecond = MutantSettings.DefaultTurnDegreesPerSecond;
@@ -58,6 +66,10 @@ namespace Stilargo.Infrastructure.Config
                     .WithHomeDrift(homeDriftMetres)
                     .WithSenses(viewAngleDegrees, alertMemorySeconds, provokedMemorySeconds)
                     .WithEyeHeight(eyeHeightMetres)
+                    .WithDetection(closeAwarenessMetres, detectionSeconds, searchSeconds)
+                    .WithHearing(gunshotRadiusMetres, obstructedNoiseFraction, noiseSuspicion)
+                    .WithHousePatrol(housePatrolMetres)
+                    .WithKnockOutDuration(knockOutSeconds)
                     .WithIdleMovement(wanderSpeedMetresPerSecond, turnDegreesPerSecond)
                     .WithFeedback(hitReactionCooldownSeconds, corpseSeconds);
             }

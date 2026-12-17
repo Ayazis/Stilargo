@@ -32,6 +32,11 @@ namespace Stilargo.Core.Interiors.Layout
         /// <summary>Where a climb ends, on the upper floor.</summary>
         public GridPosition Head => new GridPosition(Area.XMax, Area.Min.Y);
 
+        /// <summary>Aim for the middle of the landing so a moving character clears the last step.</summary>
+        public GridPosition BottomLanding => new GridPosition(Foot.X - LandingCells / 2, Foot.Y + Area.Height / 2);
+
+        public GridPosition TopLanding => new GridPosition(Head.X + LandingCells / 2, Head.Y + Area.Height / 2);
+
         /// <summary>The flight with its landings at both ends, which walls and furniture must leave free.</summary>
         public GridRect Clearance => new GridRect(new GridPosition(Area.Min.X - LandingCells, Area.Min.Y), Area.Width + LandingCells + LandingCells, Area.Height);
     }

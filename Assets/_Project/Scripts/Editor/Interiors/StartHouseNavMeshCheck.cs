@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using System.Linq;
 using Stilargo.Core.City;
 using Stilargo.Core.Interiors.Layout;
@@ -70,6 +69,11 @@ namespace Stilargo.Editor.Interiors
                 {
                     failures += CanWalk(start, Target(floor, room, frame)) ? 0 : 1;
                 }
+
+                if (floor.StairsUp != null)
+                {
+                    failures += CheckLandings(start, floor, frame);
+                }
             }
 
             return failures;
@@ -77,13 +81,18 @@ namespace Stilargo.Editor.Interiors
 
         private static (string Name, Vector3 Point) Target(FloorLayout floor, LayoutRoom room, StartHouseFrame frame)
         {
-            GridRect area = room.Area;
-            var middle = new Vector2(area.Min.X + (area.Width / 2f), area.Min.Y + (area.Height / 2f));
-            GridPosition cell = area.Cells()
-                .Where(candidate => !floor.IsBlocked(candidate))
-                .OrderBy(candidate => Vector2.Distance(new Vector2(candidate.X + 0.5f, candidate.Y + 0.5f), middle))
-                .First();
-            return ($"floor {floor.Index} {room.Kind.Id} {area}", frame.CellCentre(cell, floor.Index));
+            GridPosition cell = floor.FreeCells(room).First();
+            return ($"floor {floor.Index} {room.Kind.Id} {room.Area}", frame.CellCentre(cell, floor.Index));
+        }
+
+        private static int CheckLandings(Vector3 start, FloorLayout floor, StartHouseFrame frame)
+        {
+            Vector3 bottom = frame.CellCentre(floor.StairsUp.BottomLanding, floor.Index);
+            Vector3 top = frame.CellCentre(floor.StairsUp.TopLanding, floor.Index + 1);
+            int failures = CanWalk(start, ($"approach stairs on floor {floor.Index}", bottom)) ? 0 : 1;
+            failures += CanWalk(bottom, ($"stairs up to floor {floor.Index + 1}", top)) ? 0 : 1;
+            failures += CanWalk(top, ($"stairs down to floor {floor.Index}", bottom)) ? 0 : 1;
+            return failures;
         }
 
         private static bool CanWalk(Vector3 start, (string Name, Vector3 Point) target)
@@ -94,8 +103,13 @@ namespace Stilargo.Editor.Interiors
                 return false;
             }
 
+            if (!NavMesh.SamplePosition(start, out NavMeshHit from, SampleRadiusMetres, NavMesh.AllAreas))
+            {
+                Debug.LogError($"{LogPrefix} No NavMesh at the start of the path to {target.Name} ({start}).");
+                return false;
+            }
+
             var path = new NavMeshPath();
-            NavMesh.SamplePosition(start, out NavMeshHit from, SampleRadiusMetres, NavMesh.AllAreas);
             NavMesh.CalculatePath(from.position, hit.position, NavMesh.AllAreas, path);
             Vector3 end = path.corners.Length > 0 ? path.corners[path.corners.Length - 1] : from.position;
             bool isReached = path.status == NavMeshPathStatus.PathComplete && Vector3.Distance(end, hit.position) <= ArrivalToleranceMetres;

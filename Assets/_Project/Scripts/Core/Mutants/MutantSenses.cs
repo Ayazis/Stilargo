@@ -6,15 +6,15 @@ using Stilargo.Core.Combat;
 namespace Stilargo.Core.Mutants
 {
     /// <summary>
-    /// What one mutant notices. A calm mutant only sees prey in front of it (its view cone) with nothing in between;
-    /// once it has seen prey it stays alert for a while and watches all around. It leaves soldiers inside buildings
-    /// alone until it is shot at (provoked). Positions are world space, Y up; angles are on the ground plane.
+    /// A calm mutant watches its view cone and immediate surroundings. Confirmed prey temporarily widens that to
+    /// all directions. Garrisoned soldiers stay sheltered until the mutant is provoked.
     /// </summary>
     public sealed class MutantSenses : ITargetFilter
     {
         private const float DegreesToRadians = MathF.PI / 180f;
         private const float MinFacingLength = 0.0001f;
         private const float Half = 0.5f;
+        private const float OutlinePrecisionMetres = 0.08f;
 
         private readonly MutantSettings _settings;
         private readonly ISightLine _sightLine;
@@ -68,28 +68,57 @@ namespace Stilargo.Core.Mutants
             _provokedSecondsLeft = Math.Max(0f, _provokedSecondsLeft - deltaSeconds);
         }
 
-        /// <summary>Looks for prey within sight range; seeing any keeps the mutant alert.</summary>
-        public bool Spot(Vector3 position, IReadOnlyList<ICombatTarget> prey)
+        /// <summary>Finds the nearest visible human, matching the combat system's target priority.</summary>
+        public ICombatTarget Spot(Vector3 position, IReadOnlyList<ICombatTarget> prey)
         {
             if (prey == null)
             {
                 throw new ArgumentNullException(nameof(prey));
             }
 
+            ICombatTarget nearest = null;
+            float best = float.PositiveInfinity;
             for (int i = 0; i < prey.Count; i++)
             {
                 ICombatTarget target = prey[i];
-                if (target != null && GroundDistance.Between(position, target.Position) <= _settings.SightRangeMetres && Allows(position, target))
+                if (target == null || !target.IsAlive)
                 {
-                    _alertSecondsLeft = _settings.AlertMemorySeconds;
-                    return true;
+                    continue;
+                }
+
+                float distance = GroundDistance.Between(position, target.Position);
+                if (distance < best && Allows(position, target))
+                {
+                    nearest = target;
+                    best = distance;
                 }
             }
 
-            return false;
+            return nearest;
         }
 
-        /// <summary>The checks on top of sight range: alive, not sheltered (unless provoked), in the cone (unless alert), in view.</summary>
+        public void ConfirmSight()
+        {
+            _alertSecondsLeft = _settings.AlertMemorySeconds;
+        }
+
+        public bool IsClose(Vector3 from, Vector3 to)
+        {
+            return Vector3.Distance(from, to) <= _settings.CloseAwarenessMetres;
+        }
+
+        public bool CanHear(Vector3 from, Vector3 point, float radiusMetres)
+        {
+            float distance = Vector3.Distance(from, point);
+            if (radiusMetres <= 0f || distance > radiusMetres)
+            {
+                return false;
+            }
+
+            return distance <= radiusMetres * _settings.ObstructedNoiseFraction || _sightLine.IsClear(from, point);
+        }
+
+        /// <summary>Close movement catches the eye even from behind, but never through an obstacle.</summary>
         public bool Allows(Vector3 unitPosition, ICombatTarget target)
         {
             if (target == null || !target.IsAlive)
@@ -97,17 +126,65 @@ namespace Stilargo.Core.Mutants
                 return false;
             }
 
-            if (!IsProvoked && _shelters.IsSheltered(target))
+            float exposure = target is IStealthTarget stealth ? stealth.VisibilityMultiplier : 1f;
+            if (GroundDistance.Between(unitPosition, target.Position) > RangeFor(exposure))
             {
                 return false;
             }
 
-            if (!IsAlert && !IsInViewCone(unitPosition, target.Position))
+            if (!IsAlert && !IsClose(unitPosition, target.Position) && !IsInViewCone(unitPosition, target.Position))
             {
                 return false;
             }
 
-            return _sightLine.IsClear(unitPosition, target.Position);
+            return (IsProvoked || !_shelters.IsSheltered(target)) && _sightLine.IsClear(unitPosition, target.Position);
+        }
+
+        /// <summary>One ray of the hover outline, clipped against the same obstacles as actual detection.</summary>
+        public Vector3 SightEnd(Vector3 origin, float bearingDegrees, float exposure)
+        {
+            float angle = bearingDegrees * DegreesToRadians;
+            float cosine = MathF.Cos(angle);
+            float sine = MathF.Sin(angle);
+            var direction = new Vector3(_facing.X * cosine + _facing.Y * sine, 0f, _facing.Y * cosine - _facing.X * sine);
+            float far = RangeFor(exposure);
+            if (!IsAlert && cosine < _halfViewCosine)
+            {
+                far = Math.Min(far, _settings.CloseAwarenessMetres);
+            }
+
+            Vector3 end = origin + direction * far;
+            if (_sightLine.IsClear(origin, end))
+            {
+                return end;
+            }
+
+            float near = 0f;
+            while (far - near > OutlinePrecisionMetres)
+            {
+                float middle = near + (far - near) * Half;
+                if (middle == near || middle == far)
+                {
+                    break;
+                }
+
+                if (_sightLine.IsClear(origin, origin + direction * middle))
+                {
+                    near = middle;
+                }
+                else
+                {
+                    far = middle;
+                }
+            }
+
+            return origin + direction * near;
+        }
+
+        private float RangeFor(float exposure)
+        {
+            float range = _settings.SightRangeMetres;
+            return IsAlert ? range : Math.Min(range, Math.Max(_settings.CloseAwarenessMetres, range * exposure));
         }
 
         private bool IsInViewCone(Vector3 from, Vector3 to)

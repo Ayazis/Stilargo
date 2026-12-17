@@ -19,7 +19,7 @@ namespace Stilargo.Gameplay.Fog
         private VisionSettings _settings;
         private Transform _transform;
 
-        public WorldPoint Position => new WorldPoint(_transform.position.x, _transform.position.z);
+        public WorldPoint Position => new WorldPoint(_transform.position.x, _transform.position.y, _transform.position.z);
 
         public float VisionRadius => _settings.RadiusAt(FeetHeight, 0f);
 

@@ -21,6 +21,20 @@ namespace Stilargo.Tests.EditMode.Mutants
         }
 
         [Test]
+        public void PatrolTo_WaitsAtEachPostAndIgnoresDrift()
+        {
+            Vector3 post = Centre + 3f * Vector3.UnitX;
+            MutantWander guard = CreateWander(new FakeRandomSource(0f)).PatrolTo(post);
+            guard.DriftHomeToward(Vector3.Zero);
+            Assert.IsFalse(guard.TryNextDestination(0f, out _));
+            Assert.IsTrue(guard.TryNextDestination(PauseSeconds, out Vector3 away));
+            Assert.AreEqual(post, away);
+            Assert.IsFalse(guard.TryNextDestination(0f, out _));
+            Assert.IsTrue(guard.TryNextDestination(PauseSeconds, out Vector3 back));
+            Assert.AreEqual(Centre, back);
+        }
+
+        [Test]
         public void TryNextDestination_PicksADestinationRightAway()
         {
             MutantWander wander = CreateWander(new FakeRandomSource(0.5f));

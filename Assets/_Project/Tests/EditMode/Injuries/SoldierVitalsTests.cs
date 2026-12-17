@@ -24,6 +24,56 @@ namespace Stilargo.Tests.EditMode.Injuries
         }
 
         [Test]
+        public void KnockOut_PreservesHealthAndWakesWithoutBleeding()
+        {
+            SoldierVitals vitals = Vitals(ArmRoll);
+            vitals.TakeDamage(30f);
+            int falls = 0;
+            int wakes = 0;
+            vitals.Downed += () => falls++;
+            vitals.Rescued += () => wakes++;
+
+            vitals.KnockOut(40f);
+            vitals.Tick(39f, 1f);
+
+            Assert.IsTrue(vitals.IsDown);
+            Assert.IsTrue(vitals.IsUnconscious);
+            Assert.IsFalse(vitals.IsAlive);
+            Assert.AreEqual(1, falls);
+            Assert.AreEqual(0, wakes);
+
+            vitals.Tick(1f, 1f);
+            Assert.AreEqual(1, wakes);
+            Assert.IsFalse(vitals.IsUnconscious);
+            Assert.IsTrue(vitals.IsAlive);
+            Assert.AreEqual(70f, vitals.Current);
+            Assert.AreEqual(InjuryState.LightlyInjured, vitals.State);
+        }
+
+        [Test]
+        public void KnockOut_CannotPreventBleedingOfAFallenUnit()
+        {
+            SoldierVitals vitals = Vitals(ArmRoll);
+            vitals.TakeDamage(MaxHealth);
+            Assert.Throws<InvalidOperationException>(() => vitals.KnockOut(10f));
+            Assert.IsFalse(vitals.IsUnconscious);
+        }
+
+        [Test]
+        public void KnockOut_EarlyRescueCancelsTheTimer()
+        {
+            SoldierVitals vitals = Vitals(ArmRoll);
+            Assert.Throws<ArgumentOutOfRangeException>(() => vitals.KnockOut(0f));
+            vitals.KnockOut(10f);
+            vitals.Rescue();
+            Assert.IsFalse(vitals.IsUnconscious);
+            Assert.AreEqual(MaxHealth, vitals.Current);
+            vitals.TakeDamage(MaxHealth);
+            vitals.Tick(30f, 1f);
+            Assert.AreEqual(InjuryState.Dead, vitals.State);
+        }
+
+        [Test]
         public void New_IsHealthyAndAlive()
         {
             SoldierVitals vitals = Vitals(ArmRoll);

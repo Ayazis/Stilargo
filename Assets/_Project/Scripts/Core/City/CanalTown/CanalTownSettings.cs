@@ -34,8 +34,10 @@ namespace Stilargo.Core.City.CanalTown
         /// <summary>Where the canal runs, as a share of the town's height measured from the south.</summary>
         public float CanalPositionShare { get; set; } = 0.3f;
 
-        /// <summary>Zero keeps the two banks apart; the rival starts on the south bank and the player on the north.</summary>
+        /// <summary>Zero leaves the ferries as the only way between the two banks.</summary>
         public int BridgeCount { get; set; } = 0;
+
+        public FerrySettings Ferries { get; set; } = new FerrySettings();
 
         public int MinBlockCells { get; set; } = 9;
 
@@ -72,6 +74,8 @@ namespace Stilargo.Core.City.CanalTown
             Require(HighRoadWidthCells >= 1 && StreetWidthCells >= 1 && CanalWidthCells >= 1, "Streets and canal need a width.");
             Require(CanalPositionShare > 0f && CanalPositionShare < 1f, "Canal position must be between 0 and 1.");
             Require(BridgeCount >= 0, "Bridge count can't be negative.");
+            Require(Ferries != null, "Ferry settings are required.");
+            Ferries.Validate();
             Require(MinBlockCells >= (HouseDepthCells * 2) + 1 && MaxBlockCells >= MinBlockCells, "Block sizes are invalid.");
             Require(MinFrontageCells >= 1 && MaxFrontageCells >= MinFrontageCells, "Frontages are invalid.");
             Require(MinStoreys >= 1 && MaxStoreys >= MinStoreys && ProminentExtraStoreys >= 0, "Storeys are invalid.");

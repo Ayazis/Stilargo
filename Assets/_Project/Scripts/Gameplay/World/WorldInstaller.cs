@@ -85,7 +85,7 @@ namespace Stilargo.Gameplay.World
 
             RequireReferences();
             InstallCity(context.Config);
-            InstallFog(context.Config.Vision);
+            InstallFog(context.Config);
             InstallScavenging(context.Config.Economy, context.Config.Capture);
         }
 
@@ -115,14 +115,25 @@ namespace Stilargo.Gameplay.World
 
         // The fog grid splits each city cell into finer fog cells, so revealed edges look round instead of blocky,
         // while each fog cell still lines up inside one street or plot. Buildings block its view.
-        private void InstallFog(VisionSettings vision)
+        private void InstallFog(GameConfig config)
         {
+            VisionSettings vision = config.Vision;
             var blocker = new SubdividedSightBlocker(new CitySkyline(CityLayout, _citySpawner.StoreyHeightMetres), vision.FogCellsPerCityCell);
             VisibilityGrid = CreateFogGrid(vision.FogCellsPerCityCell, blocker);
             RivalVisibilityGrid = CreateFogGrid(vision.FogCellsPerCityCell, blocker);
             ShownFog = new ShownFog(VisibilityGrid, RivalVisibilityGrid);
-            _fogOverlay.Construct(ShownFog, vision.FogEdgeSoftnessMetres);
-            _fogTicker.Construct(VisibilityGrid, RivalVisibilityGrid);
+            _fogOverlay.Construct(ShownFog, vision);
+            if (StartHouse != null && !config.AiVsAi.IsEnabled)
+            {
+                StartHouseFrame frame = StartHouse.Frame;
+                var origin = new WorldPoint(frame.Origin.x, frame.LevelHeight(0), frame.Origin.z);
+                var sight = new InteriorSight(StartHouse.Layout, config.StartHouse, origin);
+                VisibilityGrid.UseInterior(sight);
+                RivalVisibilityGrid.UseInterior(sight);
+                _fogOverlay.ShowInterior(VisibilityGrid.Interior, StartHouse);
+            }
+
+            _fogTicker.Construct(vision.FogRefreshIntervalSeconds, VisibilityGrid, RivalVisibilityGrid);
         }
 
         private VisibilityGrid CreateFogGrid(int split, ISightBlocker blocker)

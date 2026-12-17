@@ -68,7 +68,7 @@ namespace Stilargo.Tests.EditMode.Mutants
         public void Allows_PreyBehindAnAlertMutant()
         {
             MutantSenses senses = CreateSenses();
-            senses.Spot(Vector3.Zero, new List<ICombatTarget> { HumanAt(0f, 10f) });
+            senses.ConfirmSight();
 
             Assert.IsTrue(senses.Allows(Vector3.Zero, HumanAt(0f, -10f)));
         }
@@ -77,7 +77,7 @@ namespace Stilargo.Tests.EditMode.Mutants
         public void Alertness_WearsOffAfterItsMemory()
         {
             MutantSenses senses = CreateSenses();
-            senses.Spot(Vector3.Zero, new List<ICombatTarget> { HumanAt(0f, 10f) });
+            senses.ConfirmSight();
 
             senses.Tick(AlertSeconds + 0.1f);
 
@@ -125,7 +125,7 @@ namespace Stilargo.Tests.EditMode.Mutants
             MutantSenses senses = CreateSenses();
             float beyondSight = MutantSettings.DefaultSightRangeMetres + 1f;
 
-            Assert.IsFalse(senses.Spot(Vector3.Zero, new List<ICombatTarget> { HumanAt(0f, beyondSight) }));
+            Assert.IsNull(senses.Spot(Vector3.Zero, new List<ICombatTarget> { HumanAt(0f, beyondSight) }));
         }
 
         [Test]

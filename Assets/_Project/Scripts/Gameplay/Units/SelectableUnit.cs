@@ -28,7 +28,8 @@ namespace Stilargo.Gameplay.Units
 
         private void Awake()
         {
-            SetMarkerActive(false);
+            // The start-house installer can select the opening character before Awake runs.
+            SetMarkerActive(IsSelected);
         }
 
         /// <summary>Call after the NavMesh is baked.</summary>
