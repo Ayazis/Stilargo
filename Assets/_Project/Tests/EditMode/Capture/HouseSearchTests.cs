@@ -148,6 +148,21 @@ namespace Stilargo.Tests.EditMode.Capture
         }
 
         [Test]
+        public void StartingRoomPaysCashAndEquipsARifleDespiteFailedRifleRoll()
+        {
+            _house.StockStartingRoom(_hall);
+            StringAssert.Contains("equip a rifle", _menu.StatusText(_menu.Room));
+            _menu.Search();
+            _house.Tick(2f);
+            _menu.Search();
+            _house.Tick(2f);
+
+            Assert.IsTrue(_combat.IsArmed);
+            Assert.AreEqual(10, _wallet.Balance);
+            StringAssert.Contains("Rifle equipped", _menu.StatusText(_menu.Room));
+        }
+
+        [Test]
         public void FailedRollsStillGiveAnUnarmedSurvivorARifleInTheLastRoom()
         {
             _menu.Search();

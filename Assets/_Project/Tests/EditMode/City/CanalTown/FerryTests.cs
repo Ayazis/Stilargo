@@ -115,6 +115,12 @@ namespace Stilargo.Tests.EditMode.City.CanalTown
         }
 
         [Test]
+        public void ShippedTownHasNoAutomaticFerryLandings()
+        {
+            Assert.IsEmpty(TownConfig.Load().CanalTown.Ferries.LandingShares);
+        }
+
+        [Test]
         public void LandingsMustLieInsideTheQuay()
         {
             var settings = new FerrySettings { LandingShares = new[] { 1f } };

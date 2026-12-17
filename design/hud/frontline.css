@@ -1,0 +1,303 @@
+/* The instrument faces stay dark across directions. The scene, map and highlights
+   follow the playground palette. */
+[data-concept="frontline"] {
+  overflow: clip;
+  --steel: url("assets/frontline/steel.png");
+  --scout: url("assets/frontline/scout.png");
+  --blue: #79bafb;
+  --rim: 1px solid #838273;
+  --edge: inset 0 1px 1px #e6e3c455, inset 0 -2px 3px #000b, 0 1px 3px #000c;
+}
+.frontline {
+  --dial: clamp(196px, min(20cqw, 39cqh), 512px);
+  --readout: clamp(240px, 17.5cqw, 448px);
+  --tray: clamp(240px, min(21cqw, 42cqh), 484px);
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  color: #e7e2cf;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+.frontline :is(button, .panel, .management) { pointer-events: auto; }
+.frontline :is(.concept-roster, .frontline-orders, .frontline-score, .frontline-menu, .inspect-lead, .concept-units button, .roster-all) {
+  background: #313329 var(--steel) center / 380px;
+  border: var(--rim);
+  box-shadow: var(--edge), 0 3px 12px #0009;
+  text-shadow: 0 1px 2px #000;
+}
+.frontline-score {
+  position: absolute;
+  left: 50%;
+  top: -1px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: .27em;
+  border-radius: 0 0 7px 7px;
+  padding: 2px;
+  font: clamp(18px, 1.36cqw, 32px)/1.1 Impact, "Bahnschrift Condensed", sans-serif;
+}
+.frontline-score strong, .frontline-score [data-icon] {
+  background: #0c0e0ee8;
+  box-shadow: inset 0 1px 3px #000, 0 1px 1px #eee6;
+  color: var(--blue);
+  padding: .08em .55em;
+  font-weight: 500;
+  letter-spacing: .03em;
+}
+.frontline-score [data-icon] { border-radius: 50%; border: 1px solid; padding: 0; }
+.frontline-score svg { width: .96em; height: .96em; stroke-width: 2.5; }
+.frontline-score [data-icon]:nth-child(3) { color: #e4e0ce; }
+.frontline-score :nth-child(n+4) { color: #f06555; }
+.frontline-menu {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  font: 600 clamp(13px, 1cqw, 21px) "Bahnschrift", sans-serif;
+  padding: 4px 1.4em;
+  opacity: .85;
+  border-radius: 2px;
+}
+[data-concept="frontline"] .mission {
+  top: 21%;
+  left: max(6px, calc(var(--hud-gap) / 3));
+  pointer-events: none;
+}
+[data-concept="frontline"] :is(.sector, .mission h2, .objective .eyebrow, .objective-symbol svg, .threat .eyebrow) { display: none; }
+[data-concept="frontline"] .objective {
+  color: #a4d2ff;
+  text-shadow: 0 1px 2px black, 0 0 6px black;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  padding: 0;
+}
+.scene[data-concept="frontline"] .objective-symbol {
+  width: clamp(40px, 3.5cqw, 77px);
+  aspect-ratio: 1;
+  background: #252926 var(--scout) center / cover;
+  border: 2px solid #7295b9;
+  border-radius: 5px;
+  box-shadow: var(--edge), 0 0 0 2px #0e1114;
+}
+[data-concept="frontline"] .objective strong { font-size: clamp(13px, .99cqw, 22px); }
+.scene[data-concept="frontline"] .threat {
+  top: auto;
+  bottom: 38%;
+  right: 7px;
+  min-width: 0;
+  gap: 5px;
+  border: 0;
+  background: #101413bb;
+  border-radius: 2px;
+  color: #ebebdc;
+  padding: 3px 7px 3px 3px;
+  pointer-events: none;
+}
+[data-concept="frontline"] .threat-icon { width: 23px; height: 23px; color: var(--blue); }
+[data-concept="frontline"] .world-unit.is-selected {
+  border: 2px dashed #77b5f9;
+  border-radius: 50%;
+  background: #529ef520;
+  width: clamp(36px, 4.3cqw, 90px);
+  height: clamp(24px, 2.9cqw, 60px);
+}
+[data-concept="frontline"] .world-health { bottom: calc(100% + 10px); }
+[data-concept="frontline"] .world-health i { background: var(--blue); }
+[data-concept="frontline"] .noise-ring { border-color: #9dc9ff; }
+[data-concept="frontline"] .world-action { border-radius: 1px; }
+
+/* The map and its pointer target rotate together beneath the compass rim. */
+.frontline-intel { position: absolute; bottom: 0; left: 0; display: flex; align-items: end; }
+.frontline .minimap {
+  width: var(--dial);
+  aspect-ratio: 1;
+  position: relative;
+  border-radius: 50%;
+  border: 0;
+  background: #161814 var(--steel) center / cover;
+  box-shadow: 0 2px 12px #000c;
+  margin: 0 calc(-.09 * var(--dial)) -1.5% -1.5%;
+  z-index: 1;
+}
+.frontline .minimap::after {
+  content: "";
+  position: absolute;
+  inset: -2%;
+  pointer-events: none;
+  background: url("assets/frontline/bezel.png") center / contain no-repeat;
+}
+.frontline .map-frame {
+  position: absolute;
+  inset: 21.3%;
+  margin: 0;
+  aspect-ratio: 1;
+  transform: rotate(45deg);
+  border-radius: 0;
+  border: 1px solid #bcae91;
+  box-shadow: 0 0 22px #000d;
+}
+.frontline .minimap :is(.map-scale, .map-north, .map-caption span:not(:last-child), h2) { display: none; }
+.frontline .minimap .panel-heading, .frontline .map-caption {
+  position: absolute;
+  z-index: 1;
+  left: 5%;
+  top: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+.frontline #recenter, .frontline #map-grid {
+  --diameter: max(33px, calc(.16 * var(--dial)));
+  width: var(--diameter);
+  height: var(--diameter);
+  padding: 0;
+  background: #30362d var(--steel) center / cover;
+  color: #b7dafa;
+  border-radius: 50%;
+  border: 2px solid #aca78e;
+  box-shadow: var(--edge), 0 0 0 2px #1a1918;
+  justify-content: center;
+  font: bold clamp(11px, .88cqw, 18px) Bahnschrift, sans-serif;
+}
+.frontline #recenter [data-icon] { width: 68%; height: 68%; }
+.frontline #recenter svg { width: 100%; height: 100%; }
+.frontline .map-caption { left: auto; right: 5%; top: 6%; pointer-events: none; }
+.frontline .concept-roster {
+  width: var(--readout);
+  display: grid;
+  position: relative;
+  grid-template-columns: 1.2fr 1fr;
+  border-radius: 0 7px 0 0;
+  padding: 5px 5px 5px calc(.09 * var(--dial));
+  gap: 5px;
+  font-size: clamp(11px, .79cqw, 19px);
+  line-height: 1.18;
+}
+.frontline-resources { display: grid; gap: .4em; padding-block: .2em; }
+.frontline-resources > span, .frontline-unit > span:not(.condition-track) {
+  display: flex;
+  align-items: center;
+  gap: .38em;
+  white-space: nowrap;
+}
+.frontline-resources > span {
+  background: #10100ed9;
+  box-shadow: inset 1px 2px 3px #000, 0 1px 1px #ddd6;
+  color: #c9c4af;
+  padding: .2em .36em;
+  border-radius: 2px;
+}
+.frontline-resources strong { margin-left: auto; color: #ebc576; font: bold 1.25em "Bahnschrift Condensed", sans-serif; }
+.frontline-resources span:first-child strong { color: var(--blue); }
+.frontline-resources svg, .frontline-unit svg { width: 1.25em; height: 1.25em; color: #d7bc82; }
+.frontline-unit { background: #141711c9; box-shadow: 0 0 0 1px #898474; min-width: 0; }
+.frontline-portrait {
+  background: #252926 var(--scout) center 36% / cover;
+  height: calc(var(--readout) * .33);
+  display: flex;
+  align-items: end;
+}
+.frontline-portrait strong { background: #0b1115dc; color: #a5d5ff; padding: .16em .4em; }
+.frontline-unit .condition-track { border-radius: 0; }
+.frontline-unit .condition-track i { background: var(--blue); }
+.frontline-unit > span:not(.condition-track) { margin: .28em; gap: .22em; font-size: .96em; }
+.frontline .concept-roster .panel-heading, .frontline .concept-units, .frontline .inspect-lead {
+  position: absolute;
+  left: calc(100% + 10px);
+  bottom: 4px;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  white-space: nowrap;
+}
+.frontline .concept-roster h2 { display: none; }
+.frontline .concept-units { bottom: 36px; display: grid; grid-template-columns: repeat(3, auto); gap: 3px; }
+.frontline .concept-units button, .frontline .roster-all, .frontline .inspect-lead { padding: 5px; font-size: 11px; }
+.frontline .concept-units kbd { color: #b2d8fa; padding: 1px; }
+.frontline .inspect-lead { left: auto; right: 3px; bottom: calc(100% + 4px); }
+
+/* Fixed slots retain their positions when a group cannot use individual orders. */
+.frontline .frontline-orders {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: var(--tray);
+  padding: 5px 7px 7px;
+  border-radius: 25px 0 0 0;
+}
+.frontline-orders :is(.selection, .operations-launcher) { background: none; box-shadow: none; border: 0; }
+.frontline-orders .operations-buttons { display: flex; justify-content: end; padding: 0 0 4px; gap: 3px; }
+.frontline-orders .operations-buttons button {
+  min-height: 25px;
+  width: 42%;
+  padding: .25em;
+  background: #181913d9;
+  font-weight: bold;
+  font-size: clamp(11px, .8cqw, 17px);
+  border: 1px solid #777566;
+  box-shadow: var(--edge);
+}
+.frontline-orders .operations-buttons svg { color: #ddc179; }
+.frontline .flyout { bottom: calc(100% + 12px); color: var(--paper); }
+.frontline-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 3px;
+  padding: 3px;
+  background: #12130fc9;
+  border: var(--rim);
+}
+.frontline-grid .command {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1.12;
+  gap: 1px;
+  border: 1px solid #8a8775;
+  border-radius: 4px;
+  color: #f5efd8;
+  background: #30322c var(--steel) center / 280px;
+  box-shadow: var(--edge);
+  font: 600 clamp(10px, .74cqw, 16px) var(--typeface);
+  text-shadow: 0 1px 1px #000;
+  padding: 3px 0;
+  text-transform: none;
+}
+.frontline-grid .command:nth-child(-n+4) { background-color: #85382d; background-blend-mode: soft-light; }
+.frontline-grid .empty-slot {
+  background-color: #1b1b18;
+  border: 1px solid #625f55;
+  box-shadow: inset 1px 2px 6px #000b;
+  border-radius: 4px;
+}
+.frontline-grid .command svg { width: 2em; height: 2em; stroke-width: 2; filter: drop-shadow(0 1px 1px black); }
+.frontline-grid .command kbd {
+  position: absolute;
+  top: 1px;
+  right: 2px;
+  min-width: auto;
+  border: none;
+  color: #e4d7b6;
+  padding: 0;
+}
+.frontline .command:disabled { opacity: .39; }
+.frontline .command::after { display: none; }
+.frontline .command[aria-pressed="true"] [data-icon] { color: #fff3cc; }
+.frontline :is(.command, .concept-units button, .roster-all, .operations-buttons button):is([aria-pressed="true"], [aria-expanded="true"]) {
+  background-color: #856637;
+  background-blend-mode: soft-light;
+  border-color: #f8d994;
+  box-shadow: inset 0 0 0 1px #e0b969, inset 0 0 9px #281400;
+}
+.frontline button:enabled:hover { filter: brightness(1.38); }
+.frontline button:focus-visible { outline: 2px solid #fff4bc; outline-offset: -2px; }
+
+@media (max-width: 990px) {
+  .frontline .concept-roster .panel-heading { left: auto; right: 0; bottom: calc(100% + 66px); }
+  .frontline .concept-units { left: auto; right: 0; bottom: calc(100% + 6px); }
+  .frontline .inspect-lead { left: auto; right: 60px; bottom: calc(100% + 66px); }
+}

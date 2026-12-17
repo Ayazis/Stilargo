@@ -42,7 +42,7 @@
         "canalWidthCells": 12,
         "canalPositionShare": 0.3,
         "bridgeCount": 0,
-        "ferryLandingShares": [0.2, 0.5, 0.8],
+        "ferryLandingShares": [],
         "ferryCapacity": 3,
         "ferryCrossingSeconds": 12,
         "ferryBoardingSeconds": 1,

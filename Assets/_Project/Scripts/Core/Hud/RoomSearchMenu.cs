@@ -76,6 +76,12 @@ namespace Stilargo.Core.Hud
                 return "Stop in a room to search it.";
             }
 
+            if (_house.HasStartingStash(room))
+            {
+                return _house.IsArmed(Selected) ? "Search the starting stash for supplies."
+                    : "Search this room to equip a rifle and collect cash.";
+            }
+
             return _house.IsArmed(Selected) ? "Look for cash." : "Look for cash and a rifle.";
         }
 

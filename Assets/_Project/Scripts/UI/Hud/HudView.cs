@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Stilargo.Core.Audio;
+using Stilargo.Core.Capture;
 using Stilargo.Core.Hud;
 using Stilargo.Core.Input;
 using Stilargo.Gameplay.Combat;
@@ -37,6 +38,8 @@ namespace Stilargo.UI.Hud
         private PauseMenu _pauseMenu;
         private PauseMenuPanel _pauseMenuPanel;
         private HealthBarOverlay _healthBars;
+        private RoomSearchPanel _roomSearch;
+        private Camera _roomCamera;
         private float _secondsSinceRefresh = float.PositiveInfinity;
 
         public bool IsPointerOverUi
@@ -88,6 +91,14 @@ namespace Stilargo.UI.Hud
             _root.Insert(0, _healthBars);
         }
 
+        public void ShowRoomSearch(Camera camera, Func<RoomSearch, Vector3?> roomAnchor)
+        {
+            _roomCamera = camera != null ? camera : throw new ArgumentNullException(nameof(camera));
+            _roomSearch = new RoomSearchPanel(_style, _content.RoomSearchMenu, roomAnchor);
+            _root.Insert(0, _roomSearch);
+            _panelRefreshes.Add(_roomSearch.Refresh);
+        }
+
         /// <summary>Every HUD button, pause menu included, ticks when clicked. Call once, after <see cref="Construct"/>.</summary>
         public void UseClickSound(ISoundPlayer sounds)
         {
@@ -129,6 +140,11 @@ namespace Stilargo.UI.Hud
             }
 
             RefreshPanelsWhenDue();
+        }
+
+        private void LateUpdate()
+        {
+            _roomSearch?.Place(_roomCamera);
         }
 
         // Panel text only changes a few times a second, so it refreshes at the interval from Hud.json.
@@ -234,12 +250,6 @@ namespace Stilargo.UI.Hud
         {
             VisualElement column = CreateColumn(_content.Settings.RightColumnWidthPixels);
             VisualElement top = CreateBox(FlexDirection.Column);
-            if (_content.RoomSearchMenu != null)
-            {
-                var roomSearchPanel = new RoomSearchPanel(_style, _content.RoomSearchMenu);
-                AddPanel(top, roomSearchPanel, roomSearchPanel.Refresh);
-            }
-
             if (_content.BuildingReport != null)
             {
                 var buildingPanel = new BuildingPanel(_style, _content.FortifyMenu, _content.BuildingReport);

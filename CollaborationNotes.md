@@ -14,6 +14,12 @@ Scratchpad for Ci and FL: heads-ups, shared-file changes, questions and handover
 
 ---
 
+### 2026-12-17 · Codex (start-house playtest follow-up)
+
+- Automatic ferry crossings are disabled. The shipped `Town.json` has no ferry landings and the scene retains decorative rowing boats.
+- The starting room contains a guaranteed rifle for an unarmed searcher and cash based on `Capture.json`'s minimum loot amount. Other rooms keep their normal loot rolls.
+- The Stealth panel shows footstep range and visible mutant patrol or alert status. Guards patrol other rooms on the ground floor as well as upstairs and by the front door.
+
 ### 2026-12-17 · Codex (fog of war, branch `feature/smooth-fog`)
 
 - `Vision.json` sets `fogRefreshIntervalSeconds` to 0.05 and `fogEdgeSoftnessMetres` to 1.5. The ticker reads the interval from config so existing prefabs pick up the change.
