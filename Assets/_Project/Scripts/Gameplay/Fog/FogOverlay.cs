@@ -32,14 +32,14 @@ namespace Stilargo.Gameplay.Fog
         private InteriorFogMap _interior;
         private Material _material;
         private IFogView _grid;
-        private readonly FogFade _fade = new FogFade();
+        private FogFade _fade;
         private Texture2D _texture;
         private Texture2D _previousTexture;
         private Color32[] _pixels;
         private VisibilityState[] _states;
         private Color32[] _colorByState;
 
-        public void Construct(IFogView grid, float edgeSoftnessMetres)
+        public void Construct(IFogView grid, VisionSettings vision)
         {
             if (grid == null)
             {
@@ -57,12 +57,13 @@ namespace Stilargo.Gameplay.Fog
             }
 
             _grid = grid;
+            _fade = new FogFade(vision.FogRefreshIntervalSeconds);
             _texture = CreateTexture();
             _previousTexture = CreateTexture();
             _pixels = new Color32[_grid.Width * _grid.Height];
             _states = new VisibilityState[_pixels.Length];
             CreatePalette();
-            CreateScreenPass(edgeSoftnessMetres);
+            CreateScreenPass(vision.FogEdgeSoftnessMetres);
             if (isActiveAndEnabled)
             {
                 _grid.Refreshed += Repaint;
@@ -99,7 +100,7 @@ namespace Stilargo.Gameplay.Fog
                 return;
             }
 
-            _material.SetFloat(FogBlendId, _fade.FractionAt(Time.time));
+            _material.SetFloat(FogBlendId, _fade.FractionAt(Time.timeAsDouble));
             _material.SetFloat(DepthScaleId, DynamicResolutionHandler.instance.GetCurrentScale());
         }
 
@@ -171,7 +172,7 @@ namespace Stilargo.Gameplay.Fog
         // The newest state goes into the older texture, which then becomes the newest: the pass fades between them.
         private void Repaint()
         {
-            _interior?.Repaint();
+            _interior?.Repaint(_material);
             _grid.CopyStatesTo(_states);
             for (int i = 0; i < _states.Length; i++)
             {
@@ -181,10 +182,11 @@ namespace Stilargo.Gameplay.Fog
             (_texture, _previousTexture) = (_previousTexture, _texture);
             _texture.SetPixels32(_pixels);
             _texture.Apply();
-            _fade.Restart(Time.time);
+            double now = Time.timeAsDouble;
+            _fade.Restart(now);
             _material.SetTexture(FogMapId, _texture);
             _material.SetTexture(PreviousFogMapId, _previousTexture);
-            _material.SetFloat(FogBlendId, _fade.FractionAt(Time.time));
+            _material.SetFloat(FogBlendId, _fade.FractionAt(now));
             // Beyond the map is darkness only while the fog is on; with it off, anything placed out there must show too.
             _material.SetColor(OutsideColorId, _grid.IsFogEnabled ? (Color)_outsideColor : _visibleColor);
         }

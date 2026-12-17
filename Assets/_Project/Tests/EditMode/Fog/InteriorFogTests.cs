@@ -104,5 +104,31 @@ namespace Stilargo.Tests.EditMode.Fog
             Assert.IsFalse(grid.IsVisible(new WorldPoint(11.5f, 20.5f)));
             Assert.IsFalse(grid.IsVisible(new WorldPoint(11.5f, 4f, 22.5f)));
         }
+
+        [Test]
+        public void DoorwaySightResolvesTheShadowEdgeWithinOneLayoutCell()
+        {
+            var fog = new InteriorFog(House());
+            var lit = new WorldPoint(15.5f, 23.15f);
+            var shadowed = new WorldPoint(15.5f, 23.85f);
+            Assert.AreEqual(fog.Sight.CellAt(lit), fog.Sight.CellAt(shadowed));
+
+            fog.Reveal(Start, 12f, _ => true);
+
+            Assert.AreEqual(VisibilityState.Visible, fog.StateAt(lit));
+            Assert.AreEqual(VisibilityState.Unseen, fog.StateAt(shadowed));
+        }
+
+        [Test]
+        public void OpeningFogKeepsTheThresholdOfTheStartingRoom()
+        {
+            var fog = new InteriorFog(House());
+            fog.StartInRoom(Start);
+
+            Assert.IsFalse(fog.Reveal(Start, 12f, _ => true));
+
+            Assert.AreEqual(VisibilityState.Visible, fog.StateAt(new WorldPoint(13.9f, 22.5f)));
+            Assert.AreEqual(VisibilityState.Unseen, fog.StateAt(new WorldPoint(14.1f, 22.5f)));
+        }
     }
 }

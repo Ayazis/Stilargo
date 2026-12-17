@@ -1,6 +1,5 @@
 using System;
 using Stilargo.Core.City;
-using Stilargo.Core.Interiors.Layout;
 
 namespace Stilargo.Core.Fog
 {
@@ -8,6 +7,7 @@ namespace Stilargo.Core.Fog
     public sealed class InteriorFog
     {
         private const float HalfCell = 0.5f;
+        private const int SamplesPerLayoutCell = 3;
         private readonly VisibilityState[][] _states;
         private WorldPoint? _openingPoint;
 
@@ -22,8 +22,9 @@ namespace Stilargo.Core.Fog
         }
 
         public InteriorSight Sight { get; }
-        public int Width => Sight.Layout.WidthCells;
-        public int Depth => Sight.Layout.DepthCells;
+        public int Width => Sight.Layout.WidthCells * SamplesPerLayoutCell;
+        public int Depth => Sight.Layout.DepthCells * SamplesPerLayoutCell;
+        private float SampleSize => Sight.CellSize / SamplesPerLayoutCell;
 
         // Start with just the room. Once the survivor steps away, normal sight through openings takes over.
         public void StartInRoom(WorldPoint position)
@@ -33,8 +34,9 @@ namespace Stilargo.Core.Fog
 
         public VisibilityState StateAt(WorldPoint point)
         {
-            GridPosition cell = Sight.CellAt(point);
-            return _states[Sight.FloorAt(point)][cell.Y * Width + cell.X];
+            int x = Math.Min(Width - 1, SampleAt(point.X - Sight.Origin.X));
+            int y = Math.Min(Depth - 1, SampleAt(point.Z - Sight.Origin.Z));
+            return _states[Sight.FloorAt(point)][y * Width + x];
         }
 
         public void CopyFloorTo(int floor, VisibilityState[] destination)
@@ -69,28 +71,41 @@ namespace Stilargo.Core.Fog
             bool inside = Sight.Contains(source);
             int floor = inside ? Sight.FloorAt(source) : 0;
             bool opening = inside && IsOpening(source);
-            GridRect room = Sight.Layout.StartRoom.Area;
-            for (int y = 0; y < Depth; y++)
+            GridRect area = opening ? Sight.Layout.StartRoom.Area : Sight.Layout.Ground.Footprint;
+            int minX = Math.Max(area.Min.X * SamplesPerLayoutCell, SampleAt(source.X - range - corner.X));
+            int minY = Math.Max(area.Min.Y * SamplesPerLayoutCell, SampleAt(source.Z - range - corner.Z));
+            int maxX = Math.Min(area.XMax * SamplesPerLayoutCell - 1, SampleAt(source.X + range - corner.X));
+            int maxY = Math.Min(area.YMax * SamplesPerLayoutCell - 1, SampleAt(source.Z + range - corner.Z));
+            float rangeSquared = range * range;
+            float height = inside ? source.Y : corner.Y;
+            VisibilityState[] states = _states[floor];
+            for (int y = minY; y <= maxY; y++)
             {
-                for (int x = 0; x < Width; x++)
+                float worldZ = corner.Z + (y + HalfCell) * SampleSize;
+                for (int x = minX; x <= maxX; x++)
                 {
-                    if (opening && !room.Contains(new GridPosition(x, y)))
+                    int index = y * Width + x;
+                    if (states[index] == VisibilityState.Visible)
                     {
                         continue;
                     }
 
-                    float worldX = corner.X + (x + HalfCell) * Sight.CellSize;
-                    float worldZ = corner.Z + (y + HalfCell) * Sight.CellSize;
-                    var target = new WorldPoint(worldX, inside ? source.Y : corner.Y, worldZ);
-                    if (DistanceSquared(source, target) <= range * range
+                    float worldX = corner.X + (x + HalfCell) * SampleSize;
+                    var target = new WorldPoint(worldX, height, worldZ);
+                    if (DistanceSquared(source, target) <= rangeSquared
                         && (inside || cityAllows(target)) && Sight.IsClear(source, target))
                     {
-                        _states[floor][y * Width + x] = VisibilityState.Visible;
+                        states[index] = VisibilityState.Visible;
                     }
                 }
             }
 
             return !opening;
+        }
+
+        private int SampleAt(float offset)
+        {
+            return (int)MathF.Floor(offset / SampleSize);
         }
 
         private bool IsOpening(WorldPoint source)

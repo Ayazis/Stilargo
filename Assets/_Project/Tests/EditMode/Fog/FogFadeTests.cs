@@ -6,11 +6,12 @@ namespace Stilargo.Tests.EditMode.Fog
     public sealed class FogFadeTests
     {
         private const float Tolerance = 0.0001f;
+        private const float RefreshInterval = 0.05f;
 
         [Test]
         public void FirstState_ShowsAtOnce()
         {
-            var fade = new FogFade();
+            var fade = new FogFade(RefreshInterval);
 
             fade.Restart(10f);
 
@@ -18,22 +19,22 @@ namespace Stilargo.Tests.EditMode.Fog
         }
 
         [Test]
-        public void NextState_FadesInOverTheLastRefreshGap()
+        public void NextState_FadesOverOneRefreshIntervalEvenAfterALateRefresh()
         {
-            var fade = new FogFade();
-            fade.Restart(10f);
+            var fade = new FogFade(RefreshInterval);
+            fade.Restart(10d);
 
-            fade.Restart(10.2f);
+            fade.Restart(10.2d);
 
-            Assert.AreEqual(0f, fade.FractionAt(10.2f), Tolerance);
-            Assert.AreEqual(0.5f, fade.FractionAt(10.3f), Tolerance);
-            Assert.AreEqual(1f, fade.FractionAt(10.4f), Tolerance);
+            Assert.AreEqual(0f, fade.FractionAt(10.2d), Tolerance);
+            Assert.AreEqual(0.5f, fade.FractionAt(10.225d), Tolerance);
+            Assert.AreEqual(1f, fade.FractionAt(10.25d), Tolerance);
         }
 
         [Test]
         public void Fraction_StaysAtOneAfterTheFade()
         {
-            var fade = new FogFade();
+            var fade = new FogFade(RefreshInterval);
             fade.Restart(10f);
             fade.Restart(10.2f);
 
@@ -43,7 +44,7 @@ namespace Stilargo.Tests.EditMode.Fog
         [Test]
         public void TwoStatesAtTheSameMoment_ShowTheNewestAtOnce()
         {
-            var fade = new FogFade();
+            var fade = new FogFade(RefreshInterval);
             fade.Restart(10f);
 
             fade.Restart(10f);
@@ -54,7 +55,7 @@ namespace Stilargo.Tests.EditMode.Fog
         [Test]
         public void BeforeAnyState_ShowsTheNewest()
         {
-            Assert.AreEqual(1f, new FogFade().FractionAt(5f), Tolerance);
+            Assert.AreEqual(1f, new FogFade(RefreshInterval).FractionAt(5f), Tolerance);
         }
     }
 }

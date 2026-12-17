@@ -2,34 +2,38 @@ using System;
 using Stilargo.Core.Fog;
 using Stilargo.Gameplay.Interiors;
 using UnityEngine;
+using MaskColor = System.Numerics.Vector4;
 
 namespace Stilargo.Gameplay.Fog
 {
-    /// <summary>Paints the cutaway's current storey at layout resolution, independent of the city grid.</summary>
+    /// <summary>Paints the cutaway's current storey from the indoor visibility samples.</summary>
     internal sealed class InteriorFogMap : IDisposable
     {
         private static readonly int BoundsId = Shader.PropertyToID("_InteriorBounds");
         private static readonly int TextureId = Shader.PropertyToID("_InteriorFog");
+        private static readonly int PreviousTextureId = Shader.PropertyToID("_PreviousInteriorFog");
         private readonly InteriorFog _fog;
         private readonly StartHouse _house;
-        private readonly Texture2D _texture;
+        private Texture2D _texture;
+        private Texture2D _previousTexture;
         private readonly VisibilityState[] _states;
         private readonly Color32[] _pixels;
-        private readonly Color32[] _palette;
+        private readonly MaskColor[] _palette;
+        private readonly MaskColor[] _mask;
+        private readonly FogMaskFeather _feather;
         private int _floor = -1;
 
         public InteriorFogMap(InteriorFog fog, StartHouse house, Color32[] palette)
         {
             _fog = fog ?? throw new ArgumentNullException(nameof(fog));
             _house = house ?? throw new ArgumentNullException(nameof(house));
-            _palette = palette ?? throw new ArgumentNullException(nameof(palette));
-            _texture = new Texture2D(fog.Width, fog.Depth, TextureFormat.RGBA32, false)
-            {
-                filterMode = FilterMode.Bilinear,
-                wrapMode = TextureWrapMode.Clamp
-            };
+            _palette = Array.ConvertAll(palette, color => new MaskColor(color.r, color.g, color.b, color.a));
+            _texture = CreateTexture();
+            _previousTexture = CreateTexture();
             _states = new VisibilityState[fog.Width * fog.Depth];
             _pixels = new Color32[_states.Length];
+            _mask = new MaskColor[_states.Length];
+            _feather = new FogMaskFeather(fog.Width, fog.Depth);
         }
 
         public void UpdateFloor(Material material, IFogView view)
@@ -44,30 +48,63 @@ namespace Stilargo.Gameplay.Fog
             InteriorSight sight = _fog.Sight;
             var bounds = new Vector4(sight.Origin.X, sight.Origin.Z, sight.Width, sight.Depth);
             material.SetVector(BoundsId, _floor < 0 ? Vector4.zero : bounds);
+            if (_floor < 0)
+            {
+                return;
+            }
+
+            // Both inputs show the new floor immediately. The next refresh can fade within that floor.
+            Paint();
             material.SetTexture(TextureId, _texture);
-            Repaint();
+            material.SetTexture(PreviousTextureId, _texture);
         }
 
-        public void Repaint()
+        public void Repaint(Material material)
         {
             if (_floor < 0)
             {
                 return;
             }
 
+            (_texture, _previousTexture) = (_previousTexture, _texture);
+            Paint();
+            material.SetTexture(TextureId, _texture);
+            material.SetTexture(PreviousTextureId, _previousTexture);
+        }
+
+        private void Paint()
+        {
             _fog.CopyFloorTo(_floor, _states);
             for (int i = 0; i < _states.Length; i++)
             {
-                _pixels[i] = _palette[(int)_states[i]];
+                _mask[i] = _palette[(int)_states[i]];
+            }
+
+            _feather.Apply(_mask);
+            for (int i = 0; i < _mask.Length; i++)
+            {
+                MaskColor color = _mask[i];
+                _pixels[i] = new Color32((byte)Mathf.RoundToInt(color.X), (byte)Mathf.RoundToInt(color.Y),
+                    (byte)Mathf.RoundToInt(color.Z), (byte)Mathf.RoundToInt(color.W));
             }
 
             _texture.SetPixels32(_pixels);
             _texture.Apply();
         }
 
+        private Texture2D CreateTexture()
+        {
+            return new Texture2D(_fog.Width, _fog.Depth, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp
+            };
+        }
+
         public void Dispose()
         {
             UnityEngine.Object.Destroy(_texture);
+            UnityEngine.Object.Destroy(_previousTexture);
         }
     }
 }

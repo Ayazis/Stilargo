@@ -14,6 +14,13 @@ Scratchpad for Ci and FL: heads-ups, shared-file changes, questions and handover
 
 ---
 
+### 2026-12-17 · Codex (fog of war, branch `feature/smooth-fog`)
+
+- `Vision.json` sets `fogRefreshIntervalSeconds` to 0.05 and `fogEdgeSoftnessMetres` to 1.5. The ticker reads the interval from config so existing prefabs pick up the change.
+- Outdoor fog and the viewed floor fade over the same interval. Floor changes show the new floor immediately.
+- Indoor sight samples three points per layout cell axis, so doorways and furniture cast finer fog edges. Room layout, the outdoor grid and sight blockers keep their existing sizes.
+- The indoor overlay filters nine samples along each axis before uploading the mask. This smooths diagonal doorway contours across several sight samples while keeping visibility checks on the original sight data.
+
 ### 2026-12-16 · Codex (phase 3 gameplay, branch `feature/stealth-opening`)
 
 **@both** The opening, fog, combat and canal changes are wired at runtime. No scene, prefab, package or asmdef changes.
@@ -1013,3 +1020,4 @@ from the mutant body), so soldier animation work does not touch them.
   `turnDegreesPerSecond`, `hitReactionCooldownSeconds`, `corpseSeconds`.
 - A downed mutant now falls (death clip) and lies until it has bled out, instead of standing still.
 - Rebuild the prefab after changing the model or clips: `Stilargo → Rebuild Mutant`.
+- Outdoor fog shader (`FogOfWar.shader`) now blurs with a 5x5 tent-weighted kernel over `fogEdgeSoftnessMetres` instead of 9 ring taps, to remove blocky 0.5 m cell steps.

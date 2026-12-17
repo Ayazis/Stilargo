@@ -11,12 +11,11 @@ namespace Stilargo.Gameplay.Fog
     /// </summary>
     public sealed class FogTicker : MonoBehaviour
     {
-        [SerializeField] private float _refreshInterval = 0.2f;
-
         private VisibilityGrid[] _grids;
-        private float _secondsUntilRefresh;
+        private double _nextRefreshTime;
+        private float _refreshIntervalSeconds;
 
-        public void Construct(params VisibilityGrid[] grids)
+        public void Construct(float refreshIntervalSeconds, params VisibilityGrid[] grids)
         {
             if (grids == null || grids.Length == 0 || grids.Any(grid => grid == null))
             {
@@ -29,7 +28,7 @@ namespace Stilargo.Gameplay.Fog
             }
 
             _grids = grids.ToArray();
-            _secondsUntilRefresh = 0f;
+            _refreshIntervalSeconds = refreshIntervalSeconds;
         }
 
         private void Update()
@@ -39,13 +38,13 @@ namespace Stilargo.Gameplay.Fog
                 return;
             }
 
-            _secondsUntilRefresh -= Time.deltaTime;
-            if (_secondsUntilRefresh > 0f)
+            double now = Time.timeAsDouble;
+            if (now < _nextRefreshTime)
             {
                 return;
             }
 
-            _secondsUntilRefresh = _refreshInterval;
+            _nextRefreshTime = now + _refreshIntervalSeconds;
             foreach (VisibilityGrid grid in _grids)
             {
                 grid.Refresh();

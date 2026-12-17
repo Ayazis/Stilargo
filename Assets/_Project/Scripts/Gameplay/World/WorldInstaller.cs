@@ -122,7 +122,7 @@ namespace Stilargo.Gameplay.World
             VisibilityGrid = CreateFogGrid(vision.FogCellsPerCityCell, blocker);
             RivalVisibilityGrid = CreateFogGrid(vision.FogCellsPerCityCell, blocker);
             ShownFog = new ShownFog(VisibilityGrid, RivalVisibilityGrid);
-            _fogOverlay.Construct(ShownFog, vision.FogEdgeSoftnessMetres);
+            _fogOverlay.Construct(ShownFog, vision);
             if (StartHouse != null && !config.AiVsAi.IsEnabled)
             {
                 StartHouseFrame frame = StartHouse.Frame;
@@ -133,7 +133,7 @@ namespace Stilargo.Gameplay.World
                 _fogOverlay.ShowInterior(VisibilityGrid.Interior, StartHouse);
             }
 
-            _fogTicker.Construct(VisibilityGrid, RivalVisibilityGrid);
+            _fogTicker.Construct(vision.FogRefreshIntervalSeconds, VisibilityGrid, RivalVisibilityGrid);
         }
 
         private VisibilityGrid CreateFogGrid(int split, ISightBlocker blocker)
