@@ -22,7 +22,7 @@ namespace Stilargo.Core.Combat
             _random = random ?? throw new ArgumentNullException(nameof(random));
         }
 
-        public WeaponSettings Settings { get; }
+        public WeaponSettings Settings { get; internal set; }
 
         public bool IsReady => _remainingCooldown <= 0f;
 
@@ -88,6 +88,11 @@ namespace Stilargo.Core.Combat
             }
 
             _remainingCooldown = Settings.CooldownSeconds;
+            return ResolveContact(target);
+        }
+
+        internal FireOutcome ResolveContact(ICombatTarget target)
+        {
             CombatProtection protection = target.Protection;
 
             if (_random.NextFloat() >= EffectiveHitChance * protection.HitChanceMultiplier)

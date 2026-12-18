@@ -68,6 +68,9 @@ namespace Stilargo.Gameplay.Combat
         /// <summary>False while the agent is off: garrisoned, downed or not yet constructed.</summary>
         public bool CanWalk => _agent != null && _agent.enabled;
 
+        /// <summary>True while its own legs can be moving it: not down, garrisoned or riding the ferry.</summary>
+        public bool IsOnFoot => IsAlive && CanWalk && !_agent.isOnOffMeshLink;
+
         public System.Numerics.Vector3 Position => transform.position.ToNumerics();
 
         public float VisibilityMultiplier => IsConstructed ? _combat.Movement.VisibilityMultiplier : NoEffect;
@@ -188,7 +191,19 @@ namespace Stilargo.Gameplay.Combat
 
         public void TakeDamage(float amount)
         {
+            float before = HealthFraction;
             _vitals.TakeDamage(amount);
+            if (IsAlive)
+            {
+                _combat.Reaction?.Receive(before - HealthFraction, _combat);
+            }
+        }
+
+        public void EnableHitReactions(float recovery)
+        {
+            var reaction = new HitReaction(recovery);
+            _combat.ReactToHits(reaction);
+            AddImpairment(reaction);
         }
 
         /// <summary>Restores this share of the unit's maximum health, capped at the maximum.</summary>
@@ -329,6 +344,7 @@ namespace Stilargo.Gameplay.Combat
 
         private void OnDowned()
         {
+            _combat.Interrupt();
             if (_agent.enabled && _agent.isOnOffMeshLink)
             {
                 City.CanalFerry.PutAshore(_agent);

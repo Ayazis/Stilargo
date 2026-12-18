@@ -1,9 +1,10 @@
-# Licence: Voices (death = pain grunt mixed with a body fall)
+# Licence: Voices
 
-All recordings in this folder are dedicated to the public domain under CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/). No attribution is required; sources are listed for traceability. Clips were trimmed, mixed to mono, peak-normalised and re-encoded as Ogg Vorbis.
+All recordings in this folder are made from sources dedicated to the public domain under CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/). No attribution is required; sources are listed for traceability. Clips were trimmed, mixed to mono, filtered and processed, level-matched and re-encoded as Ogg Vorbis.
 
 | File | Source | Licence |
 |---|---|---|
-| death_01 | "Grunt2 - Death Pain.wav" by tonsil5, https://freesound.org/people/tonsil5/sounds/416838/ + "Body fall.wav" by DylanTheFish, https://freesound.org/people/DylanTheFish/sounds/417994/ | CC0 |
-| death_02 | "Grunt1 - Death Pain.wav" by tonsil5, https://freesound.org/people/tonsil5/sounds/416839/ + "BODY FALL - V HVY - DIRT" by leonelmail, https://freesound.org/people/leonelmail/sounds/504626/ | CC0 |
-| death_03, death_04 | "Grunts of pain by military soldiers.flac" by qubodup, https://freesound.org/people/qubodup/sounds/166944/ + the two body falls above | CC0 |
+| hurt_01..04 | "R15-29 Man Grunting in Pain", USC Cinema / Sunset Editorial effects library (digitised by Craig Smith), https://archive.org/details/Red_Library_Fights | CC0 |
+| death_01, death_03 (mix) | "grunts of male death and pain" by thebardofblasphemy, https://opengameart.org/content/grunts-male-death-and-pain + "R15-19 Muffled Body Fall", USC Cinema / Sunset Editorial effects library (digitised by Craig Smith), https://archive.org/details/Red_Library_Fights | CC0 |
+| death_02 (mix) | "R21-08 Man Moans", USC Cinema / Sunset Editorial effects library (digitised by Craig Smith), https://archive.org/details/Red_Library_Voices_Men_1 + "R09-79 Fall on Gravel", USC Cinema / Sunset Editorial effects library (digitised by Craig Smith), https://archive.org/details/Red_Library_Fights | CC0 |
+| death_04 (mix) | "R21-08 Man Moans", USC Cinema / Sunset Editorial effects library (digitised by Craig Smith), https://archive.org/details/Red_Library_Voices_Men_1 + "R09-76 Two Falls on Wooden Floor", USC Cinema / Sunset Editorial effects library (digitised by Craig Smith), https://archive.org/details/Red_Library_Fights | CC0 |

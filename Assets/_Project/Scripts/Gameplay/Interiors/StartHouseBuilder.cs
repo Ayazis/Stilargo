@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Stilargo.Core.City;
 using Stilargo.Core.Interiors.Layout;
+using Unity.AI.Navigation;
 using UnityEngine;
 
 namespace Stilargo.Gameplay.Interiors
@@ -22,11 +24,19 @@ namespace Stilargo.Gameplay.Interiors
         private StartHouseFrame _frame;
         private Transform _root;
         private StartHouseParts _parts;
+        private FurnitureModels _furniture = new FurnitureModels();
 
         public StartHouseBuilder(StartHouseLook look, StartHouseMaterials materials)
         {
             _look = look ?? throw new ArgumentNullException(nameof(look));
             _materials = materials ?? throw new ArgumentNullException(nameof(materials));
+        }
+
+        /// <summary>Stands these models where there is one for a piece's size.</summary>
+        public StartHouseBuilder WithFurniture(FurnitureModels furniture)
+        {
+            _furniture = furniture ?? throw new ArgumentNullException(nameof(furniture));
+            return this;
         }
 
         private float WallHeight => _frame.StoreyHeightMetres - _look.FloorThicknessMetres;
@@ -65,7 +75,8 @@ namespace Stilargo.Gameplay.Interiors
                 Vector3 centre = _frame.AreaCentre(piece, level);
                 centre.y = top - (_look.FloorThicknessMetres * Half);
                 var size = new Vector3(piece.Width * _frame.CellMetres, _look.FloorThicknessMetres, piece.Height * _frame.CellMetres);
-                _parts.Add(level, Box(new Bounds(centre, size), isRoof ? _materials.Roof : _materials.Floor));
+                Material floor = _furniture.Floor != null ? _furniture.Floor : _materials.Floor;
+                _parts.Add(level, Box(new Bounds(centre, size), isRoof ? _materials.Roof : floor));
             }
         }
 
@@ -158,7 +169,58 @@ namespace Stilargo.Gameplay.Interiors
                 centre.y += height * Half;
                 float inset = FurnitureInsetMetres + FurnitureInsetMetres;
                 var size = new Vector3((piece.Area.Width * _frame.CellMetres) - inset, height, (piece.Area.Height * _frame.CellMetres) - inset);
-                _parts.Add(floor.Index, Box(new Bounds(centre, size), isTall ? _materials.TallFurniture : _materials.LowFurniture));
+                GameObject box = Box(new Bounds(centre, size), isTall ? _materials.TallFurniture : _materials.LowFurniture);
+                _parts.Add(floor.Index, box);
+                StandModel(floor, piece, box);
+            }
+        }
+
+        // The box stays as the solid footprint for clicks and the NavMesh bake; the model is only looked at.
+        private void StandModel(FloorLayout floor, FurniturePiece piece, GameObject box)
+        {
+            GameObject prefab = _furniture.Find(piece.Height, Math.Max(piece.Area.Width, piece.Area.Height));
+            if (prefab == null)
+            {
+                return;
+            }
+
+            box.GetComponent<Renderer>().forceRenderingOff = true;
+            GameObject model = UnityEngine.Object.Instantiate(prefab, _root);
+            model.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
+            var rig = model.GetComponent<FurnitureRig>();
+            LayoutRoom room = floor.Rooms.First(candidate => candidate.Area.Contains(piece.Area.Min));
+            Facing facing = FurnitureFacing.Of(piece.Area, room.Area, FurnitureAccess.Approach(floor, room, piece.Area));
+            float yaw = Vector3.SignedAngle(rig.LocalFront, DirectionOf(facing), Vector3.up);
+            Vector3 position = _frame.AreaCentre(piece.Area, floor.Index) + AwayFromWalls(piece.Area, room.Area);
+            model.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
+            _parts.Add(floor.Index, model);
+            _parts.AddFurniture(piece, rig);
+        }
+
+        // Walls stand on the cell line, so half their thickness reaches into the room.
+        private Vector3 AwayFromWalls(GridRect area, GridRect room)
+        {
+            float reach = _look.WallThicknessMetres * Half;
+            var shift = Vector3.zero;
+            shift.x += area.Min.X == room.Min.X ? reach : 0f;
+            shift.x -= area.XMax == room.XMax ? reach : 0f;
+            shift.z += area.Min.Y == room.Min.Y ? reach : 0f;
+            shift.z -= area.YMax == room.YMax ? reach : 0f;
+            return shift;
+        }
+
+        private static Vector3 DirectionOf(Facing facing)
+        {
+            switch (facing)
+            {
+                case Facing.North:
+                    return Vector3.forward;
+                case Facing.East:
+                    return Vector3.right;
+                case Facing.South:
+                    return Vector3.back;
+                default:
+                    return Vector3.left;
             }
         }
 

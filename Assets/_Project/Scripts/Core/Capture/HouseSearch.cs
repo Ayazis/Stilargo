@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
+using Stilargo.Core.City;
 using Stilargo.Core.Combat;
 using Stilargo.Core.Economy;
 using Stilargo.Core.Interiors;
@@ -9,46 +11,91 @@ using Stilargo.Core.Selection;
 
 namespace Stilargo.Core.Capture
 {
-    /// <summary>Soldiers can search different rooms in any order. Each room pays its reward once.</summary>
+    /// <summary>Approaching a container never opens it. The player commits to making noise at arm's reach.</summary>
     public sealed class HouseSearch
     {
         private readonly Dictionary<InteriorRoom, RoomSearch> _rooms = new Dictionary<InteriorRoom, RoomSearch>();
         private readonly RoomLoot _money;
         private readonly int _startingCash;
         private readonly IRandomSource _random;
-        private float _rifleChance = StartHouseSettings.DefaultRifleChancePerRoom;
         private Wallet _wallet;
-        private InteriorRoom _startingRoom;
+        private RoomSearch _start;
         private Func<ISelectable, InteriorRoom> _occupiedRoom;
         private IReadOnlyDictionary<ISelectable, UnitCombat> _combat;
 
-        public HouseSearch(BuildingInterior building, CaptureSettings capture, IRandomSource random)
+        public HouseSearch(CaptureSettings capture, IRandomSource random)
         {
-            if (building == null)
-            {
-                throw new ArgumentNullException(nameof(building));
-            }
-
             _money = new RoomLoot(capture, random);
             _startingCash = capture.LootMinMoney;
             _random = random;
-            foreach (InteriorFloor floor in building.Floors)
-            {
-                for (int index = 0; index < floor.Rooms.Count; index++)
-                {
-                    var search = new RoomSearch(floor, index, capture.SearchSecondsPerRoom);
-                    _rooms.Add(search.Room, search);
-                }
-            }
         }
+
+        public event Action<Vector3, float> NoiseMade;
+
+        public event Action<SearchContainer, OpeningKind> ContainerOpened;
+
+        public IEnumerable<RoomSearch> Rooms => _rooms.Values;
 
         public int RoomCount => _rooms.Count;
 
         public int RoomsSearched { get; private set; }
 
-        public HouseSearch WithRifles(StartHouseSettings settings)
+        public HouseSearch Stock(WalkableInterior interior, StartHouseSettings settings, Func<GridPosition, int, Vector3> point)
         {
-            _rifleChance = (settings ?? throw new ArgumentNullException(nameof(settings))).RifleChancePerRoom;
+            var placement = new ContainerPlacement(settings, point);
+            InteriorRoom startingRoom = interior.StartingRoom;
+            foreach (InteriorFloor floor in interior.Building.Floors)
+            {
+                for (int index = 0; index < floor.Rooms.Count; index++)
+                {
+                    var room = new RoomSearch(floor, index, placement.InRoom(interior.LayoutOf(floor), index));
+                    bool isStart = room.Room == startingRoom;
+                    if (isStart)
+                    {
+                        _start = room;
+                    }
+                    room.PlaceCash(isStart ? _startingCash : _money.Roll(room.Room.Kind));
+                    if (isStart || _random.NextFloat() < settings.RifleChancePerRoom)
+                    {
+                        room.PlaceRifle();
+                    }
+
+                    _rooms.Add(room.Room, room);
+                }
+            }
+
+            return this;
+        }
+
+        public HouseSearch WithSupplies(GearSettings settings)
+        {
+            _start.Drawer.Supplies.Knife = true;
+            _start.Drawer.Supplies.Pocket = PackItem.Bottle;
+            _start.GunCache.Supplies.Rounds = settings.Magazine;
+            var otherRooms = _rooms.Values.Where(room => room != _start).ToList();
+            if (otherRooms.Count == 0)
+            {
+                return this;
+            }
+
+            int pistolRoom = Math.Min(otherRooms.Count - 1, (int)(_random.NextFloat() * otherRooms.Count));
+            otherRooms[pistolRoom].Drawer.Supplies.Pistol = true;
+            foreach (RoomSearch room in otherRooms)
+            {
+                room.Drawer.Supplies.Pocket = PackItem.Bandage;
+                foreach (SearchContainer item in room.Containers.Where(item => item != room.Drawer))
+                {
+                    if (item.IsCupboard || item == room.GunCache)
+                    {
+                        item.Supplies.Rounds = settings.Magazine;
+                    }
+                    else
+                    {
+                        item.Supplies.Pocket = PackItem.Bottle;
+                    }
+                }
+            }
+
             return this;
         }
 
@@ -67,29 +114,7 @@ namespace Stilargo.Core.Capture
 
         public bool IsAvailable(InteriorRoom room)
         {
-            RoomSearch search = _rooms[room];
-            return !search.IsComplete && !search.IsSearching;
-        }
-
-        public HouseSearch StockStartingRoom(InteriorRoom room)
-        {
-            if (room == null || !_rooms.ContainsKey(room))
-            {
-                throw new ArgumentException("The starting room must belong to this house.", nameof(room));
-            }
-
-            _startingRoom = room;
-            return this;
-        }
-
-        public bool HasStartingStash(RoomSearch search)
-        {
-            return _startingRoom != null && search.Room == _startingRoom && !search.IsComplete;
-        }
-
-        public bool IsArmed(ISelectable unit)
-        {
-            return _combat[unit].IsArmed;
+            return !_rooms[room].IsComplete;
         }
 
         public RoomSearch CurrentRoom(ISelectable unit)
@@ -103,68 +128,54 @@ namespace Stilargo.Core.Capture
             return room == null ? null : _rooms[room];
         }
 
-        public void Begin(ISelectable unit)
+        public void Interact(ISelectable unit, SearchContainer item)
         {
             RoomSearch room = CurrentRoom(unit);
-            if (room == null || room.IsComplete || room.IsSearching || !unit.Orders.IsIdle)
+            if (room == null || !room.Containers.Contains(item) || item.IsEmpty || !unit.Orders.IsIdle)
             {
                 return;
             }
 
-            room.Searcher = unit;
-        }
-
-        public void Tick(float seconds)
-        {
-            if (!(seconds >= 0f) || float.IsInfinity(seconds))
+            if (!item.InReach(unit.Position))
             {
-                throw new ArgumentOutOfRangeException(nameof(seconds));
-            }
-
-            foreach (RoomSearch room in _rooms.Values)
-            {
-                if (room.IsSearching)
-                {
-                    Search(room, seconds);
-                }
-            }
-        }
-
-        private void Search(RoomSearch room, float seconds)
-        {
-            ISelectable unit = room.Searcher;
-            if (CurrentRoom(unit) != room || !unit.Orders.IsIdle)
-            {
-                room.Searcher = null;
+                unit.Orders.MoveTo(item.Approach);
                 return;
             }
 
-            room.Advance(seconds);
-            if (!room.IsComplete)
+            UnitCombat combat = _combat[unit];
+            if (item.IsOpen)
             {
+                room.Revisit(item);
+                item.Supplies.Collect(combat.Gear);
+                combat.UseHands(HandAction.PickUp, item.Centre);
                 return;
             }
 
-            room.Searcher = null;
-            RoomsSearched++;
-            Reward(room, _combat[unit]);
-        }
-
-        private void Reward(RoomSearch room, UnitCombat combat)
-        {
-            // A solo survivor who clears the entire house should always be able to leave armed.
-            bool isStartingRoom = room.Room == _startingRoom;
-            if (!combat.IsArmed && (isStartingRoom || RoomsSearched == RoomCount || _random.NextFloat() < _rifleChance))
+            float noise = item.NoiseMetres;
+            OpeningKind opening = item.Opening;
+            room.Open(item);
+            if (room.IsComplete)
             {
-                room.FoundRifle = true;
+                RoomsSearched++;
+            }
+
+            if (!combat.HasRifle && (room.HoldsRifle(item) || RoomsSearched == RoomCount))
+            {
+                item.FoundRifle = true;
                 combat.Arm();
             }
 
-            room.MoneyFound = isStartingRoom ? _startingCash : _money.Roll(room.Room.Kind);
-            if (room.MoneyFound > 0)
+            if (item.MoneyFound > 0)
             {
-                _wallet.Deposit(room.MoneyFound);
+                _wallet.Deposit(item.MoneyFound);
             }
+
+            ContainerOpened?.Invoke(item, opening);
+            item.Supplies.Collect(combat.Gear);
+            HandAction action = opening == OpeningKind.Forced ? HandAction.Force
+                : item.IsCupboard ? HandAction.Reach : HandAction.PickUp;
+            combat.UseHands(action, item.Centre);
+            NoiseMade?.Invoke(unit.Position, noise);
         }
     }
 }

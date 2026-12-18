@@ -216,7 +216,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 13a928e5aaee8cc49add29d734a01b0f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Stilargo.Gameplay::Stilargo.Gameplay.Fog.FogTicker
-  _refreshInterval: 0.2
 --- !u!1 &4701106578452018879
 GameObject:
   m_ObjectHideFlags: 0
@@ -482,4 +481,29 @@ MonoBehaviour:
       _prefab: {fileID: 308946134384550444, guid: 61c9f70d9d2caa74086fb9a05aab2bd3, type: 3}
     - _kind: 42
       _prefab: {fileID: 993058129770808294, guid: 9861ce91dab696842b3d138cc04a313f, type: 3}
+  _furnitureModels:
+    _pieces:
+    - _height: 0
+      _lengthCells: 2
+      _prefab: {fileID: 5401304867156348453, guid: 001978e8b2d4a244a901b9a058235dc5, type: 3}
+    - _height: 0
+      _lengthCells: 3
+      _prefab: {fileID: 5254024481537199201, guid: d74a3719e16259b40a1baa9015cec04e, type: 3}
+    - _height: 0
+      _lengthCells: 4
+      _prefab: {fileID: 8969138782322091535, guid: be0ca86dd2db31846bca9be571540afd, type: 3}
+    - _height: 1
+      _lengthCells: 2
+      _prefab: {fileID: 4158247313138324688, guid: a11251d33da9f9742a43614d7fdd48fb, type: 3}
+    - _height: 1
+      _lengthCells: 3
+      _prefab: {fileID: 5857808342002696032, guid: a208634a015ca284c97c165b3e94b491, type: 3}
+    - _height: 1
+      _lengthCells: 4
+      _prefab: {fileID: 2664740375689472618, guid: 68547d17016c2334584c979255323c07, type: 3}
+    _pack: {fileID: 7190916209193388975, guid: f7cd75550907002469bcb2e48c0717a0, type: 3}
+    _key: {fileID: 4208356293335663560, guid: 63d6f5e017984e74794e9f31c1be707c, type: 3}
+    _cash: {fileID: 3281428491580505143, guid: 15a79f65320517441ada02c6bb70a578, type: 3}
+    _rifle: {fileID: 5647033258062612984, guid: dc224482951dcd94cb627ce49e5c0ce8, type: 3}
+    _floor: {fileID: 2100000, guid: af329f531f2b41849be0e3dc39b00a90, type: 2}
   _entryMarkerOffsetCells: 3

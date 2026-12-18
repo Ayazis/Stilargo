@@ -46,10 +46,11 @@ namespace Stilargo.Gameplay.Audio
         }
 
         /// <summary>Replaces the synthesised sound of a cue with recorded takes; the cue keeps its volume channel.</summary>
-        public void UseRecordings(SoundCue cue, float volume, IReadOnlyList<AudioClip> close, IReadOnlyList<AudioClip> distant)
+        public void UseRecordings(CueRecording recording, IReadOnlyList<AudioClip> close, IReadOnlyList<AudioClip> distant)
         {
-            CueSounds previous = _sounds[cue];
-            _sounds[cue] = new CueSounds(previous.Channel, volume, close, distant, _createPicker);
+            CueSounds previous = _sounds[recording.Cue];
+            var replacement = new CueSounds(previous.Channel, recording.Volume, close, distant, _createPicker);
+            _sounds[recording.Cue] = replacement.CarryingTo(recording.AudibleMetres);
             Destroy(previous);
         }
 

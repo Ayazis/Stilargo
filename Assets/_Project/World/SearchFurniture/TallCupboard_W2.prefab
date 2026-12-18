@@ -1,0 +1,154 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &4158247313138324688
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2609886217266692467}
+  - component: {fileID: 4973502453908341189}
+  m_Layer: 0
+  m_Name: TallCupboard_W2
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2609886217266692467
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4158247313138324688}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 342622104346050886}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4973502453908341189
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4158247313138324688}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bd5b6e43589edc74eaa31b417e324890, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Stilargo.Gameplay::Stilargo.Gameplay.Interiors.FurnitureRig
+  _standSocket: {fileID: 6471852231566456235}
+  _lootSocket: {fileID: 5472001728954882087}
+  _rifleSocket: {fileID: 3478374802174254465}
+  _drawer: {fileID: 0}
+  _leftDoor: {fileID: 2471137138329158662}
+  _rightDoor: {fileID: 8853597008819379331}
+  _closedLock: {fileID: 7705960425784130984}
+  _brokenLock: {fileID: 4548218999282647754}
+  _drawerTravelMetres: 0.3
+  _doorOpenDegrees: 95
+--- !u!1001 &237430191964759725
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 2609886217266692467}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: e3f5f6483a97e624cbb7cef0f093fbe6, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e3f5f6483a97e624cbb7cef0f093fbe6, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e3f5f6483a97e624cbb7cef0f093fbe6, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e3f5f6483a97e624cbb7cef0f093fbe6, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e3f5f6483a97e624cbb7cef0f093fbe6, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e3f5f6483a97e624cbb7cef0f093fbe6, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e3f5f6483a97e624cbb7cef0f093fbe6, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e3f5f6483a97e624cbb7cef0f093fbe6, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e3f5f6483a97e624cbb7cef0f093fbe6, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e3f5f6483a97e624cbb7cef0f093fbe6, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: e3f5f6483a97e624cbb7cef0f093fbe6, type: 3}
+      propertyPath: m_Name
+      value: TallCupboard_W2
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: e3f5f6483a97e624cbb7cef0f093fbe6, type: 3}
+--- !u!4 &342622104346050886 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: e3f5f6483a97e624cbb7cef0f093fbe6, type: 3}
+  m_PrefabInstance: {fileID: 237430191964759725}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &2471137138329158662 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 2378106908019106475, guid: e3f5f6483a97e624cbb7cef0f093fbe6, type: 3}
+  m_PrefabInstance: {fileID: 237430191964759725}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &3478374802174254465 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -5544442464057214164, guid: e3f5f6483a97e624cbb7cef0f093fbe6, type: 3}
+  m_PrefabInstance: {fileID: 237430191964759725}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &4548218999282647754 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: -4875990379462138777, guid: e3f5f6483a97e624cbb7cef0f093fbe6, type: 3}
+  m_PrefabInstance: {fileID: 237430191964759725}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &5472001728954882087 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 5241047662994587274, guid: e3f5f6483a97e624cbb7cef0f093fbe6, type: 3}
+  m_PrefabInstance: {fileID: 237430191964759725}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &6471852231566456235 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -2694517273525923066, guid: e3f5f6483a97e624cbb7cef0f093fbe6, type: 3}
+  m_PrefabInstance: {fileID: 237430191964759725}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &7705960425784130984 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: -1604803545719661819, guid: e3f5f6483a97e624cbb7cef0f093fbe6, type: 3}
+  m_PrefabInstance: {fileID: 237430191964759725}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &8853597008819379331 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -462236808485209554, guid: e3f5f6483a97e624cbb7cef0f093fbe6, type: 3}
+  m_PrefabInstance: {fileID: 237430191964759725}
+  m_PrefabAsset: {fileID: 0}

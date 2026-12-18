@@ -21,7 +21,7 @@ namespace Stilargo.Gameplay.Mutants
         public const string AttackSpeedParameter = "AttackSpeed";
 
         private const float CrossFadeSeconds = 0.2f;
-        private const float FacingSlackDegrees = 20f;
+        private const float HitFadeSeconds = 0.075f;
         // Outside this range a sped-up or slowed-down clip looks wrong, so the feet slip a little instead.
         private const float MinPlaybackRate = 0.5f;
         private const float MaxPlaybackRate = 2f;
@@ -39,8 +39,7 @@ namespace Stilargo.Gameplay.Mutants
         private ICombatTarget _prey;
         private MutantPose _pose = MutantPose.Idle;
         private float _lastSwingTime = float.NegativeInfinity;
-        private float _lastHitTime = float.NegativeInfinity;
-        private float _lastHealthFraction;
+        private float _swingSeconds;
         private bool _isSubscribed;
 
         private bool IsConstructed => _unit != null;
@@ -68,9 +67,8 @@ namespace Stilargo.Gameplay.Mutants
             _agent = unit.GetComponent<NavMeshAgent>();
             float runThreshold = (settings.WanderSpeedMetresPerSecond + settings.MoveSpeedMetresPerSecond) / 2f;
             _picker = new MutantPosePicker(runThreshold);
-            _lastHealthFraction = unit.HealthFraction;
-            float swing = Mathf.Max(settings.SecondsBetweenAttacks, Mathf.Epsilon);
-            _animator.SetFloat(AttackSpeedParameter, Mathf.Clamp(_attackClipSeconds / swing, 1f, MaxPlaybackRate));
+            _swingSeconds = ContactTiming.MutantSwing(settings.SecondsBetweenAttacks);
+            _animator.SetFloat(AttackSpeedParameter, _attackClipSeconds / _swingSeconds);
             Subscribe();
         }
 
@@ -81,18 +79,29 @@ namespace Stilargo.Gameplay.Mutants
                 return;
             }
 
-            NoticeHits();
+            HitReaction reaction = _unit.Combat.Reaction;
+            bool reacting = !_unit.IsDown && reaction != null && reaction.IsActive;
+            if (reacting || _unit.IsDown)
+            {
+                _prey = null;
+            }
+
             float speed = _agent.enabled ? _agent.velocity.magnitude : 0f;
             _animator.SetFloat(WalkSpeedParameter, PlaybackRate(speed, _walkClipMetresPerSecond));
             _animator.SetFloat(RunSpeedParameter, PlaybackRate(speed, _runClipMetresPerSecond));
             var input = new MutantPoseInput
             {
-                SpeedMetresPerSecond = speed,
+                SpeedMetresPerSecond = reacting || _unit.Combat.IsWindingUp ? 0f : speed,
                 IsDown = _unit.IsDown,
-                IsReactingToHit = Time.time - _lastHitTime < _hitClipSeconds,
+                IsReactingToHit = reacting,
                 IsAttacking = IsAttacking(),
             };
-            input.IsTurning = input.IsAttacking && TurnTowardsPrey();
+            if (input.IsAttacking)
+            {
+                TurnTowardsPrey();
+            }
+
+            _animator.speed = reacting ? _hitClipSeconds / HitReaction.StaggerSeconds : 1f;
             Show(_picker.Pick(input));
         }
 
@@ -101,30 +110,18 @@ namespace Stilargo.Gameplay.Mutants
             return Mathf.Clamp(speed / clipSpeed, MinPlaybackRate, MaxPlaybackRate);
         }
 
-        private void NoticeHits()
-        {
-            float health = _unit.HealthFraction;
-            if (health < _lastHealthFraction && Time.time - _lastHitTime >= _settings.HitReactionCooldownSeconds)
-            {
-                _lastHitTime = Time.time;
-            }
-
-            _lastHealthFraction = health;
-        }
-
-        // A swing is remembered a little past the next one due, so the attack does not flicker between bites.
         private bool IsAttacking()
         {
             return _prey != null && _prey.IsAlive
-                && Time.time - _lastSwingTime <= _settings.SecondsBetweenAttacks * 1.5f;
+                && Time.time - _lastSwingTime < _swingSeconds;
         }
 
         // Only a standing mutant: a walking one is turned by its NavMeshAgent.
-        private bool TurnTowardsPrey()
+        private void TurnTowardsPrey()
         {
             if (!_unit.IsAlive || !_agent.enabled || _agent.velocity.sqrMagnitude > 0.01f)
             {
-                return false;
+                return;
             }
 
             Transform body = _unit.transform;
@@ -132,13 +129,11 @@ namespace Stilargo.Gameplay.Mutants
             toPrey.y = 0f;
             if (toPrey.sqrMagnitude < Mathf.Epsilon)
             {
-                return false;
+                return;
             }
 
-            float angle = Vector3.Angle(body.forward, toPrey);
             Quaternion facing = Quaternion.LookRotation(toPrey);
             body.rotation = Quaternion.RotateTowards(body.rotation, facing, _settings.TurnDegreesPerSecond * Time.deltaTime);
-            return angle > FacingSlackDegrees;
         }
 
         private void Show(MutantPose pose)
@@ -149,13 +144,16 @@ namespace Stilargo.Gameplay.Mutants
             }
 
             _pose = pose;
-            _animator.CrossFadeInFixedTime(pose.ToString(), CrossFadeSeconds);
+            float fade = pose == MutantPose.Hit ? HitFadeSeconds : CrossFadeSeconds;
+            _animator.CrossFadeInFixedTime(pose.ToString(), fade, 0, 0f);
         }
 
         private void OnSwing(ICombatTarget target)
         {
             _prey = target;
             _lastSwingTime = Time.time;
+            _pose = MutantPose.Attack;
+            _animator.CrossFadeInFixedTime(_pose.ToString(), CrossFadeSeconds, 0, 0f);
         }
 
         // The body stays behind, already lying in the last frame of its death clip, and sinks away later.
@@ -172,8 +170,7 @@ namespace Stilargo.Gameplay.Mutants
                 return;
             }
 
-            _unit.Combat.Fired += OnSwing;
-            _unit.Combat.Missed += OnSwing;
+            _unit.Combat.SwingStarted += OnSwing;
             _unit.Died += OnDied;
             _isSubscribed = true;
         }
@@ -185,8 +182,7 @@ namespace Stilargo.Gameplay.Mutants
                 return;
             }
 
-            _unit.Combat.Fired -= OnSwing;
-            _unit.Combat.Missed -= OnSwing;
+            _unit.Combat.SwingStarted -= OnSwing;
             _unit.Died -= OnDied;
             _isSubscribed = false;
         }

@@ -14,6 +14,9 @@ namespace Stilargo.Infrastructure.Config
         // JsonUtility maps field names to JSON keys, so these fields are named like the keys instead of _camelCase.
         [SerializeField] private float cellMetres = StartHouseSettings.DefaultCellMetres;
         [SerializeField] private float rifleChancePerRoom = StartHouseSettings.DefaultRifleChancePerRoom;
+        [SerializeField] private float drawerNoiseMetres = StartHouseSettings.DefaultDrawerNoise;
+        [SerializeField] private float cupboardNoiseMetres = StartHouseSettings.DefaultCupboardNoise;
+        [SerializeField] private float forcedLockNoiseMetres = StartHouseSettings.DefaultForcedNoise;
         [SerializeField] private float storeyHeightMetres = StartHouseSettings.DefaultStoreyHeightMetres;
         [SerializeField] private int widthCells = StartHouseSettings.DefaultWidthCells;
         [SerializeField] private int depthCells = StartHouseSettings.DefaultDepthCells;
@@ -30,6 +33,11 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private int maxFurniturePerRoom = StartHouseSettings.DefaultMaxFurniturePerRoom;
         [SerializeField] private int minFurnitureCells = StartHouseSettings.DefaultMinFurnitureCells;
         [SerializeField] private int maxFurnitureCells = StartHouseSettings.DefaultMaxFurnitureCells;
+        [SerializeField] private int minFurnitureDepthCells = StartHouseSettings.DefaultMinFurnitureDepthCells;
+        [SerializeField] private int maxFurnitureDepthCells = StartHouseSettings.DefaultMaxFurnitureDepthCells;
+        [SerializeField] private float openSeconds = StartHouseSettings.DefaultOpenSeconds;
+        [SerializeField] private float lootShowSeconds = StartHouseSettings.DefaultLootShowSeconds;
+        [SerializeField] private float unlockSeconds = StartHouseSettings.DefaultUnlockSeconds;
         [SerializeField] private float tallFurnitureShare = StartHouseSettings.DefaultTallFurnitureShare;
         [SerializeField] private string interiorTemplate = StartHouseSettings.DefaultTemplateKey;
         [SerializeField] private float wallThicknessMetres = StartHouseLook.DefaultWallThicknessMetres;
@@ -60,6 +68,7 @@ namespace Stilargo.Infrastructure.Config
                 return new StartHouseSettings()
                     .WithGrid(cellMetres, storeyHeightMetres)
                     .WithRifleChance(rifleChancePerRoom)
+                    .WithSearchNoise(drawerNoiseMetres, cupboardNoiseMetres, forcedLockNoiseMetres)
                     .WithSize(widthCells, depthCells, storeys)
                     .WithRoomCells(minRoomCells, maxRoomCells)
                     .WithOpenings(doorWidthCells, windowWidthCells, windowSpacingCells)
@@ -67,6 +76,8 @@ namespace Stilargo.Infrastructure.Config
                     .WithPassage(passageCells)
                     .WithFurnitureCount(minFurniturePerRoom, maxFurniturePerRoom)
                     .WithFurnitureSize(minFurnitureCells, maxFurnitureCells, tallFurnitureShare)
+                    .WithFurnitureDepth(minFurnitureDepthCells, maxFurnitureDepthCells)
+                    .WithOpeningMotion(openSeconds, lootShowSeconds, unlockSeconds)
                     .WithTemplate(interiorTemplate)
                     .Validated();
             }

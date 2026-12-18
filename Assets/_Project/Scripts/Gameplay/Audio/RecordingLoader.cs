@@ -46,10 +46,11 @@ namespace Stilargo.Gameplay.Audio
                 yield break;
             }
 
-            _bank.UseRecordings(recording.Cue, recording.Volume, close, distant);
+            _bank.UseRecordings(recording, close, distant);
         }
 
-        private IEnumerator LoadFiles(IReadOnlyList<string> files, List<AudioClip> into)
+        /// <summary>Adds each file that exists to <paramref name="into"/>; a missing one is skipped with a warning.</summary>
+        public static IEnumerator LoadFiles(IReadOnlyList<string> files, List<AudioClip> into)
         {
             foreach (string file in files)
             {

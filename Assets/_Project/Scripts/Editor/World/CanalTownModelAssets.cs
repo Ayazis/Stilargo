@@ -70,7 +70,7 @@ namespace Stilargo.Editor.World
         };
 
         // Every model shares the kit's slot names, so one set of materials serves them all.
-        private const string MaterialFolder = "CanalTownMaterials";
+        internal const string MaterialFolder = "CanalTownMaterials";
 
         /// <summary>Model name and the Blender script that builds it.</summary>
         private static readonly (string Name, string Script)[] Models =
@@ -143,7 +143,7 @@ namespace Stilargo.Editor.World
             ("Handcart", "Tools/Art/build_street_props.py"),
         };
 
-        private static readonly Dictionary<string, HouseMaterialLook> Looks = new Dictionary<string, HouseMaterialLook>
+        internal static readonly Dictionary<string, HouseMaterialLook> Looks = new Dictionary<string, HouseMaterialLook>
         {
             { "PlasterOchre", HouseMaterialLook.Scanned(new Color(0.95f, 0.88f, 0.76f), BrokenPlasterTextures, PlasterMetresPerTile).Worn() },
             { "PlasterCream", HouseMaterialLook.Scanned(new Color(0.92f, 0.86f, 0.74f), DamagedPlasterTextures, PlasterMetresPerTile).Worn() },

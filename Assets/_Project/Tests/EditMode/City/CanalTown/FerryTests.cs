@@ -83,9 +83,11 @@ namespace Stilargo.Tests.EditMode.City.CanalTown
         }
 
         [Test]
-        public void ShippedFerriesLinkRoadsOnEachQuay()
+        public void ConfiguredFerriesLinkRoadsOnEachQuay()
         {
-            var town = new CanalTownGenerator(0, TownConfig.Load().CanalTown).Generate();
+            var settings = TownConfig.Load().CanalTown;
+            settings.Ferries.LandingShares = new[] { 0.25f, 0.75f };
+            var town = new CanalTownGenerator(0, settings).Generate();
             Canal canal = town.Canal;
             float cellSize = town.Layout.CellSize;
             var centres = canal.Ferries.LandingCentres(canal, cellSize, QuaySegmentMetres);

@@ -31,6 +31,7 @@ namespace Stilargo.Core.Rendering
             IsFogLifted = basis.IsFogLifted;
             LightingPresetName = basis.LightingPresetName;
             IsHudHidden = basis.IsHudHidden;
+            IsStartHouseOpened = basis.IsStartHouseOpened;
             ShowcaseCopies = basis.ShowcaseCopies;
         }
 
@@ -100,6 +101,14 @@ namespace Stilargo.Core.Rendering
         public PhotoTourSettings WithHudHidden(bool isHudHidden)
         {
             return new PhotoTourSettings(this) { IsHudHidden = isHudHidden };
+        }
+
+        /// <summary>True when the start house's furniture is shown opened, with its loot.</summary>
+        public bool IsStartHouseOpened { get; private set; }
+
+        public PhotoTourSettings WithStartHouseOpened(bool isOpened)
+        {
+            return new PhotoTourSettings(this) { IsStartHouseOpened = isOpened };
         }
 
         /// <summary>

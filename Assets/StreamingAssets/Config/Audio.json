@@ -2,11 +2,20 @@
     "masterVolume": 0.8,
     "effectsVolume": 0.8,
     "interfaceVolume": 0.6,
-    "fullVolumeDistanceMetres": 20,
-    "silentDistanceMetres": 120,
-    "distantBlendStartMetres": 40,
-    "distantBlendEndMetres": 100,
+    "fullVolumeDistanceMetres": 8,
+    "silentDistanceMetres": 45,
+    "distantBlendStartMetres": 20,
+    "distantBlendEndMetres": 40,
     "pitchVariation": 0.05,
+    "soundscape": {
+        "strideMetres": 1.2,
+        "mutantStrideMetres": 0.9,
+        "hurtCooldownSeconds": 1.2,
+        "growlMinSeconds": 6,
+        "growlMaxSeconds": 18,
+        "ambientMinSeconds": 14,
+        "ambientMaxSeconds": 40
+    },
     "recordings": [
         {
             "cue": "RifleShot",
@@ -21,25 +30,134 @@
             "distantFiles": ["Guns/rifle_distant_01.ogg", "Guns/rifle_distant_02.ogg", "Guns/rifle_distant_03.ogg"]
         },
         {
+            "cue": "PistolShot",
+            "volume": 0.75,
+            "closeFiles": ["Guns/pistol_close_01.ogg", "Guns/pistol_close_02.ogg", "Guns/pistol_close_03.ogg", "Guns/pistol_close_04.ogg"],
+            "distantFiles": ["Guns/pistol_distant_01.ogg", "Guns/pistol_distant_02.ogg"]
+        },
+        {
             "cue": "TurretShot",
             "volume": 1.0,
             "closeFiles": ["Guns/turret_close_01.ogg", "Guns/turret_close_02.ogg", "Guns/turret_close_03.ogg"],
             "distantFiles": ["Guns/rifle_distant_01.ogg", "Guns/rifle_distant_02.ogg", "Guns/rifle_distant_03.ogg"]
         },
         {
+            "cue": "RifleReload",
+            "volume": 0.7,
+            "audibleMetres": 16,
+            "closeFiles": ["Guns/reload_rifle_01.ogg", "Guns/reload_rifle_02.ogg"]
+        },
+        {
+            "cue": "PistolReload",
+            "volume": 0.65,
+            "audibleMetres": 14,
+            "closeFiles": ["Guns/reload_pistol_01.ogg", "Guns/reload_pistol_02.ogg"]
+        },
+        {
             "cue": "BulletHit",
-            "volume": 0.6,
+            "volume": 0.55,
             "closeFiles": ["Impacts/bullet_hit_01.ogg", "Impacts/bullet_hit_02.ogg", "Impacts/bullet_hit_03.ogg", "Impacts/bullet_hit_04.ogg"]
         },
         {
-            "cue": "Ricochet",
-            "volume": 0.5,
-            "closeFiles": ["Impacts/ricochet_01.ogg", "Impacts/ricochet_02.ogg", "Impacts/ricochet_03.ogg", "Impacts/ricochet_04.ogg", "Impacts/ricochet_05.ogg"]
+            "cue": "BulletMiss",
+            "volume": 0.45,
+            "audibleMetres": 25,
+            "closeFiles": ["Impacts/bullet_miss_01.ogg", "Impacts/bullet_miss_02.ogg", "Impacts/bullet_miss_03.ogg", "Impacts/bullet_miss_04.ogg", "Impacts/bullet_miss_05.ogg", "Impacts/bullet_miss_06.ogg"]
+        },
+        {
+            "cue": "KnifeStrike",
+            "volume": 0.8,
+            "audibleMetres": 18,
+            "closeFiles": ["Melee/knife_01.ogg", "Melee/knife_02.ogg", "Melee/knife_03.ogg", "Melee/knife_04.ogg"]
+        },
+        {
+            "cue": "PunchStrike",
+            "volume": 0.8,
+            "audibleMetres": 18,
+            "closeFiles": ["Melee/punch_01.ogg", "Melee/punch_02.ogg", "Melee/punch_03.ogg", "Melee/punch_04.ogg"]
+        },
+        {
+            "cue": "FootstepOutdoor",
+            "volume": 0.35,
+            "audibleMetres": 14,
+            "closeFiles": ["Footsteps/outdoor_01.ogg", "Footsteps/outdoor_02.ogg", "Footsteps/outdoor_03.ogg", "Footsteps/outdoor_04.ogg", "Footsteps/outdoor_05.ogg", "Footsteps/outdoor_06.ogg", "Footsteps/outdoor_07.ogg", "Footsteps/outdoor_08.ogg"]
+        },
+        {
+            "cue": "FootstepIndoor",
+            "volume": 0.35,
+            "audibleMetres": 14,
+            "closeFiles": ["Footsteps/indoor_01.ogg", "Footsteps/indoor_02.ogg", "Footsteps/indoor_03.ogg", "Footsteps/indoor_04.ogg", "Footsteps/indoor_05.ogg", "Footsteps/indoor_06.ogg", "Footsteps/indoor_07.ogg", "Footsteps/indoor_08.ogg"]
+        },
+        {
+            "cue": "FootstepSneak",
+            "volume": 0.12,
+            "audibleMetres": 8,
+            "closeFiles": ["Footsteps/outdoor_01.ogg", "Footsteps/outdoor_02.ogg", "Footsteps/outdoor_03.ogg", "Footsteps/outdoor_04.ogg", "Footsteps/outdoor_05.ogg", "Footsteps/outdoor_06.ogg", "Footsteps/outdoor_07.ogg", "Footsteps/outdoor_08.ogg"]
+        },
+        {
+            "cue": "MutantFootstep",
+            "volume": 0.4,
+            "audibleMetres": 14,
+            "closeFiles": ["Footsteps/mutant_01.ogg", "Footsteps/mutant_02.ogg", "Footsteps/mutant_03.ogg", "Footsteps/mutant_04.ogg", "Footsteps/mutant_05.ogg", "Footsteps/mutant_06.ogg"]
+        },
+        {
+            "cue": "MutantGrowl",
+            "volume": 0.65,
+            "audibleMetres": 20,
+            "closeFiles": ["Mutants/growl_01.ogg", "Mutants/growl_02.ogg", "Mutants/growl_03.ogg", "Mutants/growl_04.ogg", "Mutants/growl_05.ogg"]
+        },
+        {
+            "cue": "MutantAlert",
+            "volume": 0.9,
+            "audibleMetres": 35,
+            "closeFiles": ["Mutants/alert_01.ogg", "Mutants/alert_02.ogg", "Mutants/alert_03.ogg"]
+        },
+        {
+            "cue": "MutantAttack",
+            "volume": 0.85,
+            "audibleMetres": 28,
+            "closeFiles": ["Mutants/attack_01.ogg", "Mutants/attack_02.ogg", "Mutants/attack_03.ogg", "Mutants/attack_04.ogg"]
+        },
+        {
+            "cue": "MutantHurt",
+            "volume": 0.75,
+            "audibleMetres": 25,
+            "closeFiles": ["Mutants/hurt_01.ogg", "Mutants/hurt_02.ogg", "Mutants/hurt_03.ogg", "Mutants/hurt_04.ogg"]
+        },
+        {
+            "cue": "MutantDeath",
+            "volume": 0.8,
+            "audibleMetres": 28,
+            "closeFiles": ["Mutants/death_01.ogg", "Mutants/death_02.ogg", "Mutants/death_03.ogg"]
         },
         {
             "cue": "Death",
             "volume": 0.8,
             "closeFiles": ["Voices/death_01.ogg", "Voices/death_02.ogg", "Voices/death_03.ogg", "Voices/death_04.ogg"]
+        },
+        {
+            "cue": "SoldierHurt",
+            "volume": 0.7,
+            "audibleMetres": 28,
+            "closeFiles": ["Voices/hurt_01.ogg", "Voices/hurt_02.ogg", "Voices/hurt_03.ogg", "Voices/hurt_04.ogg"]
+        },
+        {
+            "cue": "Bandage",
+            "volume": 0.7,
+            "audibleMetres": 12,
+            "closeFiles": ["Items/bandage_01.ogg", "Items/bandage_02.ogg"]
+        },
+        {
+            "cue": "BottleShatter",
+            "volume": 0.85,
+            "audibleMetres": 30,
+            "closeFiles": ["Items/bottle_break_01.ogg", "Items/bottle_break_02.ogg", "Items/bottle_break_03.ogg"]
+        },
+        {
+            "cue": "PebbleLand",
+            "volume": 0.7,
+            "audibleMetres": 22,
+            "closeFiles": ["Items/pebble_01.ogg", "Items/pebble_02.ogg", "Items/pebble_03.ogg"]
         },
         {
             "cue": "Build",
@@ -52,14 +170,49 @@
             "closeFiles": ["Interface/click_01.ogg", "Interface/click_02.ogg", "Interface/click_03.ogg"]
         },
         {
-            "cue": "MutantGrowl",
+            "cue": "Claim",
             "volume": 0.8,
-            "closeFiles": ["Mutants/growl_01.ogg", "Mutants/growl_02.ogg", "Mutants/growl_03.ogg", "Mutants/growl_04.ogg", "Mutants/growl_05.ogg"]
+            "closeFiles": ["Interface/claim_01.ogg"]
         },
         {
-            "cue": "MutantAttack",
+            "cue": "Victory",
             "volume": 0.9,
-            "closeFiles": ["Mutants/attack_01.ogg", "Mutants/attack_02.ogg", "Mutants/attack_03.ogg", "Mutants/attack_04.ogg"]
+            "closeFiles": ["Interface/victory_01.ogg"]
+        },
+        {
+            "cue": "Defeat",
+            "volume": 0.9,
+            "closeFiles": ["Interface/defeat_01.ogg"]
+        },
+        {
+            "cue": "Crow",
+            "volume": 0.2,
+            "closeFiles": ["Ambience/crow_01.ogg", "Ambience/crow_02.ogg", "Ambience/crow_03.ogg"]
+        },
+        {
+            "cue": "DistantNoise",
+            "volume": 0,
+            "closeFiles": ["Ambience/distant_01.ogg", "Ambience/distant_02.ogg", "Ambience/distant_03.ogg", "Ambience/distant_04.ogg"]
+        },
+        {
+            "cue": "DrawerSlide",
+            "volume": 0.7,
+            "closeFiles": ["Furniture/drawer_slide_1.ogg", "Furniture/drawer_slide_2.ogg"]
+        },
+        {
+            "cue": "KeyTurn",
+            "volume": 1.0,
+            "closeFiles": ["Furniture/key_turn_1.ogg", "Furniture/key_turn_2.ogg"]
+        },
+        {
+            "cue": "CupboardCreak",
+            "volume": 0.7,
+            "closeFiles": ["Furniture/cupboard_creak_1.ogg", "Furniture/cupboard_creak_2.ogg"]
+        },
+        {
+            "cue": "LatchForced",
+            "volume": 1.0,
+            "closeFiles": ["Furniture/latch_forced_1.ogg", "Furniture/latch_forced_2.ogg"]
         }
     ]
 }

@@ -1,4 +1,9 @@
+using System;
 using System.Linq;
+using Stilargo.Editor.World;
+using Stilargo.Gameplay.City;
+using Stilargo.Core.Capture;
+using Stilargo.Gameplay.Units;
 using Stilargo.Core.City;
 using Stilargo.Core.Interiors.Layout;
 using Stilargo.Gameplay.Composition;
@@ -25,6 +30,7 @@ namespace Stilargo.Editor.Interiors
         private const int SeedCount = 10;
         private const float SampleRadiusMetres = 0.5f;
         private const float ArrivalToleranceMetres = 0.3f;
+        private const float BlockedSampleRadiusMetres = 0.1f;
 
         [MenuItem("Stilargo/Check Start House NavMesh")]
         public static void Run()
@@ -58,21 +64,58 @@ namespace Stilargo.Editor.Interiors
             var frame = new StartHouseFrame(Vector3.zero, config.StartHouse);
             var surface = new GameObject("NavMeshCheck").AddComponent<NavMeshSurface>();
             surface.collectObjects = CollectObjects.Children;
-            new StartHouseBuilder(config.StartHouseLook, new StartHouseMaterials(config.StartHouseLook)).Build(layout, frame, surface.transform);
+            new StartHouseBuilder(config.StartHouseLook, new StartHouseMaterials(config.StartHouseLook))
+                .WithFurniture(ShippedFurniture())
+                .Build(layout, frame, surface.transform);
             Physics.SyncTransforms();
             surface.BuildNavMesh();
             Vector3 start = frame.CellCentre(layout.StartCells()[0], 0);
+            var placement = new ContainerPlacement(config.StartHouse, (cell, level) => frame.CellCentre(cell, level).ToNumerics());
             int failures = 0;
             foreach (FloorLayout floor in layout.Floors)
             {
-                foreach (LayoutRoom room in floor.Rooms)
+                for (int index = 0; index < floor.Rooms.Count; index++)
                 {
+                    LayoutRoom room = floor.Rooms[index];
                     failures += CanWalk(start, Target(floor, room, frame)) ? 0 : 1;
+                    foreach (SearchContainer item in placement.InRoom(floor, index))
+                    {
+                        failures += CanWalk(start, ($"floor {floor.Index} container at {item.Centre}", item.Approach.ToUnity())) ? 0 : 1;
+                    }
                 }
 
+                failures += CountWalkableFurniture(floor, frame);
                 if (floor.StairsUp != null)
                 {
                     failures += CheckLandings(start, floor, frame);
+                }
+            }
+
+            return failures;
+        }
+
+        // The check runs with the models the game ships, so their footprints are what gets baked.
+        private static FurnitureModels ShippedFurniture()
+        {
+            var world = AssetDatabase.LoadAssetAtPath<GameObject>(WorldPrefabBuilder.PrefabPath);
+            if (world == null)
+            {
+                throw new InvalidOperationException($"No {WorldPrefabBuilder.PrefabPath}. Run Stilargo → Build World Prefab.");
+            }
+
+            return world.GetComponentInChildren<CitySpawner>().Furniture;
+        }
+
+        private static int CountWalkableFurniture(FloorLayout floor, StartHouseFrame frame)
+        {
+            int failures = 0;
+            foreach (FurniturePiece piece in floor.Furniture)
+            {
+                Vector3 centre = frame.AreaCentre(piece.Area, floor.Index);
+                if (NavMesh.SamplePosition(centre, out _, BlockedSampleRadiusMetres, NavMesh.AllAreas))
+                {
+                    Debug.LogError($"{LogPrefix} Furniture at {centre} does not block the NavMesh.");
+                    failures++;
                 }
             }
 

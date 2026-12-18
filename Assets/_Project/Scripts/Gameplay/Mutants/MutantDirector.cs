@@ -34,6 +34,9 @@ namespace Stilargo.Gameplay.Mutants
 
         public int AliveGroupCount => _aliveGroupCount;
 
+        /// <summary>Raised for every mutant once its body is ready.</summary>
+        public event Action<CombatUnit> Spawned;
+
         private bool IsConstructed => _setup != null;
 
         private MutantSettings Settings => _setup.Settings;
@@ -151,9 +154,11 @@ namespace Stilargo.Gameplay.Mutants
             combat.UseTargetFilter(mind);
             var vitals = new SoldierVitals(Settings.MaxHealth, _setup.Injuries, _random);
             body.Construct(new CombatUnitSetup(combat, vitals, _setup.Humans).WithOrders(legs.Orders));
+            body.EnableHitReactions(Settings.HitReactionCooldownSeconds);
             Animate(body, combat);
             AddWanderer(body, wander, mind);
             _world.Registry.Register(body);
+            Spawned?.Invoke(body);
             return body;
         }
 
@@ -175,6 +180,7 @@ namespace Stilargo.Gameplay.Mutants
             var weapon = new Weapon(Settings.ToWeaponSettings(), _random);
             var awareness = new CombatAwareness(Settings.SightRangeMetres, new AlwaysVisible());
             var combat = new UnitCombat(weapon, new NearestTargetPriority(), awareness);
+            combat.UseMutantAttacks();
             combat.SetStance(new AggressiveStance());
             return combat;
         }

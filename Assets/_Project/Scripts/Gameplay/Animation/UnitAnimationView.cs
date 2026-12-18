@@ -24,8 +24,11 @@ namespace Stilargo.Gameplay.Animation
         private const float DefaultWalkClipMetresPerSecond = 1f;
         private const float DefaultWalkClipSeconds = 1.33f;
 
-        // Only the soldiers' controller has it: the rifle pose laid over the walking legs.
+        // Only the soldiers have a masked layer for weapons and gestures.
         private const int UpperBodyLayer = 1;
+        private const float GestureFadeSeconds = 0.09f;
+        private const float CrouchSpeedMetresPerSecond = 1f;
+        private const float SneakThreshold = 0.08f;
 
         // Outside this range a sped-up or slowed-down run looks wrong, so the feet slip a little instead.
         private const float MinRunPlaybackRate = 0.4f;
@@ -56,6 +59,9 @@ namespace Stilargo.Gameplay.Animation
         private float _lastShotTime = float.NegativeInfinity;
         private string _stateName = UnitPose.Idle.ToString();
         private bool _isSubscribed;
+        private string _upperState;
+
+        public SoldierActions Actions { get; private set; }
 
         /// <summary>The avatar that is seen; it stays behind as a body when the unit dies.</summary>
         public Transform Body => _animator.transform;
@@ -78,6 +84,9 @@ namespace Stilargo.Gameplay.Animation
         private void OnDisable()
         {
             Unsubscribe();
+            Actions?.Clear();
+            _upperState = null;
+            _stateName = null;
         }
 
         /// <summary>Plays poses on a different avatar, such as the mutant model replacing a cloned soldier's.</summary>
@@ -111,6 +120,11 @@ namespace Stilargo.Gameplay.Animation
             }
 
             _combat = combat ?? throw new ArgumentNullException(nameof(combat));
+            // The bootstrapper runs before Animator initialization, so layerCount may still be zero.
+            if (combat.Gear != null)
+            {
+                Actions = new SoldierActions(combat.Gear);
+            }
             Subscribe();
         }
 
@@ -121,18 +135,21 @@ namespace Stilargo.Gameplay.Animation
                 return;
             }
 
+            Actions?.Tick(Time.deltaTime);
             float speed = CurrentSpeed();
+            bool sneaking = HasUpperBodyLayer && _combat.Movement.IsSneaking && speed > SneakThreshold;
+            UnitPose pose = sneaking ? UnitPose.Run : _picker.Pick(CurrentInput(speed));
             MatchRunToSpeed(speed);
-            UnitPose pose = _picker.Pick(CurrentInput(speed));
             FadeUpperBody(pose);
-            string stateName = UnitPoseState.NameFor(pose, _combat.IsArmed);
+            bool holdsRifle = _combat.IsArmed && Actions?.IsPistol != true;
+            string stateName = sneaking ? SoldierActions.CrouchWalk : UnitPoseState.NameFor(pose, holdsRifle);
             if (stateName == _stateName)
             {
                 return;
             }
 
             _stateName = stateName;
-            _animator.CrossFadeInFixedTime(stateName, _crossFadeSeconds);
+            _animator.CrossFadeInFixedTime(stateName, _crossFadeSeconds, 0);
         }
 
         // Plays the run as fast as the unit really moves, so its feet stay planted instead of gliding.
@@ -143,7 +160,8 @@ namespace Stilargo.Gameplay.Animation
             {
                 _stride ??= CreateStrideBlend();
                 _animator.SetFloat(JogWeightParameter, _stride.JogWeight(speedMetresPerSecond));
-                rate = _stride.PlaybackRate(speedMetresPerSecond);
+                rate = _combat.Movement.IsSneaking ? speedMetresPerSecond / CrouchSpeedMetresPerSecond
+                    : _stride.PlaybackRate(speedMetresPerSecond);
             }
 
             _animator.SetFloat(RunSpeedParameter, Mathf.Clamp(rate, MinRunPlaybackRate, MaxRunPlaybackRate));
@@ -155,7 +173,7 @@ namespace Stilargo.Gameplay.Animation
             return new StrideBlend(walk, new Gait(_runClipMetresPerSecond, _runClipSeconds), MaxWalkPlaybackRate);
         }
 
-        // The rifle stays up while the legs walk; the standing poses bring their own upper body.
+        // Keep the last sample while fading out. Resetting progress here rewinds a finished reload.
         private void FadeUpperBody(UnitPose pose)
         {
             if (!HasUpperBodyLayer)
@@ -163,8 +181,26 @@ namespace Stilargo.Gameplay.Animation
                 return;
             }
 
-            float goal = _combat.IsArmed && pose == UnitPose.Run ? 1f : 0f;
-            float step = Time.deltaTime / Mathf.Max(_crossFadeSeconds, Time.deltaTime);
+            string state = Actions != null ? Actions.UpperBody(pose, Time.time - _lastShotTime)
+                : _combat.IsArmed && pose == UnitPose.Run ? SoldierActions.Rifle : null;
+            if (_combat.Reaction != null && _combat.Reaction.IsActive)
+            {
+                state = SoldierActions.Hit;
+                _animator.SetFloat(SoldierActions.ProgressParameter, _combat.Reaction.Progress);
+            }
+            else if (Actions != null && Actions.IsBusy)
+            {
+                _animator.SetFloat(SoldierActions.ProgressParameter, Actions.Progress);
+            }
+
+            if (state != null && state != _upperState)
+            {
+                _animator.CrossFadeInFixedTime(state, GestureFadeSeconds, UpperBodyLayer, 0f);
+            }
+
+            _upperState = state;
+            float goal = state == null ? 0f : 1f;
+            float step = Time.deltaTime / GestureFadeSeconds;
             _animator.SetLayerWeight(UpperBodyLayer, Mathf.MoveTowards(_animator.GetLayerWeight(UpperBodyLayer), goal, step));
         }
 
@@ -181,7 +217,13 @@ namespace Stilargo.Gameplay.Animation
 
         private void OnShot(ICombatTarget target)
         {
+            Actions?.Clear();
             _lastShotTime = Time.time;
+        }
+
+        private void OnBandage()
+        {
+            Actions.Begin(HandAction.Bandage, default);
         }
 
         private void Subscribe()
@@ -193,6 +235,11 @@ namespace Stilargo.Gameplay.Animation
 
             _combat.Fired += OnShot;
             _combat.Missed += OnShot;
+            if (Actions != null)
+            {
+                _combat.HandsUsed += Actions.Begin;
+                _combat.Gear.Bandaged += OnBandage;
+            }
             _isSubscribed = true;
         }
 
@@ -205,6 +252,11 @@ namespace Stilargo.Gameplay.Animation
 
             _combat.Fired -= OnShot;
             _combat.Missed -= OnShot;
+            if (Actions != null)
+            {
+                _combat.HandsUsed -= Actions.Begin;
+                _combat.Gear.Bandaged -= OnBandage;
+            }
             _isSubscribed = false;
         }
     }

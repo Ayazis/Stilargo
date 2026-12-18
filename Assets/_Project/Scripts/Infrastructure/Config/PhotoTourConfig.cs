@@ -25,6 +25,7 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private bool isFogLifted = PhotoTourSettings.DefaultIsFogLifted;
         [SerializeField] private string lightingPresetName = string.Empty;
         [SerializeField] private bool isHudHidden;
+        [SerializeField] private bool isStartHouseOpened;
 
         // Optional: the showcase house's model also stands on this many buildings round showcaseCopiesAroundBuilding
         // (ShowcaseCopies), to measure a district of ruins. 0 leaves every building as it is.
@@ -77,6 +78,7 @@ namespace Stilargo.Infrastructure.Config
                     .WithFogLifted(isFogLifted)
                     .WithLightingPreset(lightingPresetName)
                     .WithHudHidden(isHudHidden)
+                    .WithStartHouseOpened(isStartHouseOpened)
                     .WithShowcaseCopies(showcaseCopies == 0 ? ShowcaseCopies.None : new ShowcaseCopies(showcaseCopies, showcaseCopiesAroundBuilding));
             }
             catch (ArgumentException exception)

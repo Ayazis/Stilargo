@@ -11,6 +11,9 @@ namespace Stilargo.Core.Interiors.Layout
     {
         public const float DefaultCellMetres = 0.5f;
         public const float DefaultRifleChancePerRoom = 0.25f;
+        public const float DefaultDrawerNoise = 2f;
+        public const float DefaultCupboardNoise = 5f;
+        public const float DefaultForcedNoise = 12f;
         public const float DefaultStoreyHeightMetres = 3.5f;
         public const int DefaultWidthCells = 36;
         public const int DefaultDepthCells = 28;
@@ -26,6 +29,11 @@ namespace Stilargo.Core.Interiors.Layout
         public const int DefaultMaxFurniturePerRoom = 4;
         public const int DefaultMinFurnitureCells = 2;
         public const int DefaultMaxFurnitureCells = 4;
+        public const int DefaultMinFurnitureDepthCells = 1;
+        public const int DefaultMaxFurnitureDepthCells = 1;
+        public const float DefaultOpenSeconds = 0.5f;
+        public const float DefaultLootShowSeconds = 2f;
+        public const float DefaultUnlockSeconds = 0.35f;
         public const float DefaultTallFurnitureShare = 0.4f;
         public const int DefaultPassageCells = 3;
         public const string DefaultTemplateKey = "Detached";
@@ -36,6 +44,19 @@ namespace Stilargo.Core.Interiors.Layout
         public float CellMetres { get; private set; } = DefaultCellMetres;
 
         public float RifleChancePerRoom { get; private set; } = DefaultRifleChancePerRoom;
+
+        public float DrawerNoise { get; private set; } = DefaultDrawerNoise;
+        public float CupboardNoise { get; private set; } = DefaultCupboardNoise;
+        public float ForcedNoise { get; private set; } = DefaultForcedNoise;
+
+        public StartHouseSettings WithSearchNoise(float drawer, float cupboard, float forced)
+        {
+            Require(drawer < cupboard && cupboard < forced, "Search noise must increase from drawer to cupboard to forced lock.");
+            DrawerNoise = RequirePositive(drawer, nameof(drawer));
+            CupboardNoise = RequirePositive(cupboard, nameof(cupboard));
+            ForcedNoise = RequirePositive(forced, nameof(forced));
+            return this;
+        }
 
         public StartHouseSettings WithRifleChance(float chance)
         {
@@ -80,6 +101,20 @@ namespace Stilargo.Core.Interiors.Layout
         public int MinFurnitureCells { get; private set; } = DefaultMinFurnitureCells;
 
         public int MaxFurnitureCells { get; private set; } = DefaultMaxFurnitureCells;
+
+        /// <summary>How far furniture stands out from its wall; <see cref="MinFurnitureCells"/> is its length along it.</summary>
+        public int MinFurnitureDepthCells { get; private set; } = DefaultMinFurnitureDepthCells;
+
+        public int MaxFurnitureDepthCells { get; private set; } = DefaultMaxFurnitureDepthCells;
+
+        /// <summary>How long a drawer or door takes to open.</summary>
+        public float OpenSeconds { get; private set; } = DefaultOpenSeconds;
+
+        /// <summary>How long found loot stays visible in the open piece before it is gone.</summary>
+        public float LootShowSeconds { get; private set; } = DefaultLootShowSeconds;
+
+        /// <summary>The pause between the key or the breaking lock and the doors moving.</summary>
+        public float UnlockSeconds { get; private set; } = DefaultUnlockSeconds;
 
         /// <summary>Share of furniture that is tall (blocks sight); the rest is low.</summary>
         public float TallFurnitureShare { get; private set; } = DefaultTallFurnitureShare;
@@ -161,6 +196,21 @@ namespace Stilargo.Core.Interiors.Layout
             return this;
         }
 
+        public StartHouseSettings WithFurnitureDepth(int minCells, int maxCells)
+        {
+            MinFurnitureDepthCells = RequireAtLeast(minCells, 1, nameof(minCells));
+            MaxFurnitureDepthCells = RequireAtLeast(maxCells, minCells, nameof(maxCells));
+            return this;
+        }
+
+        public StartHouseSettings WithOpeningMotion(float openSeconds, float lootShowSeconds, float unlockSeconds)
+        {
+            OpenSeconds = RequirePositive(openSeconds, nameof(openSeconds));
+            LootShowSeconds = RequirePositive(lootShowSeconds, nameof(lootShowSeconds));
+            UnlockSeconds = RequirePositive(unlockSeconds, nameof(unlockSeconds));
+            return this;
+        }
+
         public StartHouseSettings WithTemplate(string templateKey)
         {
             if (string.IsNullOrWhiteSpace(templateKey))
@@ -185,6 +235,7 @@ namespace Stilargo.Core.Interiors.Layout
             Require(StairWidthCells + PassageCells <= MinRoomCells, "A room must fit the stairs plus a passage beside them.");
             Require(StoreyHeightMetres / (StairLengthCells * CellMetres) <= MaxStairRisePerRun, $"Stairs of {StairLengthCells * CellMetres} m for a {StoreyHeightMetres} m storey are steeper than 45 degrees.");
             Require(MaxFurnitureCells + PassageCells <= MinRoomCells, "Furniture plus a passage must fit inside the smallest room.");
+            Require(MaxFurnitureDepthCells <= MaxFurnitureCells, "Furniture must not be deeper than its longest length.");
             return this;
         }
 

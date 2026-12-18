@@ -28,7 +28,7 @@ namespace Stilargo.Editor.World
         private const float LeafAlphaCutoff = 0.45f;
 
         private readonly string _name;
-        private readonly string _modelPath;
+        private string _modelPath;
         private readonly string _blenderScript;
         private readonly IReadOnlyDictionary<string, HouseMaterialLook> _looks;
         private readonly string _materialFolder;
@@ -62,6 +62,20 @@ namespace Stilargo.Editor.World
         }
 
         private string MaterialRoot => _materialFolder == null ? Root : $"{WorldRoot}/{_materialFolder}";
+
+        /// <summary>For a model that shares a folder with its siblings instead of having one of its own name.</summary>
+        public BlenderHouseAssets FromModel(string modelPath)
+        {
+            _modelPath = modelPath;
+            return this;
+        }
+
+        /// <summary>Remaps the model's material slots without making a prefab from it.</summary>
+        public void ImportMaterials()
+        {
+            EnsureFolder();
+            RemapMaterials();
+        }
 
         public GameObject LoadOrCreatePrefab()
         {

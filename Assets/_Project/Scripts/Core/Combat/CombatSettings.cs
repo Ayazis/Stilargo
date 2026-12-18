@@ -26,6 +26,14 @@ namespace Stilargo.Core.Combat
 
         public StealthSettings Stealth { get; private set; } = new StealthSettings();
 
+        public GearSettings Gear { get; private set; } = new GearSettings();
+
+        public CombatSettings WithGear(GearSettings gear)
+        {
+            Gear = gear ?? throw new ArgumentNullException(nameof(gear));
+            return this;
+        }
+
         public CombatSettings WithStealth(StealthSettings stealth)
         {
             Stealth = stealth ?? throw new ArgumentNullException(nameof(stealth));

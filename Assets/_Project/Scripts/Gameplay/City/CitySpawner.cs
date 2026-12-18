@@ -40,6 +40,7 @@ namespace Stilargo.Gameplay.City
         [SerializeField] private BuildingModels _buildingModels = new BuildingModels();
         [SerializeField] private CanalModels _canalModels = new CanalModels();
         [SerializeField] private PropModels _propModels = new PropModels();
+        [SerializeField] private FurnitureModels _furnitureModels = new FurnitureModels();
         [SerializeField] private float _entryMarkerOffsetCells = 3f;
 
         private NavMeshSurface _navMeshSurface;
@@ -75,6 +76,9 @@ namespace Stilargo.Gameplay.City
 
         /// <summary>The Blender-built props, for street clutter placed after the town is built.</summary>
         public PropModels Props => _propModels;
+
+        /// <summary>The searchable furniture and loot of the start house.</summary>
+        public FurnitureModels Furniture => _furnitureModels;
 
         /// <summary>The spawned showcase house, the assets plan's test house; null before the city is built.</summary>
         public GameObject ShowcaseBuilding { get; private set; }
@@ -285,7 +289,7 @@ namespace Stilargo.Gameplay.City
             pad.transform.localScale = new Vector3(settings.WidthMetres + margin, _groundThickness, settings.DepthMetres + margin);
             var root = new GameObject("StartHouse").transform;
             root.SetParent(transform, false);
-            var builder = new StartHouseBuilder(blueprint.Look, new StartHouseMaterials(blueprint.Look));
+            var builder = new StartHouseBuilder(blueprint.Look, new StartHouseMaterials(blueprint.Look)).WithFurniture(_furnitureModels);
             StartHouse = new StartHouse(blueprint.Layout, frame, builder.Build(blueprint.Layout, frame, root));
         }
 

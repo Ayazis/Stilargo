@@ -40,6 +40,20 @@ namespace Stilargo.Core.Audio
 
         public IReadOnlyList<string> DistantFiles { get; }
 
+        /// <summary>How far a quiet sound such as a footstep carries; 0 means as far as any world sound.</summary>
+        public float AudibleMetres { get; private set; }
+
+        public CueRecording WithAudibleRange(float metres)
+        {
+            if (!(metres >= 0f) || float.IsInfinity(metres))
+            {
+                throw new ArgumentOutOfRangeException(nameof(metres), metres, $"Audible range of {Cue} must be zero or more.");
+            }
+
+            AudibleMetres = metres;
+            return this;
+        }
+
         private static IReadOnlyList<string> RequireFiles(SoundCue cue, IReadOnlyList<string> files)
         {
             foreach (string file in files)

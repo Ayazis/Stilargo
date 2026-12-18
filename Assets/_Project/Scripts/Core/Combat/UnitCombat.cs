@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Stilargo.Core.Combat.Stances;
 using Stilargo.Core.Combat.Targeting;
+using Stilargo.Core.Mutants;
 
 namespace Stilargo.Core.Combat
 {
@@ -12,6 +13,18 @@ namespace Stilargo.Core.Combat
     public sealed class UnitCombat
     {
         private readonly Weapon _weapon;
+        private readonly WeaponSettings _rifle;
+        private WeaponSettings _pistol;
+        private bool _isArmed = true;
+        private const float PistolRange = 8f;
+        private const float PistolCooldown = 0.65f;
+        private const float PistolDamage = 15f;
+        private const float StrikeCooldown = 1f;
+        private const float StrikeNoise = 4f;
+        private float _strikeLeft;
+        private readonly AttackWindup _windup = new AttackWindup();
+        private Equipment _attackWeapon;
+        private float _mutantSwing;
         private readonly ITargetPriority _priority;
         private readonly CombatAwareness _awareness;
         private readonly List<ICombatTarget> _visibleEnemies = new List<ICombatTarget>();
@@ -22,6 +35,7 @@ namespace Stilargo.Core.Combat
         public UnitCombat(Weapon weapon, ITargetPriority priority, CombatAwareness awareness)
         {
             _weapon = weapon ?? throw new ArgumentNullException(nameof(weapon));
+            _rifle = weapon.Settings;
             _priority = priority ?? throw new ArgumentNullException(nameof(priority));
             _awareness = awareness ?? throw new ArgumentNullException(nameof(awareness));
 
@@ -55,17 +69,62 @@ namespace Stilargo.Core.Combat
 
         public StealthMovement Movement { get; } = new StealthMovement();
 
-        /// <summary>An unarmed soldier still sees enemies but never fires at or chases them.</summary>
-        public bool IsArmed { get; private set; } = true;
+        public SurvivorGear Gear { get; private set; }
+        public bool IsArmed => Gear == null ? _isArmed : Gear.Equipped != Equipment.Melee;
+        public bool HasRifle => Gear == null ? _isArmed : Gear.HasRifle;
+        public float StrikeLeft => _strikeLeft;
+        public bool IsWindingUp => _windup.IsPending;
+        public bool CanUseHands => Gear != null && !Gear.IsReloading && _strikeLeft <= 0f && !IsWindingUp;
+        public HitReaction Reaction { get; private set; }
+        public event Action<ICombatTarget> SwingStarted;
+        public event Action<Vector3, float> StrikeNoiseMade;
+        public event Action<Vector3> Struck;
+        public event Action<HandAction, Vector3> HandsUsed;
+
+        public void UseHands(HandAction action, Vector3 target)
+        {
+            if (action == HandAction.Throw)
+            {
+                _strikeLeft = ContactTiming.ThrowSeconds;
+            }
+
+            HandsUsed?.Invoke(action, target);
+        }
+
+        public void ReactToHits(HitReaction reaction)
+        {
+            Reaction = reaction ?? throw new ArgumentNullException(nameof(reaction));
+        }
+
+        public void UseMutantAttacks()
+        {
+            _mutantSwing = ContactTiming.MutantSwing(_weapon.Settings.CooldownSeconds);
+        }
+
+        public void Interrupt()
+        {
+            _windup.Cancel();
+        }
+
+        public bool CanAmbush => Gear != null && Gear.HasKnife && Gear.Equipped == Equipment.Melee && Movement.IsSneaking;
+
+        public void Carry(SurvivorGear gear)
+        {
+            Gear = gear ?? throw new ArgumentNullException(nameof(gear));
+            _pistol = new WeaponSettings(PistolDamage, Math.Min(_rifle.Range, PistolRange), PistolCooldown)
+                .WithHitChance(_rifle.HitChance);
+        }
 
         public void Disarm()
         {
-            IsArmed = false;
+            _isArmed = false;
+            Gear?.Equip(Equipment.Melee);
         }
 
         public void Arm()
         {
-            IsArmed = true;
+            _isArmed = true;
+            Gear?.TakeRifle();
         }
 
         /// <summary>Adds a check every enemy in sight range must also pass to be seen; without it all of them are.</summary>
@@ -107,9 +166,32 @@ namespace Stilargo.Core.Combat
             }
 
             _weapon.Tick(deltaSeconds);
-            ICombatTarget target = ChooseVisibleTarget(situation);
+            _strikeLeft = Math.Max(0f, _strikeLeft - deltaSeconds);
+            Reaction?.Tick(deltaSeconds);
+            if (Gear != null)
+            {
+                if (Gear.IsReloading || Gear.Equipped != _attackWeapon)
+                {
+                    Interrupt();
+                }
 
-            if (!IsArmed || Movement.IsSneaking)
+                Gear.Tick(deltaSeconds);
+                _weapon.Settings = Gear.Equipped == Equipment.Pistol ? _pistol : _rifle;
+            }
+
+            _windup.Tick(deltaSeconds, situation.UnitPosition);
+            ICombatTarget target = ChooseVisibleTarget(situation);
+            if (IsWindingUp || Reaction != null && Reaction.IsActive)
+            {
+                return situation.IsFollowingMoveOrder ? CombatCommand.FollowOrders : CombatCommand.Idle;
+            }
+
+            if (Gear != null && !Movement.IsSneaking && !situation.IsFollowingMoveOrder && !Gear.IsReloading && !Gear.CanShoot)
+            {
+                TryStrike(situation.UnitPosition, NearestInReach(situation.UnitPosition));
+            }
+
+            if (!IsArmed || Movement.IsSneaking || _strikeLeft > 0f || Gear != null && !Gear.CanShoot)
             {
                 return situation.IsFollowingMoveOrder ? CombatCommand.FollowOrders : CombatCommand.Idle;
             }
@@ -121,6 +203,104 @@ namespace Stilargo.Core.Combat
             }
 
             return ApplyStance(situation, target);
+        }
+
+        public ICombatTarget NearestInReach(Vector3 origin)
+        {
+            if (!CanUseHands || !_weapon.IsReady)
+            {
+                return null;
+            }
+
+            float reach = Gear.Settings.Reach;
+            ICombatTarget closest = null;
+            foreach (ICombatTarget enemy in _visibleEnemies)
+            {
+                if (!(enemy is IStealthTarget) || !IsVisibleAndAlive(origin, enemy))
+                {
+                    continue;
+                }
+
+                float distance = Vector3.Distance(origin, enemy.Position);
+                if (distance <= reach)
+                {
+                    reach = distance;
+                    closest = enemy;
+                }
+            }
+
+            return closest;
+        }
+
+        public bool TryStrike(Vector3 origin, ICombatTarget target)
+        {
+            if (target == null || target != NearestInReach(origin))
+            {
+                return false;
+            }
+
+            float damage = Gear.HasKnife ? Gear.Settings.KnifeDamage : Gear.Settings.PunchDamage;
+            HandAction action = Gear.HasKnife ? HandAction.Slash : HandAction.Punch;
+            Strike(action, target, point =>
+            {
+                if (!InReach(point, target))
+                {
+                    return;
+                }
+
+                Vector3 contact = target.Position;
+                target.TakeDamage(damage);
+                Struck?.Invoke(contact);
+                StrikeNoiseMade?.Invoke(contact, StrikeNoise);
+            });
+            return true;
+        }
+
+        private bool InReach(Vector3 origin, ICombatTarget target)
+        {
+            return IsVisibleAndAlive(origin, target) && Vector3.Distance(origin, target.Position) <= Gear.Settings.Reach;
+        }
+
+        /// <summary>The order checks the original mutant's facing and awareness again at contact.</summary>
+        public bool TryAmbush(Vector3 origin, ICombatTarget target, Func<float> exposedHealth)
+        {
+            if (!CanAmbush || target == null || target != NearestInReach(origin))
+            {
+                return false;
+            }
+
+            Strike(HandAction.Slash, target, point =>
+            {
+                float damage = CanAmbush && InReach(point, target) ? exposedHealth() : 0f;
+                if (damage > 0f)
+                {
+                    Vector3 contact = target.Position;
+                    target.TakeDamage(damage);
+                    Struck?.Invoke(contact);
+                }
+            });
+            return true;
+        }
+
+        public bool TryKnockOut(ICombatTarget target, Action tryFinish)
+        {
+            if (!CanUseHands || target == null || !target.IsAlive)
+            {
+                return false;
+            }
+
+            Strike(HandAction.Punch, target, point => tryFinish());
+            return true;
+        }
+
+        private void Strike(HandAction action, ICombatTarget target, Action<Vector3> finish)
+        {
+            float delay = action == HandAction.Punch ? ContactTiming.PunchSeconds * ContactTiming.PunchPhase
+                : ContactTiming.SlashSeconds * ContactTiming.SlashPhase;
+            _attackWeapon = Gear.Equipped;
+            _strikeLeft = StrikeCooldown;
+            _windup.Start(delay, finish);
+            UseHands(action, target.Position);
         }
 
         private CombatCommand ApplyStance(CombatSituation situation, ICombatTarget target)
@@ -169,8 +349,41 @@ namespace Stilargo.Core.Combat
                 return;
             }
 
-            FireOutcome outcome = _weapon.TryFire(unitPosition, target);
+            if (_mutantSwing > 0f)
+            {
+                StartLunge(unitPosition, target);
+                return;
+            }
 
+            FireOutcome outcome = _weapon.TryFire(unitPosition, target);
+            if (outcome != FireOutcome.NotFired)
+            {
+                Gear?.SpendShot();
+            }
+
+            ReportShot(target, outcome);
+        }
+
+        private void StartLunge(Vector3 origin, ICombatTarget target)
+        {
+            if (Vector3.Distance(origin, target.Position) > _weapon.EffectiveRange)
+            {
+                return;
+            }
+
+            _strikeLeft = Math.Max(_mutantSwing, _weapon.Settings.CooldownSeconds);
+            _windup.Start(_mutantSwing * ContactTiming.MutantPhase, point =>
+            {
+                if (IsVisibleAndAlive(point, target) && Vector3.Distance(point, target.Position) <= _weapon.EffectiveRange)
+                {
+                    ReportShot(target, _weapon.ResolveContact(target));
+                }
+            });
+            SwingStarted?.Invoke(target);
+        }
+
+        private void ReportShot(ICombatTarget target, FireOutcome outcome)
+        {
             if (outcome == FireOutcome.Hit)
             {
                 Fired?.Invoke(target);

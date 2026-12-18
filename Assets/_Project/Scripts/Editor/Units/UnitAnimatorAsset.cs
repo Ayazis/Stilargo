@@ -10,11 +10,8 @@ using UnityEngine;
 namespace Stilargo.Editor.Units
 {
     /// <summary>
-    /// Builds the unit Animator Controller. Standing poses are the Mixamo rifle clips under
-    /// <c>Art/Animations/Mixamo/</c>; moving mixes the walk and jog under <c>Art/Animations/Quaternius/</c>, with the
-    /// rifle pose laid over the upper body, and the unarmed standing poses come from there too. Clips import as Humanoid, so they retarget onto any humanoid avatar.
-    /// One state per <see cref="UnitPose"/>, named after it; <c>UnitAnimationView</c> cross-fades between them, so
-    /// the controller needs no transitions.
+    /// Builds the soldier's Humanoid controller. The base layer owns locomotion and stance.
+    /// The upper body carries weapons and gestures. UnitAnimationView blends the states at runtime.
     /// </summary>
     public static class UnitAnimatorAsset
     {
@@ -31,10 +28,21 @@ namespace Stilargo.Editor.Units
         private const float UnarmedStandingHeightOffsetMetres = 0.03f;
         private const string LocomotionTreeName = "Locomotion";
         private const string UpperBodyName = "UpperBody";
-        private const string RifleStateName = "Rifle";
+        private static readonly string[] UpperClips =
+        {
+            SoldierActions.PistolIdle, SoldierActions.PistolAim, SoldierActions.PistolFire,
+            SoldierActions.PistolReload, SoldierActions.Reach, SoldierActions.PickUp,
+            SoldierActions.Punch, SoldierActions.Slash, SoldierActions.Force, SoldierActions.Treat, SoldierActions.Hit
+        };
 
         // The file names each clip "<armature>|<clip>".
         private const char TakeNameSeparator = '|';
+
+        [MenuItem("Stilargo/Rebuild Soldier Animations")]
+        public static void RebuildActions()
+        {
+            LoadOrCreate();
+        }
 
         public static AnimatorController LoadOrCreate()
         {
@@ -49,7 +57,9 @@ namespace Stilargo.Editor.Units
             MoveOnLocomotionClips(controller);
             PlayOn(controller, UnitPoseState.UnarmedIdle, UnarmedIdleClipName);
             PlayOn(controller, UnitPoseState.UnarmedCrouch, UnarmedCrouchClipName);
+            PlayOn(controller, SoldierActions.CrouchWalk, SoldierActions.CrouchWalk);
             LayRifleOverUpperBody(controller);
+            AddActions(controller);
             DriveRunSpeed(controller);
             return controller;
         }
@@ -87,7 +97,7 @@ namespace Stilargo.Editor.Units
             {
                 if (Enum.TryParse(child.state.name, out UnitPose pose) && pose != UnitPose.Run)
                 {
-                    child.state.motion = ImportLoopingClip(ClipFileFor(pose));
+                    child.state.motion = ImportRifleClip(ClipFileFor(pose));
                 }
             }
         }
@@ -117,15 +127,40 @@ namespace Stilargo.Editor.Units
 
         private static void PlayOn(AnimatorController controller, string stateName, string clipName)
         {
-            AnimatorStateMachine states = controller.layers[0].stateMachine;
-            AnimatorState state = states.states.Select(child => child.state).FirstOrDefault(found => found.name == stateName);
-            if (state == null)
-            {
-                state = states.AddState(stateName);
-            }
-
+            AnimatorState state = GetOrAdd(controller.layers[0].stateMachine, stateName);
             state.motion = LoadClip(LocomotionPath, clipName);
             state.iKOnFeet = true;
+        }
+
+        private static AnimatorState GetOrAdd(AnimatorStateMachine states, string name)
+        {
+            AnimatorState state = states.states.Select(child => child.state).FirstOrDefault(found => found.name == name);
+            return state == null ? states.AddState(name) : state;
+        }
+
+        private static void AddActions(AnimatorController controller)
+        {
+            AddFloat(controller, SoldierActions.ProgressParameter, 0f);
+            AnimatorStateMachine states = controller.layers.First(layer => layer.name == UpperBodyName).stateMachine;
+            foreach (string clip in UpperClips)
+            {
+                AnimatorState state = GetOrAdd(states, clip);
+                state.motion = LoadClip(LocomotionPath, clip);
+                if (clip != SoldierActions.PistolIdle && clip != SoldierActions.PistolAim && clip != SoldierActions.PistolFire)
+                {
+                    DriveProgress(state);
+                }
+            }
+
+            AnimatorState reload = GetOrAdd(states, SoldierActions.RifleReload);
+            reload.motion = ImportRifleClip(SoldierActions.RifleReload);
+            DriveProgress(reload);
+        }
+
+        private static void DriveProgress(AnimatorState state)
+        {
+            state.timeParameter = SoldierActions.ProgressParameter;
+            state.timeParameterActive = true;
         }
 
         private static void LayRifleOverUpperBody(AnimatorController controller)
@@ -134,7 +169,7 @@ namespace Stilargo.Editor.Units
             {
                 var states = new AnimatorStateMachine { name = UpperBodyName, hideFlags = HideFlags.HideInHierarchy };
                 AssetDatabase.AddObjectToAsset(states, controller);
-                states.defaultState = states.AddState(RifleStateName);
+                states.defaultState = states.AddState(SoldierActions.Rifle);
                 controller.AddLayer(new AnimatorControllerLayer
                 {
                     name = UpperBodyName,
@@ -145,7 +180,7 @@ namespace Stilargo.Editor.Units
             }
 
             AnimatorControllerLayer upperBody = controller.layers.First(layer => layer.name == UpperBodyName);
-            upperBody.stateMachine.defaultState.motion = ImportLoopingClip(ClipFileFor(UnitPose.Aim));
+            upperBody.stateMachine.defaultState.motion = ImportRifleClip(ClipFileFor(UnitPose.Aim));
         }
 
         private static AvatarMask LoadOrCreateUpperBodyMask()
@@ -182,6 +217,9 @@ namespace Stilargo.Editor.Units
             AnimatorState run = StateFor(controller, UnitPose.Run);
             run.speedParameterActive = true;
             run.speedParameter = UnitAnimationView.RunSpeedParameter;
+            AnimatorState sneak = GetOrAdd(controller.layers[0].stateMachine, SoldierActions.CrouchWalk);
+            sneak.speedParameterActive = true;
+            sneak.speedParameter = UnitAnimationView.RunSpeedParameter;
             EditorUtility.SetDirty(controller);
             AssetDatabase.SaveAssets();
         }
@@ -223,12 +261,17 @@ namespace Stilargo.Editor.Units
             }
         }
 
-        private static AnimationClip ImportLoopingClip(string fileName)
+        private static AnimationClip ImportRifleClip(string fileName)
         {
             string path = $"{ClipFolder}/{fileName}.fbx";
             ModelImporter importer = ImporterAt(path);
             ModelImporterClipAnimation[] clips = importer.defaultClipAnimations;
             Array.ForEach(clips, LoopInPlace);
+            if (fileName == SoldierActions.RifleReload)
+            {
+                importer.materialImportMode = ModelImporterMaterialImportMode.None;
+                Array.ForEach(clips, clip => clip.loopTime = false);
+            }
             importer.clipAnimations = clips;
             importer.SaveAndReimport();
 
@@ -251,12 +294,15 @@ namespace Stilargo.Editor.Units
             importer.materialImportMode = ModelImporterMaterialImportMode.None;
             string[] wanted = { WalkClipName, JogClipName, UnarmedIdleClipName, UnarmedCrouchClipName };
             ModelImporterClipAnimation[] clips = importer.defaultClipAnimations
-                .Where(clip => wanted.Contains(ShortName(clip.takeName)))
+                .Where(clip => wanted.Contains(ShortName(clip.takeName))
+                    || ShortName(clip.takeName) == SoldierActions.CrouchWalk
+                    || UpperClips.Contains(ShortName(clip.takeName)))
                 .ToArray();
             foreach (ModelImporterClipAnimation clip in clips)
             {
                 clip.name = ShortName(clip.takeName);
                 LoopInPlace(clip);
+                clip.loopTime = clip.name.EndsWith("_Loop", StringComparison.Ordinal);
                 // Its own heights leave the retargeted soldier hovering; measured from the feet, they touch the ground.
                 clip.keepOriginalPositionY = false;
                 clip.heightFromFeet = true;
