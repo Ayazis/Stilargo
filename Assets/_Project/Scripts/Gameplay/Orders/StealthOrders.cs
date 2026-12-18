@@ -4,6 +4,7 @@ using Stilargo.Core.Combat;
 using Stilargo.Core.Fog;
 using Stilargo.Core.Mutants;
 using Stilargo.Core.Selection;
+using Stilargo.Gameplay.Animation;
 using Stilargo.Gameplay.Combat;
 using Stilargo.Gameplay.Mutants;
 using Stilargo.Gameplay.Selection;
@@ -26,6 +27,7 @@ namespace Stilargo.Gameplay.Orders
         private IReadOnlyList<ICombatTarget> _mutants;
         private VisibilityGrid _visibility;
         private ISelectable _thrower;
+        private SurvivorGear _bottle;
         private string _message;
         private float _messageTime;
 
@@ -37,6 +39,11 @@ namespace Stilargo.Gameplay.Orders
             _actions = new StealthActions(settings);
         }
 
+        /// <summary>A lure landed; the flag says whether it was a bottle rather than a pebble.</summary>
+        public event Action<System.Numerics.Vector3, bool> Thrown;
+
+        public event Action<System.Numerics.Vector3> KnockedOut;
+
         public void Watch(MutantDirector director, IReadOnlyList<ICombatTarget> mutants, VisibilityGrid visibility)
         {
             _director = director != null ? director : throw new ArgumentNullException(nameof(director));
@@ -45,9 +52,12 @@ namespace Stilargo.Gameplay.Orders
         }
 
         public bool HasSelection => _selection.Selected.Count > 0;
-        public bool CanDistract => Single != null && _actions.RemainingSeconds <= 0f;
+        public bool CanDistract => Single != null && _soldiers.TryGetValue(Single, out UnitCombat soldier)
+            && soldier.CanUseHands && _actions.RemainingSeconds <= 0f;
         public bool IsAiming => _thrower != null && Single == _thrower;
+        public bool IsAimingBottle => IsAiming && _bottle != null;
         public bool CanKnockOut => FindTarget() != null;
+        public bool CanAmbush => AmbushTarget() != null;
         public float Cooldown => _actions.RemainingSeconds;
 
         public float FootstepRadius
@@ -132,6 +142,7 @@ namespace Stilargo.Gameplay.Orders
             if (!IsAiming)
             {
                 _thrower = null;
+                _bottle = null;
             }
         }
 
@@ -163,6 +174,24 @@ namespace Stilargo.Gameplay.Orders
         {
             _messageTime = 0f;
             _thrower = CanDistract && !IsAiming ? Single : null;
+            _bottle = null;
+        }
+
+        public void AimBottle()
+        {
+            if (IsAimingBottle)
+            {
+                AimDistraction();
+                return;
+            }
+
+            if (CanDistract && _soldiers.TryGetValue(Single, out UnitCombat soldier)
+                && soldier.Gear != null && soldier.Gear.Bottles > 0)
+            {
+                _messageTime = 0f;
+                _thrower = Single;
+                _bottle = soldier.Gear;
+            }
         }
 
         public bool TryHandle(Ray pointerRay, IReadOnlyList<ISelectable> selected)
@@ -173,8 +202,13 @@ namespace Stilargo.Gameplay.Orders
             }
 
             ISelectable unit = _thrower;
+            SurvivorGear bottle = _bottle;
+            _bottle = null;
             _thrower = null;
-            if (!Physics.Raycast(pointerRay, out RaycastHit hit)
+            if (!CanDistract || !(unit is Component body) || body == null
+                || !body.TryGetComponent(out StrikeView hand) || !hand.CanThrow
+                || bottle != null && bottle.Bottles == 0
+                || !Physics.Raycast(pointerRay, out RaycastHit hit)
                 || !NavMesh.SamplePosition(hit.point, out NavMeshHit ground, GroundTolerance, NavMesh.AllAreas)
                 || !CanReach(unit, ground.position.ToNumerics())
                 || !_actions.TryThrow(unit.Position, ground.position.ToNumerics()))
@@ -183,46 +217,112 @@ namespace Stilargo.Gameplay.Orders
                 return true;
             }
 
-            _director.MakeNoise(ground.position.ToNumerics(), _settings.LureNoise);
-            Report($"Pebble landed. Noise carries {_settings.LureNoise:0.#} m.");
+            var flight = new LureFlight(ground.position.ToNumerics(), bottle);
+            flight.Landed += OnLanded;
+            _soldiers[unit].UseHands(HandAction.Throw, flight.Target);
+            hand.HoldLure(flight);
+            Report(flight.IsBottle ? "Throwing bottle…" : "Throwing pebble…");
             return true;
+        }
+
+        private void OnLanded(LureFlight flight)
+        {
+            flight.Landed -= OnLanded;
+            float radius = flight.NoiseRadius(_settings);
+            _director.MakeNoise(flight.Position, radius);
+            Thrown?.Invoke(flight.Position, flight.IsBottle);
+            Report(flight.IsBottle ? $"Bottle shattered. Noise carries {radius:0.#} m." : $"Pebble landed. Noise carries {radius:0.#} m.");
         }
 
         public void KnockOut()
         {
-            MutantWanderer target = FindTarget();
-            if (target != null && target.TryKnockOut())
+            ISelectable unit = Single;
+            CombatUnit target = FindTarget();
+            if (target != null && _soldiers[unit].TryKnockOut(target, () => FinishKnockOut(unit, target)))
             {
-                Single.Orders.Stop();
+                unit.Orders.Stop();
                 _thrower = null;
-                Report("Mutant unconscious. It will wake up.");
             }
         }
 
-        private MutantWanderer FindTarget()
+        private void FinishKnockOut(ISelectable unit, CombatUnit target)
+        {
+            if (!HasOpening(unit, target) || !target.GetComponent<MutantWanderer>().TryKnockOut())
+            {
+                Report("Knockout missed. Approach from behind.");
+                return;
+            }
+
+            KnockedOut?.Invoke(target.Position);
+            Report("Mutant unconscious. It will wake up.");
+        }
+
+        public void Ambush()
+        {
+            CombatUnit target = AmbushTarget();
+            if (target == null)
+            {
+                Report("No silent opening. Stay behind a calm mutant.");
+                return;
+            }
+
+            ISelectable unit = Single;
+            if (_soldiers[unit].TryAmbush(unit.Position, target, () => AmbushHealth(unit, target)))
+            {
+                unit.Orders.Stop();
+                _thrower = null;
+            }
+        }
+
+        private float AmbushHealth(ISelectable unit, CombatUnit target)
+        {
+            if (!HasOpening(unit, target))
+            {
+                Report("Opening lost. The mutant turned or became alert.");
+                return 0f;
+            }
+
+            Report("Silent takedown.");
+            return target.Vitals.Current;
+        }
+
+        private CombatUnit AmbushTarget()
         {
             ISelectable unit = Single;
-            if (unit == null)
+            if (unit == null || !_soldiers.TryGetValue(unit, out UnitCombat combat) || !combat.CanAmbush)
+            {
+                return null;
+            }
+
+            CombatUnit mutant = FindTarget();
+            return mutant != null && ReferenceEquals(combat.NearestInReach(unit.Position), mutant) ? mutant : null;
+        }
+
+        private CombatUnit FindTarget()
+        {
+            ISelectable unit = Single;
+            if (unit == null || !_soldiers.TryGetValue(unit, out UnitCombat soldier) || !soldier.CanUseHands)
             {
                 return null;
             }
 
             foreach (ICombatTarget target in _mutants)
             {
-                if (!(target is CombatUnit body) || body == null || !body.IsAlive
-                    || !_actions.CanReachFromBehind(unit.Position, body.Position, body.transform.forward.ToNumerics())
-                    || !CanReach(unit, body.Position))
+                if (target is CombatUnit body && HasOpening(unit, body))
                 {
-                    continue;
-                }
-
-                if (body.TryGetComponent(out MutantWanderer mutant) && mutant.CanKnockOut)
-                {
-                    return mutant;
+                    return body;
                 }
             }
 
             return null;
+        }
+
+        private bool HasOpening(ISelectable unit, CombatUnit body)
+        {
+            return body != null && body.IsAlive
+                && _actions.CanReachFromBehind(unit.Position, body.Position, body.transform.forward.ToNumerics())
+                && CanReach(unit, body.Position)
+                && body.TryGetComponent(out MutantWanderer mutant) && mutant.CanKnockOut;
         }
 
         private bool CanReach(ISelectable unit, System.Numerics.Vector3 point)

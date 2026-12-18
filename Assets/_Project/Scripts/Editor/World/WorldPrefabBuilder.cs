@@ -62,6 +62,7 @@ namespace Stilargo.Editor.World
             SerializedFields.Assign(spawner, "_buildingPrefab", LoadOrCreateCubePrefab("Building", LoadOrCreateLitMaterial("Building", BuildingColor)));
             CityLookAssets.Dress(spawner);
             CanalTownModelAssets.AssignTo(spawner);
+            SearchFurnitureAssets.AssignTo(spawner);
             SerializedFields.Assign(spawner, "_showcaseHousePrefab", House1RuinAssets.LoadOrCreatePrefab());
             SerializedFields.Assign(installer, "_citySpawner", spawner);
         }

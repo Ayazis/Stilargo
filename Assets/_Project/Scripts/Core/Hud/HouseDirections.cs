@@ -23,11 +23,6 @@ namespace Stilargo.Core.Hud
 
         public RoomRoute NextRoom(RoomSearch current)
         {
-            if (!current.IsComplete)
-            {
-                return null;
-            }
-
             int level = _interior.LayoutOf(current.Floor).Index;
             GridPosition origin = _interior.TargetOf(current.Room);
             int bestDistance = int.MaxValue;
@@ -35,7 +30,7 @@ namespace Stilargo.Core.Hud
             for (int index = 0; index < current.Floor.Rooms.Count; index++)
             {
                 InteriorRoom room = current.Floor.Rooms[index];
-                if (!_search.IsAvailable(room))
+                if (room == current.Room || !_search.IsAvailable(room))
                 {
                     continue;
                 }

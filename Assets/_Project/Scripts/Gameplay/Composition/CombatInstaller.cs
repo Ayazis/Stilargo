@@ -6,6 +6,7 @@ using Stilargo.Core.Combat.Stances;
 using Stilargo.Core.Fog;
 using Stilargo.Core.Fortification;
 using Stilargo.Core.Injuries;
+using Stilargo.Core.Hud;
 using Stilargo.Core.Interiors;
 using Stilargo.Core.Interiors.Layout;
 using Stilargo.Core.Mutants;
@@ -40,6 +41,7 @@ namespace Stilargo.Gameplay.Composition
     /// </summary>
     public sealed class CombatInstaller : Installer
     {
+        private const float RivalReactionCooldown = 2f;
         private const float DefaultLeashRadiusMetres = 10f;
         private const string TemplateHolderName = "Recruit Templates";
         private const string RecruitNameFormat = "{0} (recruit {1})";
@@ -65,6 +67,7 @@ namespace Stilargo.Gameplay.Composition
         private readonly List<CombatUnit> _playerUnits = new List<CombatUnit>();
         private StartHouseCutaway _startHouseCutaway;
         private CombatRoster _roster;
+        private GearSettings _gear;
         private float _corpseSeconds;
         private float _playerMoveSpeed;
         private float _playerJogSpeed;
@@ -91,6 +94,9 @@ namespace Stilargo.Gameplay.Composition
         public WalkableInterior OpeningInterior { get; private set; }
 
         public UnityEngine.Camera Camera => _camera;
+
+        /// <summary>Whether a point lies in a building that can be walked into.</summary>
+        public bool IsIndoors(Vector3 point) => _world.StartHouse != null && _world.StartHouse.Frame.Contains(point);
 
         public RtsCameraRig CameraRig => _cameraRig;
 
@@ -152,6 +158,7 @@ namespace Stilargo.Gameplay.Composition
 
         /// <summary>Sets and reads the selected units' stance; null until <see cref="Install"/> has run.</summary>
         public StealthOrders StealthOrders { get; private set; }
+        public GearMenu GearMenu { get; private set; }
 
         public SelectionStance SelectionStance { get; private set; }
 
@@ -174,7 +181,12 @@ namespace Stilargo.Gameplay.Composition
         {
             RequireInstalled();
             SelectableUnit unit = Spawn(_playerTemplate, position);
-            AddPlayerUnit(_roster, unit);
+            CombatUnit recruit = AddPlayerUnit(_roster, unit);
+            if (recruit.Combat.Gear != null)
+            {
+                recruit.Combat.Arm();
+                recruit.Combat.Gear.StoreRounds(_gear.Magazine);
+            }
             _recruits.AnnouncePlayerUnit(unit);
             return unit;
         }
@@ -226,12 +238,18 @@ namespace Stilargo.Gameplay.Composition
             _soldierAcceleration = combat.SoldierAccelerationMetresPerSecondSquared;
             _vision = context.Config.Vision;
             _stealth = combat.Stealth;
+            _gear = context.Config.AiVsAi.IsEnabled ? null : combat.Gear;
             foreach (SelectableUnit unit in _units)
             {
                 CombatUnit startingUnit = AddPlayerUnit(roster, unit);
                 if (!combat.StartingSoldiersAreArmed)
                 {
                     startingUnit.Combat.Disarm();
+                }
+                else if (_gear != null)
+                {
+                    startingUnit.Combat.Arm();
+                    startingUnit.Combat.Gear.StoreRounds(_gear.Magazine);
                 }
 
                 _playerUnits.Add(startingUnit);
@@ -249,7 +267,6 @@ namespace Stilargo.Gameplay.Composition
 
             _selectionController.Construct(context.PlayerInput, _camera, roster.SelectableUnits);
             roster.AttachSelection(_selectionController.Selection);
-            InstallRoomSearch(context.Config);
             _selectionBoxView.Construct(_selectionController.Drag);
             _moveOrderController.Construct(context.PlayerInput, _camera, _selectionController.Selection);
             _formationLabelView.Construct(_moveOrderController);
@@ -257,8 +274,12 @@ namespace Stilargo.Gameplay.Composition
             SelectionStance = new SelectionStance(stances, roster.CombatByUnit);
             _stanceController.Construct(context.PlayerInput, _selectionController.Selection, SelectionStance);
             ReleaseMutants(context);
+            InstallRoomSearch(context.Config);
             StealthOrders = new StealthOrders(_selectionController.Selection, roster.CombatByUnit, _stealth);
             StealthOrders.Watch(Mutants, LiveMutants, _world.VisibilityGrid);
+            GearMenu = new GearMenu(_selectionController.Selection, roster.CombatByUnit, roster.VitalsByUnit)
+                .WithTeam(roster.SoldierByUnit, (from, to) => _world.VisibilityGrid.HasLineOfSight(from, to, VisionSettings.DefaultEyeHeightMetres))
+                .WithShelters(_playerShelters, _world.Wallet);
             _moveOrderController.AddHandler(StealthOrders);
         }
 
@@ -345,6 +366,17 @@ namespace Stilargo.Gameplay.Composition
             CombatUnit combatUnit = ComponentOf<CombatUnit>(unit);
             combatUnit.SetJogSpeedMultiplier(_playerJogSpeed / _playerMoveSpeed);
             roster.AddPlayerUnit(unit, combatUnit, ChildComponentOf<HitEffectView>(unit));
+            if (_gear != null)
+            {
+                combatUnit.Combat.Carry(new SurvivorGear(_gear));
+                combatUnit.Combat.StrikeNoiseMade += (point, radius) => Mutants.MakeNoise(point, radius);
+                unit.gameObject.AddComponent<StrikeView>();
+            }
+            else
+            {
+                combatUnit.EnableHitReactions(RivalReactionCooldown);
+            }
+
             Animate(combatUnit);
             CasualtyCarrier carrier = combatUnit.gameObject.AddComponent<CasualtyCarrier>();
             carrier.Construct(_injuries, roster.PlayerDowned, _playerShelters);
@@ -359,7 +391,6 @@ namespace Stilargo.Gameplay.Composition
             {
                 _roster.TickFirstAid();
                 StealthOrders.Tick(Time.deltaTime);
-                HouseSearch?.Tick(Time.deltaTime);
             }
         }
 
@@ -369,6 +400,7 @@ namespace Stilargo.Gameplay.Composition
             AutonomousUnit autonomous = ComponentOf<AutonomousUnit>(enemy);
             autonomous.Construct();
             roster.AddEnemyUnit(enemy, ChildComponentOf<HitEffectView>(enemy), autonomous.Orders);
+            enemy.EnableHitReactions(RivalReactionCooldown);
             enemy.Combat.Fired += _ => _hearing.HearShot(enemy.Position);
             enemy.Combat.Missed += _ => _hearing.HearShot(enemy.Position);
             Animate(enemy);
@@ -392,7 +424,7 @@ namespace Stilargo.Gameplay.Composition
             unit.Combat.Movement.Configure(_stealth);
             view.Construct(unit.Combat);
             TuneMovement(ComponentOf<NavMeshAgent>(unit));
-            ArmWithRifle(unit);
+            ArmWithRifle(unit, view);
             DownedPose.Attach(unit, view);
             unit.Downed += () => LeaveGarrison(unit);
             unit.Died += () => FallenBody.Lay(view.Body, _corpseSeconds);
@@ -406,12 +438,12 @@ namespace Stilargo.Gameplay.Composition
         }
 
         // The rifle sits in the hands and kicks on each shot; the body turns and twists to aim it at the target.
-        private void ArmWithRifle(CombatUnit unit)
+        private void ArmWithRifle(CombatUnit unit, UnitAnimationView view)
         {
             WeaponHold hold = ChildComponentOf<WeaponHold>(unit);
             AimFacing aim = unit.gameObject.AddComponent<AimFacing>();
             aim.Construct(unit.Combat);
-            hold.Construct(unit.Combat, aim);
+            hold.Construct(unit.Combat, aim, view.Actions);
             HitEffectView hitEffect = ChildComponentOf<HitEffectView>(unit);
             hitEffect.UseMuzzle(hold.Muzzle);
             hitEffect.UseImpactDust(_atmosphere.ImpactDust);
@@ -498,11 +530,41 @@ namespace Stilargo.Gameplay.Composition
             }
 
             OpeningInterior = new WalkableInterior(_world.StartHouse.Layout, config.Interiors.FloorNames);
-            HouseSearch = new HouseSearch(OpeningInterior.Building, config.Capture, new SystemRandomSource())
-                .WithRifles(config.StartHouse)
-                .StockStartingRoom(OpeningInterior.StartingRoom)
+            HouseSearch = new HouseSearch(config.Capture, new SystemRandomSource())
+                .Stock(OpeningInterior, config.StartHouse, (cell, level) => WorldVectorConversion.ToNumerics(_world.StartHouse.Frame.CellCentre(cell, level)))
+                .WithSupplies(_gear)
                 .Watch(_roster.CombatByUnit, OccupiedRoom, _world.Wallet);
+            HouseSearch.NoiseMade += Mutants.MakeNoise;
+            ShowSearching(config);
             _selectionController.Selection.Replace(new[] { _units[0] });
+        }
+
+        private void ShowSearching(GameConfig config)
+        {
+            SearchViews views = new SearchViews(_world.StartHouse, _world.City.Furniture, config.StartHouse, config.StartHouseLook)
+                .Watch(HouseSearch);
+            if (config.PhotoTour.IsRequested)
+            {
+                LogContainers();
+            }
+
+            if (config.PhotoTour.IsStartHouseOpened)
+            {
+                views.ShowAllOpen();
+            }
+        }
+
+        // So a tour file can aim its shots at the furniture.
+        private void LogContainers()
+        {
+            foreach (RoomSearch room in HouseSearch.Rooms)
+            {
+                foreach (SearchContainer item in room.Containers)
+                {
+                    string kind = item.IsPack ? "Pack" : item.IsCupboard ? "Cupboard" : "Chest";
+                    Debug.Log($"[PhotoTour] Start house {room.Floor.Name}, room {room.Number} {kind} at x {item.Centre.X:0.00}, z {item.Centre.Z:0.00}");
+                }
+            }
         }
 
         private InteriorRoom OccupiedRoom(ISelectable unit)

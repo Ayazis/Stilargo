@@ -1,0 +1,70 @@
+using NUnit.Framework;
+using Stilargo.Core.Animation;
+using Stilargo.Editor.Units;
+using UnityEditor;
+using UnityEngine;
+
+namespace Stilargo.Tests.EditMode.Animation
+{
+    public sealed class SoldierAnimatorTests
+    {
+        private const int UpperBody = 1;
+        private const float MinimumHandTravel = 0.025f;
+
+        [TestCase(UnitAvatars.PlayerAvatarA)]
+        [TestCase(UnitAvatars.PlayerAvatarB)]
+        [TestCase(UnitAvatars.PlayerAvatarC)]
+        public void GesturesMoveHandsWithoutMovingFeet(string avatarName)
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/_Project/Units/{avatarName}.prefab");
+            GameObject instance = Object.Instantiate(prefab);
+            try
+            {
+                Animator animator = instance.GetComponentInChildren<Animator>();
+                animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                animator.Rebind();
+                animator.Play(SoldierActions.CrouchWalk, 0, 0.3f);
+                animator.Update(0f);
+                Assert.IsTrue(animator.GetCurrentAnimatorStateInfo(0).IsName(SoldierActions.CrouchWalk));
+                animator.SetLayerWeight(UpperBody, 1f);
+                foreach (string state in new[]
+                {
+                    SoldierActions.RifleReload, SoldierActions.PistolReload, SoldierActions.Punch,
+                    SoldierActions.Slash, SoldierActions.Reach, SoldierActions.PickUp,
+                    SoldierActions.Force, SoldierActions.Treat, SoldierActions.Hit
+                })
+                {
+                    AssertGesture(animator, state);
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(instance);
+            }
+        }
+
+        private static void AssertGesture(Animator animator, string state)
+        {
+            animator.SetFloat(SoldierActions.ProgressParameter, 0f);
+            animator.Play(state, UpperBody, 0f);
+            animator.Update(0f);
+            Assert.IsTrue(animator.GetCurrentAnimatorStateInfo(UpperBody).IsName(state), state);
+            Transform foot = animator.GetBoneTransform(HumanBodyBones.LeftFoot);
+            Transform left = animator.GetBoneTransform(HumanBodyBones.LeftHand);
+            Transform right = animator.GetBoneTransform(HumanBodyBones.RightHand);
+            Vector3 start = foot.position;
+            Vector3 leftStart = left.position;
+            Vector3 rightStart = right.position;
+            float travel = 0f;
+            for (int step = 1; step <= 8; step++)
+            {
+                animator.SetFloat(SoldierActions.ProgressParameter, step / 8f);
+                animator.Update(0f);
+                travel = Mathf.Max(travel, Vector3.Distance(leftStart, left.position), Vector3.Distance(rightStart, right.position));
+                Assert.Less(Vector3.Distance(start, foot.position), 0.01f, state);
+            }
+
+            Assert.Greater(travel, MinimumHandTravel, state);
+        }
+    }
+}

@@ -59,6 +59,9 @@ namespace Stilargo.Gameplay.Animation
         private float _twistWeight;
         private float _carryWeight;
         private bool _isSubscribed;
+        private UnitAnimationView _view;
+        private bool IsUsingHands => _view != null && _view.Actions != null && _view.Actions.IsBusy
+            || _combat.Reaction != null && _combat.Reaction.IsActive;
 
         public Vector3 Point => _aimPoint;
 
@@ -76,6 +79,7 @@ namespace Stilargo.Gameplay.Animation
         private void Awake()
         {
             _agent = GetComponent<NavMeshAgent>();
+            _view = GetComponent<UnitAnimationView>();
             _animator = GetComponentInChildren<Animator>();
             if (_animator == null)
             {
@@ -137,7 +141,7 @@ namespace Stilargo.Gameplay.Animation
 
         private void Update()
         {
-            if (!IsConstructed || !_combat.IsArmed || !IsAiming)
+            if (!IsConstructed || !_combat.IsArmed || !IsAiming || IsUsingHands)
             {
                 return;
             }
@@ -163,7 +167,7 @@ namespace Stilargo.Gameplay.Animation
         {
             _recoil.Tick(Time.deltaTime);
             // Twisting bones the Animator no longer re-poses would add up frame after frame.
-            if (!IsConstructed || !_combat.IsArmed || !IsPosed)
+            if (!IsConstructed || !_combat.IsArmed || !IsPosed || IsUsingHands)
             {
                 _twistWeight = 0f;
                 _carryWeight = 0f;
@@ -217,6 +221,12 @@ namespace Stilargo.Gameplay.Animation
         {
             Vector3 held = transform.InverseTransformDirection(_leftHand.position - _rightHand.position);
             float yaw = _carriedRifleYawDegrees;
+            if (_combat.Gear?.Equipped == Equipment.Pistol)
+            {
+                // Both hands meet at the pistol grip, so their separation is not a barrel direction.
+                held = Vector3.forward;
+                yaw = 0f;
+            }
             float pitch = PitchDegrees(held);
             if (_twistWeight > 0f)
             {

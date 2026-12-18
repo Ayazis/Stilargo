@@ -40,6 +40,14 @@ namespace Stilargo.Core.Audio
         /// <summary>Recorded takes per cue; a cue without one plays its synthesised recipe.</summary>
         public IReadOnlyList<CueRecording> Recordings { get; private set; } = Array.Empty<CueRecording>();
 
+        public SoundscapeSettings Soundscape { get; private set; } = new SoundscapeSettings();
+
+        public AudioSettings WithSoundscape(SoundscapeSettings soundscape)
+        {
+            Soundscape = soundscape ?? throw new ArgumentNullException(nameof(soundscape));
+            return this;
+        }
+
         public AudioSettings WithVolumes(float master, float effects, float interfaceVolume)
         {
             MasterVolume = RequireVolume(master, nameof(master));

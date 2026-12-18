@@ -40,6 +40,17 @@ namespace Stilargo.Gameplay.Audio
 
         public bool HasDistantTakes => _distant.Count > 0;
 
+        /// <summary>How far a quiet cue carries; 0 means as far as any world sound.</summary>
+        public float AudibleMetres { get; private set; }
+
+        public bool IsShortRange => AudibleMetres > 0f;
+
+        public CueSounds CarryingTo(float metres)
+        {
+            AudibleMetres = metres;
+            return this;
+        }
+
         public IEnumerable<AudioClip> AllClips => _close.Concat(_distant);
 
         public AudioClip PickClose()

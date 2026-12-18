@@ -1,5 +1,7 @@
 using System;
+using System.Collections;
 using Stilargo.Core.Audio;
+using Stilargo.Core.Capture;
 using Stilargo.Core.Combat;
 using Stilargo.Core.Fortification;
 using Stilargo.Core.Match;
@@ -14,8 +16,8 @@ using GameAudioSettings = Stilargo.Core.Audio.AudioSettings;
 namespace Stilargo.Gameplay.Audio
 {
     /// <summary>
-    /// Gives the game its sound: every shot, hit and death, turret fire, claims, new fortifications, the end of the
-    /// match. Volumes and the recorded takes per cue come from <c>Audio.json</c>; recordings load in the background
+    /// Gives the game its sound: soldiers, mutants, turret fire, searching, thrown lures, claims, new
+    /// fortifications, the ambience and the end of the match. Volumes and the recorded takes per cue come from <c>Audio.json</c>; recordings load in the background
     /// and replace the synthesised sounds as they arrive. World sounds are heard from the ground point the camera looks
     /// at, not from the camera itself. List it after the combat, fortification and
     /// hill installers, and before the HUD, which plays button clicks through <see cref="Sounds"/>.
@@ -23,6 +25,8 @@ namespace Stilargo.Gameplay.Audio
     public sealed class AudioInstaller : Installer
     {
         private const string ListenerName = "Focus Listener";
+
+        private float _unlockSeconds;
 
         [SerializeField] private CombatInstaller _combat;
         [SerializeField] private FortificationInstaller _fortification;
@@ -49,19 +53,12 @@ namespace Stilargo.Gameplay.Audio
             _player.Construct(bank, settings, new VariationPicker(random, settings.PitchVariation));
             gameObject.AddComponent<RecordingLoader>().Load(settings.Recordings, bank);
 
-            foreach (CombatUnit unit in _combat.PlayerUnits)
-            {
-                ListenToUnit(unit, SoundCue.RifleShot);
-            }
-
-            foreach (CombatUnit unit in _combat.EnemyUnits)
-            {
-                ListenToUnit(unit, SoundCue.EnemyRifleShot);
-            }
-
-            context.Recruits.PlayerUnitJoined += unit => ListenToUnit(unit.GetComponent<CombatUnit>(), SoundCue.RifleShot);
-            context.Recruits.EnemyUnitJoined += unit => ListenToUnit(unit, SoundCue.EnemyRifleShot);
+            VoiceSoldiers(context, settings.Soundscape);
+            VoiceMutants(settings.Soundscape);
+            ListenToStealth();
+            gameObject.AddComponent<AmbiencePlayer>().Construct(_player, settings.Soundscape);
             ListenToFortifications();
+            ListenToSearching(context.Config.StartHouse.UnlockSeconds);
             _hill.Referee.Decided += OnMatchDecided;
         }
 
@@ -83,24 +80,49 @@ namespace Stilargo.Gameplay.Audio
             listener.AddComponent<FocusListener>().Construct(_combat.CameraRig);
         }
 
-        private void ListenToUnit(CombatUnit unit, SoundCue shot)
+        private void VoiceSoldiers(GameContext context, SoundscapeSettings soundscape)
         {
-            UnitCombat combat = unit.Combat;
-            combat.Fired += target => OnShotHit(unit, shot, target);
-            combat.Missed += target => OnShotMissed(unit, shot, target);
-            unit.Died += () => _player.PlayAt(SoundCue.Death, unit.Position);
+            var players = new UnitSoundSetup(_player, soundscape, _combat.IsIndoors);
+            UnitSoundSetup enemies = players.ForEnemy();
+            foreach (CombatUnit unit in _combat.PlayerUnits)
+            {
+                Voice(unit, players);
+            }
+
+            foreach (CombatUnit unit in _combat.EnemyUnits)
+            {
+                Voice(unit, enemies);
+            }
+
+            context.Recruits.PlayerUnitJoined += unit => Voice(unit.GetComponent<CombatUnit>(), players);
+            context.Recruits.EnemyUnitJoined += unit => Voice(unit, enemies);
         }
 
-        private void OnShotHit(CombatUnit shooter, SoundCue shot, ICombatTarget target)
+        private static void Voice(CombatUnit unit, UnitSoundSetup setup)
         {
-            _player.PlayAt(shot, shooter.Position);
-            _player.PlayAt(SoundCue.BulletHit, target.Position);
+            unit.gameObject.AddComponent<UnitSoundEmitter>().Construct(unit, setup);
         }
 
-        private void OnShotMissed(CombatUnit shooter, SoundCue shot, ICombatTarget target)
+        // The house sentries are already there; street groups arrive during the match.
+        private void VoiceMutants(SoundscapeSettings soundscape)
         {
-            _player.PlayAt(shot, shooter.Position);
-            _player.PlayAt(SoundCue.Ricochet, target.Position);
+            foreach (ICombatTarget target in _combat.LiveMutants)
+            {
+                VoiceMutant((CombatUnit)target, soundscape);
+            }
+
+            _combat.Mutants.Spawned += body => VoiceMutant(body, soundscape);
+        }
+
+        private void VoiceMutant(CombatUnit body, SoundscapeSettings soundscape)
+        {
+            body.gameObject.AddComponent<MutantSoundEmitter>().Construct(body, _player, soundscape);
+        }
+
+        private void ListenToStealth()
+        {
+            _combat.StealthOrders.Thrown += (point, isBottle) => _player.PlayAt(isBottle ? SoundCue.BottleShatter : SoundCue.PebbleLand, point);
+            _combat.StealthOrders.KnockedOut += point => _player.PlayAt(SoundCue.PunchStrike, point);
         }
 
         private void ListenToFortifications()
@@ -108,6 +130,42 @@ namespace Stilargo.Gameplay.Audio
             _fortification.Turrets.Fired += (muzzle, target) => _player.PlayAt(SoundCue.TurretShot, muzzle.ToNumerics());
             _fortification.Claim.Claimed += house => _player.Play(SoundCue.Claim);
             _fortification.Ledger.HouseCreated += house => house.FortificationBuilt += slot => _player.PlayAt(SoundCue.Build, slot.Position);
+        }
+
+        private void ListenToSearching(float unlockSeconds)
+        {
+            _unlockSeconds = unlockSeconds;
+            if (_combat.HouseSearch != null)
+            {
+                _combat.HouseSearch.ContainerOpened += OnContainerOpened;
+            }
+        }
+
+        // A lock is heard first, then the doors creak open. A pack makes no sound of its own.
+        private void OnContainerOpened(SearchContainer item, OpeningKind opening)
+        {
+            switch (opening)
+            {
+                case OpeningKind.Drawer:
+                    _player.PlayAt(SoundCue.DrawerSlide, item.Centre);
+                    break;
+                case OpeningKind.Cupboard:
+                    _player.PlayAt(SoundCue.CupboardCreak, item.Centre);
+                    break;
+                case OpeningKind.KeyUnlock:
+                    StartCoroutine(PlayLockThenCreak(SoundCue.KeyTurn, item.Centre));
+                    break;
+                case OpeningKind.Forced:
+                    StartCoroutine(PlayLockThenCreak(SoundCue.LatchForced, item.Centre));
+                    break;
+            }
+        }
+
+        private IEnumerator PlayLockThenCreak(SoundCue lockSound, System.Numerics.Vector3 position)
+        {
+            _player.PlayAt(lockSound, position);
+            yield return new WaitForSeconds(_unlockSeconds);
+            _player.PlayAt(SoundCue.CupboardCreak, position);
         }
 
         private void OnMatchDecided(MatchOutcome outcome)

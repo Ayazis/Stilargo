@@ -22,6 +22,8 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private float pitchVariation = GameAudioSettings.DefaultPitchVariation;
         [SerializeField] private CueRecordingEntry[] recordings = Array.Empty<CueRecordingEntry>();
 
+        [SerializeField] private SoundscapeConfig soundscape = new SoundscapeConfig();
+
         public static GameAudioSettings Load()
         {
             return ConfigFile.Read<AudioConfig>(FileName).ToSettings();
@@ -36,6 +38,7 @@ namespace Stilargo.Infrastructure.Config
                     .WithFalloff(fullVolumeDistanceMetres, silentDistanceMetres)
                     .WithDistantBlend(distantBlendStartMetres, distantBlendEndMetres)
                     .WithPitchVariation(pitchVariation)
+                    .WithSoundscape((soundscape ?? new SoundscapeConfig()).ToSettings())
                     .WithRecordings((recordings ?? Array.Empty<CueRecordingEntry>()).Select(entry => entry.ToRecording()).ToList());
             }
             catch (ArgumentException exception)

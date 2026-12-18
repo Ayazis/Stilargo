@@ -1,46 +1,70 @@
-using System;
+using System.Collections.Generic;
+using System.Linq;
 using Stilargo.Core.Interiors;
-using Stilargo.Core.Selection;
 
 namespace Stilargo.Core.Capture
 {
-    /// <summary>One room in a walkable house. Stopping keeps the work already done in that room.</summary>
+    /// <summary>One cash roll and one possible rifle per room, regardless of furniture density.</summary>
     public sealed class RoomSearch
     {
-        private readonly float _seconds;
-        private float _elapsed;
+        private SearchContainer _rifle;
+        private SearchContainer _key;
+        private SearchContainer _cash;
+        private int _amount;
 
-        internal RoomSearch(InteriorFloor floor, int index, float secondsPerRoom)
+        internal RoomSearch(InteriorFloor floor, int index, IReadOnlyList<SearchContainer> containers)
         {
             Floor = floor;
             Room = floor.Rooms[index];
             Number = index + 1;
-            _seconds = secondsPerRoom * Room.Kind.SearchTimeMultiplier;
+            Containers = containers;
         }
 
         public int Number { get; }
-
         public InteriorRoom Room { get; }
-
         public InteriorFloor Floor { get; }
+        public IReadOnlyList<SearchContainer> Containers { get; }
+        public SearchContainer LastOpened { get; private set; }
+        internal SearchContainer Drawer => _cash;
+        internal SearchContainer GunCache => _rifle;
 
-        public float SecondsLeft => _seconds - _elapsed;
-
-        public float Fraction => _elapsed / _seconds;
-
-        public bool IsComplete => _elapsed >= _seconds;
-
-        public bool IsSearching => Searcher != null;
-
-        public int MoneyFound { get; internal set; }
-
-        public bool FoundRifle { get; internal set; }
-
-        internal ISelectable Searcher { get; set; }
-
-        internal void Advance(float seconds)
+        internal void Revisit(SearchContainer item)
         {
-            _elapsed = Math.Min(_seconds, _elapsed + seconds);
+            LastOpened = item;
+        }
+        public int OpenedCount => Containers.Count(item => item.IsOpen);
+        public bool IsComplete => OpenedCount == Containers.Count;
+
+        internal void PlaceCash(int amount)
+        {
+            _amount = amount;
+            _cash = Containers.FirstOrDefault(item => !item.IsCupboard) ?? Containers[0];
+        }
+
+        internal void PlaceRifle()
+        {
+            _rifle = Containers.FirstOrDefault(item => item.IsCupboard) ?? Containers.Last();
+            _key = Containers.FirstOrDefault(item => !item.IsCupboard);
+            _rifle.IsLocked = _rifle.IsCupboard && _key != null;
+        }
+
+        internal void Open(SearchContainer item)
+        {
+            LastOpened = item;
+            item.IsOpen = true;
+            item.IsLocked = false;
+            item.MoneyFound = item == _cash ? _amount : 0;
+            if (item == _key && _rifle.IsLocked)
+            {
+                item.FoundKey = true;
+                _rifle.IsLocked = false;
+                _rifle.IsUnlockedByKey = true;
+            }
+        }
+
+        internal bool HoldsRifle(SearchContainer item)
+        {
+            return item == _rifle;
         }
     }
 }

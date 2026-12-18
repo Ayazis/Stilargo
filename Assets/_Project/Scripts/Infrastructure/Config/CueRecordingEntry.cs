@@ -16,6 +16,8 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private string[] closeFiles = Array.Empty<string>();
         [SerializeField] private string[] distantFiles = Array.Empty<string>();
 
+        [SerializeField] private float audibleMetres;
+
         public CueRecording ToRecording()
         {
             if (!Enum.TryParse(cue, false, out SoundCue parsed) || !Enum.IsDefined(typeof(SoundCue), parsed))
@@ -23,7 +25,7 @@ namespace Stilargo.Infrastructure.Config
                 throw new ArgumentException($"recordings: '{cue}' is not a sound cue. Use one of: {string.Join(", ", Enum.GetNames(typeof(SoundCue)))}.");
             }
 
-            return new CueRecording(parsed, volume, closeFiles, distantFiles);
+            return new CueRecording(parsed, volume, closeFiles, distantFiles).WithAudibleRange(audibleMetres);
         }
     }
 }

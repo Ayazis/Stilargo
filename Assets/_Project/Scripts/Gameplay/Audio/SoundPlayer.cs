@@ -20,10 +20,19 @@ namespace Stilargo.Gameplay.Audio
         private const float WorldBlend = 1f;
         private const float FlatPitch = 1f;
         private const string WorldVoiceName = "World Voice";
+        private const int DefaultQuietVoices = 24;
+        // A quiet sound is at full volume for this share of its range, then fades out.
+        private const float QuietFullVolumeShare = 0.25f;
 
         [SerializeField, Min(1)] private int _worldVoices = DefaultWorldVoices;
 
+        // Quiet sounds have voices of their own, so a crowd's footsteps never cut off a gunshot.
+        [SerializeField, Min(1)] private int _quietVoices = DefaultQuietVoices;
+
         private readonly List<AudioSource> _voices = new List<AudioSource>();
+        private readonly List<AudioSource> _quiet = new List<AudioSource>();
+        private readonly AnimationCurve _quietRolloff = AnimationCurve.Linear(QuietFullVolumeShare, 1f, 1f, 0f);
+        private int _nextQuietVoice;
         private SoundBank _bank;
         private GameAudioSettings _settings;
         private VariationPicker _pitch;
@@ -43,12 +52,8 @@ namespace Stilargo.Gameplay.Audio
             _pitch = pitch ?? throw new ArgumentNullException(nameof(pitch));
             _curves = new RolloffCurves(new DistanceRolloff(settings));
             _flat = CreateSource(gameObject, FlatBlend);
-            for (int index = 0; index < _worldVoices; index++)
-            {
-                var voice = new GameObject(WorldVoiceName);
-                voice.transform.SetParent(transform, false);
-                _voices.Add(CreateSource(voice, WorldBlend));
-            }
+            AddVoices(_voices, _worldVoices);
+            AddVoices(_quiet, _quietVoices);
         }
 
         public void Play(SoundCue cue)
@@ -62,6 +67,12 @@ namespace Stilargo.Gameplay.Audio
         {
             CueSounds sounds = _bank.SoundsFor(cue);
             float pitch = _pitch.PickPitch();
+            if (sounds.IsShortRange)
+            {
+                PlayQuietVoice(sounds, pitch, position);
+                return;
+            }
+
             if (!sounds.HasDistantTakes)
             {
                 PlayVoice(sounds.PickClose(), _curves.SingleLayer, VolumeOf(sounds), pitch, position);
@@ -87,6 +98,30 @@ namespace Stilargo.Gameplay.Audio
             voice.volume = volume;
             voice.pitch = pitch;
             voice.Play();
+        }
+
+        private void PlayQuietVoice(CueSounds sounds, float pitch, System.Numerics.Vector3 position)
+        {
+            AudioSource voice = _quiet[_nextQuietVoice];
+            _nextQuietVoice = (_nextQuietVoice + 1) % _quiet.Count;
+            voice.transform.position = position.ToUnity();
+            voice.minDistance = 0f;
+            voice.maxDistance = sounds.AudibleMetres;
+            voice.SetCustomCurve(AudioSourceCurveType.CustomRolloff, _quietRolloff);
+            voice.clip = sounds.PickClose();
+            voice.volume = VolumeOf(sounds);
+            voice.pitch = pitch;
+            voice.Play();
+        }
+
+        private void AddVoices(List<AudioSource> pool, int count)
+        {
+            for (int index = 0; index < count; index++)
+            {
+                var voice = new GameObject(WorldVoiceName);
+                voice.transform.SetParent(transform, false);
+                pool.Add(CreateSource(voice, WorldBlend));
+            }
         }
 
         private void OnDestroy()

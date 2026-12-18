@@ -9,6 +9,23 @@ namespace Stilargo.Core.Audio
         private const float PlayerRiflePitch = 1f;
         private const float EnemyRiflePitch = 0.9f;
         private const float TurretPitch = 0.7f;
+        private const float PistolPitch = 1.3f;
+        private const int PistolSeed = 101;
+        private const int KnifeSeed = 103;
+        private const int PunchSeed = 107;
+        private const int HurtSeed = 109;
+        private const int BandageSeed = 113;
+        private const int BottleSeed = 127;
+        private const int PebbleSeed = 131;
+        private const int OutdoorStepSeed = 137;
+        private const int IndoorStepSeed = 139;
+        private const int SneakStepSeed = 149;
+        private const int MutantStepSeed = 151;
+        private const int AlertSeed = 157;
+        private const int MutantHurtSeed = 163;
+        private const int MutantDeathSeed = 167;
+        private const int CrowSeed = 173;
+        private const int DistantSeed = 179;
         private const float NoteGapSeconds = 0.11f;
         private const float StingerGapSeconds = 0.18f;
         private const float C4 = 261.63f;
@@ -30,9 +47,15 @@ namespace Stilargo.Core.Audio
         private const int ImpactSeed = 41;
         private const int DeathSeed = 53;
         private const int HammerSeed = 67;
-        private const int RicochetSeed = 71;
+        private const int MissSeed = 71;
         private const int GrowlSeed = 79;
         private const int SnarlSeed = 83;
+        private const int DrawerSeed = 89;
+        private const int KeySeed = 97;
+        private const int CreakSeed = 101;
+        private const int LatchSeed = 103;
+        private const float CreakHertz = 240f;
+        private const float CreakSeconds = 0.7f;
 
         private readonly Dictionary<SoundCue, ISoundRecipe> _recipes;
 
@@ -50,9 +73,31 @@ namespace Stilargo.Core.Audio
                 { SoundCue.Build, new HammerRecipe(HammerSeed) },
                 { SoundCue.Victory, new ChimeRecipe(new[] { C5, E5, G5, C6 }, StingerGapSeconds) },
                 { SoundCue.Defeat, new ChimeRecipe(new[] { G4, EFlat4, C4 }, StingerGapSeconds) },
-                { SoundCue.Ricochet, new RicochetRecipe(RicochetSeed) },
+                { SoundCue.BulletMiss, new ImpactRecipe(MissSeed) },
                 { SoundCue.MutantGrowl, new GrowlRecipe(GrowlHertz, GrowlSeconds, GrowlSeed) },
                 { SoundCue.MutantAttack, new GrowlRecipe(SnarlHertz, SnarlSeconds, SnarlSeed) },
+                { SoundCue.DrawerSlide, new ImpactRecipe(DrawerSeed) },
+                { SoundCue.KeyTurn, new HammerRecipe(KeySeed) },
+                { SoundCue.CupboardCreak, new GrowlRecipe(CreakHertz, CreakSeconds, CreakSeed) },
+                { SoundCue.LatchForced, new HammerRecipe(LatchSeed) },
+                { SoundCue.PistolShot, new GunshotRecipe(PistolPitch, PistolSeed) },
+                { SoundCue.RifleReload, new ClickRecipe() },
+                { SoundCue.PistolReload, new ClickRecipe() },
+                { SoundCue.KnifeStrike, new ImpactRecipe(KnifeSeed) },
+                { SoundCue.PunchStrike, new ImpactRecipe(PunchSeed) },
+                { SoundCue.SoldierHurt, new DeathRecipe(HurtSeed) },
+                { SoundCue.Bandage, new ImpactRecipe(BandageSeed) },
+                { SoundCue.BottleShatter, new HammerRecipe(BottleSeed) },
+                { SoundCue.PebbleLand, new ImpactRecipe(PebbleSeed) },
+                { SoundCue.FootstepOutdoor, new ImpactRecipe(OutdoorStepSeed) },
+                { SoundCue.FootstepIndoor, new ImpactRecipe(IndoorStepSeed) },
+                { SoundCue.FootstepSneak, new ImpactRecipe(SneakStepSeed) },
+                { SoundCue.MutantFootstep, new ImpactRecipe(MutantStepSeed) },
+                { SoundCue.MutantAlert, new GrowlRecipe(SnarlHertz, GrowlSeconds, AlertSeed) },
+                { SoundCue.MutantHurt, new GrowlRecipe(SnarlHertz, SnarlSeconds, MutantHurtSeed) },
+                { SoundCue.MutantDeath, new GrowlRecipe(GrowlHertz, GrowlSeconds, MutantDeathSeed) },
+                { SoundCue.Crow, new GrowlRecipe(CreakHertz, SnarlSeconds, CrowSeed) },
+                { SoundCue.DistantNoise, new GrowlRecipe(GrowlHertz, CreakSeconds, DistantSeed) },
             };
         }
 

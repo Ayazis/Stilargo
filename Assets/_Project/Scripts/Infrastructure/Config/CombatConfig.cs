@@ -22,6 +22,17 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private float soldierAccelerationMetresPerSecondSquared = CombatSettings.DefaultSoldierAccelerationMetresPerSecondSquared;
         [SerializeField] private float corpseSeconds = CombatSettings.DefaultCorpseSeconds;
         [SerializeField] private bool startingSoldiersAreArmed = true;
+        [SerializeField] private int rifleMagazine = GearSettings.DefaultMagazine;
+        [SerializeField] private int pistolMagazine = GearSettings.DefaultPistolRounds;
+        [SerializeField] private int reserveLimit = GearSettings.DefaultReserve;
+        [SerializeField] private float reloadSeconds = GearSettings.DefaultReloadSeconds;
+        [SerializeField] private int packSlots = GearSettings.DefaultPackSlots;
+        [SerializeField] private int ammoPrice = GearSettings.DefaultAmmoPrice;
+        [SerializeField] private float meleeReachMetres = GearSettings.DefaultReach;
+        [SerializeField] private float punchDamage = GearSettings.DefaultPunch;
+        [SerializeField] private float knifeDamage = GearSettings.DefaultKnife;
+        [SerializeField] private float bottleNoiseMetres = GearSettings.DefaultBottleNoise;
+        [SerializeField] private float bandageHeal = GearSettings.DefaultHeal;
 
         [SerializeField] private float walkNoiseMetres = StealthSettings.DefaultWalkNoise;
         [SerializeField] private float jogNoiseMetres = StealthSettings.DefaultJogNoise;
@@ -51,7 +62,13 @@ namespace Stilargo.Infrastructure.Config
                     .WithProne(proneSpeedMultiplier, proneVisibilityMultiplier, proneNoiseMetres)
                     .WithKnockOutReach(knockOutReachMetres)
                     .WithDistraction(throwRangeMetres, lureNoiseMetres, lureCooldownSeconds);
+                var gear = new GearSettings()
+                    .WithRifle(rifleMagazine, reserveLimit, reloadSeconds)
+                    .WithEquipment(packSlots, pistolMagazine, ammoPrice)
+                    .WithMelee(meleeReachMetres, punchDamage, knifeDamage)
+                    .WithSupplies(bottleNoiseMetres, bandageHeal);
                 CombatSettings settings = new CombatSettings()
+                    .WithGear(gear)
                     .WithStealth(stealth)
                     .WithSides(player.ToSettings(PlayerSection), enemy.ToSettings(EnemySection))
                     .WithPlayerMoveSpeed(playerMoveSpeedMetresPerSecond)

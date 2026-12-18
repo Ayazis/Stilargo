@@ -14,6 +14,23 @@ Scratchpad for Ci and FL: heads-ups, shared-file changes, questions and handover
 
 ---
 
+### 2026-12-18 · Codex (soldier actions, branch `feature/furniture-search`)
+
+- **@both** Regenerate the soldier controller and humanoid clips with `Stilargo → Rebuild Soldier Animations`. The masked upper body uses `ActionProgress` for gestures and reloads. The base layer includes crouched movement. No scene, prefab or project settings changes are required.
+- `UnitCombat.HandsUsed` identifies the acting soldier and target for searches, throws and knockouts. Melee and treatment share the existing `Struck` and `Bandaged` events with audio. The pistol and knife use temporary meshes in `SidearmMesh` with the rifle's HDRP material. Replace those with authored models at the palm pivot, pointing along local +Z.
+
+### 2026-12-18 · Codex (player equipment and melee, branch `feature/furniture-search`)
+
+- **@both** Player soldiers now carry individual gear. `Combat.json` sets magazine and reserve capacities, reload duration, pack capacity, resupply price, melee reach and damage, bandage healing and bottle noise. AI versus AI, rivals, mutants and turrets keep their existing weapon rules.
+- Search results now include supplies. `SearchContainer.IsOpen` still means the opening has played. `IsEmpty` means there is nothing left to take. Picking up overflow skips the opening event, noise and previous rewards. Furniture art and sound hooks are shared with the work in this checkout.
+- The new upper-right panel supports weapon selection, reloading, strikes, consumables, handoffs and buying ammunition at a claimed house. See [HUD controls](docs/hud-controls.md). The pistol currently uses the existing long-gun visual and firing sounds. The knife uses the unarmed rig with a procedural strike. Dedicated models and clips can follow separately.
+
+### 2026-12-18 · Codex (start-house furniture search, branch `feature/furniture-search`)
+
+- The opening uses individual containers in place of the room timer. Town building searches are unchanged. `HouseSearch` stocks each room once, and the same room key and opened state apply to the squad. Walking to a piece never opens it automatically.
+- `StartHouse.json` gains `drawerNoiseMetres`, `cupboardNoiseMetres` and `forcedLockNoiseMetres` for mutant hearing. The first room favours a cupboard and drawer so the player can choose between a key and forcing the lock. The opening rifle and cash are still guaranteed.
+- **@FL** See [the search asset plan](docs/start-house-search-assets.md) for movable parts, clips, sound and the existing grid constraints. Keep the low and tall footprints and the approach side clear. The editor's start-house NavMesh check now includes container approaches. No scene or prefab edits.
+
 ### 2026-12-17 · Codex (start-house playtest follow-up)
 
 - Automatic ferry crossings are disabled. The shipped `Town.json` has no ferry landings and the scene retains decorative rowing boats.
@@ -1027,3 +1044,19 @@ from the mutant body), so soldier animation work does not touch them.
 - A downed mutant now falls (death clip) and lies until it has bled out, instead of standing still.
 - Rebuild the prefab after changing the model or clips: `Stilargo → Rebuild Mutant`.
 - Outdoor fog shader (`FogOfWar.shader`) now blurs with a 5x5 tent-weighted kernel over `fogEdgeSoftnessMetres` instead of 9 ring taps, to remove blocky 0.5 m cell steps.
+
+### 2026-12-18 · FL via Claude (start house search furniture, branch `feature/furniture-search`)
+
+Searchable chest and cupboard models, loot and four sounds in the start house. **Shared files changed:** the World
+prefab gets `_furnitureModels` (run `Stilargo -> Build World Prefab`); `StartHouse.json` gains furniture depth and
+opening timings (furniture is now 0.5 m deep); four new `SoundCue`s; `PhotoTour` gains `isStartHouseOpened`. No scene
+or ProjectSettings change from this work. Plan: `docs/start-house-search-assets.md`.
+
+### 2026-12-18 · FL via Claude (sound pass, branch `feature/furniture-search`)
+
+New recordings under `StreamingAssets/Audio`, and sounds for what was silent (mutants, footsteps, knife/punch,
+reload, pain, lures, ambience). **Shared files changed:** `Audio.json` (new `soundscape` block, `audibleMetres` per
+recording, `Ricochet` cue renamed `BulletMiss`, 18 new cues). Code: `AudioInstaller` wires new sound emitters;
+`SurvivorGear`, `StealthOrders`, `MutantDirector` gained events, `CombatUnit.IsOnFoot`,
+`CombatInstaller.IsIndoors`. No scene, prefab or ProjectSettings change. After FL listened: the wind loop is removed,
+sound ranges are much shorter (`silentDistanceMetres` 45) and the far-off noises are muted (`DistantNoise` volume 0).

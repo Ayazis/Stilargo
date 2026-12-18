@@ -1,5 +1,6 @@
 using System;
 using Stilargo.Core.Fortification;
+using Stilargo.Core.Fog;
 using Stilargo.Core.Hud;
 using Stilargo.Core.Performance;
 using Stilargo.Gameplay.Audio;
@@ -76,23 +77,19 @@ namespace Stilargo.UI.Hud
             if (_combat.HouseSearch != null)
             {
                 var roomSearch = new RoomSearchMenu(_combat.SelectionController.Selection, _combat.HouseSearch)
-                    .WithDirections(_combat.OpeningInterior, (cell, level) => _world.StartHouse.Frame.CellCentre(cell, level).ToNumerics());
+                    .WithDirections(_combat.OpeningInterior, (cell, level) => _world.StartHouse.Frame.CellCentre(cell, level).ToNumerics())
+                    .WithSight(point => _world.StartHouse.ViewedFloor == _world.StartHouse.Frame.FloorOf(point.ToUnity())
+                        && _world.VisibilityGrid.IsVisible(new WorldPoint(point.X, point.Y, point.Z)));
                 content = content.WithRoomSearch(roomSearch);
             }
 
             var pauseMenu = new PauseMenu(_world.Wallet, new ApplicationQuitter());
-            _view.UseStealthOrders(_combat.StealthOrders);
+            _view.UseStealthOrders(_combat.StealthOrders, _combat.GearMenu);
             _view.Construct(content, context.PlayerInput, pauseMenu);
             _view.ShowHealthBars(_combat.HealthBars, _combat.Camera);
             if (content.RoomSearchMenu != null)
             {
-                _view.ShowRoomSearch(_combat.Camera, room =>
-                {
-                    var floor = _combat.OpeningInterior.LayoutOf(room.Floor);
-                    return _world.StartHouse.ViewedFloor == floor.Index
-                        ? _world.StartHouse.Frame.AreaCentre(floor.Rooms[room.Number - 1].Area, floor.Index)
-                        : (Vector3?)null;
-                });
+                _view.ShowRoomSearch(_combat.Camera, context.Config.StartHouseLook);
             }
             _view.UseClickSound(_audio.Sounds);
             _combat.SelectionController.UseUiPointerBlocker(_view);

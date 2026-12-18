@@ -39,14 +39,15 @@ namespace Stilargo.Tests.EditMode.Hud
             selection.Add(new[] { _unit });
             var combat = new UnitCombat(new Weapon(new WeaponSettings(1f, 1f, 1f)), new NearestTargetPriority(), new CombatAwareness(5f));
             var units = new Dictionary<ISelectable, UnitCombat> { { _unit, combat } };
-            _search = new HouseSearch(_interior.Building, new CaptureSettings(), new FakeRandomSource(0.5f))
+            _search = new HouseSearch(new CaptureSettings(), new FakeRandomSource(0.5f))
+                .Stock(_interior, new StartHouseSettings(), Point)
                 .Watch(units, unit => _room, new Wallet());
             _menu = new RoomSearchMenu(selection, _search).WithDirections(_interior, Point);
         }
 
         private static Vector3 Point(GridPosition cell, int level)
         {
-            return new Vector3(cell.X, level, cell.Y);
+            return new Vector3(cell.X, level, cell.Y) * StartHouseSettings.DefaultCellMetres;
         }
 
         [Test]
@@ -76,15 +77,28 @@ namespace Stilargo.Tests.EditMode.Hud
         }
 
         [Test]
+        public void YouCanLeaveAContainerBehindWithoutSearchingTheRoom()
+        {
+            RoomRoute next = _menu.NextRoom;
+            Assert.NotNull(next);
+            Assert.AreNotEqual(Point(_interior.TargetOf(_room), 0), next.Destination);
+            _menu.Go(next);
+            Assert.AreEqual(next.Destination, _unit.FakeOrders.MoveTargets.Single());
+            Assert.AreEqual(0, _search.RoomsSearched);
+            Assert.IsTrue(_search.IsAvailable(_room));
+        }
+
+        [Test]
         public void NextRoomLeadsToUnsearchedWalkableCellsOnThisFloorUntilItIsClear()
         {
-            Assert.IsNull(_menu.NextRoom);
             InteriorFloor floor = _interior.Building.Floors[0];
             for (int count = 1; count <= floor.Rooms.Count; count++)
             {
-                _menu.Search();
-                Assert.IsNull(_menu.Up);
-                _search.Tick(10f);
+                foreach (SearchContainer item in _menu.Room.Containers)
+                {
+                    _unit.Position = item.Approach;
+                    _menu.Interact(item);
+                }
                 Assert.AreEqual(count, _search.SearchedOn(floor));
                 if (count < floor.Rooms.Count)
                 {
@@ -92,9 +106,10 @@ namespace Stilargo.Tests.EditMode.Hud
                     Assert.NotNull(route);
                     Assert.AreEqual(0, route.Destination.Y);
                     StringAssert.Contains(floor.Name, route.Label);
-                    GridPosition target = new GridPosition((int)route.Destination.X, (int)route.Destination.Z);
+                    Vector3 cell = route.Destination / StartHouseSettings.DefaultCellMetres;
+                    GridPosition target = new GridPosition((int)cell.X, (int)cell.Z);
                     _room = _interior.RoomAt(0, target);
-                    Assert.IsTrue(_menu.CanSearch);
+                    Assert.IsTrue(_menu.CanAct);
                 }
             }
 

@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Stilargo.Core.Audio;
-using Stilargo.Core.Capture;
+using Stilargo.Core.Interiors.Layout;
 using Stilargo.Core.Hud;
 using Stilargo.Core.Input;
 using Stilargo.Gameplay.Combat;
@@ -26,9 +26,12 @@ namespace Stilargo.UI.Hud
         private HudContent _content;
         private Gameplay.Orders.StealthOrders _stealth;
 
-        public void UseStealthOrders(Gameplay.Orders.StealthOrders orders)
+        private GearMenu _gear;
+
+        public void UseStealthOrders(Gameplay.Orders.StealthOrders orders, GearMenu gear)
         {
             _stealth = orders ?? throw new ArgumentNullException(nameof(orders));
+            _gear = gear ?? throw new ArgumentNullException(nameof(gear));
         }
 
         private HudStyle _style;
@@ -91,10 +94,10 @@ namespace Stilargo.UI.Hud
             _root.Insert(0, _healthBars);
         }
 
-        public void ShowRoomSearch(Camera camera, Func<RoomSearch, Vector3?> roomAnchor)
+        public void ShowRoomSearch(Camera camera, StartHouseLook look)
         {
             _roomCamera = camera != null ? camera : throw new ArgumentNullException(nameof(camera));
-            _roomSearch = new RoomSearchPanel(_style, _content.RoomSearchMenu, roomAnchor);
+            _roomSearch = new RoomSearchPanel(_style, _content.RoomSearchMenu, look);
             _root.Insert(0, _roomSearch);
             _panelRefreshes.Add(_roomSearch.Refresh);
         }
@@ -250,6 +253,12 @@ namespace Stilargo.UI.Hud
         {
             VisualElement column = CreateColumn(_content.Settings.RightColumnWidthPixels);
             VisualElement top = CreateBox(FlexDirection.Column);
+            if (_gear != null)
+            {
+                var gear = new GearPanel(_style, _gear, _stealth);
+                AddPanel(top, gear, gear.Refresh);
+            }
+
             if (_content.BuildingReport != null)
             {
                 var buildingPanel = new BuildingPanel(_style, _content.FortifyMenu, _content.BuildingReport);

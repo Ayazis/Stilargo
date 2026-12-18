@@ -37,11 +37,18 @@ namespace Stilargo.Core.Interiors.Layout
             {
                 int wanted = _random.Next(_settings.MinFurniturePerRoom, _settings.MaxFurniturePerRoom + 1);
                 int added = 0;
+                bool isStart = floor.Index == 0 && room == floor.Rooms.Last();
                 for (int attempt = 0; attempt < wanted * AttemptsPerPiece && added < wanted; attempt++)
                 {
                     FurniturePiece candidate = Candidate(room.Area);
                     if (Fits(candidate.Area, placed, keepClear) && KeepsFloorReachable(floor, placed.Append(candidate).ToList(), reachFrom))
                     {
+                        // Teach the quiet and forced routes without changing footprints or consuming extra random rolls.
+                        if (isStart && added < 2 && _settings.TallFurnitureShare > 0f && _settings.TallFurnitureShare < 1f)
+                        {
+                            candidate = new FurniturePiece(candidate.Area, added == 0 ? FurnitureHeight.Tall : FurnitureHeight.Low);
+                        }
+
                         placed.Add(candidate);
                         added++;
                     }
@@ -54,7 +61,7 @@ namespace Stilargo.Core.Interiors.Layout
         private FurniturePiece Candidate(GridRect room)
         {
             int along = _random.Next(_settings.MinFurnitureCells, _settings.MaxFurnitureCells + 1);
-            int deep = _random.Next(_settings.MinFurnitureCells, _settings.MaxFurnitureCells + 1);
+            int deep = _random.Next(_settings.MinFurnitureDepthCells, _settings.MaxFurnitureDepthCells + 1);
             FurnitureHeight height = _random.NextDouble() < _settings.TallFurnitureShare ? FurnitureHeight.Tall : FurnitureHeight.Low;
             int side = _random.Next(SideCount);
             bool isAlongX = side < 2;

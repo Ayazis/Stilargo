@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Stilargo.Core.Interiors.Layout;
 using UnityEngine;
 
 namespace Stilargo.Gameplay.Interiors
@@ -29,6 +30,8 @@ namespace Stilargo.Gameplay.Interiors
             }
         }
 
+        private readonly Dictionary<FurniturePiece, FurnitureRig> _furniture = new Dictionary<FurniturePiece, FurnitureRig>();
+
         /// <summary>The object every part of the house hangs under.</summary>
         public Transform Root { get; }
 
@@ -39,6 +42,16 @@ namespace Stilargo.Gameplay.Interiors
         public void Add(int level, GameObject part)
         {
             _levels[level].Add(part ?? throw new ArgumentNullException(nameof(part)));
+        }
+
+        public void AddFurniture(FurniturePiece piece, FurnitureRig rig)
+        {
+            _furniture.Add(piece, rig);
+        }
+
+        public bool TryGetFurniture(FurniturePiece piece, out FurnitureRig rig)
+        {
+            return _furniture.TryGetValue(piece, out rig);
         }
 
         public void AddOuterWall(CutawayWall wall)
@@ -54,8 +67,15 @@ namespace Stilargo.Gameplay.Interiors
                 bool isShown = level <= highestShown;
                 foreach (GameObject part in _levels[level])
                 {
-                    part.GetComponent<Renderer>().enabled = isShown;
-                    part.GetComponent<Collider>().enabled = isShown;
+                    foreach (Renderer renderer in part.GetComponentsInChildren<Renderer>(true))
+                    {
+                        renderer.enabled = isShown;
+                    }
+
+                    foreach (Collider collider in part.GetComponentsInChildren<Collider>(true))
+                    {
+                        collider.enabled = isShown;
+                    }
                 }
             }
         }

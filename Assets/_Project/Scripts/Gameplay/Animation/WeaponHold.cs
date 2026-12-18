@@ -27,6 +27,10 @@ namespace Stilargo.Gameplay.Animation
 
         // Hands closer than this give no usable barrel direction, so the body's facing is used instead.
         private const float MinHandSpanMetres = 0.05f;
+        private static readonly Vector3 PistolMuzzle = new Vector3(0f, 0.052f, 0.156f);
+        private const float ReloadTilt = 22f;
+        private const float KnifeRestPitch = 42f;
+        private const float KnifeSwingDegrees = 65f;
 
         [SerializeField] private Transform _rifle;
         [SerializeField] private Transform _muzzle;
@@ -48,9 +52,16 @@ namespace Stilargo.Gameplay.Animation
         private IAim _aim;
         private float _flashRemaining;
         private bool _isSubscribed;
+        private SoldierActions _actions;
+        private Transform _rifleModel;
+        private Vector3 _rifleMuzzle;
+        private MeshFilter _sidearm;
+        private Mesh _pistol;
+        private Mesh _knife;
 
         /// <summary>The barrel tip, where tracers start.</summary>
         public Transform Muzzle => _muzzle;
+        internal Material PropMaterial { get; private set; }
 
         private bool IsConstructed => _combat != null;
 
@@ -78,6 +89,43 @@ namespace Stilargo.Gameplay.Animation
             _flash.SetActive(false);
         }
 
+        private void CreateSidearms()
+        {
+            foreach (Transform child in _rifle)
+            {
+                if (child != _muzzle)
+                {
+                    _rifleModel = child;
+                    break;
+                }
+            }
+
+            _rifleMuzzle = _muzzle.localPosition;
+            _pistol = SidearmMesh.Pistol();
+            _knife = SidearmMesh.Knife();
+            var model = new GameObject("Sidearm");
+            model.transform.SetParent(_rifle, false);
+            model.layer = _rifle.gameObject.layer;
+            _sidearm = model.AddComponent<MeshFilter>();
+            PropMaterial = _rifleModel.GetComponentInChildren<MeshRenderer>(true).sharedMaterial;
+            model.AddComponent<MeshRenderer>().sharedMaterial = PropMaterial;
+            model.SetActive(false);
+        }
+
+        private void OnDestroy()
+        {
+            if (_sidearm != null)
+            {
+                Destroy(_sidearm.gameObject);
+            }
+
+            if (_pistol != null)
+            {
+                Destroy(_pistol);
+                Destroy(_knife);
+            }
+        }
+
         private void OnEnable()
         {
             Subscribe();
@@ -89,7 +137,7 @@ namespace Stilargo.Gameplay.Animation
             _flash.SetActive(false);
         }
 
-        public void Construct(UnitCombat combat, IAim aim)
+        public void Construct(UnitCombat combat, IAim aim, SoldierActions actions)
         {
             if (IsConstructed)
             {
@@ -98,34 +146,87 @@ namespace Stilargo.Gameplay.Animation
 
             _aim = aim ?? throw new ArgumentNullException(nameof(aim));
             _combat = combat ?? throw new ArgumentNullException(nameof(combat));
+            _actions = actions;
+            if (_actions != null)
+            {
+                CreateSidearms();
+            }
             Subscribe();
         }
 
         private void LateUpdate()
         {
-            if (IsConstructed && _rifle.gameObject.activeSelf != _combat.IsArmed)
+            if (IsConstructed)
             {
-                _rifle.gameObject.SetActive(_combat.IsArmed);
+                ShowEquipment();
             }
 
+            _recoil.Tick(Time.deltaTime);
+            UpdateFlash();
             if (!_rifle.gameObject.activeSelf)
             {
                 return;
             }
 
-            _recoil.Tick(Time.deltaTime);
             HoldInHands();
-            UpdateFlash();
+        }
+
+        private void ShowEquipment()
+        {
+            SoldierActions action = _actions;
+            bool visible = action == null ? _combat.IsArmed : action.ShowsGun || action.ShowsKnife;
+            if (_rifle.gameObject.activeSelf != visible)
+            {
+                _rifle.gameObject.SetActive(visible);
+            }
+
+            if (action == null || !visible)
+            {
+                return;
+            }
+
+            bool sidearm = action.ShowsKnife || action.IsPistol;
+            if (_sidearm.gameObject.activeSelf != sidearm)
+            {
+                _rifleModel.gameObject.SetActive(!sidearm);
+                _sidearm.gameObject.SetActive(sidearm);
+                _muzzle.localPosition = sidearm ? PistolMuzzle : _rifleMuzzle;
+            }
+
+            if (sidearm)
+            {
+                _sidearm.sharedMesh = action.ShowsKnife ? _knife : _pistol;
+            }
         }
 
         private void HoldInHands()
         {
-            Vector3 barrel = AimedDirection(BarrelDirection());
+            Vector3 barrel = HeldDirection();
             Quaternion hold = Quaternion.LookRotation(barrel, transform.up) * Quaternion.Euler(_holdRotationDegrees);
             float kick = _recoil.Amount;
             Quaternion recoilPitch = Quaternion.Euler(-_recoilPitchDegrees * kick, 0f, 0f);
             _rifle.rotation = hold * recoilPitch;
             _rifle.position = _rightHand.position + (hold * _gripOffsetMetres) - (barrel * (_recoilMetres * kick));
+        }
+
+        private Vector3 HeldDirection()
+        {
+            SoldierActions action = _actions;
+            if (action != null && action.ShowsKnife)
+            {
+                float swing = action.Current == HandAction.Slash ? (action.Progress * 2f - 1f) * KnifeSwingDegrees : 0f;
+                float pitch = action.Current == HandAction.Slash ? 0f : KnifeRestPitch;
+                return transform.rotation * Quaternion.Euler(pitch, -swing, 0f) * Vector3.forward;
+            }
+
+            if (action != null && _combat.Gear.IsReloading)
+            {
+                // The support hand leaves the gun to change magazines.
+                float raise = Mathf.Sin(Mathf.PI * action.Progress);
+                return Quaternion.AngleAxis(-ReloadTilt * raise, transform.right) * transform.forward;
+            }
+
+            return AimedDirection(action != null && action.IsPistol ? transform.forward : BarrelDirection());
         }
 
         private Vector3 BarrelDirection()
