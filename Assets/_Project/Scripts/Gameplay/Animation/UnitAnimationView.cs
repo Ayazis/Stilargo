@@ -29,6 +29,7 @@ namespace Stilargo.Gameplay.Animation
         private const float GestureFadeSeconds = 0.09f;
         private const float CrouchSpeedMetresPerSecond = 1f;
         private const float SneakThreshold = 0.08f;
+        private const int LocomotionLayer = 0;
 
         // Outside this range a sped-up or slowed-down run looks wrong, so the feet slip a little instead.
         private const float MinRunPlaybackRate = 0.4f;
@@ -56,12 +57,15 @@ namespace Stilargo.Gameplay.Animation
         private UnitPosePicker _picker;
         private UnitCombat _combat;
         private StrideBlend _stride;
+        private readonly FootstepCycle _footsteps = new FootstepCycle();
         private float _lastShotTime = float.NegativeInfinity;
         private string _stateName = UnitPose.Idle.ToString();
         private bool _isSubscribed;
         private string _upperState;
 
         public SoldierActions Actions { get; private set; }
+
+        public event Action FootPlanted;
 
         /// <summary>The avatar that is seen; it stays behind as a body when the unit dies.</summary>
         public Transform Body => _animator.transform;
@@ -85,6 +89,7 @@ namespace Stilargo.Gameplay.Animation
         {
             Unsubscribe();
             Actions?.Clear();
+            _footsteps.Reset();
             _upperState = null;
             _stateName = null;
         }
@@ -149,7 +154,30 @@ namespace Stilargo.Gameplay.Animation
             }
 
             _stateName = stateName;
-            _animator.CrossFadeInFixedTime(stateName, _crossFadeSeconds, 0);
+            _animator.CrossFadeInFixedTime(stateName, _crossFadeSeconds, LocomotionLayer);
+        }
+
+        private void LateUpdate()
+        {
+            if (FootPlanted == null || _stateName != nameof(UnitPose.Run) || !_animator.isInitialized)
+            {
+                _footsteps.Reset();
+                return;
+            }
+
+            AnimatorStateInfo gait = _animator.IsInTransition(LocomotionLayer)
+                ? _animator.GetNextAnimatorStateInfo(LocomotionLayer)
+                : _animator.GetCurrentAnimatorStateInfo(LocomotionLayer);
+            if (!gait.IsName(nameof(UnitPose.Run)))
+            {
+                return;
+            }
+
+            int plants = _footsteps.Advance(gait.normalizedTime);
+            for (int plant = 0; plant < plants; plant++)
+            {
+                FootPlanted?.Invoke();
+            }
         }
 
         // Plays the run as fast as the unit really moves, so its feet stay planted instead of gliding.

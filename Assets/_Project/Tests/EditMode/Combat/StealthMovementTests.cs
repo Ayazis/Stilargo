@@ -30,7 +30,8 @@ namespace Stilargo.Tests.EditMode.Combat
             movement.Choose(Posture.Prone);
             Assert.Less(movement.SpeedMultiplier(3f), crouchedSpeed);
             Assert.Less(movement.VisibilityMultiplier, crouchedVisibility);
-            Assert.Less(movement.Footsteps(1f, 1.4f), crouchedNoise);
+            Assert.AreEqual(0f, crouchedNoise);
+            Assert.Greater(movement.Footsteps(1f, 1.4f), 0f);
             Assert.AreEqual(0f, movement.Footsteps(0f, 1.4f));
         }
 
@@ -39,6 +40,7 @@ namespace Stilargo.Tests.EditMode.Combat
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => new StartHouseSettings().WithRifleChance(float.NaN));
             Assert.Throws<ArgumentOutOfRangeException>(() => new StealthSettings().WithCrouch(2f, 1f, 1f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new StealthSettings().WithCrouch(1f, 1f, -1f));
             Assert.Throws<ArgumentOutOfRangeException>(() => new StealthSettings().WithProne(0f, 1f, 1f));
             Assert.Throws<ArgumentOutOfRangeException>(() => new StealthSettings().WithDistraction(1f, 1f, -1f));
         }

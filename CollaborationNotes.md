@@ -1069,3 +1069,24 @@ recording, `Ricochet` cue renamed `BulletMiss`, 18 new cues). Code: `AudioInstal
 `SurvivorGear`, `StealthOrders`, `MutantDirector` gained events, `CombatUnit.IsOnFoot`,
 `CombatInstaller.IsIndoors`. No scene, prefab or ProjectSettings change. After FL listened: the wind loop is removed,
 sound ranges are much shorter (`silentDistanceMetres` 45) and the far-off noises are muted (`DistantNoise` volume 0).
+
+### 2026-12-19 · Codex (starter-house shell, branch `feature/start-house-visuals`)
+
+The starter house reuses House 1's modeled tile roof and window kit, with weathered brick, stone plinths, damaged
+interior plaster and wood stairs. The models follow the seeded layout and cutaway. They are excluded from the
+NavMesh bake, which still uses the original shell. `World.prefab` adds `_startHouseShell` through **Stilargo → Rebuild
+Start House Shell**. The EditMode asmdef references Gameplay for the shell and cutaway checks. No scene or
+ProjectSettings changes. This branch is based on `feature/doors`.
+
+### 2026-12-19 · Codex (soldier footsteps, branch `feature/start-house-visuals`)
+
+`UnitAnimationView.FootPlanted` times standing footsteps to both contacts in the walk and jog loops.
+`Audio.json` lowers indoor and outdoor soldier step volume from 0.35 to 0.18.
+`Combat.json` gives crouched movement zero footstep range for mutant hearing and the HUD.
+
+### 2026-12-19 · Codex (starter ruin, branch `feature/start-house-visuals`)
+
+`World.prefab` now references the modular starter ruin. Run Blender on `Tools/Art/build_start_house_shell.py`
+then **Stilargo → Rebuild Start House Shell** to regenerate it. The roof, balcony, frame remnants and foliage use
+the House 1 ruin kit. Unity updated the painted plaster texture import settings. The original boxes still handle
+navigation and clicks. No scene, Build Settings or ProjectSettings changes.

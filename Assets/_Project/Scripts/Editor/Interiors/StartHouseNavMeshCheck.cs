@@ -64,8 +64,10 @@ namespace Stilargo.Editor.Interiors
             var frame = new StartHouseFrame(Vector3.zero, config.StartHouse);
             var surface = new GameObject("NavMeshCheck").AddComponent<NavMeshSurface>();
             surface.collectObjects = CollectObjects.Children;
+            CitySpawner spawner = ShippedCitySpawner();
             new StartHouseBuilder(config.StartHouseLook, new StartHouseMaterials(config.StartHouseLook))
-                .WithFurniture(ShippedFurniture())
+                .WithFurniture(spawner.Furniture)
+                .WithShell(spawner.StartHouseShell)
                 .Build(layout, frame, surface.transform);
             Physics.SyncTransforms();
             surface.BuildNavMesh();
@@ -95,7 +97,7 @@ namespace Stilargo.Editor.Interiors
         }
 
         // The check runs with the models the game ships, so their footprints are what gets baked.
-        private static FurnitureModels ShippedFurniture()
+        private static CitySpawner ShippedCitySpawner()
         {
             var world = AssetDatabase.LoadAssetAtPath<GameObject>(WorldPrefabBuilder.PrefabPath);
             if (world == null)
@@ -103,7 +105,7 @@ namespace Stilargo.Editor.Interiors
                 throw new InvalidOperationException($"No {WorldPrefabBuilder.PrefabPath}. Run Stilargo → Build World Prefab.");
             }
 
-            return world.GetComponentInChildren<CitySpawner>().Furniture;
+            return world.GetComponentInChildren<CitySpawner>();
         }
 
         private static int CountWalkableFurniture(FloorLayout floor, StartHouseFrame frame)

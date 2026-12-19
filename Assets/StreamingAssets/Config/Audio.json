@@ -78,13 +78,13 @@
         },
         {
             "cue": "FootstepOutdoor",
-            "volume": 0.35,
+            "volume": 0.18,
             "audibleMetres": 14,
             "closeFiles": ["Footsteps/outdoor_01.ogg", "Footsteps/outdoor_02.ogg", "Footsteps/outdoor_03.ogg", "Footsteps/outdoor_04.ogg", "Footsteps/outdoor_05.ogg", "Footsteps/outdoor_06.ogg", "Footsteps/outdoor_07.ogg", "Footsteps/outdoor_08.ogg"]
         },
         {
             "cue": "FootstepIndoor",
-            "volume": 0.35,
+            "volume": 0.18,
             "audibleMetres": 14,
             "closeFiles": ["Footsteps/indoor_01.ogg", "Footsteps/indoor_02.ogg", "Footsteps/indoor_03.ogg", "Footsteps/indoor_04.ogg", "Footsteps/indoor_05.ogg", "Footsteps/indoor_06.ogg", "Footsteps/indoor_07.ogg", "Footsteps/indoor_08.ogg"]
         },

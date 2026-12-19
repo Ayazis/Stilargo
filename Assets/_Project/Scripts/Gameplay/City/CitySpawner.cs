@@ -42,6 +42,7 @@ namespace Stilargo.Gameplay.City
         [SerializeField] private PropModels _propModels = new PropModels();
         [SerializeField] private FurnitureModels _furnitureModels = new FurnitureModels();
         [SerializeField] private DoorModels _doorModels = new DoorModels();
+        [SerializeField] private StartHouseShell _startHouseShell = new StartHouseShell();
         [SerializeField] private float _entryMarkerOffsetCells = 3f;
 
         private NavMeshSurface _navMeshSurface;
@@ -80,6 +81,8 @@ namespace Stilargo.Gameplay.City
 
         /// <summary>The searchable furniture and loot of the start house.</summary>
         public FurnitureModels Furniture => _furnitureModels;
+
+        public StartHouseShell StartHouseShell => _startHouseShell;
 
         /// <summary>The spawned showcase house, the assets plan's test house; null before the city is built.</summary>
         public GameObject ShowcaseBuilding { get; private set; }
@@ -274,7 +277,7 @@ namespace Stilargo.Gameplay.City
             _ivy.Dress(ShowcaseBuilding, BuildingVariationSettings.SeedFor(frame.Plot.Area.Min));
         }
 
-        // The walkable grey-box start house stands alone on its own patch of ground; it is part of the NavMesh bake.
+        // The walkable start house stands alone on its own patch of ground; it is part of the NavMesh bake.
         private void SpawnStartHouse(StartHouseBlueprint blueprint, StartHouseSite site, float cellSize)
         {
             StartHouseSettings settings = blueprint.Settings;
@@ -290,7 +293,10 @@ namespace Stilargo.Gameplay.City
             pad.transform.localScale = new Vector3(settings.WidthMetres + margin, _groundThickness, settings.DepthMetres + margin);
             var root = new GameObject("StartHouse").transform;
             root.SetParent(transform, false);
-            var builder = new StartHouseBuilder(blueprint.Look, new StartHouseMaterials(blueprint.Look)).WithFurniture(_furnitureModels).WithDoors(_doorModels);
+            var builder = new StartHouseBuilder(blueprint.Look, new StartHouseMaterials(blueprint.Look))
+                .WithFurniture(_furnitureModels)
+                .WithDoors(_doorModels)
+                .WithShell(_startHouseShell);
             StartHouse = new StartHouse(blueprint.Layout, frame, builder.Build(blueprint.Layout, frame, root));
         }
 

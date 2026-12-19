@@ -1,6 +1,7 @@
 using System;
 using Stilargo.Core.Audio;
 using Stilargo.Core.Combat;
+using Stilargo.Gameplay.Animation;
 using Stilargo.Gameplay.Combat;
 using UnityEngine;
 
@@ -10,6 +11,7 @@ namespace Stilargo.Gameplay.Audio
     public sealed class UnitSoundEmitter : MonoBehaviour
     {
         private CombatUnit _unit;
+        private UnitAnimationView _animation;
         private UnitSoundSetup _setup;
         private StrideCounter _stride;
         private Vector3 _lastPosition;
@@ -20,6 +22,11 @@ namespace Stilargo.Gameplay.Audio
         private bool IsConstructed => _unit != null;
 
         private bool HoldsPistol => _unit.Combat.Gear != null && _unit.Combat.Gear.Equipped == Equipment.Pistol;
+
+        private void Awake()
+        {
+            _animation = GetComponent<UnitAnimationView>();
+        }
 
         public void Construct(CombatUnit unit, UnitSoundSetup setup)
         {
@@ -53,29 +60,30 @@ namespace Stilargo.Gameplay.Audio
                 return;
             }
 
-            ListenForSteps();
+            ListenForProneSteps();
             ListenForPain();
         }
 
-        private void ListenForSteps()
+        private void ListenForProneSteps()
         {
             Vector3 position = transform.position;
             float walked = Vector3.Distance(position, _lastPosition);
             _lastPosition = position;
-            if (_unit.IsOnFoot && _stride.Walk(walked))
+            if (_unit.IsOnFoot && _unit.Combat.Movement.Current == Posture.Prone && _stride.Walk(walked))
             {
-                _setup.Sounds.PlayAt(StepCue(), _unit.Position);
+                _setup.Sounds.PlayAt(SoundCue.FootstepSneak, _unit.Position);
             }
         }
 
-        private SoundCue StepCue()
+        private void OnFootPlanted()
         {
-            if (_unit.Combat.Movement.IsSneaking)
+            if (!_unit.IsOnFoot || _unit.Combat.Movement.Current != Posture.Standing)
             {
-                return SoundCue.FootstepSneak;
+                return;
             }
 
-            return _setup.IsIndoors(transform.position) ? SoundCue.FootstepIndoor : SoundCue.FootstepOutdoor;
+            SoundCue cue = _setup.IsIndoors(transform.position) ? SoundCue.FootstepIndoor : SoundCue.FootstepOutdoor;
+            _setup.Sounds.PlayAt(cue, _unit.Position);
         }
 
         private void ListenForPain()
@@ -97,11 +105,12 @@ namespace Stilargo.Gameplay.Audio
 
         private void Subscribe()
         {
-            if (!IsConstructed || _isSubscribed)
+            if (!IsConstructed || !isActiveAndEnabled || _isSubscribed)
             {
                 return;
             }
 
+            _animation.FootPlanted += OnFootPlanted;
             _unit.Combat.Fired += OnShotHit;
             _unit.Combat.Missed += OnShotMissed;
             _unit.Combat.Struck += OnStruck;
@@ -123,6 +132,7 @@ namespace Stilargo.Gameplay.Audio
                 return;
             }
 
+            _animation.FootPlanted -= OnFootPlanted;
             _unit.Combat.Fired -= OnShotHit;
             _unit.Combat.Missed -= OnShotMissed;
             _unit.Combat.Struck -= OnStruck;
