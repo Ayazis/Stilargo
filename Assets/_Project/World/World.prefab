@@ -506,4 +506,12 @@ MonoBehaviour:
     _cash: {fileID: 3281428491580505143, guid: 15a79f65320517441ada02c6bb70a578, type: 3}
     _rifle: {fileID: 5647033258062612984, guid: dc224482951dcd94cb627ce49e5c0ce8, type: 3}
     _floor: {fileID: 2100000, guid: af329f531f2b41849be0e3dc39b00a90, type: 2}
+  _doorModels:
+    _doors:
+    - _side: 0
+      _widthCells: 3
+      _prefab: {fileID: 5930930290734536502, guid: fbaf08e3b4f17f24f828a6b129980362, type: 3}
+    - _side: 1
+      _widthCells: 3
+      _prefab: {fileID: 651520939064364503, guid: 88351888cf2889448b9fbf7518268f13, type: 3}
   _entryMarkerOffsetCells: 3

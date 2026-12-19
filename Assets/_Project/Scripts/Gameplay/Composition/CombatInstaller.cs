@@ -8,6 +8,7 @@ using Stilargo.Core.Fortification;
 using Stilargo.Core.Injuries;
 using Stilargo.Core.Hud;
 using Stilargo.Core.Interiors;
+using Stilargo.Core.Interiors.Doors;
 using Stilargo.Core.Interiors.Layout;
 using Stilargo.Core.Mutants;
 using Stilargo.Core.Rendering;
@@ -85,11 +86,21 @@ namespace Stilargo.Gameplay.Composition
         private TeamShelters _playerShelters;
         private TeamShelters _enemyShelters;
         private GunfireHearing _hearing;
+        private DoorsOnTheWay _doorsOnTheWay;
         private readonly Dictionary<ISelectable, ICasualtyCarrier> _carrierByUnit = new Dictionary<ISelectable, ICasualtyCarrier>();
 
         public SelectionController SelectionController => _selectionController;
 
         public HouseSearch HouseSearch { get; private set; }
+
+        /// <summary>The start house's doors; null when the match has none (AI vs AI).</summary>
+        public HouseDoors Doors => _world.Doors;
+
+        /// <summary>A mutant's blow on a shut door, once per bash interval.</summary>
+        public event Action<System.Numerics.Vector3> DoorBashed;
+
+        /// <summary>Opening, closing and barricading the start house's doors; null without the opening (AI vs AI).</summary>
+        public DoorActions DoorActions { get; private set; }
 
         public WalkableInterior OpeningInterior { get; private set; }
 
@@ -239,6 +250,7 @@ namespace Stilargo.Gameplay.Composition
             _vision = context.Config.Vision;
             _stealth = combat.Stealth;
             _gear = context.Config.AiVsAi.IsEnabled ? null : combat.Gear;
+            OpenDoorsOnTheWay();
             foreach (SelectableUnit unit in _units)
             {
                 CombatUnit startingUnit = AddPlayerUnit(roster, unit);
@@ -307,10 +319,39 @@ namespace Stilargo.Gameplay.Composition
                 .WithSight(new FogSightLine(_world.VisibilityGrid, mutants.EyeHeightMetres), new GarrisonShelters());
             Mutants = gameObject.AddComponent<MutantDirector>();
             Mutants.Construct(new MutantSpawnSetup(mutants, _injuries, humans), world);
+            if (_world.Doors != null)
+            {
+                Mutants.Spawned += LetBashDoors;
+            }
+
             if (_startHouseCutaway != null)
             {
                 Mutants.GuardHouse(_world.StartHouse);
             }
+        }
+
+        // Player soldiers, recruits included, open shut doors in their way. Mutants exist later, so the noise looks them up then.
+        private void OpenDoorsOnTheWay()
+        {
+            if (_world.Doors == null)
+            {
+                return;
+            }
+
+            StartHouseFrame frame = _world.StartHouse.Frame;
+            _doorsOnTheWay = new DoorsOnTheWay(_world.Doors, point => frame.FloorOf(WorldVectorConversion.ToUnity(point)));
+            _doorsOnTheWay.NoiseMade += (point, radius) => Mutants.MakeNoise(point, radius);
+        }
+
+        private void LetBashDoors(CombatUnit mutant)
+        {
+            mutant.gameObject.AddComponent<DoorBreaker>().Construct(_world.Doors, _world.StartHouse.Frame, OnDoorBashed);
+        }
+
+        private void OnDoorBashed(System.Numerics.Vector3 point, float noiseMetres)
+        {
+            Mutants.MakeNoise(point, noiseMetres);
+            DoorBashed?.Invoke(point);
         }
 
         // Rival shots the player can't see show as a pulse on the map. Added here so the scene needs no regenerating.
@@ -366,6 +407,11 @@ namespace Stilargo.Gameplay.Composition
             CombatUnit combatUnit = ComponentOf<CombatUnit>(unit);
             combatUnit.SetJogSpeedMultiplier(_playerJogSpeed / _playerMoveSpeed);
             roster.AddPlayerUnit(unit, combatUnit, ChildComponentOf<HitEffectView>(unit));
+            if (_doorsOnTheWay != null)
+            {
+                unit.UseWayOpener(_doorsOnTheWay);
+            }
+
             if (_gear != null)
             {
                 combatUnit.Combat.Carry(new SurvivorGear(_gear));
@@ -391,6 +437,7 @@ namespace Stilargo.Gameplay.Composition
             {
                 _roster.TickFirstAid();
                 StealthOrders.Tick(Time.deltaTime);
+                DoorActions?.Tick(Time.deltaTime);
             }
         }
 
@@ -533,8 +580,12 @@ namespace Stilargo.Gameplay.Composition
             HouseSearch = new HouseSearch(config.Capture, new SystemRandomSource())
                 .Stock(OpeningInterior, config.StartHouse, (cell, level) => WorldVectorConversion.ToNumerics(_world.StartHouse.Frame.CellCentre(cell, level)))
                 .WithSupplies(_gear)
+                .WithPlanks(config.Doors)
                 .Watch(_roster.CombatByUnit, OccupiedRoom, _world.Wallet);
             HouseSearch.NoiseMade += Mutants.MakeNoise;
+            var doorways = new DoorwayOccupancy(new[] { _roster.PlayerUnits, _roster.EnemyUnits, LiveMutants });
+            DoorActions = new DoorActions(_world.Doors, _roster.CombatByUnit).WithDoorwayCheck(doorways.IsOccupied);
+            DoorActions.NoiseMade += Mutants.MakeNoise;
             ShowSearching(config);
             _selectionController.Selection.Replace(new[] { _units[0] });
         }

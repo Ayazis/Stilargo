@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Stilargo.Core.Interiors.Doors;
 using Stilargo.Core.Interiors.Layout;
 using UnityEngine;
 
@@ -13,7 +14,7 @@ namespace Stilargo.Gameplay.Interiors
     public sealed class StartHouseParts
     {
         private readonly List<GameObject>[] _levels;
-        private readonly List<CutawayWall> _outerWalls = new List<CutawayWall>();
+        private readonly List<ICutawayPart> _outerWalls = new List<ICutawayPart>();
 
         public StartHouseParts(int floorCount, Transform root)
         {
@@ -31,13 +32,14 @@ namespace Stilargo.Gameplay.Interiors
         }
 
         private readonly Dictionary<FurniturePiece, FurnitureRig> _furniture = new Dictionary<FurniturePiece, FurnitureRig>();
+        private readonly Dictionary<WallPiece, DoorView> _doors = new Dictionary<WallPiece, DoorView>();
 
         /// <summary>The object every part of the house hangs under.</summary>
         public Transform Root { get; }
 
         public int FloorCount => _levels.Length - 1;
 
-        public IReadOnlyList<CutawayWall> OuterWalls => _outerWalls;
+        public IReadOnlyList<ICutawayPart> OuterWalls => _outerWalls;
 
         public void Add(int level, GameObject part)
         {
@@ -54,7 +56,22 @@ namespace Stilargo.Gameplay.Interiors
             return _furniture.TryGetValue(piece, out rig);
         }
 
-        public void AddOuterWall(CutawayWall wall)
+        /// <summary>A door leaf belongs to its floor's level for the cutaway, like the walls around it.</summary>
+        public void AddDoor(WallPiece doorway, DoorView door)
+        {
+            _doors.Add(doorway, door != null ? door : throw new ArgumentNullException(nameof(door)));
+        }
+
+        /// <summary>Lets every door leaf show the door that hangs in its doorway.</summary>
+        public void BindDoors(HouseDoors doors)
+        {
+            foreach (Door door in (doors ?? throw new ArgumentNullException(nameof(doors))).All)
+            {
+                _doors[door.Doorway].Bind(door, doors.Settings);
+            }
+        }
+
+        public void AddOuterWall(ICutawayPart wall)
         {
             _outerWalls.Add(wall ?? throw new ArgumentNullException(nameof(wall)));
         }

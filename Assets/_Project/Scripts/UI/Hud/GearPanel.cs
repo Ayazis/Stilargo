@@ -72,7 +72,8 @@ namespace Stilargo.UI.Hud
                 return;
             }
 
-            _title.text = $"Equipment     ·     Pack {gear.Packed}/{gear.Settings.PackSlots}";
+            string planks = gear.Planks > 0 ? $"     ·     Planks ×{gear.Planks}" : string.Empty;
+            _title.text = $"Equipment     ·     Pack {gear.Packed}/{gear.Settings.PackSlots}{planks}";
             _melee.text = gear.HasKnife ? "Knife" : "Fists";
             _pistol.SetEnabled(gear.HasPistol);
             _rifle.SetEnabled(gear.HasRifle);

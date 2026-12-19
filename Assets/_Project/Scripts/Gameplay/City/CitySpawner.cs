@@ -41,6 +41,7 @@ namespace Stilargo.Gameplay.City
         [SerializeField] private CanalModels _canalModels = new CanalModels();
         [SerializeField] private PropModels _propModels = new PropModels();
         [SerializeField] private FurnitureModels _furnitureModels = new FurnitureModels();
+        [SerializeField] private DoorModels _doorModels = new DoorModels();
         [SerializeField] private float _entryMarkerOffsetCells = 3f;
 
         private NavMeshSurface _navMeshSurface;
@@ -289,7 +290,7 @@ namespace Stilargo.Gameplay.City
             pad.transform.localScale = new Vector3(settings.WidthMetres + margin, _groundThickness, settings.DepthMetres + margin);
             var root = new GameObject("StartHouse").transform;
             root.SetParent(transform, false);
-            var builder = new StartHouseBuilder(blueprint.Look, new StartHouseMaterials(blueprint.Look)).WithFurniture(_furnitureModels);
+            var builder = new StartHouseBuilder(blueprint.Look, new StartHouseMaterials(blueprint.Look)).WithFurniture(_furnitureModels).WithDoors(_doorModels);
             StartHouse = new StartHouse(blueprint.Layout, frame, builder.Build(blueprint.Layout, frame, root));
         }
 

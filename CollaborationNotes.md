@@ -14,6 +14,15 @@ Scratchpad for Ci and FL: heads-ups, shared-file changes, questions and handover
 
 ---
 
+### 2026-12-19 · FL via Claude (start-house doors and barricades, branch `feature/doors`)
+
+- **@both** Every doorway in the start house now has a door (new `Core/Interiors/Doors`, `Doors.json`). Soldiers open and close doors from buttons over the door (`DoorMenu`/`DoorPanel`). A shut door blocks sight and fog through `InteriorSight.WithDoors`, so it also muffles noise for mutants. On the NavMesh a shut door is a carving `NavMeshObstacle` (`DoorView`), so nobody paths through it. Outside doors start shut. Inside doors start open.
+- Mutants can't open doors. A hunting mutant stuck at a shut door with its goal on the other side bashes it (`DoorBasher`, `DoorBreaker` added to every mutant at spawn). The noise draws other mutants. Outside doors can be barricaded from inside with planks, a new `PackItem.Plank` found in chests (`HouseSearch.WithPlanks`). The barricade takes the blows first.
+- **`World.prefab` changes** (the door models are assigned in it). No scene, package, asmdef or project settings changes. Until the models are assigned, doors are grey boxes from `DoorLeafBuilder` with the house's furniture materials.
+- AI vs AI has no doors: `WorldInstaller.Doors` is null and every doorway stays open.
+- Player soldiers open a shut door in their way (`DoorsOnTheWay`). When a path ends short of its destination, `NavMeshOrderDriver` asks its `IWayOpener` to clear the way and repaths two frames later. Rival and mutant drivers have no opener.
+- Door art (`docs/door-art-plan.md`): Blender models from `Tools/Art/build_doors.py`, prefabs with a `DoorRig` from `Editor/World/DoorAssets.cs`. `World.prefab`'s `CitySpawner` gets a new `_doorModels` list (`Stilargo → Build World Prefab`, or just `Stilargo → Rebuild Start House Doors`). A doorway without a model keeps the grey box. Outside doors are now cut down with the cutaway (`ICutawayPart`, `CutawayDoor`). New `Doors.json` key `damagedLookBelowHealthShare`, and photo-tour flag `isDoorShowcase` (`Tools/PhotoTours/StartHouseDoors.json`).
+
 ### 2026-12-18 · Codex (soldier actions, branch `feature/furniture-search`)
 
 - **@both** Regenerate the soldier controller and humanoid clips with `Stilargo → Rebuild Soldier Animations`. The masked upper body uses `ActionProgress` for gestures and reloads. The base layer includes crouched movement. No scene, prefab or project settings changes are required.

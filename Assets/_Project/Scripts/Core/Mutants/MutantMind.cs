@@ -75,6 +75,18 @@ namespace Stilargo.Core.Mutants
             }
         }
 
+        /// <summary>
+        /// Holds the search on <paramref name="point"/> while something keeps the mutant busy there, e.g. bashing a
+        /// shut door towards it; its own noise must not move the search to the door.
+        /// </summary>
+        public void KeepSearching(Vector3 point)
+        {
+            if (!IsChasing)
+            {
+                Remember(point);
+            }
+        }
+
         private void ListenForMovement(Vector3 position)
         {
             float nearest = float.PositiveInfinity;

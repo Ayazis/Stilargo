@@ -8,7 +8,7 @@ namespace Stilargo.Gameplay.Interiors
     /// One box of an outer wall (a wall stretch, a sill or a lintel) that can be cut down to a low stub when it faces
     /// the camera. Cutting scales the box from its bottom; a box wholly above the cut is hidden.
     /// </summary>
-    public sealed class CutawayWall
+    public sealed class CutawayWall : ICutawayPart
     {
         private readonly Transform _part;
         private readonly Renderer _renderer;

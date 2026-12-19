@@ -26,6 +26,12 @@ namespace Stilargo.Core.Audio
         private const int MutantDeathSeed = 167;
         private const int CrowSeed = 173;
         private const int DistantSeed = 179;
+        private const int DoorCloseSeed = 181;
+        private const int DoorBashSeed = 191;
+        private const int DoorBreakSeed = 193;
+        private const int BoardPrySeed = 197;
+        private const int BoardDropSeed = 199;
+        private const int DoorCreakSeed = 211;
         private const float NoteGapSeconds = 0.11f;
         private const float StingerGapSeconds = 0.18f;
         private const float C4 = 261.63f;
@@ -98,6 +104,12 @@ namespace Stilargo.Core.Audio
                 { SoundCue.MutantDeath, new GrowlRecipe(GrowlHertz, GrowlSeconds, MutantDeathSeed) },
                 { SoundCue.Crow, new GrowlRecipe(CreakHertz, SnarlSeconds, CrowSeed) },
                 { SoundCue.DistantNoise, new GrowlRecipe(GrowlHertz, CreakSeconds, DistantSeed) },
+                { SoundCue.DoorOpen, new GrowlRecipe(CreakHertz, CreakSeconds, DoorCreakSeed) },
+                { SoundCue.DoorClose, new ImpactRecipe(DoorCloseSeed) },
+                { SoundCue.DoorBash, new ImpactRecipe(DoorBashSeed) },
+                { SoundCue.DoorBreak, new HammerRecipe(DoorBreakSeed) },
+                { SoundCue.BoardPry, new GrowlRecipe(CreakHertz, CreakSeconds, BoardPrySeed) },
+                { SoundCue.BoardDrop, new ImpactRecipe(BoardDropSeed) },
             };
         }
 

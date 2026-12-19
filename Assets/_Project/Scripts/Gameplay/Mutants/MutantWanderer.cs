@@ -62,6 +62,12 @@ namespace Stilargo.Gameplay.Mutants
             _tint = new MaterialPropertyBlock();
         }
 
+        /// <summary>Walks to the search point again, e.g. once a door that stood in the way gives.</summary>
+        public void Repath()
+        {
+            _investigating = null;
+        }
+
         public void Hear(System.Numerics.Vector3 point, float radiusMetres)
         {
             if (_unit != null && _unit.IsAlive)

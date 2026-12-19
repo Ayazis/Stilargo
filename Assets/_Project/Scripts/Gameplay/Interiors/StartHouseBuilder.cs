@@ -25,6 +25,7 @@ namespace Stilargo.Gameplay.Interiors
         private Transform _root;
         private StartHouseParts _parts;
         private FurnitureModels _furniture = new FurnitureModels();
+        private DoorModels _doors = new DoorModels();
 
         public StartHouseBuilder(StartHouseLook look, StartHouseMaterials materials)
         {
@@ -36,6 +37,13 @@ namespace Stilargo.Gameplay.Interiors
         public StartHouseBuilder WithFurniture(FurnitureModels furniture)
         {
             _furniture = furniture ?? throw new ArgumentNullException(nameof(furniture));
+            return this;
+        }
+
+        /// <summary>Hangs these door models where there is one for a doorway.</summary>
+        public StartHouseBuilder WithDoors(DoorModels doors)
+        {
+            _doors = doors ?? throw new ArgumentNullException(nameof(doors));
             return this;
         }
 
@@ -84,6 +92,11 @@ namespace Stilargo.Gameplay.Interiors
         {
             foreach (WallPiece piece in floor.Walls)
             {
+                if (piece.Kind == WallPieceKind.Door)
+                {
+                    BuildDoor(piece, floor.Index);
+                }
+
                 foreach ((float bottom, float top) in Spans(piece.Kind))
                 {
                     GameObject box = Box(WallBounds(piece, floor.Index, (bottom, top)), _materials.Wall);
@@ -95,6 +108,18 @@ namespace Stilargo.Gameplay.Interiors
 
                     _parts.Add(floor.Index, box);
                 }
+            }
+        }
+
+        // An outside door belongs to the cutaway like the wall around it, so it is cut down with it.
+        private void BuildDoor(WallPiece doorway, int floor)
+        {
+            DoorView door = new DoorLeafBuilder(_look, _materials, _frame).WithModels(_doors).Build(doorway, floor, _root);
+            _parts.Add(floor, door.gameObject);
+            _parts.AddDoor(doorway, door);
+            if (doorway.IsExterior)
+            {
+                _parts.AddOuterWall(new CutawayDoor(door.Visual, floor, doorway.Outward, _look.DoorTopMetres));
             }
         }
 
@@ -190,7 +215,7 @@ namespace Stilargo.Gameplay.Interiors
             var rig = model.GetComponent<FurnitureRig>();
             LayoutRoom room = floor.Rooms.First(candidate => candidate.Area.Contains(piece.Area.Min));
             Facing facing = FurnitureFacing.Of(piece.Area, room.Area, FurnitureAccess.Approach(floor, room, piece.Area));
-            float yaw = Vector3.SignedAngle(rig.LocalFront, DirectionOf(facing), Vector3.up);
+            float yaw = Vector3.SignedAngle(rig.LocalFront, StartHouseFrame.DirectionOf(facing), Vector3.up);
             Vector3 position = _frame.AreaCentre(piece.Area, floor.Index) + AwayFromWalls(piece.Area, room.Area);
             model.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
             _parts.Add(floor.Index, model);
@@ -207,21 +232,6 @@ namespace Stilargo.Gameplay.Interiors
             shift.z += area.Min.Y == room.Min.Y ? reach : 0f;
             shift.z -= area.YMax == room.YMax ? reach : 0f;
             return shift;
-        }
-
-        private static Vector3 DirectionOf(Facing facing)
-        {
-            switch (facing)
-            {
-                case Facing.North:
-                    return Vector3.forward;
-                case Facing.East:
-                    return Vector3.right;
-                case Facing.South:
-                    return Vector3.back;
-                default:
-                    return Vector3.left;
-            }
         }
 
         private GameObject Box(Bounds bounds, Material material)

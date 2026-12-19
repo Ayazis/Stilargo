@@ -23,6 +23,9 @@ namespace Stilargo.Editor.World
         private const float WoodMetresPerTile = 2f;
         private const string IronTextures = "rusty_painted_metal";
         private const float IronMetresPerTile = 1f;
+        private const string BoardTextures = "green_rough_planks";
+        private const float DoorLeafMetresPerTile = 2.5f;
+        private const float BoardMetresPerTile = 1.1f;
         private const float BrickMetresPerTile = 1.4f;
         private const string StoneTextures = "beige_wall_001";
         private const float StoneMetresPerTile = 2f;
@@ -174,6 +177,12 @@ namespace Stilargo.Editor.World
             { "Wood", HouseMaterialLook.Scanned(new Color(0.52f, 0.35f, 0.22f), DoorWoodTextures, WoodMetresPerTile) },
             { "Timber", HouseMaterialLook.Scanned(new Color(0.84f, 0.75f, 0.58f), TimberTextures, WoodMetresPerTile) },
             { "Iron", HouseMaterialLook.Scanned(new Color(0.2f, 0.2f, 0.2f), IronTextures, IronMetresPerTile) },
+            // The start house's doors (Tools/Art/kit/doors.py): lighter tints than Wood and Iron keep the scans above ~0.03 albedo.
+            { "DoorPaint", HouseMaterialLook.Scanned(new Color(0.62f, 0.68f, 0.6f), PaintedWoodTextures, WoodMetresPerTile) },
+            { "DoorLeaf", HouseMaterialLook.Scanned(new Color(0.95f, 0.95f, 0.94f), DoorWoodTextures, DoorLeafMetresPerTile) },
+            { "DoorRaw", HouseMaterialLook.Scanned(new Color(1f, 0.9f, 0.74f), PaintedWoodTextures, WoodMetresPerTile) },
+            { "DoorBoard", HouseMaterialLook.Scanned(new Color(0.7f, 0.78f, 0.68f), BoardTextures, BoardMetresPerTile) },
+            { "DoorIron", HouseMaterialLook.Scanned(new Color(0.75f, 0.7f, 0.68f), IronTextures, IronMetresPerTile) },
             { "Bronze", HouseMaterialLook.Weathered(new Color(0.36f, 0.26f, 0.12f), 0.5f) },
             { "Terracotta", HouseMaterialLook.Weathered(new Color(0.55f, 0.32f, 0.18f), 0.2f) },
             { "CanvasA", HouseMaterialLook.Painted(new Color(0.7f, 0.66f, 0.56f), 0.1f) },

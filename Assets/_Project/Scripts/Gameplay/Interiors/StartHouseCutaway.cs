@@ -104,7 +104,7 @@ namespace Stilargo.Gameplay.Interiors
             StartHouseParts parts = _house.Parts;
             parts.ShowUpTo(floor == NobodyInside ? parts.FloorCount : floor);
             float cutHeight = _house.Frame.LevelHeight(Math.Max(floor, 0)) + _cutawayWallMetres;
-            foreach (CutawayWall wall in parts.OuterWalls)
+            foreach (ICutawayPart wall in parts.OuterWalls)
             {
                 if (floor == NobodyInside)
                 {

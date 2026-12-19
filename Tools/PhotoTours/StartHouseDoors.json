@@ -1,0 +1,19 @@
+{
+    "warmupSeconds": 25,
+    "settleSeconds": 2.5,
+    "isFogLifted": true,
+    "isHudHidden": true,
+    "isDoorShowcase": true,
+    "lightingPresetName": "ashenOvercast",
+    "poses": [
+        { "name": "d1", "focusEastMetres": 26.5, "focusNorthMetres": 194, "heightMetres": 26, "pitchDegrees": 55 },
+        { "name": "d2", "focusEastMetres": 26.5, "focusNorthMetres": 194, "heightMetres": 45, "pitchDegrees": 50 },
+        { "name": "d3", "focusEastMetres": 26.5, "focusNorthMetres": 194, "heightMetres": 26, "pitchDegrees": 55, "yawDegrees": 90 },
+        { "name": "d4", "focusEastMetres": 26.5, "focusNorthMetres": 194, "heightMetres": 26, "pitchDegrees": 85 },
+        { "name": "d5", "focusEastMetres": 26.5, "focusNorthMetres": 194, "heightMetres": 8, "pitchDegrees": 55 },
+        { "name": "d6", "focusEastMetres": 26.5, "focusNorthMetres": 194, "heightMetres": 8, "pitchDegrees": 55, "yawDegrees": 180 },
+        { "name": "d7", "focusEastMetres": 26.75, "focusNorthMetres": 182.5, "heightMetres": 7, "pitchDegrees": 55 },
+        { "name": "d8", "focusEastMetres": 21, "focusNorthMetres": 188, "heightMetres": 26, "pitchDegrees": 55 },
+        { "name": "d9", "focusEastMetres": 20, "focusNorthMetres": 188.5, "heightMetres": 9, "pitchDegrees": 60 }
+    ]
+}

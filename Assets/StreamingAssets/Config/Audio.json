@@ -213,6 +213,42 @@
             "cue": "LatchForced",
             "volume": 1.0,
             "closeFiles": ["Furniture/latch_forced_1.ogg", "Furniture/latch_forced_2.ogg"]
+        },
+        {
+            "cue": "DoorOpen",
+            "volume": 0.6,
+            "audibleMetres": 14,
+            "closeFiles": ["Doors/door_creak_open_1.ogg", "Doors/door_creak_open_2.ogg", "Doors/door_creak_open_3.ogg"]
+        },
+        {
+            "cue": "DoorClose",
+            "volume": 0.8,
+            "audibleMetres": 16,
+            "closeFiles": ["Doors/door_close_1.ogg", "Doors/door_close_2.ogg", "Doors/door_close_3.ogg"]
+        },
+        {
+            "cue": "DoorBash",
+            "volume": 1.0,
+            "audibleMetres": 30,
+            "closeFiles": ["Doors/door_bash_1.ogg", "Doors/door_bash_2.ogg", "Doors/door_bash_3.ogg"]
+        },
+        {
+            "cue": "DoorBreak",
+            "volume": 1.0,
+            "audibleMetres": 30,
+            "closeFiles": ["Doors/door_splinter_1.ogg", "Doors/door_splinter_2.ogg", "Doors/door_splinter_3.ogg"]
+        },
+        {
+            "cue": "BoardPry",
+            "volume": 0.8,
+            "audibleMetres": 16,
+            "closeFiles": ["Doors/board_pry_1.ogg", "Doors/board_pry_2.ogg", "Doors/board_pry_3.ogg"]
+        },
+        {
+            "cue": "BoardDrop",
+            "volume": 0.8,
+            "audibleMetres": 16,
+            "closeFiles": ["Doors/board_drop_1.ogg", "Doors/board_drop_2.ogg", "Doors/board_drop_3.ogg"]
         }
     ]
 }

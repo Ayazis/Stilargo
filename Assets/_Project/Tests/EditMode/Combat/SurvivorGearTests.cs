@@ -283,5 +283,21 @@ namespace Stilargo.Tests.EditMode.Combat
             Assert.Throws<ArgumentOutOfRangeException>(() => new GearSettings().WithEquipment(0, 3, 10));
             Assert.Throws<ArgumentOutOfRangeException>(() => new GearSettings().WithMelee(1f, 2f, float.PositiveInfinity));
         }
+
+        [Test]
+        public void PlanksShareThePackAndAreUsedOnlyAsAFullSet()
+        {
+            var gear = new SurvivorGear(new GearSettings().WithEquipment(2, 3, 10));
+            Assert.IsTrue(gear.TryPack(PackItem.Plank));
+            Assert.IsTrue(gear.TryPack(PackItem.Bottle));
+            Assert.IsFalse(gear.TryPack(PackItem.Plank));
+            Assert.AreEqual(1, gear.Planks);
+            Assert.AreEqual(2, gear.Packed);
+            Assert.IsFalse(gear.TryUsePlanks(2));
+            Assert.AreEqual(1, gear.Planks);
+            Assert.IsTrue(gear.TryUsePlanks(1));
+            Assert.AreEqual(0, gear.Planks);
+            Assert.Throws<ArgumentOutOfRangeException>(() => gear.TryUsePlanks(0));
+        }
     }
 }

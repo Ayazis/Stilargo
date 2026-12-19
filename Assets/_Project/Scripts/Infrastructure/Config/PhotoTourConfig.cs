@@ -26,6 +26,7 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private string lightingPresetName = string.Empty;
         [SerializeField] private bool isHudHidden;
         [SerializeField] private bool isStartHouseOpened;
+        [SerializeField] private bool isDoorShowcase;
 
         // Optional: the showcase house's model also stands on this many buildings round showcaseCopiesAroundBuilding
         // (ShowcaseCopies), to measure a district of ruins. 0 leaves every building as it is.
@@ -79,6 +80,7 @@ namespace Stilargo.Infrastructure.Config
                     .WithLightingPreset(lightingPresetName)
                     .WithHudHidden(isHudHidden)
                     .WithStartHouseOpened(isStartHouseOpened)
+                    .WithDoorShowcase(isDoorShowcase)
                     .WithShowcaseCopies(showcaseCopies == 0 ? ShowcaseCopies.None : new ShowcaseCopies(showcaseCopies, showcaseCopiesAroundBuilding));
             }
             catch (ArgumentException exception)

@@ -9,12 +9,20 @@ namespace Stilargo.Core.Fog
     public sealed class InteriorSight
     {
         private readonly StartHouseSettings _settings;
+        private IDoorways _doorways = new OpenDoorways();
 
         public InteriorSight(InteriorLayout layout, StartHouseSettings settings, WorldPoint origin)
         {
             Layout = layout ?? throw new ArgumentNullException(nameof(layout));
             _settings = settings ?? throw new ArgumentNullException(nameof(settings));
             Origin = origin;
+        }
+
+        /// <summary>Shut doors block sight like walls. Mutant hearing traces the same line, so they muffle noise too.</summary>
+        public InteriorSight WithDoors(IDoorways doorways)
+        {
+            _doorways = doorways ?? throw new ArgumentNullException(nameof(doorways));
+            return this;
         }
 
         public WorldPoint Origin { get; }
@@ -64,12 +72,12 @@ namespace Stilargo.Core.Fog
             return new Vector2((point.X - Origin.X) / CellSize, (point.Z - Origin.Z) / CellSize);
         }
 
-        private static bool IsClearOn(FloorLayout floor, Vector2 start, Vector2 end)
+        private bool IsClearOn(FloorLayout floor, Vector2 start, Vector2 end)
         {
             Vector2 delta = end - start;
             foreach (WallPiece wall in floor.Walls)
             {
-                if (wall.BlocksSight && Crosses(wall.Line, start, delta))
+                if ((wall.BlocksSight || _doorways.IsShut(wall)) && Crosses(wall.Line, start, delta))
                 {
                     return false;
                 }

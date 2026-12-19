@@ -42,6 +42,8 @@ namespace Stilargo.UI.Hud
         private PauseMenuPanel _pauseMenuPanel;
         private HealthBarOverlay _healthBars;
         private RoomSearchPanel _roomSearch;
+        private DoorPanel _doors;
+        private Camera _doorCamera;
         private Camera _roomCamera;
         private float _secondsSinceRefresh = float.PositiveInfinity;
 
@@ -102,6 +104,14 @@ namespace Stilargo.UI.Hud
             _panelRefreshes.Add(_roomSearch.Refresh);
         }
 
+        public void ShowDoors(Camera camera)
+        {
+            _doorCamera = camera != null ? camera : throw new ArgumentNullException(nameof(camera));
+            _doors = new DoorPanel(_style, _content.DoorMenu);
+            _root.Insert(0, _doors);
+            _panelRefreshes.Add(_doors.Refresh);
+        }
+
         /// <summary>Every HUD button, pause menu included, ticks when clicked. Call once, after <see cref="Construct"/>.</summary>
         public void UseClickSound(ISoundPlayer sounds)
         {
@@ -148,6 +158,7 @@ namespace Stilargo.UI.Hud
         private void LateUpdate()
         {
             _roomSearch?.Place(_roomCamera);
+            _doors?.Place(_doorCamera);
         }
 
         // Panel text only changes a few times a second, so it refreshes at the interval from Hud.json.
