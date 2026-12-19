@@ -10,6 +10,7 @@ using Stilargo.Core.Combat.Targeting;
 using Stilargo.Core.Economy;
 using Stilargo.Core.Hud;
 using Stilargo.Core.Interiors;
+using Stilargo.Core.Interiors.Doors;
 using Stilargo.Core.Interiors.Layout;
 using Stilargo.Core.Selection;
 using Stilargo.Tests.EditMode.Combat;
@@ -294,6 +295,42 @@ namespace Stilargo.Tests.EditMode.Capture
             Assert.Throws<ArgumentOutOfRangeException>(() => new StartHouseSettings().WithRifleChance(1.1f));
             Assert.Throws<ArgumentOutOfRangeException>(() => new StartHouseSettings().WithRifleChance(-0.1f));
             Assert.Throws<ArgumentOutOfRangeException>(() => new StartHouseSettings().WithRifleChance(float.NaN));
+        }
+
+        [TestCase(0f)]
+        [TestCase(1f)]
+        public void PlanksReplaceBottlesOutsideTheStartRoomAndAlwaysMakeOneBarricade(float chancePerChest)
+        {
+            var area = new GridRect(new GridPosition(0, 0), 16, 16);
+            var hall = new LayoutRoom(area, new RoomKind("Hall", "Hall"));
+            var bedroom = new LayoutRoom(area, new RoomKind("Bedroom", "Bedroom"));
+            var ground = new FloorLayout(0, area, new[] { hall }).WithFurniture(new[]
+            {
+                new FurniturePiece(new GridRect(area.Min, 2, 2), FurnitureHeight.Low),
+                new FurniturePiece(new GridRect(new GridPosition(6, 0), 2, 2), FurnitureHeight.Low)
+            });
+            var upper = new FloorLayout(1, area, new[] { bedroom }).WithFurniture(new[]
+            {
+                new FurniturePiece(new GridRect(area.Min, 2, 2), FurnitureHeight.Low),
+                new FurniturePiece(new GridRect(new GridPosition(6, 0), 2, 2), FurnitureHeight.Low),
+                new FurniturePiece(new GridRect(new GridPosition(12, 0), 2, 2), FurnitureHeight.Low),
+                new FurniturePiece(new GridRect(new GridPosition(0, 12), 2, 2), FurnitureHeight.Low)
+            });
+            var door = new WallPiece(new WallLine(area.Min, 2, WallAxis.AlongX), WallPieceKind.Door);
+            var interior = new WalkableInterior(new InteriorLayout(new[] { ground, upper }, door, hall), InteriorTestKit.Settings().FloorNames);
+            HouseSearch house = new HouseSearch(new CaptureSettings(), new FakeRandomSource(0.5f))
+                .Stock(interior, new StartHouseSettings().WithRifleChance(0f), Point)
+                .WithSupplies(new GearSettings());
+            List<SearchContainer> elsewhere = house.Rooms.Where(room => room.Room != interior.StartingRoom).SelectMany(room => room.Containers).ToList();
+            int bottles = elsewhere.Count(item => item.Supplies.Pocket == PackItem.Bottle);
+            Assert.GreaterOrEqual(bottles, 3, "The test needs more chests than one barricade takes.");
+
+            var doors = new DoorSettings().WithBarricading(2, 1f, 1f).WithPlankChance(chancePerChest);
+            house.WithPlanks(doors);
+            int planks = elsewhere.Count(item => item.Supplies.Pocket == PackItem.Plank);
+            Assert.AreEqual(chancePerChest > 0f ? bottles : 2, planks);
+            Assert.IsFalse(house.Rooms.Where(room => room.Room == interior.StartingRoom).SelectMany(room => room.Containers)
+                .Any(item => item.Supplies.Pocket == PackItem.Plank));
         }
     }
 }

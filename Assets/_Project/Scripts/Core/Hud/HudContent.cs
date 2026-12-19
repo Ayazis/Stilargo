@@ -51,6 +51,16 @@ namespace Stilargo.Core.Hud
 
         public RoomSearchMenu RoomSearchMenu { get; private set; }
 
+        /// <summary>Buttons over the start house's doors; null without the opening, and then not shown.</summary>
+        public DoorMenu DoorMenu { get; private set; }
+
+        public HudContent WithDoorMenu(DoorMenu menu)
+        {
+            HudContent copy = (HudContent)MemberwiseClone();
+            copy.DoorMenu = menu ?? throw new ArgumentNullException(nameof(menu));
+            return copy;
+        }
+
         public HudContent WithRoomSearch(RoomSearchMenu menu)
         {
             HudContent copy = (HudContent)MemberwiseClone();

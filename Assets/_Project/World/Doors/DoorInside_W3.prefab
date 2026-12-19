@@ -1,0 +1,159 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &5930930290734536502
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2189660384233135457}
+  - component: {fileID: 121852135966064504}
+  m_Layer: 0
+  m_Name: DoorInside_W3
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2189660384233135457
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5930930290734536502}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 965876669769317877}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &121852135966064504
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5930930290734536502}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6f656e94611c53f43888fa04c15f0b76, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Stilargo.Gameplay::Stilargo.Gameplay.Interiors.DoorRig
+  _insideSocket: {fileID: 772191439118316006}
+  _hingeA: {fileID: 4261259488586383481}
+  _hingeB: {fileID: 4250553210172475887}
+  _leafA: {fileID: 8355104713827751537}
+  _damagedLeafA: {fileID: 8173170634317751573}
+  _leafB: {fileID: 4670446204065304065}
+  _damagedLeafB: {fileID: 299736382018008634}
+  _broken: {fileID: 578231129521534714}
+  _boards: []
+  _openDegrees: 90
+--- !u!1001 &787499690363099678
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 2189660384233135457}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: b4ba7a6356a0c8e46953da7d1fb1811e, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: b4ba7a6356a0c8e46953da7d1fb1811e, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: b4ba7a6356a0c8e46953da7d1fb1811e, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: b4ba7a6356a0c8e46953da7d1fb1811e, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: b4ba7a6356a0c8e46953da7d1fb1811e, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: b4ba7a6356a0c8e46953da7d1fb1811e, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: b4ba7a6356a0c8e46953da7d1fb1811e, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: b4ba7a6356a0c8e46953da7d1fb1811e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: b4ba7a6356a0c8e46953da7d1fb1811e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: b4ba7a6356a0c8e46953da7d1fb1811e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: b4ba7a6356a0c8e46953da7d1fb1811e, type: 3}
+      propertyPath: m_Name
+      value: DoorInside_W3
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: b4ba7a6356a0c8e46953da7d1fb1811e, type: 3}
+--- !u!1 &299736382018008634 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: -8159077298220094428, guid: b4ba7a6356a0c8e46953da7d1fb1811e, type: 3}
+  m_PrefabInstance: {fileID: 787499690363099678}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &578231129521534714 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: -9012959674107515676, guid: b4ba7a6356a0c8e46953da7d1fb1811e, type: 3}
+  m_PrefabInstance: {fileID: 787499690363099678}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &772191439118316006 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 25511753616731128, guid: b4ba7a6356a0c8e46953da7d1fb1811e, type: 3}
+  m_PrefabInstance: {fileID: 787499690363099678}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &965876669769317877 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: b4ba7a6356a0c8e46953da7d1fb1811e, type: 3}
+  m_PrefabInstance: {fileID: 787499690363099678}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &4250553210172475887 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -5759755017310923791, guid: b4ba7a6356a0c8e46953da7d1fb1811e, type: 3}
+  m_PrefabInstance: {fileID: 787499690363099678}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &4261259488586383481 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 3589028218828937831, guid: b4ba7a6356a0c8e46953da7d1fb1811e, type: 3}
+  m_PrefabInstance: {fileID: 787499690363099678}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &4670446204065304065 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: -3873939176232528865, guid: b4ba7a6356a0c8e46953da7d1fb1811e, type: 3}
+  m_PrefabInstance: {fileID: 787499690363099678}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &8173170634317751573 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 8899444541258170123, guid: b4ba7a6356a0c8e46953da7d1fb1811e, type: 3}
+  m_PrefabInstance: {fileID: 787499690363099678}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &8355104713827751537 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 8727564532336528495, guid: b4ba7a6356a0c8e46953da7d1fb1811e, type: 3}
+  m_PrefabInstance: {fileID: 787499690363099678}
+  m_PrefabAsset: {fileID: 0}

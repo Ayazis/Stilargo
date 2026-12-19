@@ -5,6 +5,7 @@ using Stilargo.Core.City;
 using Stilargo.Core.City.CanalTown;
 using Stilargo.Core.Economy;
 using Stilargo.Core.Fog;
+using Stilargo.Core.Interiors.Doors;
 using Stilargo.Core.Interiors.Layout;
 using Stilargo.Core.Rendering;
 using Stilargo.Core.Scavenging;
@@ -68,6 +69,9 @@ namespace Stilargo.Gameplay.World
         /// <summary>The walkable start house the match opens in; null until installed.</summary>
         public StartHouse StartHouse => _citySpawner.StartHouse;
 
+        /// <summary>The start house's doors; null in AI vs AI, where the opening is skipped and every doorway stays open.</summary>
+        public HouseDoors Doors { get; private set; }
+
         /// <summary>Where the city's roof tiles are, so roof turrets sit on them; null until installed.</summary>
         public RoofHeights Roofs => _citySpawner.Roofs;
 
@@ -127,7 +131,14 @@ namespace Stilargo.Gameplay.World
             {
                 StartHouseFrame frame = StartHouse.Frame;
                 var origin = new WorldPoint(frame.Origin.x, frame.LevelHeight(0), frame.Origin.z);
-                var sight = new InteriorSight(StartHouse.Layout, config.StartHouse, origin);
+                Doors = new HouseDoors(StartHouse.Layout, config.Doors, frame.SpotOf);
+                StartHouse.Parts.BindDoors(Doors);
+                if (config.PhotoTour.IsDoorShowcase)
+                {
+                    ShowcaseDoors();
+                }
+
+                var sight = new InteriorSight(StartHouse.Layout, config.StartHouse, origin).WithDoors(Doors);
                 VisibilityGrid.UseInterior(sight);
                 RivalVisibilityGrid.UseInterior(sight);
                 _fogOverlay.ShowInterior(VisibilityGrid.Interior, StartHouse);
@@ -168,6 +179,15 @@ namespace Stilargo.Gameplay.World
             {
                 throw new InvalidOperationException(
                     $"{nameof(WorldInstaller)} needs every city, fog and scavenging reference assigned.");
+            }
+        }
+
+        // So a tour can shoot every door look, and aim its shots from the logged positions.
+        private void ShowcaseDoors()
+        {
+            foreach (string line in DoorShowcase.Apply(Doors))
+            {
+                Debug.Log($"[PhotoTour] Start house {line}");
             }
         }
     }

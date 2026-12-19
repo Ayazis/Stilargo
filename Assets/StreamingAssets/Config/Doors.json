@@ -1,0 +1,19 @@
+{
+    "outsideDoorsStartClosed": true,
+    "doorHitPoints": 40,
+    "barricadeHitPoints": 300,
+    "mutantBashDamagePerSecond": 12,
+    "mutantBashReachMetres": 1.6,
+    "bashNoiseMetres": 20,
+    "bashNoiseIntervalSeconds": 1.5,
+    "useReachMetres": 1.5,
+    "doorNoiseMetres": 3,
+    "swingSeconds": 0.6,
+    "buttonRangeMetres": 8,
+    "planksPerBarricade": 2,
+    "barricadeSeconds": 8,
+    "tearDownSeconds": 4,
+    "barricadeNoiseMetres": 12,
+    "plankChancePerChest": 0.5,
+    "damagedLookBelowHealthShare": 0.5
+}

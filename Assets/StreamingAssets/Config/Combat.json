@@ -29,7 +29,7 @@
     "bandageHeal": 60,
     "walkNoiseMetres": 5,
     "jogNoiseMetres": 12,
-    "crouchNoiseMetres": 2,
+    "crouchNoiseMetres": 0,
     "crouchSpeedMultiplier": 0.65,
     "crouchVisibilityMultiplier": 0.6,
     "proneNoiseMetres": 0.6,

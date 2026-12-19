@@ -27,8 +27,11 @@ namespace Stilargo.Core.Combat
         public bool HasKnife { get; private set; }
         public int Bandages { get; private set; }
         public int Bottles { get; private set; }
+
+        /// <summary>Planks for barricading outside doors; they share the pack with bandages and bottles.</summary>
+        public int Planks { get; private set; }
         public int Reserve { get; private set; }
-        public int Packed => Bandages + Bottles;
+        public int Packed => Bandages + Bottles + Planks;
         public bool HasSpace => Packed < Settings.PackSlots;
         public int Loaded => Equipped == Equipment.Rifle ? _rifle : Equipped == Equipment.Pistol ? _pistol : 0;
         public int Capacity => Equipped == Equipment.Rifle ? Settings.Magazine : Settings.PistolRounds;
@@ -162,15 +165,38 @@ namespace Stilargo.Core.Combat
                 return false;
             }
 
-            if (item == PackItem.Bandage)
+            switch (item)
             {
-                Bandages++;
-            }
-            else
-            {
-                Bottles++;
+                case PackItem.Bandage:
+                    Bandages++;
+                    break;
+                case PackItem.Bottle:
+                    Bottles++;
+                    break;
+                case PackItem.Plank:
+                    Planks++;
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(item), item, "Unknown pack item.");
             }
 
+            return true;
+        }
+
+        /// <summary>Uses <paramref name="count"/> planks at once, or none when there are too few.</summary>
+        public bool TryUsePlanks(int count)
+        {
+            if (count <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(count), count, "Must be positive.");
+            }
+
+            if (Planks < count)
+            {
+                return false;
+            }
+
+            Planks -= count;
             return true;
         }
 

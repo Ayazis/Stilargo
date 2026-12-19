@@ -71,6 +71,7 @@ Each step is one playable change with EditMode tests for its Core rules, tunable
    - Mutants in and around the start house get idle posts, patrols, investigate-noise and search-last-seen behaviour, driven by the step 6 rules.
 8. **Precise actions**
    - Click context actions: open/close door, take stairs, peek (around a corner or through a door), climb through a window.
+   - **Status (2026-12-19):** doors that open and close are built on `feature/doors`, with outside doors that can be barricaded using planks and mutants that bash shut doors. Peeking and climbing through windows are still open.
 9. **Knock-outs, bodies and distractions**
    - Knock out an unaware mutant from behind; carry and hide bodies (found bodies raise suspicion); throw an object to make noise and lure enemies.
 

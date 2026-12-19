@@ -137,5 +137,21 @@ namespace Stilargo.Tests.EditMode.Mutants
             Assert.Throws<ArgumentOutOfRangeException>(() => settings.WithHousePatrol(-1f));
             Assert.Throws<ArgumentOutOfRangeException>(() => settings.WithKnockOutDuration(float.NaN));
         }
+
+        [Test]
+        public void KeepSearchingHoldsTheSearchOnAPointPastItsOwnNoise()
+        {
+            _mind.Hear(Here, 3f * Vector3.UnitX, 10f);
+            Vector3 goal = 8f * Vector3.UnitZ;
+            _line.IsBlocked = true;
+            _mind.KeepSearching(goal);
+            _mind.Hear(Here, Vector3.UnitX, 10f);
+            _mind.KeepSearching(goal);
+            _mind.Tick(Here, 9f);
+            _mind.KeepSearching(goal);
+            _mind.Tick(Here, 9f);
+            Assert.IsTrue(_mind.IsSearching);
+            Assert.AreEqual(goal, _mind.SearchPoint);
+        }
     }
 }

@@ -32,6 +32,7 @@ namespace Stilargo.Core.Rendering
             LightingPresetName = basis.LightingPresetName;
             IsHudHidden = basis.IsHudHidden;
             IsStartHouseOpened = basis.IsStartHouseOpened;
+            IsDoorShowcase = basis.IsDoorShowcase;
             ShowcaseCopies = basis.ShowcaseCopies;
         }
 
@@ -105,6 +106,14 @@ namespace Stilargo.Core.Rendering
 
         /// <summary>True when the start house's furniture is shown opened, with its loot.</summary>
         public bool IsStartHouseOpened { get; private set; }
+
+        /// <summary>Puts the start house's doors in every look they have (open, shut, damaged, broken, barricaded) for the shots.</summary>
+        public bool IsDoorShowcase { get; private set; }
+
+        public PhotoTourSettings WithDoorShowcase(bool isShowcase)
+        {
+            return new PhotoTourSettings(this) { IsDoorShowcase = isShowcase };
+        }
 
         public PhotoTourSettings WithStartHouseOpened(bool isOpened)
         {

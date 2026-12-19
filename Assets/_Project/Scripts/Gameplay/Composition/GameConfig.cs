@@ -13,6 +13,7 @@ using Stilargo.Core.Healing;
 using Stilargo.Core.Hud;
 using Stilargo.Core.Income;
 using Stilargo.Core.Interiors;
+using Stilargo.Core.Interiors.Doors;
 using Stilargo.Core.Interiors.Layout;
 using Stilargo.Core.Match;
 using Stilargo.Core.Recruitment;
@@ -117,6 +118,15 @@ namespace Stilargo.Gameplay.Composition
         public GameConfig WithMutants(MutantSettings mutants)
         {
             Mutants = mutants ?? throw new ArgumentNullException(nameof(mutants));
+            return this;
+        }
+
+        /// <summary>From <c>Doors.json</c>; defaults until <see cref="WithDoors"/> is called.</summary>
+        public DoorSettings Doors { get; private set; } = new DoorSettings();
+
+        public GameConfig WithDoors(DoorSettings doors)
+        {
+            Doors = doors ?? throw new ArgumentNullException(nameof(doors));
             return this;
         }
 

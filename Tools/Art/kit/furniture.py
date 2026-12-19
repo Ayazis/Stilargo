@@ -144,19 +144,19 @@ def bar_pull(mesh, centre, material="Iron"):
         mesh.box((post, y - 0.003, z), (PULL_THICKNESS * 2.4, 0.006, PULL_THICKNESS * 2.8), material)
 
 
-def strap_hinge(mesh, axis_point, face_y, reach):
+def strap_hinge(mesh, axis_point, face_y, reach, material="Iron"):
     """A knuckle on the hinge axis through `axis_point` and an iron strap on the face at face_y, running `reach` metres
     from the axis (negative: towards -X), with a pointed tip."""
     x, y, z = axis_point
-    mesh.cylinder((x, y, z - KNUCKLE_LENGTH / 2), (x, y, z + KNUCKLE_LENGTH / 2), KNUCKLE_RADIUS, "Iron", segments=8)
+    mesh.cylinder((x, y, z - KNUCKLE_LENGTH / 2), (x, y, z + KNUCKLE_LENGTH / 2), KNUCKLE_RADIUS, material, segments=8)
     towards = math.copysign(1.0, reach)
     end = x + reach
     y0, y1 = face_y - STRAP_THICKNESS, face_y
     tip = end + towards * STRAP_HEIGHT
     half = STRAP_HEIGHT / 2
-    mesh.box(((x + end) / 2, (y0 + y1) / 2, z), (abs(reach), STRAP_THICKNESS, STRAP_HEIGHT), "Iron")
+    mesh.box(((x + end) / 2, (y0 + y1) / 2, z), (abs(reach), STRAP_THICKNESS, STRAP_HEIGHT), material)
     loft(mesh, [[(end, y0, z - half), (end, y1, z - half), (end, y1, z + half), (end, y0, z + half)],
-                [(tip, y0, z - 0.004), (tip, y1, z - 0.004), (tip, y1, z + 0.004), (tip, y0, z + 0.004)]], "Iron")
+                [(tip, y0, z - 0.004), (tip, y1, z - 0.004), (tip, y1, z + 0.004), (tip, y0, z + 0.004)]], material)
 
 
 def new_root(name):

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Stilargo.Core.City;
 using UnityEngine;
 
@@ -8,11 +9,12 @@ namespace Stilargo.Gameplay.Interiors
     /// One box of an outer wall (a wall stretch, a sill or a lintel) that can be cut down to a low stub when it faces
     /// the camera. Cutting scales the box from its bottom; a box wholly above the cut is hidden.
     /// </summary>
-    public sealed class CutawayWall
+    public sealed class CutawayWall : ICutawayPart
     {
         private readonly Transform _part;
-        private readonly Renderer _renderer;
         private readonly Collider _collider;
+        private Renderer[] _renderers;
+        private readonly List<(GameObject Full, GameObject Cut)> _sections = new List<(GameObject, GameObject)>();
         private readonly float _bottom;
         private readonly float _top;
 
@@ -24,13 +26,17 @@ namespace Stilargo.Gameplay.Interiors
             }
 
             _part = part.transform;
-            _renderer = part.GetComponent<Renderer>();
             _collider = part.GetComponent<Collider>();
             Floor = floor;
             Outward = outward;
             float halfHeight = _part.localScale.y * 0.5f;
             _bottom = _part.position.y - halfHeight;
             _top = _part.position.y + halfHeight;
+        }
+
+        internal void AddSection(GameObject full, GameObject cut)
+        {
+            _sections.Add((full, cut));
         }
 
         public int Floor { get; }
@@ -40,8 +46,7 @@ namespace Stilargo.Gameplay.Interiors
         /// <summary>Hides the box, for walls of floors above the one viewed.</summary>
         public void Hide()
         {
-            _renderer.enabled = false;
-            _collider.enabled = false;
+            SetVisible(false);
         }
 
         /// <summary>Shows the box at full height.</summary>
@@ -59,17 +64,37 @@ namespace Stilargo.Gameplay.Interiors
         private void Resize(float top)
         {
             bool isVisible = top > _bottom;
-            _renderer.enabled = isVisible;
-            _collider.enabled = isVisible;
+            SetVisible(isVisible);
             if (!isVisible)
             {
                 return;
+            }
+
+            foreach (var section in _sections)
+            {
+                section.Full.SetActive(top >= _top);
+                section.Cut.SetActive(top < _top);
             }
 
             Vector3 scale = _part.localScale;
             _part.localScale = new Vector3(scale.x, top - _bottom, scale.z);
             Vector3 position = _part.position;
             _part.position = new Vector3(position.x, (_bottom + top) * 0.5f, position.z);
+        }
+
+        private void SetVisible(bool isVisible)
+        {
+            if (_renderers == null)
+            {
+                _renderers = _part.GetComponentsInChildren<Renderer>(true);
+            }
+
+            foreach (Renderer renderer in _renderers)
+            {
+                renderer.enabled = isVisible;
+            }
+
+            _collider.enabled = isVisible;
         }
     }
 }

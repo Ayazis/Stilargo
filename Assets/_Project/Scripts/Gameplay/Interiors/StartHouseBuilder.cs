@@ -9,9 +9,7 @@ using UnityEngine;
 namespace Stilargo.Gameplay.Interiors
 {
     /// <summary>
-    /// Builds the grey-box start house from its layout out of plain boxes: a slab per level (with the stair hole), the
-    /// walls with their doorways and windows, solid stepped stairs and the furniture. Boxes keep their colliders, so
-    /// clicks land on floors and the city's NavMesh bake sees walls, steps and furniture as solid.
+    /// Builds the start house from its layout. The underlying boxes keep their colliders for clicks and navigation.
     /// </summary>
     public sealed class StartHouseBuilder
     {
@@ -25,6 +23,8 @@ namespace Stilargo.Gameplay.Interiors
         private Transform _root;
         private StartHouseParts _parts;
         private FurnitureModels _furniture = new FurnitureModels();
+        private DoorModels _doors = new DoorModels();
+        private StartHouseShell _shell = new StartHouseShell();
 
         public StartHouseBuilder(StartHouseLook look, StartHouseMaterials materials)
         {
@@ -36,6 +36,19 @@ namespace Stilargo.Gameplay.Interiors
         public StartHouseBuilder WithFurniture(FurnitureModels furniture)
         {
             _furniture = furniture ?? throw new ArgumentNullException(nameof(furniture));
+            return this;
+        }
+
+        /// <summary>Hangs these door models where there is one for a doorway.</summary>
+        public StartHouseBuilder WithDoors(DoorModels doors)
+        {
+            _doors = doors ?? throw new ArgumentNullException(nameof(doors));
+            return this;
+        }
+
+        public StartHouseBuilder WithShell(StartHouseShell shell)
+        {
+            _shell = shell ?? throw new ArgumentNullException(nameof(shell));
             return this;
         }
 
@@ -76,25 +89,82 @@ namespace Stilargo.Gameplay.Interiors
                 centre.y = top - (_look.FloorThicknessMetres * Half);
                 var size = new Vector3(piece.Width * _frame.CellMetres, _look.FloorThicknessMetres, piece.Height * _frame.CellMetres);
                 Material floor = _furniture.Floor != null ? _furniture.Floor : _materials.Floor;
-                _parts.Add(level, Box(new Bounds(centre, size), isRoof ? _materials.Roof : floor));
+                var slab = new Bounds(centre, size);
+                GameObject surface = Box(slab, isRoof ? _materials.Roof : floor);
+                _parts.Add(level, surface);
+                if (!isRoof)
+                {
+                    _shell.DressFloor(surface);
+                    continue;
+                }
+
+                GameObject roof = _shell.FitRoof(_root, slab);
+                if (roof != null)
+                {
+                    StartHouseShell.KeepForNavigation(surface);
+                    _parts.Add(level, roof);
+                }
             }
         }
 
         private void BuildWalls(FloorLayout floor)
         {
+            bool hasBalcony = false;
             foreach (WallPiece piece in floor.Walls)
             {
+                if (piece.Kind == WallPieceKind.Door)
+                {
+                    BuildDoor(piece, floor.Index);
+                }
+                else if (piece.Kind == WallPieceKind.Window && piece.IsExterior)
+                {
+                    GameObject window = BuildWindow(piece, floor.Index);
+                    if (window != null && floor.Index > 0 && !hasBalcony)
+                    {
+                        _shell.AddBalcony(window.transform);
+                        hasBalcony = true;
+                    }
+                }
+
                 foreach ((float bottom, float top) in Spans(piece.Kind))
                 {
                     GameObject box = Box(WallBounds(piece, floor.Index, (bottom, top)), _materials.Wall);
                     if (piece.IsExterior)
                     {
-                        _parts.AddOuterWall(new CutawayWall(box, floor.Index, piece.Outward));
+                        var cutaway = new CutawayWall(box, floor.Index, piece.Outward);
+                        _shell.DressWall(box, piece.Outward, (floor.Index, bottom, cutaway));
+                        _parts.AddOuterWall(cutaway);
                         continue;
                     }
 
+                    Facing facing = piece.Line.Axis == WallAxis.AlongX ? Facing.North : Facing.East;
+                    _shell.DressWall(box, facing, (floor.Index, bottom, null));
                     _parts.Add(floor.Index, box);
                 }
+            }
+        }
+
+        private GameObject BuildWindow(WallPiece piece, int floor)
+        {
+            Bounds opening = WallBounds(piece, floor, (_look.WindowSillMetres, _look.WindowTopMetres));
+            GameObject window = _shell.FitWindow(_root, opening, piece.Outward);
+            if (window != null)
+            {
+                _parts.AddOuterWall(new CutawayWindow(window, floor, piece.Outward, opening.max.y));
+            }
+
+            return window;
+        }
+
+        // An outside door belongs to the cutaway like the wall around it, so it is cut down with it.
+        private void BuildDoor(WallPiece doorway, int floor)
+        {
+            DoorView door = new DoorLeafBuilder(_look, _materials, _frame).WithModels(_doors).Build(doorway, floor, _root);
+            _parts.Add(floor, door.gameObject);
+            _parts.AddDoor(doorway, door);
+            if (doorway.IsExterior)
+            {
+                _parts.AddOuterWall(new CutawayDoor(door.Visual, floor, doorway.Outward, _look.DoorTopMetres));
             }
         }
 
@@ -148,6 +218,15 @@ namespace Stilargo.Gameplay.Interiors
 
             int steps = flight.Area.Width;
             float floorHeight = _frame.LevelHeight(floor.Index);
+            Material wood = _furniture.Floor != null ? _furniture.Floor : _materials.Stairs;
+            Vector3 flightSize = new Vector3(steps * _frame.CellMetres, _frame.StoreyHeightMetres, flight.Area.Height * _frame.CellMetres);
+            Vector3 flightCentre = _frame.AreaCentre(flight.Area, floor.Index) + Vector3.up * (flightSize.y * Half);
+            GameObject stairs = _shell.FitStairs(_root, new Bounds(flightCentre, flightSize));
+            if (stairs != null)
+            {
+                _parts.Add(floor.Index, stairs);
+            }
+
             for (int step = 0; step < steps; step++)
             {
                 var tread = new GridRect(new GridPosition(flight.Area.Min.X + step, flight.Area.Min.Y), 1, flight.Area.Height);
@@ -155,7 +234,13 @@ namespace Stilargo.Gameplay.Interiors
                 Vector3 centre = _frame.AreaCentre(tread, floor.Index);
                 centre.y = floorHeight + (rise * Half);
                 var size = new Vector3(_frame.CellMetres, rise, tread.Height * _frame.CellMetres);
-                _parts.Add(floor.Index, Box(new Bounds(centre, size), _materials.Stairs));
+                GameObject stepBox = Box(new Bounds(centre, size), wood);
+                if (stairs != null)
+                {
+                    StartHouseShell.KeepForNavigation(stepBox);
+                }
+
+                _parts.Add(floor.Index, stepBox);
             }
         }
 
@@ -190,7 +275,7 @@ namespace Stilargo.Gameplay.Interiors
             var rig = model.GetComponent<FurnitureRig>();
             LayoutRoom room = floor.Rooms.First(candidate => candidate.Area.Contains(piece.Area.Min));
             Facing facing = FurnitureFacing.Of(piece.Area, room.Area, FurnitureAccess.Approach(floor, room, piece.Area));
-            float yaw = Vector3.SignedAngle(rig.LocalFront, DirectionOf(facing), Vector3.up);
+            float yaw = Vector3.SignedAngle(rig.LocalFront, StartHouseFrame.DirectionOf(facing), Vector3.up);
             Vector3 position = _frame.AreaCentre(piece.Area, floor.Index) + AwayFromWalls(piece.Area, room.Area);
             model.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
             _parts.Add(floor.Index, model);
@@ -207,21 +292,6 @@ namespace Stilargo.Gameplay.Interiors
             shift.z += area.Min.Y == room.Min.Y ? reach : 0f;
             shift.z -= area.YMax == room.YMax ? reach : 0f;
             return shift;
-        }
-
-        private static Vector3 DirectionOf(Facing facing)
-        {
-            switch (facing)
-            {
-                case Facing.North:
-                    return Vector3.forward;
-                case Facing.East:
-                    return Vector3.right;
-                case Facing.South:
-                    return Vector3.back;
-                default:
-                    return Vector3.left;
-            }
         }
 
         private GameObject Box(Bounds bounds, Material material)

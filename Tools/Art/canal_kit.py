@@ -94,6 +94,12 @@ MATERIALS = {
     "Soil": (0.25, 0.18, 0.12),
     "Grass": (0.2, 0.32, 0.1),
     "Gravel": (0.62, 0.58, 0.5),
+    # Doors (kit/doors.py): the colours are linear tints for the scans in TEXTURES.
+    "DoorPaint": (0.34, 0.41, 0.32),
+    "DoorLeaf": (0.89, 0.89, 0.87),
+    "DoorRaw": (1.0, 0.79, 0.5),
+    "DoorBoard": (0.45, 0.58, 0.42),
+    "DoorIron": (0.52, 0.45, 0.42),
 }
 # Scanned CC0 textures (Poly Haven) under Assets/_Project/Art/Textures, with the metres one tile covers.
 # Unity applies the same sets; here they only make the .blend and the previews honest.
@@ -105,6 +111,11 @@ TEXTURES = {
     "StoneDark": ("beige_wall_001", 2.0),
     "StoneGrime": ("beige_wall_001", 2.0),
     "Cobble": ("cobblestone_pavement", 2.0),
+    "DoorPaint": ("distressed_painted_planks", 2.0),
+    "DoorLeaf": ("weathered_planks", 2.5),
+    "DoorRaw": ("distressed_painted_planks", 2.0),
+    "DoorBoard": ("green_rough_planks", 1.1),
+    "DoorIron": ("rusty_painted_metal", 1.0),
 }
 # Alpha cards are UV-mapped onto an atlas, the colours above tint it: leaf cards (build_trees.py) onto the one
 # make_leaf_cards.py renders, wheat cards (build_countryside.py) onto make_wheat_cards.py's.

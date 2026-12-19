@@ -37,6 +37,12 @@ namespace Stilargo.Core.Audio
         MutantHurt,
         MutantDeath,
         Crow,
-        DistantNoise
+        DistantNoise,
+        DoorOpen,
+        DoorClose,
+        DoorBash,
+        DoorBreak,
+        BoardPry,
+        BoardDrop
     }
 }

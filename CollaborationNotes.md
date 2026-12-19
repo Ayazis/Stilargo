@@ -14,6 +14,15 @@ Scratchpad for Ci and FL: heads-ups, shared-file changes, questions and handover
 
 ---
 
+### 2026-12-19 · FL via Claude (start-house doors and barricades, branch `feature/doors`)
+
+- **@both** Every doorway in the start house now has a door (new `Core/Interiors/Doors`, `Doors.json`). Soldiers open and close doors from buttons over the door (`DoorMenu`/`DoorPanel`). A shut door blocks sight and fog through `InteriorSight.WithDoors`, so it also muffles noise for mutants. On the NavMesh a shut door is a carving `NavMeshObstacle` (`DoorView`), so nobody paths through it. Outside doors start shut. Inside doors start open.
+- Mutants can't open doors. A hunting mutant stuck at a shut door with its goal on the other side bashes it (`DoorBasher`, `DoorBreaker` added to every mutant at spawn). The noise draws other mutants. Outside doors can be barricaded from inside with planks, a new `PackItem.Plank` found in chests (`HouseSearch.WithPlanks`). The barricade takes the blows first.
+- **`World.prefab` changes** (the door models are assigned in it). No scene, package, asmdef or project settings changes. Until the models are assigned, doors are grey boxes from `DoorLeafBuilder` with the house's furniture materials.
+- AI vs AI has no doors: `WorldInstaller.Doors` is null and every doorway stays open.
+- Player soldiers open a shut door in their way (`DoorsOnTheWay`). When a path ends short of its destination, `NavMeshOrderDriver` asks its `IWayOpener` to clear the way and repaths two frames later. Rival and mutant drivers have no opener.
+- Door art (`docs/door-art-plan.md`): Blender models from `Tools/Art/build_doors.py`, prefabs with a `DoorRig` from `Editor/World/DoorAssets.cs`. `World.prefab`'s `CitySpawner` gets a new `_doorModels` list (`Stilargo → Build World Prefab`, or just `Stilargo → Rebuild Start House Doors`). A doorway without a model keeps the grey box. Outside doors are now cut down with the cutaway (`ICutawayPart`, `CutawayDoor`). New `Doors.json` key `damagedLookBelowHealthShare`, and photo-tour flag `isDoorShowcase` (`Tools/PhotoTours/StartHouseDoors.json`).
+
 ### 2026-12-18 · Codex (soldier actions, branch `feature/furniture-search`)
 
 - **@both** Regenerate the soldier controller and humanoid clips with `Stilargo → Rebuild Soldier Animations`. The masked upper body uses `ActionProgress` for gestures and reloads. The base layer includes crouched movement. No scene, prefab or project settings changes are required.
@@ -1060,3 +1069,24 @@ recording, `Ricochet` cue renamed `BulletMiss`, 18 new cues). Code: `AudioInstal
 `SurvivorGear`, `StealthOrders`, `MutantDirector` gained events, `CombatUnit.IsOnFoot`,
 `CombatInstaller.IsIndoors`. No scene, prefab or ProjectSettings change. After FL listened: the wind loop is removed,
 sound ranges are much shorter (`silentDistanceMetres` 45) and the far-off noises are muted (`DistantNoise` volume 0).
+
+### 2026-12-19 · Codex (starter-house shell, branch `feature/start-house-visuals`)
+
+The starter house reuses House 1's modeled tile roof and window kit, with weathered brick, stone plinths, damaged
+interior plaster and wood stairs. The models follow the seeded layout and cutaway. They are excluded from the
+NavMesh bake, which still uses the original shell. `World.prefab` adds `_startHouseShell` through **Stilargo → Rebuild
+Start House Shell**. The EditMode asmdef references Gameplay for the shell and cutaway checks. No scene or
+ProjectSettings changes. This branch is based on `feature/doors`.
+
+### 2026-12-19 · Codex (soldier footsteps, branch `feature/start-house-visuals`)
+
+`UnitAnimationView.FootPlanted` times standing footsteps to both contacts in the walk and jog loops.
+`Audio.json` lowers indoor and outdoor soldier step volume from 0.35 to 0.18.
+`Combat.json` gives crouched movement zero footstep range for mutant hearing and the HUD.
+
+### 2026-12-19 · Codex (starter ruin, branch `feature/start-house-visuals`)
+
+`World.prefab` now references the modular starter ruin. Run Blender on `Tools/Art/build_start_house_shell.py`
+then **Stilargo → Rebuild Start House Shell** to regenerate it. The roof, balcony, frame remnants and foliage use
+the House 1 ruin kit. Unity updated the painted plaster texture import settings. The original boxes still handle
+navigation and clicks. No scene, Build Settings or ProjectSettings changes.

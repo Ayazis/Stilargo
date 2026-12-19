@@ -4,6 +4,7 @@ using Stilargo.Core.Audio;
 using Stilargo.Core.Capture;
 using Stilargo.Core.Combat;
 using Stilargo.Core.Fortification;
+using Stilargo.Core.Interiors.Doors;
 using Stilargo.Core.Match;
 using Stilargo.Gameplay.Combat;
 using Stilargo.Gameplay.Composition;
@@ -59,6 +60,7 @@ namespace Stilargo.Gameplay.Audio
             gameObject.AddComponent<AmbiencePlayer>().Construct(_player, settings.Soundscape);
             ListenToFortifications();
             ListenToSearching(context.Config.StartHouse.UnlockSeconds);
+            ListenToDoors();
             _hill.Referee.Decided += OnMatchDecided;
         }
 
@@ -138,6 +140,44 @@ namespace Stilargo.Gameplay.Audio
             if (_combat.HouseSearch != null)
             {
                 _combat.HouseSearch.ContainerOpened += OnContainerOpened;
+            }
+        }
+
+        private void ListenToDoors()
+        {
+            if (_combat.Doors == null)
+            {
+                return;
+            }
+
+            _combat.Doors.Happened += OnDoorHappened;
+            _combat.DoorBashed += point => _player.PlayAt(SoundCue.DoorBash, point);
+        }
+
+        private void OnDoorHappened(Door door, DoorHappening happening)
+        {
+            _player.PlayAt(DoorSoundOf(happening), door.Spot.Centre);
+        }
+
+        // Nailing the boards up sounds like any other building work.
+        private static SoundCue DoorSoundOf(DoorHappening happening)
+        {
+            switch (happening)
+            {
+                case DoorHappening.Opened:
+                    return SoundCue.DoorOpen;
+                case DoorHappening.Closed:
+                    return SoundCue.DoorClose;
+                case DoorHappening.Barricaded:
+                    return SoundCue.Build;
+                case DoorHappening.BarricadeTornDown:
+                    return SoundCue.BoardPry;
+                case DoorHappening.BarricadeBattered:
+                    return SoundCue.BoardDrop;
+                case DoorHappening.Broke:
+                    return SoundCue.DoorBreak;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(happening), happening, "No sound for this door happening.");
             }
         }
 

@@ -6,6 +6,7 @@ using Stilargo.Core.Performance;
 using Stilargo.Gameplay.Audio;
 using Stilargo.Gameplay.Composition;
 using Stilargo.Gameplay.Fortification;
+using Stilargo.Gameplay.Interiors;
 using Stilargo.Gameplay.Units;
 using Stilargo.Gameplay.World;
 using UnityEngine;
@@ -83,6 +84,15 @@ namespace Stilargo.UI.Hud
                 content = content.WithRoomSearch(roomSearch);
             }
 
+            if (_combat.DoorActions != null)
+            {
+                StartHouse house = _world.StartHouse;
+                var doors = new DoorMenu(_combat.SelectionController.Selection, _world.Doors, _combat.DoorActions)
+                    .WithSight(door => door.Floor == Math.Max(0, house.ViewedFloor)
+                        && _world.VisibilityGrid.IsVisible(new WorldPoint(door.Spot.Centre.X, door.Spot.Centre.Y, door.Spot.Centre.Z)));
+                content = content.WithDoorMenu(doors);
+            }
+
             var pauseMenu = new PauseMenu(_world.Wallet, new ApplicationQuitter());
             _view.UseStealthOrders(_combat.StealthOrders, _combat.GearMenu);
             _view.Construct(content, context.PlayerInput, pauseMenu);
@@ -90,6 +100,11 @@ namespace Stilargo.UI.Hud
             if (content.RoomSearchMenu != null)
             {
                 _view.ShowRoomSearch(_combat.Camera, context.Config.StartHouseLook);
+            }
+
+            if (content.DoorMenu != null)
+            {
+                _view.ShowDoors(_combat.Camera);
             }
             _view.UseClickSound(_audio.Sounds);
             _combat.SelectionController.UseUiPointerBlocker(_view);

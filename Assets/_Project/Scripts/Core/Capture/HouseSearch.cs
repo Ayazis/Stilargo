@@ -6,6 +6,7 @@ using Stilargo.Core.City;
 using Stilargo.Core.Combat;
 using Stilargo.Core.Economy;
 using Stilargo.Core.Interiors;
+using Stilargo.Core.Interiors.Doors;
 using Stilargo.Core.Interiors.Layout;
 using Stilargo.Core.Selection;
 
@@ -94,6 +95,36 @@ namespace Stilargo.Core.Capture
                         item.Supplies.Pocket = PackItem.Bottle;
                     }
                 }
+            }
+
+            return this;
+        }
+
+        /// <summary>
+        /// Swaps bottles in low chests outside the start room for planks by chance, then tops up in room order so
+        /// the house always holds at least one barricade's worth.
+        /// </summary>
+        public HouseSearch WithPlanks(DoorSettings doors)
+        {
+            if (doors == null)
+            {
+                throw new ArgumentNullException(nameof(doors));
+            }
+
+            List<SearchContainer> chests = _rooms.Values.Where(room => room != _start)
+                .SelectMany(room => room.Containers)
+                .Where(item => item.Supplies.Pocket == PackItem.Bottle)
+                .ToList();
+            int planks = 0;
+            foreach (SearchContainer chest in chests.Where(chest => _random.NextFloat() < doors.PlankChancePerChest))
+            {
+                chest.Supplies.Pocket = PackItem.Plank;
+                planks++;
+            }
+
+            foreach (SearchContainer chest in chests.Where(chest => chest.Supplies.Pocket == PackItem.Bottle).Take(Math.Max(0, doors.PlanksPerBarricade - planks)))
+            {
+                chest.Supplies.Pocket = PackItem.Plank;
             }
 
             return this;

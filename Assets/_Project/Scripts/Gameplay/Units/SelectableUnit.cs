@@ -49,6 +49,17 @@ namespace Stilargo.Gameplay.Units
             }
         }
 
+        /// <summary>Lets the unit clear what cuts its path short, e.g. open a shut door on its way.</summary>
+        public void UseWayOpener(IWayOpener opener)
+        {
+            if (!IsConstructed)
+            {
+                throw new InvalidOperationException($"Construct {name} before giving it a way opener.");
+            }
+
+            _driver.UseWayOpener(opener);
+        }
+
         public void Select()
         {
             IsSelected = true;

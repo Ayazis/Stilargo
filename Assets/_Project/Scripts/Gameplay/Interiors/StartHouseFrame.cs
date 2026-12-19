@@ -1,6 +1,8 @@
 using System;
 using Stilargo.Core.City;
+using Stilargo.Core.Interiors.Doors;
 using Stilargo.Core.Interiors.Layout;
+using Stilargo.Gameplay.Units;
 using UnityEngine;
 
 namespace Stilargo.Gameplay.Interiors
@@ -68,6 +70,34 @@ namespace Stilargo.Gameplay.Interiors
         {
             return point.x >= Origin.x && point.x <= Origin.x + _settings.WidthMetres
                 && point.z >= Origin.z && point.z <= Origin.z + _settings.DepthMetres;
+        }
+
+        /// <summary>
+        /// The middle of a doorway on its floor, and the direction across it: out of the house for an outside door,
+        /// north or east for an inside one.
+        /// </summary>
+        public DoorSpot SpotOf(WallPiece doorway, int floor)
+        {
+            WallLine line = doorway.Line;
+            Vector3 centre = Vector3.Lerp(Corner(line.Start, floor), Corner(line.End, floor), Half);
+            Vector3 inside = line.Axis == WallAxis.AlongX ? Vector3.forward : Vector3.right;
+            Vector3 across = doorway.IsExterior ? DirectionOf(doorway.Outward) : inside;
+            return new DoorSpot(centre.ToNumerics(), across.ToNumerics());
+        }
+
+        public static Vector3 DirectionOf(Facing facing)
+        {
+            switch (facing)
+            {
+                case Facing.North:
+                    return Vector3.forward;
+                case Facing.East:
+                    return Vector3.right;
+                case Facing.South:
+                    return Vector3.back;
+                default:
+                    return Vector3.left;
+            }
         }
 
         /// <summary>The floor a world point is on, from its height.</summary>

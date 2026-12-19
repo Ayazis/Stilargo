@@ -7,7 +7,7 @@ namespace Stilargo.Core.Combat
     {
         public const float DefaultWalkNoise = 5f;
         public const float DefaultJogNoise = 12f;
-        public const float DefaultCrouchNoise = 2f;
+        public const float DefaultCrouchNoise = 0f;
         public const float DefaultCrouchSpeed = 0.65f;
         public const float DefaultCrouchVisibility = 0.6f;
         public const float DefaultProneNoise = 0.6f;
@@ -40,9 +40,14 @@ namespace Stilargo.Core.Combat
 
         public StealthSettings WithCrouch(float speed, float visibility, float noise)
         {
+            if (!(noise >= 0f) || float.IsInfinity(noise))
+            {
+                throw new ArgumentOutOfRangeException(nameof(noise), noise, "Must be non-negative and finite.");
+            }
+
             CrouchSpeed = Fraction(speed, nameof(speed));
             CrouchVisibility = Fraction(visibility, nameof(visibility));
-            CrouchNoise = Positive(noise, nameof(noise));
+            CrouchNoise = noise;
             return this;
         }
 

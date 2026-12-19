@@ -506,4 +506,28 @@ MonoBehaviour:
     _cash: {fileID: 3281428491580505143, guid: 15a79f65320517441ada02c6bb70a578, type: 3}
     _rifle: {fileID: 5647033258062612984, guid: dc224482951dcd94cb627ce49e5c0ce8, type: 3}
     _floor: {fileID: 2100000, guid: af329f531f2b41849be0e3dc39b00a90, type: 2}
+  _doorModels:
+    _doors:
+    - _side: 0
+      _widthCells: 3
+      _prefab: {fileID: 5930930290734536502, guid: fbaf08e3b4f17f24f828a6b129980362, type: 3}
+    - _side: 1
+      _widthCells: 3
+      _prefab: {fileID: 651520939064364503, guid: 88351888cf2889448b9fbf7518268f13, type: 3}
+  _startHouseShell:
+    _roof: {fileID: 919132149155446097, guid: 17d492cd21cfdf0468b426d54ea71b0b, type: 3}
+    _window: {fileID: 919132149155446097, guid: 65bd2f5a16bd97047ba2a2a74d011e0f, type: 3}
+    _balcony: {fileID: 919132149155446097, guid: 593a977e44020c84db563544227c9584, type: 3}
+    _pier: {fileID: 919132149155446097, guid: f1240d700d0a3174ba2a665c8d4ef62d, type: 3}
+    _fracture: {fileID: 919132149155446097, guid: 68b9c153b26481c4ca7cffca3d0019ff, type: 3}
+    _spall: {fileID: 919132149155446097, guid: 31221977bb30cdc4ebc92d8ea9cd5d57, type: 3}
+    _lintel: {fileID: 919132149155446097, guid: 0d49bb7ad3d3efd4b89798dc56b76043, type: 3}
+    _wornBoards: {fileID: 919132149155446097, guid: c352074411119814ca864a45692fca75, type: 3}
+    _breach: {fileID: 919132149155446097, guid: 83204d1f96add5b4caedfdbf4c8550a6, type: 3}
+    _sill: {fileID: 919132149155446097, guid: 73b8c1192d0e5814fa01ed4d25b4698f, type: 3}
+    _cut: {fileID: 919132149155446097, guid: a92f4c924ec412d4eb78d866f27cddca, type: 3}
+    _rubble: {fileID: 919132149155446097, guid: b3a9bd93dcd279045bb3815b74c2a1f3, type: 3}
+    _ivy: {fileID: 919132149155446097, guid: 7817434a821c3924bb1981d267d38566, type: 3}
+    _boards: {fileID: 919132149155446097, guid: ba858712607dc4945967419f41a4a223, type: 3}
+    _stairs: {fileID: 919132149155446097, guid: ab385695617a9b747b07cd1a55dc22c9, type: 3}
   _entryMarkerOffsetCells: 3
