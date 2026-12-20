@@ -50,6 +50,15 @@ namespace Stilargo.Core.Hud
 
         public HudPalette Palette { get; private set; } = new HudPalette();
 
+        /// <summary>How door and search labels pinned to the world scale with camera distance.</summary>
+        public WorldLabelScale WorldLabelScale { get; private set; } = new WorldLabelScale();
+
+        public HudSettings WithWorldLabelScale(WorldLabelScale scale)
+        {
+            WorldLabelScale = scale ?? throw new ArgumentNullException(nameof(scale));
+            return this;
+        }
+
         public HudSettings WithRefreshInterval(float seconds)
         {
             if (!(seconds >= 0f) || seconds > MaxRefreshIntervalSeconds)

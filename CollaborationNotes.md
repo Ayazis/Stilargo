@@ -1090,3 +1090,10 @@ ProjectSettings changes. This branch is based on `feature/doors`.
 then **Stilargo → Rebuild Start House Shell** to regenerate it. The roof, balcony, frame remnants and foliage use
 the House 1 ruin kit. Unity updated the painted plaster texture import settings. The original boxes still handle
 navigation and clicks. No scene, Build Settings or ProjectSettings changes.
+
+### 2026-12-20 · Claude for FL (polish pass, branch `feature/improve_iter_1`)
+
+`PhotorealVolumeProfile.asset`: depth of field is now off (focus mode Off, set in `PhotorealRenderingSetup`) because zooming blurred the view.
+The coloured ground rings under characters are gone. The selection ring was removed from `SelectableUnit` and `MainSceneCreator`. Enemy and mutant rings are hidden at runtime and their transform still marks the mutant's feet.
+`Hud.json` has a new `worldLabels` section that scales door and search labels with camera distance. `Camera.json` has a new `startHeightMetres` key, 12 by default.
+The start-house fog shows the streets through the windows from the first frame. No scene, Build Settings or ProjectSettings changes.

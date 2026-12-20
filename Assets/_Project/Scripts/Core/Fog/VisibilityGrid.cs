@@ -240,11 +240,7 @@ namespace Stilargo.Core.Fog
                 memo.LookFrom(origin, _sightLines.EyeLevelOf(source.EyeHeightMetres), reach);
             }
 
-            if (Interior != null && !Interior.Reveal(center, radius, point =>
-                CanSee(memo, new FogCell(ToCell(point.X), ToCell(point.Z)))))
-            {
-                return;
-            }
+            Interior?.Reveal(center, radius, point => CanSee(memo, new FogCell(ToCell(point.X), ToCell(point.Z))));
 
             for (int y = minY; y <= maxY; y++)
             {

@@ -16,6 +16,11 @@
         "smallPixels": 14,
         "resultPixels": 28
     },
+    "worldLabels": {
+        "fullSizeDistanceMetres": 15,
+        "minScale": 0.35,
+        "maxScale": 1.5
+    },
     "colors": {
         "panel": "#14171ACC",
         "button": "#383D45",

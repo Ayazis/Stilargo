@@ -26,7 +26,8 @@ namespace Stilargo.Core.Fog
         public int Depth => Sight.Layout.DepthCells * SamplesPerLayoutCell;
         private float SampleSize => Sight.CellSize / SamplesPerLayoutCell;
 
-        // Start with just the room. Once the survivor steps away, normal sight through openings takes over.
+        // Inside the house, start with just the room; the streets show through its windows from the first refresh.
+        // Once the survivor steps away, normal sight through openings takes over indoors.
         public void StartInRoom(WorldPoint position)
         {
             _openingPoint = position;
@@ -58,14 +59,14 @@ namespace Stilargo.Core.Fog
             }
         }
 
-        /// <summary>Returns whether this source can also reveal the streets.</summary>
-        public bool Reveal(WorldPoint source, float range, Func<WorldPoint, bool> cityAllows)
+        /// <summary>Reveals the house cells this source sees. The city grid reveals the streets on its own.</summary>
+        public void Reveal(WorldPoint source, float range, Func<WorldPoint, bool> cityAllows)
         {
             WorldPoint corner = Sight.Origin;
             if (source.X + range < corner.X || source.X - range > corner.X + Sight.Width
                 || source.Z + range < corner.Z || source.Z - range > corner.Z + Sight.Depth)
             {
-                return true;
+                return;
             }
 
             bool inside = Sight.Contains(source);
@@ -99,8 +100,6 @@ namespace Stilargo.Core.Fog
                     }
                 }
             }
-
-            return !opening;
         }
 
         private int SampleAt(float offset)

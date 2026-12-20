@@ -15,6 +15,7 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private HudLayoutEntry layout = new HudLayoutEntry();
         [SerializeField] private HudSpacingEntry spacing = new HudSpacingEntry();
         [SerializeField] private HudFontSizesEntry fontSizes = new HudFontSizesEntry();
+        [SerializeField] private HudWorldLabelsEntry worldLabels = new HudWorldLabelsEntry();
         [SerializeField] private HudColorsEntry colors = new HudColorsEntry();
 
         public static HudSettings Load()
@@ -30,6 +31,7 @@ namespace Stilargo.Infrastructure.Config
                 layout.ApplyTo(settings);
                 spacing.ApplyTo(settings);
                 fontSizes.ApplyTo(settings);
+                worldLabels.ApplyTo(settings);
                 return settings.WithPalette(colors.ToPalette());
             }
             catch (ArgumentException exception)

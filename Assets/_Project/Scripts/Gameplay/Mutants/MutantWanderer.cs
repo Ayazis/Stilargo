@@ -27,11 +27,10 @@ namespace Stilargo.Gameplay.Mutants
         private MutantSettings _settings;
         private float _paceMetresPerSecond;
         private Vector3? _investigating;
-        private Renderer _ring;
-        private MaterialPropertyBlock _tint;
+        private Transform _feet;
 
         public MutantMind Mind => _mind;
-        public Vector3 Feet => _ring.transform.position;
+        public Vector3 Feet => _feet.position;
         public bool CanKnockOut => _unit != null && _unit.IsAlive && _mind.IsUnaware;
 
         public bool TryKnockOut()
@@ -58,8 +57,7 @@ namespace Stilargo.Gameplay.Mutants
             _wander = wander ?? throw new ArgumentNullException(nameof(wander));
             _mind = mind ?? throw new ArgumentNullException(nameof(mind));
             _lastHealthFraction = unit.HealthFraction;
-            _ring = MutantLook.GroundRingOf(unit.gameObject);
-            _tint = new MaterialPropertyBlock();
+            _feet = GroundRing.Of(unit.gameObject);
         }
 
         /// <summary>Walks to the search point again, e.g. once a door that stood in the way gives.</summary>
@@ -95,7 +93,6 @@ namespace Stilargo.Gameplay.Mutants
 
             UpdateSenses();
             _mind.Tick(_unit.Position, Time.deltaTime);
-            MutantLook.ShowAlertness(_ring, _tint, _mind);
             IUnitOrders orders = _unit.Orders;
             if (_mind.IsChasing)
             {
