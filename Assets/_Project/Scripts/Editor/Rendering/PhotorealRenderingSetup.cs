@@ -85,8 +85,6 @@ namespace Stilargo.Editor.Rendering
         private const float ContactShadowOpacity = 0.9f;
 
         // Only the far horizon softens, so zooming never blurs the play area.
-        private const float FarBlurStartMeters = 300f;
-        private const float FarBlurEndMeters = 900f;
 
         // Water: HDRP's water system draws the canal and the pond (their look is in Water.json). 128 samples per
         // simulation band keeps the ripples crisp for a few hundredths of a millisecond. Without ray tracing, the water
@@ -313,10 +311,8 @@ namespace Stilargo.Editor.Rendering
             GetOrAdd<Bloom>(profile).intensity.Override(BloomIntensity);
             GetOrAdd<Vignette>(profile).intensity.Override(VignetteIntensity);
 
-            DepthOfField depthOfField = GetOrAdd<DepthOfField>(profile);
-            depthOfField.focusMode.Override(DepthOfFieldMode.Manual);
-            depthOfField.farFocusStart.Override(FarBlurStartMeters);
-            depthOfField.farFocusEnd.Override(FarBlurEndMeters);
+            // Off: from the RTS camera any focal blur reads as a smeared screen when zooming, not as depth.
+            GetOrAdd<DepthOfField>(profile).focusMode.Override(DepthOfFieldMode.Off);
         }
 
         private static void ApplyGrading(VolumeProfile profile)

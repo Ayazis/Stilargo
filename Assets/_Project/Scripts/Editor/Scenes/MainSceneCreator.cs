@@ -46,11 +46,9 @@ namespace Stilargo.Editor.Scenes
         private const string SettingsFolder = "Assets/_Project/Settings";
         private const string CameraSettingsPath = SettingsFolder + "/CameraSettings.asset";
         private const string MaterialsFolder = "Assets/_Project/Materials";
-        private const string SelectionMarkerMaterialPath = MaterialsFolder + "/Greybox_SelectionMarker.mat";
         private const string WaypointPathMaterialPath = MaterialsFolder + "/Greybox_WaypointPath.mat";
 
         // Distinct colours so markers stand out from the city.
-        private static readonly Color SelectionMarkerColor = new Color(0.3f, 1f, 0.4f);
         private static readonly Color WaypointPathColor = new Color(1f, 0.9f, 0.2f);
 
         // The enemy ring reads as hostile red; within PBR albedo range (no channel near 0 or 1).
@@ -95,7 +93,6 @@ namespace Stilargo.Editor.Scenes
         private const string BounceFillName = "Sun Bounce Fill";
         private const string UnitWorldName = "Unit World Links";
         private const string UnitName = "Unit";
-        private const string SelectionMarkerName = "Selection Marker";
         private const string WaypointPathName = "Waypoint Path";
         private const string AvatarName = "Avatar";
         private const string AnimatorField = "_animator";
@@ -126,7 +123,6 @@ namespace Stilargo.Editor.Scenes
         private const string SelectionBoxViewField = "_selectionBoxView";
         private const string MoveOrderControllerField = "_moveOrderController";
         private const string FormationLabelViewField = "_formationLabelView";
-        private const string SelectionMarkerField = "_selectionMarker";
         private const string PathViewField = "_pathView";
         private const string WorldField = "_world";
         private const string VisionSourcesField = "_visionSources";
@@ -152,8 +148,7 @@ namespace Stilargo.Editor.Scenes
         private const float UnitAgentSpeed = 3.8f;
         private const float UnitAgentAcceleration = 16f;
 
-        private const float SelectionMarkerDiameter = 1.8f;
-        private const float SelectionMarkerThickness = 0.02f;
+        private const float GroundRingThickness = 0.02f;
         private const float WaypointPathWidth = 0.1f;
 
         [MenuItem("Stilargo/Create Main Scene")]
@@ -267,7 +262,6 @@ namespace Stilargo.Editor.Scenes
         private static SelectableUnit[] CreateUnits(CitySite site)
         {
             GameObject[] avatars = PlayerAvatars.Select(UnitAvatars.LoadOrCreate).ToArray();
-            Material marker = LoadOrCreateUnlitMaterial(SelectionMarkerMaterialPath, SelectionMarkerColor);
             Material path = LoadOrCreateUnlitMaterial(WaypointPathMaterialPath, WaypointPathColor);
 
             var units = new SelectableUnit[UnitColumns * UnitRows];
@@ -279,7 +273,7 @@ namespace Stilargo.Editor.Scenes
                     float z = (row - (UnitRows - 1) / 2f) * UnitRowSpacing;
                     Vector3 position = site.RoadPointNearHome(new Vector3(x, 0f, z)) + Vector3.up * UnitHalfHeight;
                     int index = row * UnitColumns + column;
-                    units[index] = CreateUnit($"{UnitName} {index + 1}", position, new UnitLook(avatars[index % avatars.Length], marker, path));
+                    units[index] = CreateUnit($"{UnitName} {index + 1}", position, new UnitLook(avatars[index % avatars.Length], path));
                 }
             }
 
@@ -292,7 +286,6 @@ namespace Stilargo.Editor.Scenes
 
             var selectable = unit.AddComponent<SelectableUnit>();
             var fields = new SerializedObject(selectable);
-            fields.FindProperty(SelectionMarkerField).objectReferenceValue = CreateSelectionMarker(unit.transform, look.Marker);
             fields.FindProperty(PathViewField).objectReferenceValue = CreateWaypointPath(unit.transform, look.Path);
             fields.ApplyModifiedPropertiesWithoutUndo();
 
@@ -410,14 +403,6 @@ namespace Stilargo.Editor.Scenes
             fields.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static GameObject CreateSelectionMarker(Transform unit, Material material)
-        {
-            GameObject marker = CreateGroundRing(unit, material, SelectionMarkerDiameter);
-            marker.name = SelectionMarkerName;
-            marker.SetActive(false);
-            return marker;
-        }
-
         private static GameObject CreateGroundRing(Transform unit, Material material, float diameter)
         {
             GameObject marker = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
@@ -427,7 +412,7 @@ namespace Stilargo.Editor.Scenes
             marker.GetComponent<Renderer>().sharedMaterial = material;
             marker.transform.SetParent(unit, false);
             marker.transform.localPosition = new Vector3(0f, -UnitHalfHeight, 0f);
-            marker.transform.localScale = new Vector3(diameter, SelectionMarkerThickness, diameter);
+            marker.transform.localScale = new Vector3(diameter, GroundRingThickness, diameter);
             return marker;
         }
 

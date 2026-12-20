@@ -271,6 +271,7 @@ namespace Stilargo.Gameplay.Composition
 
             foreach (CombatUnit enemy in _enemies)
             {
+                GroundRing.Hide(enemy.gameObject);
                 AddEnemy(roster, enemy);
             }
 
@@ -388,7 +389,7 @@ namespace Stilargo.Gameplay.Composition
             }
 
             MutantAvatar.Wear(template.gameObject, _mutantAvatar);
-            MutantLook.DarkenGroundRing(template.gameObject);
+            GroundRing.Hide(template.gameObject);
             return template;
         }
 
@@ -554,7 +555,7 @@ namespace Stilargo.Gameplay.Composition
             }
 
             var opening = new StartHouseOpening(house);
-            _cameraRig.FocusOn(opening.PlaceCharacters(characters));
+            _cameraRig.FocusOn(opening.PlaceCharacters(characters), config.CameraLimits.StartHeightMetres);
             _startHouseCutaway = opening.OpenUp(config.StartHouseLook, _camera.transform);
         }
 

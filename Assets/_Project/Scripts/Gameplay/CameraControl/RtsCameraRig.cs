@@ -53,12 +53,18 @@ namespace Stilargo.Gameplay.CameraControl
         /// <summary>Moves the camera so it looks at <paramref name="groundPoint"/>, keeping its height and angles.</summary>
         public void FocusOn(Vector3 groundPoint)
         {
+            FocusOn(groundPoint, _state.Height);
+        }
+
+        /// <summary>Looks at <paramref name="groundPoint"/> from <paramref name="heightMetres"/> up, keeping the angles.</summary>
+        public void FocusOn(Vector3 groundPoint, float heightMetres)
+        {
             if (!IsConstructed)
             {
                 throw new InvalidOperationException($"{nameof(RtsCameraRig)} must be constructed before it can focus.");
             }
 
-            _state = _motion.Constrain(new CameraState(groundPoint.ToGroundPlane(), _state.Height, _angles.YawDegrees));
+            _state = _motion.Constrain(new CameraState(groundPoint.ToGroundPlane(), heightMetres, _angles.YawDegrees));
             ApplyPose();
         }
 

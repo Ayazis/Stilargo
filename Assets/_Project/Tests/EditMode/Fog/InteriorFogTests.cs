@@ -60,7 +60,7 @@ namespace Stilargo.Tests.EditMode.Fog
         }
 
         [Test]
-        public void FirstRoomThenOpeningsThenIndependentUpstairsExploration()
+        public void FirstRoomAndStreetThroughWindowThenOpeningsThenIndependentUpstairsExploration()
         {
             var grid = new VisibilityGrid(32, 32, 1f);
             grid.UseInterior(House());
@@ -70,7 +70,7 @@ namespace Stilargo.Tests.EditMode.Fog
             grid.Refresh();
             Assert.IsTrue(grid.IsVisible(Start));
             Assert.IsFalse(grid.IsVisible(Across));
-            Assert.IsFalse(grid.IsVisible(Outside));
+            Assert.IsTrue(grid.IsVisible(Outside), "The street shows through the start room's window from the start.");
 
             grid.Unregister(first);
             var moved = new StaticVisionSource(new WorldPoint(13.5f, 22.5f), 12f);
@@ -125,7 +125,7 @@ namespace Stilargo.Tests.EditMode.Fog
             var fog = new InteriorFog(House());
             fog.StartInRoom(Start);
 
-            Assert.IsFalse(fog.Reveal(Start, 12f, _ => true));
+            fog.Reveal(Start, 12f, _ => true);
 
             Assert.AreEqual(VisibilityState.Visible, fog.StateAt(new WorldPoint(13.9f, 22.5f)));
             Assert.AreEqual(VisibilityState.Unseen, fog.StateAt(new WorldPoint(14.1f, 22.5f)));

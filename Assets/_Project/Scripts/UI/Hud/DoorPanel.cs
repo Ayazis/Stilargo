@@ -50,6 +50,7 @@ namespace Stilargo.UI.Hud
                     Vector2 point = RuntimePanelUtils.CameraTransformWorldToPanel(panel, position, camera);
                     marker.Root.style.left = point.x;
                     marker.Root.style.top = point.y;
+                    WorldLabelSizing.ScaleFor(marker.Root, _style.Settings.WorldLabelScale, camera, position);
                 }
             }
         }
@@ -76,6 +77,7 @@ namespace Stilargo.UI.Hud
             var root = new VisualElement { pickingMode = PickingMode.Ignore };
             root.style.position = Position.Absolute;
             root.style.translate = new Translate(Length.Percent(-50f), Length.Percent(-100f));
+            WorldLabelSizing.PivotOnAnchor(root);
             Button use = CreateButton(() => _menu.Use(door));
             Button barricade = CreateButton(() => _menu.WorkOnBarricade(door));
             barricade.style.borderBottomColor = HudStyle.ToColor(_style.Settings.Palette.SoundPulse);

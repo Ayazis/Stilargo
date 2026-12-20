@@ -13,7 +13,6 @@ namespace Stilargo.Gameplay.Units
     [RequireComponent(typeof(NavMeshAgent))]
     public sealed class SelectableUnit : MonoBehaviour, ISelectable
     {
-        [SerializeField] private GameObject _selectionMarker;
         [SerializeField] private WaypointPathView _pathView;
 
         private NavMeshOrderDriver _driver;
@@ -25,12 +24,6 @@ namespace Stilargo.Gameplay.Units
         public bool IsSelected { get; private set; }
 
         private bool IsConstructed => _driver != null;
-
-        private void Awake()
-        {
-            // The start-house installer can select the opening character before Awake runs.
-            SetMarkerActive(IsSelected);
-        }
 
         /// <summary>Call after the NavMesh is baked.</summary>
         public void Construct()
@@ -63,8 +56,6 @@ namespace Stilargo.Gameplay.Units
         public void Select()
         {
             IsSelected = true;
-            SetMarkerActive(true);
-
             if (_pathView != null)
             {
                 _pathView.Show();
@@ -74,8 +65,6 @@ namespace Stilargo.Gameplay.Units
         public void Deselect()
         {
             IsSelected = false;
-            SetMarkerActive(false);
-
             if (_pathView != null)
             {
                 _pathView.Hide();
@@ -90,14 +79,6 @@ namespace Stilargo.Gameplay.Units
             }
 
             _driver.ReportArrival();
-        }
-
-        private void SetMarkerActive(bool isActive)
-        {
-            if (_selectionMarker != null)
-            {
-                _selectionMarker.SetActive(isActive);
-            }
         }
     }
 }

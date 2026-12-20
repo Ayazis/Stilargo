@@ -13,6 +13,7 @@ namespace Stilargo.Infrastructure.Config
         // JsonUtility maps field names to JSON keys, so these fields are named like the keys instead of _camelCase.
         [SerializeField] private float minHeightMetres = CameraLimits.DefaultMinHeightMetres;
         [SerializeField] private float maxHeightMetres = CameraLimits.DefaultMaxHeightMetres;
+        [SerializeField] private float startHeightMetres = CameraLimits.DefaultStartHeightMetres;
         [SerializeField] private float minTiltDegrees = CameraLimits.DefaultMinTiltDegrees;
         [SerializeField] private float maxTiltDegrees = CameraLimits.DefaultMaxTiltDegrees;
 
@@ -27,6 +28,7 @@ namespace Stilargo.Infrastructure.Config
             {
                 return new CameraLimits()
                     .WithHeight(minHeightMetres, maxHeightMetres)
+                    .WithStartHeight(startHeightMetres)
                     .WithTilt(minTiltDegrees, maxTiltDegrees);
             }
             catch (ArgumentException exception)

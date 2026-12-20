@@ -29,6 +29,19 @@ namespace Stilargo.Tests.EditMode.Camera
         }
 
         [Test]
+        public void WithStartHeight_WithinRange_IsKept()
+        {
+            Assert.AreEqual(8f, new CameraLimits().WithHeight(2f, 60f).WithStartHeight(8f).StartHeightMetres);
+        }
+
+        [Test]
+        public void WithStartHeight_OutsideRange_Fails()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => new CameraLimits().WithHeight(2f, 60f).WithStartHeight(1f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new CameraLimits().WithHeight(2f, 60f).WithStartHeight(61f));
+        }
+
+        [Test]
         public void WithTilt_BelowTheLowestAllowed_Fails()
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => new CameraLimits().WithTilt(5f, 85f));

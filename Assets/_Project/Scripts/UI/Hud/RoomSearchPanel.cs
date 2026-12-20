@@ -92,6 +92,7 @@ namespace Stilargo.UI.Hud
                     Vector2 point = RuntimePanelUtils.CameraTransformWorldToPanel(panel, position, camera);
                     marker.Button.style.left = point.x;
                     marker.Button.style.top = point.y;
+                    WorldLabelSizing.ScaleFor(marker.Button, _style.Settings.WorldLabelScale, camera, position);
                     if (marker.Button == _hovered && !item.IsOpen && _menu.CanAct)
                     {
                         _preview.ShowRange(camera, _menu.NoiseOrigin(item).ToUnity(), item.NoiseMetres);
@@ -157,6 +158,7 @@ namespace Stilargo.UI.Hud
                 button.RegisterCallback<PointerEnterEvent>(_ => _hovered = button);
                 button.RegisterCallback<PointerLeaveEvent>(_ => _hovered = null);
                 button.style.translate = new Translate(Length.Percent(-50f), Length.Percent(-100f));
+                WorldLabelSizing.PivotOnAnchor(button);
                 button.style.marginTop = 0;
                 button.style.paddingTop = button.style.paddingBottom = _style.Settings.WidgetGapPixels;
                 button.style.paddingLeft = button.style.paddingRight = _style.Settings.PanelPaddingPixels;
