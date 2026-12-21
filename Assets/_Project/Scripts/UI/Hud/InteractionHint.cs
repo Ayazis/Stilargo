@@ -52,6 +52,17 @@ namespace Stilargo.UI.Hud
             HudStyle.SetVisible(_box, false);
         }
 
+        /// <summary>Names what a click does, for something that makes no noise and has nothing more to tell.</summary>
+        public void ShowClick(string clickText, Vector2 pointer)
+        {
+            _noise.ClearPreview();
+            HudStyle.SetVisible(_box, true);
+            HudStyle.SetVisible(_detail, false);
+            _click.text = clickText;
+            _click.style.color = HudStyle.ToColor(_palette.Text);
+            PlaceAt(pointer);
+        }
+
         public void Show(IHouseInteraction interaction, Vector2 pointer, Camera camera)
         {
             HudStyle.SetVisible(_box, true);

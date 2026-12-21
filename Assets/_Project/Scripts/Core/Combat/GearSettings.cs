@@ -7,7 +7,7 @@ namespace Stilargo.Core.Combat
         public const int DefaultMagazine = 8;
         public const int DefaultReserve = 24;
         public const float DefaultReloadSeconds = 2.4f;
-        public const int DefaultPackSlots = 3;
+        public const int DefaultPackSlots = 6;
         public const int DefaultPistolRounds = 3;
         public const float DefaultReach = 2.1f;
         public const float DefaultPunch = 9f;

@@ -10,6 +10,7 @@ namespace Stilargo.Tests.EditMode.Animation
     {
         private const int UpperBody = 1;
         private const float MinimumHandTravel = 0.025f;
+        private const float MinimumStabTravel = 0.3f;
 
         [TestCase(UnitAvatars.PlayerAvatarA)]
         [TestCase(UnitAvatars.PlayerAvatarB)]
@@ -36,6 +37,38 @@ namespace Stilargo.Tests.EditMode.Animation
                 {
                     AssertGesture(animator, state);
                 }
+            }
+            finally
+            {
+                Object.DestroyImmediate(instance);
+            }
+        }
+
+        [TestCase(UnitAvatars.PlayerAvatarA)]
+        [TestCase(UnitAvatars.PlayerAvatarB)]
+        [TestCase(UnitAvatars.PlayerAvatarC)]
+        public void TakedownMovesTheStabbingHand(string avatarName)
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/_Project/Units/{avatarName}.prefab");
+            GameObject instance = Object.Instantiate(prefab);
+            try
+            {
+                Animator animator = instance.GetComponentInChildren<Animator>();
+                animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                animator.Rebind();
+                Transform hand = animator.GetBoneTransform(HumanBodyBones.RightHand);
+                Vector3 start = Vector3.zero;
+                float travel = 0f;
+                for (int step = 0; step <= 8; step++)
+                {
+                    animator.SetFloat(SoldierActions.ProgressParameter, step / 8f);
+                    animator.Play(SoldierActions.Takedown, 0, 0f);
+                    animator.Update(0f);
+                    start = step == 0 ? hand.position : start;
+                    travel = Mathf.Max(travel, Vector3.Distance(start, hand.position));
+                }
+
+                Assert.Greater(travel, MinimumStabTravel);
             }
             finally
             {

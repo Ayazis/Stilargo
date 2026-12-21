@@ -1,4 +1,5 @@
 using System;
+using Stilargo.Core.Combat;
 using Stilargo.Core.Mutants;
 using Stilargo.Core.Orders;
 using Stilargo.Gameplay.Combat;
@@ -13,7 +14,7 @@ namespace Stilargo.Gameplay.Mutants
     /// orders, so the aggressive combat stance takes over and chases. Keeps its senses facing where the body
     /// faces, and provokes them when the mutant is shot at or hurt.
     /// </summary>
-    public sealed class MutantWanderer : MonoBehaviour
+    public sealed class MutantWanderer : MonoBehaviour, ITakedownVictim
     {
         private const float DestinationSnapMetres = 4f;
         private const float SearchRepathMetres = 0.75f;
@@ -28,10 +29,31 @@ namespace Stilargo.Gameplay.Mutants
         private float _paceMetresPerSecond;
         private Vector3? _investigating;
         private Transform _feet;
+        private float _heldUntil;
 
         public MutantMind Mind => _mind;
         public Vector3 Feet => _feet.position;
         public bool CanKnockOut => _unit != null && _unit.IsAlive && _mind.IsUnaware;
+        public ICombatTarget Target => _unit;
+        public System.Numerics.Vector3 Facing => transform.forward.ToNumerics();
+        public float Health => _unit.Vitals.Current;
+        public bool IsUnaware => _mind.IsUnaware;
+        public bool IsTakenDown { get; private set; }
+
+        public void Hold(float seconds)
+        {
+            _heldUntil = Time.time + seconds;
+            _investigating = null;
+            if (_unit.Orders != null)
+            {
+                StopWandering(_unit.Orders);
+            }
+        }
+
+        public void TakeDown()
+        {
+            IsTakenDown = true;
+        }
 
         public bool TryKnockOut()
         {
@@ -83,7 +105,7 @@ namespace Stilargo.Gameplay.Mutants
         }
 
         /// <summary>
-        /// Makes the mutant shamble while it wanders and run while it chases; its agent must be at the chase speed.
+        /// Makes the mutant shamble while it wanders and walk faster while it chases; its agent must be at the chase speed.
         /// </summary>
         public void UsePaces(MutantSettings settings)
         {
@@ -101,6 +123,11 @@ namespace Stilargo.Gameplay.Mutants
 
             UpdateSenses();
             _mind.Tick(_unit.Position, Time.deltaTime);
+            if (Time.time < _heldUntil)
+            {
+                return;
+            }
+
             IUnitOrders orders = _unit.Orders;
             if (_mind.IsChasing)
             {

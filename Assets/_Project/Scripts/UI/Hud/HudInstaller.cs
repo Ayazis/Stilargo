@@ -85,12 +85,13 @@ namespace Stilargo.UI.Hud
                 }
             }
 
-            var pauseMenu = new PauseMenu(_world.Wallet, new ApplicationQuitter());
+            var pauseMenu = new PauseMenu(_world.Wallet, new ApplicationQuitter(), new SceneRestarter());
             _view.UseStealthOrders(_combat.StealthOrders, _combat.GearMenu);
             _view.UseFormationLabel(_combat.FormationLabel);
             _view.Construct(content, context.PlayerInput, pauseMenu);
             _view.ShowHealthBars(_combat.HealthBars, _combat.Camera);
             _view.ShowMutantAlerts(_combat.MutantAlerts, _combat.Camera);
+            _view.ShowPointerHints(_combat.Camera);
             if (_combat.HouseInteractions != null)
             {
                 _view.ShowInteractions(_combat.HouseInteractions, _combat.Camera);

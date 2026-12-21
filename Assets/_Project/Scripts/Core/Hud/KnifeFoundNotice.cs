@@ -16,9 +16,9 @@ namespace Stilargo.Core.Hud
         /// <summary>The takedown in the order the player does it.</summary>
         public static readonly IReadOnlyList<string> TakedownSteps = new[]
         {
-            "Select the Knife, then crouch (Ctrl) or go prone (Z).",
-            "Sneak up behind a mutant that hasn't noticed you.",
-            "When Stab changes to Takedown, click it. The mutant dies without a sound."
+            "Select the Knife.",
+            "Point at a mutant that hasn't noticed you and click the mutant.",
+            "The soldier crouches, sneaks behind it and kills it without a sound."
         };
 
         public KnifeFoundNotice(HouseSearch search)

@@ -36,6 +36,8 @@ namespace Stilargo.Gameplay.Rival
 
         public bool IsJogging => _orders.IsJogging;
 
+        public int OrdersGiven => _orders.OrdersGiven;
+
         public void Jog()
         {
             _orders.Jog();

@@ -286,7 +286,7 @@ namespace Stilargo.Core.Combat
                 return false;
             }
 
-            Strike(HandAction.Slash, target, point =>
+            Strike(HandAction.Takedown, target, point =>
             {
                 float damage = CanAmbush && InReach(point, target) ? exposedHealth() : 0f;
                 if (damage > 0f)
@@ -312,10 +312,9 @@ namespace Stilargo.Core.Combat
 
         private void Strike(HandAction action, ICombatTarget target, Action<Vector3> finish)
         {
-            float delay = action == HandAction.Punch ? ContactTiming.PunchSeconds * ContactTiming.PunchPhase
-                : ContactTiming.SlashSeconds * ContactTiming.SlashPhase;
+            float delay = ContactTiming.ContactSeconds(action);
             _attackWeapon = Gear.Equipped;
-            _strikeLeft = StrikeCooldown;
+            _strikeLeft = action == HandAction.Takedown ? ContactTiming.TakedownSeconds : StrikeCooldown;
             _windup.Start(delay, finish);
             UseHands(action, target.Position);
         }

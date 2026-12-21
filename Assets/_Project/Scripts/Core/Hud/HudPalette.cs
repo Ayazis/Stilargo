@@ -10,6 +10,7 @@ namespace Stilargo.Core.Hud
         public static readonly HudColor DefaultButton = HudColor.Parse("#3A3E32");
         public static readonly HudColor DefaultActiveButton = HudColor.Parse("#A07C44");
         public static readonly HudColor DefaultAttackButton = HudColor.Parse("#852A1E");
+        public static readonly HudColor DefaultActionButton = HudColor.Parse("#6B572E");
         public static readonly HudColor DefaultText = HudColor.Parse("#F5EFD8");
         public static readonly HudColor DefaultMutedText = HudColor.Parse("#C9C4AF");
         public static readonly HudColor DefaultFriendly = HudColor.Parse("#79BAFB");
@@ -29,6 +30,9 @@ namespace Stilargo.Core.Hud
 
         /// <summary>A button whose option is currently chosen (stance, training skill, settings).</summary>
         public HudColor ActiveButton { get; private set; } = DefaultActiveButton;
+
+        /// <summary>Something the soldier can do in the world: doors, drawers, items, takedowns, stairs.</summary>
+        public HudColor ActionButton { get; private set; } = DefaultActionButton;
 
         public HudColor Text { get; private set; } = DefaultText;
 
@@ -67,6 +71,12 @@ namespace Stilargo.Core.Hud
         public HudPalette WithAttackButtonColor(HudColor attackButton)
         {
             AttackButton = attackButton;
+            return this;
+        }
+
+        public HudPalette WithActionButtonColor(HudColor actionButton)
+        {
+            ActionButton = actionButton;
             return this;
         }
 

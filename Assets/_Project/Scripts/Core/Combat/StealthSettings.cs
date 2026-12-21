@@ -8,13 +8,17 @@ namespace Stilargo.Core.Combat
         public const float DefaultWalkNoise = 5f;
         public const float DefaultJogNoise = 12f;
         public const float DefaultCrouchNoise = 0f;
-        public const float DefaultCrouchSpeed = 0.65f;
+        public const float DefaultCrouchSpeed = 0.75f;
         public const float DefaultCrouchVisibility = 0.6f;
         public const float DefaultProneNoise = 0.6f;
         public const float DefaultProneSpeed = 0.3f;
         public const float DefaultProneVisibility = 0.35f;
         public const float DefaultKnockOutReach = 2.5f;
         public const float DefaultThrowRange = 10f;
+        public const float DefaultTakedownStandOff = 1f;
+        public const float DefaultTakedownGiveUpSeconds = 3f;
+        // The agents stop a little short of the exact spot behind the victim.
+        private const float TakedownArrivalSlack = 0.35f;
         public const float DefaultLureNoise = 14f;
         public const float DefaultLureCooldown = 8f;
 
@@ -28,6 +32,11 @@ namespace Stilargo.Core.Combat
         public float ProneVisibility { get; private set; } = DefaultProneVisibility;
         public float KnockOutReach { get; private set; } = DefaultKnockOutReach;
         public float ThrowRange { get; private set; } = DefaultThrowRange;
+        public float TakedownStandOff { get; private set; } = DefaultTakedownStandOff;
+        public float TakedownGiveUpSeconds { get; private set; } = DefaultTakedownGiveUpSeconds;
+
+        /// <summary>Farther off than this the blade would visibly fall short, so the soldier closes in first.</summary>
+        public float TakedownStrikeMetres => TakedownStandOff + TakedownArrivalSlack;
         public float LureNoise { get; private set; } = DefaultLureNoise;
         public float LureCooldown { get; private set; } = DefaultLureCooldown;
 
@@ -62,6 +71,13 @@ namespace Stilargo.Core.Combat
         public StealthSettings WithKnockOutReach(float reach)
         {
             KnockOutReach = Positive(reach, nameof(reach));
+            return this;
+        }
+
+        public StealthSettings WithTakedown(float standOffMetres, float giveUpSeconds)
+        {
+            TakedownStandOff = Positive(standOffMetres, nameof(standOffMetres));
+            TakedownGiveUpSeconds = Positive(giveUpSeconds, nameof(giveUpSeconds));
             return this;
         }
 

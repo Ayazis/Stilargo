@@ -53,7 +53,7 @@ namespace Stilargo.UI.Hud
             Show(_bandages, gear.Bandages.ToString(), showsAll || gear.Bandages > 0);
             Show(_bottles, gear.Bottles.ToString(), showsAll || gear.Bottles > 0);
             Show(_planks, gear.Planks.ToString(), showsAll || gear.Planks > 0);
-            HudStyle.SetVisible(_pack, showsAll);
+            HudStyle.SetVisible(_pack, showsAll || !gear.HasSpace);
             _pack.text = $"Pack {gear.Packed}/{gear.Settings.PackSlots}";
         }
 

@@ -5,10 +5,10 @@ namespace Stilargo.Core.Mutants
     {
         Idle,
         Walk,
-        Run,
         Attack,
         Hit,
         Turn,
-        Death
+        Death,
+        Takedown
     }
 }

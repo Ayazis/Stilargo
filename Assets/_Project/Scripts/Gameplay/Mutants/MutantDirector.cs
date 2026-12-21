@@ -174,8 +174,9 @@ namespace Stilargo.Gameplay.Mutants
             var vitals = new SoldierVitals(Settings.MaxHealth, _setup.Injuries, _random);
             body.Construct(new CombatUnitSetup(combat, vitals, _setup.Humans).WithOrders(legs.Orders));
             body.EnableHitReactions(Settings.HitReactionCooldownSeconds);
-            Animate(body, combat);
+            // The view reads the wanderer, so it must be there first.
             AddWanderer(body, wander, mind);
+            Animate(body, combat);
             _world.Registry.Register(body);
             Spawned?.Invoke(body);
             return body;

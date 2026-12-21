@@ -28,6 +28,8 @@ namespace Stilargo.Tests.EditMode.Rival
 
         public bool IsJogging { get; private set; }
 
+        public int OrdersGiven => MoveTargets.Count + StopCount;
+
         public void Jog()
         {
             IsJogging = !IsIdle;

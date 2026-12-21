@@ -15,6 +15,8 @@ namespace Stilargo.UI.Hud
         private const float RimPixels = 1f;
         private const float RimLightShare = 0.3f;
         private const float RimShadeShare = 0.55f;
+        private const float ActionEdgePixels = 4f;
+        private const float ActionEdgeShadeShare = 0.4f;
         private const float WellRadiusShare = 0.5f;
         private const float PlateTilePixels = 380f;
         private const float WellPaddingPixels = 5f;
@@ -147,6 +149,15 @@ namespace Stilargo.UI.Hud
             return button;
         }
 
+        /// <summary>A button for something done in the world, set apart from the steel of the rest of the HUD.</summary>
+        public PlateButton CreateActionButton(string text, Action onClick)
+        {
+            PlateButton button = CreateButton(text, onClick);
+            button.SetFace(_settings.Palette.ActionButton);
+            RaiseAsKey(button);
+            return button;
+        }
+
         /// <summary>Gives Unity's own text fields and sliders the same wells, rims and text.</summary>
         public void StyleField(VisualElement field)
         {
@@ -196,6 +207,14 @@ namespace Stilargo.UI.Hud
             element.style.borderLeftColor = sides;
             element.style.borderRightColor = sides;
             element.style.borderBottomColor = bottom;
+        }
+
+        private void RaiseAsKey(VisualElement element)
+        {
+            Color edge = ToColor(_settings.Palette.ActionButton) * ActionEdgeShadeShare;
+            edge.a = 1f;
+            element.style.borderBottomWidth = ActionEdgePixels;
+            element.style.borderBottomColor = edge;
         }
 
         private void PaintPart(VisualElement part, HudColor color)

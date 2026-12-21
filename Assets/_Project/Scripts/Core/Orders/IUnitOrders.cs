@@ -10,6 +10,9 @@ namespace Stilargo.Core.Orders
     {
         bool IsIdle { get; }
 
+        /// <summary>Counts moves and stops given, so a longer task can tell that another order has taken over.</summary>
+        int OrdersGiven { get; }
+
         /// <summary>True while the unit hurries through its current orders instead of walking them.</summary>
         bool IsJogging { get; }
 

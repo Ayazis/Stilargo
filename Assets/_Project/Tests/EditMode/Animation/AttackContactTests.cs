@@ -13,14 +13,17 @@ namespace Stilargo.Tests.EditMode.Animation
 
         [TestCase(UnitAvatars.PlayerAvatarA, SoldierActions.Punch, ContactTiming.PunchPhase)]
         [TestCase(UnitAvatars.PlayerAvatarA, SoldierActions.Slash, ContactTiming.SlashPhase)]
+        [TestCase(UnitAvatars.PlayerAvatarA, SoldierActions.Takedown, ContactTiming.TakedownPhase)]
         [TestCase(UnitAvatars.PlayerAvatarB, SoldierActions.Punch, ContactTiming.PunchPhase)]
         [TestCase(UnitAvatars.PlayerAvatarB, SoldierActions.Slash, ContactTiming.SlashPhase)]
+        [TestCase(UnitAvatars.PlayerAvatarB, SoldierActions.Takedown, ContactTiming.TakedownPhase)]
         [TestCase(UnitAvatars.PlayerAvatarC, SoldierActions.Punch, ContactTiming.PunchPhase)]
         [TestCase(UnitAvatars.PlayerAvatarC, SoldierActions.Slash, ContactTiming.SlashPhase)]
+        [TestCase(UnitAvatars.PlayerAvatarC, SoldierActions.Takedown, ContactTiming.TakedownPhase)]
         [TestCase(UnitAvatars.MutantAvatar, "Attack", ContactTiming.MutantPhase)]
         public void ContactMatchesMaximumForwardReach(string avatar, string state, float phase)
         {
-            int layer = avatar == UnitAvatars.MutantAvatar ? 0 : 1;
+            int layer = avatar == UnitAvatars.MutantAvatar || state == SoldierActions.Takedown ? 0 : 1;
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/_Project/Units/{avatar}.prefab");
             GameObject instance = Object.Instantiate(prefab);
             try
@@ -39,7 +42,7 @@ namespace Stilargo.Tests.EditMode.Animation
                 for (int step = 0; step < Samples; step++)
                 {
                     float progress = (float)step / Samples;
-                    if (layer > 0)
+                    if (avatar != UnitAvatars.MutantAvatar)
                     {
                         animator.SetFloat(SoldierActions.ProgressParameter, progress);
                     }

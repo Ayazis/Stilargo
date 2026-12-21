@@ -398,6 +398,7 @@ namespace Stilargo.Tests.EditMode.Capture
             Assert.AreEqual(gear.Settings.PackSlots, pile.Supplies.TookPlanks);
             Assert.AreEqual(4 - gear.Settings.PackSlots, pile.Supplies.Planks);
             Assert.IsFalse(pile.IsEmpty, "A full pack leaves planks behind.");
+            StringAssert.Contains("Pack full", _menu.ButtonText(pile));
             StringAssert.Contains("planks", _menu.ButtonText(pile));
             Assert.Throws<ArgumentOutOfRangeException>(() => _house.WithWoodPile(1, 0, 0));
         }

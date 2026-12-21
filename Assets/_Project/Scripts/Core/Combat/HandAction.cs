@@ -9,6 +9,7 @@ namespace Stilargo.Core.Combat
         Throw,
         Bandage,
         Punch,
-        Slash
+        Slash,
+        Takedown
     }
 }

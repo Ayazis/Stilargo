@@ -7,6 +7,8 @@ namespace Stilargo.Core.Mutants
 
         public bool IsDown { get; set; }
 
+        public bool IsTakenDown { get; set; }
+
         public bool IsReactingToHit { get; set; }
 
         public bool IsTurning { get; set; }

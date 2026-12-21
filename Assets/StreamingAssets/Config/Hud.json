@@ -29,6 +29,7 @@
         "button": "#3A3E32",
         "activeButton": "#A07C44",
         "attackButton": "#852A1E",
+        "actionButton": "#6B572E",
         "text": "#F5EFD8",
         "mutedText": "#C9C4AF",
         "friendly": "#79BAFB",

@@ -14,7 +14,7 @@ using UnityEngine.AI;
 namespace Stilargo.Gameplay.Orders
 {
     /// <summary>Selection-based stance controls and a one-shot right-click order to distract nearby mutants.</summary>
-    public sealed class StealthOrders : IPointerCommandHandler
+    public sealed class StealthOrders : IPointerCommandHandler, IWorldClickHandler
     {
         private const float GroundTolerance = 0.75f;
         private const float FeedbackSeconds = 2f;
@@ -24,6 +24,7 @@ namespace Stilargo.Gameplay.Orders
         private readonly IReadOnlyDictionary<ISelectable, UnitCombat> _soldiers;
         private readonly StealthSettings _settings;
         private readonly StealthActions _actions;
+        private readonly Dictionary<ISelectable, TakedownPursuit> _pursuits = new Dictionary<ISelectable, TakedownPursuit>();
         private MutantDirector _director;
         private IReadOnlyList<ICombatTarget> _mutants;
         private VisibilityGrid _visibility;
@@ -145,6 +146,7 @@ namespace Stilargo.Gameplay.Orders
         public void Tick(float seconds)
         {
             _actions.Tick(seconds);
+            TickPursuits(seconds);
             _messageTime -= seconds;
             if (!IsAiming)
             {
@@ -247,6 +249,116 @@ namespace Stilargo.Gameplay.Orders
             Report(flight.IsBottle ? $"Bottle shattered. Noise carries {radius:0.#} m." : $"Pebble landed. Noise carries {radius:0.#} m.");
         }
 
+        /// <summary>The calm mutant in sight under the pointer that the selected knife wielder could be sent after; null for none.</summary>
+        public MutantWanderer TakedownCandidate(Ray pointerRay)
+        {
+            if (KnifeWielder() == null)
+            {
+                return null;
+            }
+
+            MutantWanderer nearest = null;
+            float best = float.PositiveInfinity;
+            foreach (RaycastHit hit in Physics.RaycastAll(pointerRay))
+            {
+                MutantWanderer mutant = hit.collider.GetComponentInParent<MutantWanderer>();
+                if (mutant != null && hit.distance < best && IsTakedownCandidate(mutant))
+                {
+                    nearest = mutant;
+                    best = hit.distance;
+                }
+            }
+
+            return nearest;
+        }
+
+        public bool IsTakedownCandidate(MutantWanderer mutant)
+        {
+            if (mutant == null || KnifeWielder() == null || !mutant.CanKnockOut)
+            {
+                return false;
+            }
+
+            System.Numerics.Vector3 position = mutant.Target.Position;
+            return _visibility.IsVisible(new WorldPoint(position.X, position.Y, position.Z));
+        }
+
+        /// <summary>A left click on a mutant that can be taken down orders it, and leaves the selection alone.</summary>
+        public bool TryHandleClick(Ray pointerRay)
+        {
+            MutantWanderer mutant = TakedownCandidate(pointerRay);
+            if (mutant == null)
+            {
+                return false;
+            }
+
+            OrderTakedown(mutant);
+            return true;
+        }
+
+        /// <summary>Crouches the selected soldier and sends them behind the mutant to stab it at the first opening.</summary>
+        public void OrderTakedown(MutantWanderer mutant)
+        {
+            if (!IsTakedownCandidate(mutant))
+            {
+                return;
+            }
+
+            ISelectable unit = Single;
+            _thrower = null;
+            var pursuit = new TakedownPursuit(unit, _soldiers[unit], mutant, _settings);
+            pursuit.Missed += () => ReportEnd(TakedownState.Noticed);
+            _pursuits[unit] = pursuit;
+            Report("Closing in for a takedown…");
+        }
+
+        private ISelectable KnifeWielder()
+        {
+            ISelectable unit = Single;
+            if (unit == null || !_soldiers.TryGetValue(unit, out UnitCombat soldier))
+            {
+                return null;
+            }
+
+            return soldier.Gear != null && soldier.Gear.HasKnife && soldier.Gear.Equipped == Equipment.Melee ? unit : null;
+        }
+
+        private void TickPursuits(float seconds)
+        {
+            if (_pursuits.Count == 0)
+            {
+                return;
+            }
+
+            foreach (KeyValuePair<ISelectable, TakedownPursuit> pursuit in new List<KeyValuePair<ISelectable, TakedownPursuit>>(_pursuits))
+            {
+                TakedownState state = pursuit.Value.Tick(seconds);
+                if (state == TakedownState.Closing)
+                {
+                    continue;
+                }
+
+                _pursuits.Remove(pursuit.Key);
+                ReportEnd(state);
+            }
+        }
+
+        private void ReportEnd(TakedownState state)
+        {
+            switch (state)
+            {
+                case TakedownState.Struck:
+                    Report("Silent takedown.");
+                    break;
+                case TakedownState.Noticed:
+                    Report("Opening lost. The mutant became alert.");
+                    break;
+                case TakedownState.Unreachable:
+                    Report("No way behind that mutant.");
+                    break;
+            }
+        }
+
         public void KnockOut()
         {
             ISelectable unit = Single;
@@ -280,8 +392,20 @@ namespace Stilargo.Gameplay.Orders
             }
 
             ISelectable unit = Single;
+            if (System.Numerics.Vector3.Distance(unit.Position, target.Position) > _settings.TakedownStrikeMetres
+                && target.TryGetComponent(out MutantWanderer distant))
+            {
+                OrderTakedown(distant);
+                return;
+            }
+
             if (_soldiers[unit].TryAmbush(unit.Position, target, () => AmbushHealth(unit, target)))
             {
+                if (target.TryGetComponent(out MutantWanderer mutant))
+                {
+                    mutant.Hold(ContactTiming.ContactSeconds(HandAction.Takedown));
+                }
+
                 unit.Orders.Stop();
                 _thrower = null;
             }
@@ -293,6 +417,11 @@ namespace Stilargo.Gameplay.Orders
             {
                 Report("Opening lost. The mutant turned or became alert.");
                 return 0f;
+            }
+
+            if (target.TryGetComponent(out MutantWanderer mutant))
+            {
+                mutant.TakeDown();
             }
 
             Report("Silent takedown.");

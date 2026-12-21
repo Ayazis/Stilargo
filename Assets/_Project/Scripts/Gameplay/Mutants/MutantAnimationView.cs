@@ -15,9 +15,8 @@ namespace Stilargo.Gameplay.Mutants
     /// </summary>
     public sealed class MutantAnimationView : MonoBehaviour
     {
-        /// <summary>Animator floats that set how fast the walk, run and attack states play.</summary>
+        /// <summary>Animator floats that set how fast the walk and attack states play.</summary>
         public const string WalkSpeedParameter = "WalkSpeed";
-        public const string RunSpeedParameter = "RunSpeed";
         public const string AttackSpeedParameter = "AttackSpeed";
 
         private const float CrossFadeSeconds = 0.2f;
@@ -28,7 +27,6 @@ namespace Stilargo.Gameplay.Mutants
 
         [SerializeField] private Animator _animator;
         [SerializeField] private float _walkClipMetresPerSecond;
-        [SerializeField] private float _runClipMetresPerSecond;
         [SerializeField] private float _attackClipSeconds;
         [SerializeField] private float _hitClipSeconds;
 
@@ -36,6 +34,7 @@ namespace Stilargo.Gameplay.Mutants
         private NavMeshAgent _agent;
         private MutantSettings _settings;
         private MutantPosePicker _picker;
+        private MutantWanderer _wanderer;
         private ICombatTarget _prey;
         private MutantPose _pose = MutantPose.Idle;
         private float _lastSwingTime = float.NegativeInfinity;
@@ -65,8 +64,8 @@ namespace Stilargo.Gameplay.Mutants
             _unit = unit != null ? unit : throw new ArgumentNullException(nameof(unit));
             _settings = settings ?? throw new ArgumentNullException(nameof(settings));
             _agent = unit.GetComponent<NavMeshAgent>();
-            float runThreshold = (settings.WanderSpeedMetresPerSecond + settings.MoveSpeedMetresPerSecond) / 2f;
-            _picker = new MutantPosePicker(runThreshold);
+            _wanderer = unit.GetComponent<MutantWanderer>();
+            _picker = new MutantPosePicker();
             _swingSeconds = ContactTiming.MutantSwing(settings.SecondsBetweenAttacks);
             _animator.SetFloat(AttackSpeedParameter, _attackClipSeconds / _swingSeconds);
             Subscribe();
@@ -88,11 +87,11 @@ namespace Stilargo.Gameplay.Mutants
 
             float speed = _agent.enabled ? _agent.velocity.magnitude : 0f;
             _animator.SetFloat(WalkSpeedParameter, PlaybackRate(speed, _walkClipMetresPerSecond));
-            _animator.SetFloat(RunSpeedParameter, PlaybackRate(speed, _runClipMetresPerSecond));
             var input = new MutantPoseInput
             {
                 SpeedMetresPerSecond = reacting || _unit.Combat.IsWindingUp ? 0f : speed,
                 IsDown = _unit.IsDown,
+                IsTakenDown = _wanderer != null && _wanderer.IsTakenDown,
                 IsReactingToHit = reacting,
                 IsAttacking = IsAttacking(),
             };
@@ -144,6 +143,11 @@ namespace Stilargo.Gameplay.Mutants
             }
 
             _pose = pose;
+            if (pose == MutantPose.Takedown || pose == MutantPose.Death)
+            {
+                Debug.Log($"[TakedownTrace] {_unit.name} plays {pose}; state exists: {_animator.HasState(0, Animator.StringToHash(pose.ToString()))}");
+            }
+
             float fade = pose == MutantPose.Hit ? HitFadeSeconds : CrossFadeSeconds;
             _animator.CrossFadeInFixedTime(pose.ToString(), fade, 0, 0f);
         }

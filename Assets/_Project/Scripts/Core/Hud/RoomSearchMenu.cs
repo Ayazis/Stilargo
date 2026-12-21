@@ -92,7 +92,14 @@ namespace Stilargo.Core.Hud
             string name = item.IsPack ? "Pack" : item.IsCupboard ? "Cupboard" : "Drawer";
             if (item.IsOpen)
             {
-                return item.IsEmpty ? "Searched" : $"Take {LeftBehind(item.Supplies)}";
+                if (item.IsEmpty)
+                {
+                    return "Searched";
+                }
+
+                return _house.IsBlockedByFullPack(Selected, item)
+                    ? $"Pack full\n{LeftBehind(item.Supplies)} left here"
+                    : $"Take {LeftBehind(item.Supplies)}";
             }
 
             string action = item.IsLocked ? "Force lock" : $"Open {name.ToLowerInvariant()}";
