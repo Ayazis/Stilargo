@@ -7,32 +7,33 @@ using UnityEngine.UIElements;
 namespace Stilargo.UI.Hud
 {
     /// <summary>
-    /// A small health bar floating over every unit's head: green for the squad, red for the rival. Bars follow the
+    /// A small health bar floating over every unit's head: blue for the squad, red for anyone hostile. Bars follow the
     /// camera every frame and keep a fixed size on screen, so they stay readable at any zoom.
     /// </summary>
     internal sealed class HealthBarOverlay : VisualElement
     {
         private const float BarWidthPixels = 44f;
         private const float BarHeightPixels = 6f;
-        private const float BorderPixels = 1f;
         private const float PercentPerWhole = 100f;
 
-        private static readonly Color BackgroundColor = new Color(0.05f, 0.05f, 0.06f, 0.75f);
-        private static readonly Color FriendlyColor = new Color(0.35f, 0.85f, 0.4f, 1f);
-        private static readonly Color HostileColor = new Color(0.92f, 0.26f, 0.2f, 1f);
-
+        private readonly HudStyle _hudStyle;
+        private readonly Color _friendlyColor;
+        private readonly Color _hostileColor;
         private readonly IReadOnlyList<HealthBarSource> _sources;
         private readonly UnityEngine.Camera _camera;
         private readonly List<VisualElement> _bars = new List<VisualElement>();
         private readonly List<VisualElement> _fills = new List<VisualElement>();
 
-        public HealthBarOverlay(IReadOnlyList<HealthBarSource> sources, UnityEngine.Camera camera)
+        public HealthBarOverlay(HudStyle hudStyle, IReadOnlyList<HealthBarSource> sources, UnityEngine.Camera camera)
         {
             if (camera == null)
             {
                 throw new ArgumentNullException(nameof(camera));
             }
 
+            _hudStyle = hudStyle ?? throw new ArgumentNullException(nameof(hudStyle));
+            _friendlyColor = HudStyle.ToColor(hudStyle.Settings.Palette.Friendly);
+            _hostileColor = HudStyle.ToColor(hudStyle.Settings.Palette.Hostile);
             _sources = sources ?? throw new ArgumentNullException(nameof(sources));
             _camera = camera;
             pickingMode = PickingMode.Ignore;
@@ -82,7 +83,7 @@ namespace Stilargo.UI.Hud
 
             VisualElement fill = _fills[index];
             fill.style.width = Length.Percent(Mathf.Clamp01(source.HealthFraction) * PercentPerWhole);
-            fill.style.backgroundColor = source.IsHostile ? HostileColor : FriendlyColor;
+            fill.style.backgroundColor = source.IsHostile ? _hostileColor : _friendlyColor;
             return true;
         }
 
@@ -90,15 +91,10 @@ namespace Stilargo.UI.Hud
         {
             while (_bars.Count < count)
             {
-                var bar = new VisualElement { pickingMode = PickingMode.Ignore };
+                VisualElement bar = _hudStyle.CreateWell();
                 bar.style.position = Position.Absolute;
                 bar.style.width = BarWidthPixels;
                 bar.style.height = BarHeightPixels;
-                bar.style.backgroundColor = BackgroundColor;
-                bar.style.paddingLeft = BorderPixels;
-                bar.style.paddingRight = BorderPixels;
-                bar.style.paddingTop = BorderPixels;
-                bar.style.paddingBottom = BorderPixels;
 
                 var fill = new VisualElement { pickingMode = PickingMode.Ignore };
                 fill.style.height = Length.Percent(PercentPerWhole);

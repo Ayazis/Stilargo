@@ -11,19 +11,20 @@ namespace Stilargo.Core.Capture
         private SearchContainer _key;
         private SearchContainer _cash;
         private int _amount;
+        private readonly List<SearchContainer> _containers;
 
         internal RoomSearch(InteriorFloor floor, int index, IReadOnlyList<SearchContainer> containers)
         {
             Floor = floor;
             Room = floor.Rooms[index];
             Number = index + 1;
-            Containers = containers;
+            _containers = containers.ToList();
         }
 
         public int Number { get; }
         public InteriorRoom Room { get; }
         public InteriorFloor Floor { get; }
-        public IReadOnlyList<SearchContainer> Containers { get; }
+        public IReadOnlyList<SearchContainer> Containers => _containers;
         public SearchContainer LastOpened { get; private set; }
         internal SearchContainer Drawer => _cash;
         internal SearchContainer GunCache => _rifle;
@@ -34,6 +35,11 @@ namespace Stilargo.Core.Capture
         }
         public int OpenedCount => Containers.Count(item => item.IsOpen);
         public bool IsComplete => OpenedCount == Containers.Count;
+
+        internal void Add(SearchContainer container)
+        {
+            _containers.Add(container);
+        }
 
         internal void PlaceCash(int amount)
         {

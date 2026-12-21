@@ -51,14 +51,14 @@ namespace Stilargo.Tests.EditMode.Hud
         }
 
         [Test]
-        public void FromAnotherRoomTheFirstClickWalksToTheNearLanding()
+        public void OnlyTheLandingRoomOffersTheStairs()
         {
-            _room = _interior.Building.Floors[0].Rooms.First(other => other != _room);
-            Assert.AreEqual("Go to stairs up", _menu.Up.Label);
             _menu.Go(_menu.Up);
+            Assert.AreEqual(Point(_flight.TopLanding, 1), _unit.FakeOrders.MoveTargets.Single());
 
-            Assert.AreEqual(Point(_flight.BottomLanding, 0), _unit.FakeOrders.MoveTargets.Single());
+            _room = _interior.Building.Floors[0].Rooms.First(other => other != _room);
             Assert.IsNull(_menu.Up);
+            Assert.IsNull(_menu.Down);
         }
 
         [Test]
@@ -74,47 +74,6 @@ namespace Stilargo.Tests.EditMode.Hud
             Assert.IsNull(_menu.Up);
             Assert.AreEqual("Take stairs down", _menu.Down.Label);
             Assert.AreEqual(Point(_flight.BottomLanding, 0), _menu.Down.Destination);
-        }
-
-        [Test]
-        public void YouCanLeaveAContainerBehindWithoutSearchingTheRoom()
-        {
-            RoomRoute next = _menu.NextRoom;
-            Assert.NotNull(next);
-            Assert.AreNotEqual(Point(_interior.TargetOf(_room), 0), next.Destination);
-            _menu.Go(next);
-            Assert.AreEqual(next.Destination, _unit.FakeOrders.MoveTargets.Single());
-            Assert.AreEqual(0, _search.RoomsSearched);
-            Assert.IsTrue(_search.IsAvailable(_room));
-        }
-
-        [Test]
-        public void NextRoomLeadsToUnsearchedWalkableCellsOnThisFloorUntilItIsClear()
-        {
-            InteriorFloor floor = _interior.Building.Floors[0];
-            for (int count = 1; count <= floor.Rooms.Count; count++)
-            {
-                foreach (SearchContainer item in _menu.Room.Containers)
-                {
-                    _unit.Position = item.Approach;
-                    _menu.Interact(item);
-                }
-                Assert.AreEqual(count, _search.SearchedOn(floor));
-                if (count < floor.Rooms.Count)
-                {
-                    RoomRoute route = _menu.NextRoom;
-                    Assert.NotNull(route);
-                    Assert.AreEqual(0, route.Destination.Y);
-                    StringAssert.Contains(floor.Name, route.Label);
-                    Vector3 cell = route.Destination / StartHouseSettings.DefaultCellMetres;
-                    GridPosition target = new GridPosition((int)cell.X, (int)cell.Z);
-                    _room = _interior.RoomAt(0, target);
-                    Assert.IsTrue(_menu.CanAct);
-                }
-            }
-
-            Assert.IsNull(_menu.NextRoom);
-            Assert.NotNull(_menu.Up);
         }
     }
 }

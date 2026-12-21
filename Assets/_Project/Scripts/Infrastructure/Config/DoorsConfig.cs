@@ -14,6 +14,7 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private bool outsideDoorsStartClosed = true;
         [SerializeField] private float doorHitPoints = DoorSettings.DefaultDoorHitPoints;
         [SerializeField] private float barricadeHitPoints = DoorSettings.DefaultBarricadeHitPoints;
+        [SerializeField] private bool barricadesCanBreak;
         [SerializeField] private float mutantBashDamagePerSecond = DoorSettings.DefaultBashDamagePerSecond;
         [SerializeField] private float mutantBashReachMetres = DoorSettings.DefaultBashReachMetres;
         [SerializeField] private float bashNoiseMetres = DoorSettings.DefaultBashNoiseMetres;
@@ -27,7 +28,14 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private float tearDownSeconds = DoorSettings.DefaultTearDownSeconds;
         [SerializeField] private float barricadeNoiseMetres = DoorSettings.DefaultBarricadeNoiseMetres;
         [SerializeField] private float plankChancePerChest = DoorSettings.DefaultPlankChancePerChest;
+        [SerializeField] private int woodPilePlanks = DoorSettings.DefaultWoodPilePlanks;
+        [SerializeField] private float entranceCloseDelaySeconds = DoorSettings.DefaultEntranceCloseDelaySeconds;
         [SerializeField] private float damagedLookBelowHealthShare = DoorSettings.DefaultDamagedLookBelowHealthShare;
+
+        [SerializeField] private float peekRangeMetres = DoorSettings.DefaultPeekRangeMetres;
+        [SerializeField] private float peekViewAngleDegrees = DoorSettings.DefaultPeekViewAngleDegrees;
+        [SerializeField] private float peekMaxTurnDegrees = DoorSettings.DefaultPeekMaxTurnDegrees;
+        [SerializeField] private float peekTurnDegreesPerSecond = DoorSettings.DefaultPeekTurnDegreesPerSecond;
 
         public static DoorSettings Load()
         {
@@ -41,6 +49,7 @@ namespace Stilargo.Infrastructure.Config
                 return new DoorSettings()
                     .WithOutsideDoorsStart(outsideDoorsStartClosed ? DoorState.Closed : DoorState.Open)
                     .WithStrength(doorHitPoints, barricadeHitPoints)
+                    .WithBarricadesBreaking(barricadesCanBreak)
                     .WithBashing(mutantBashDamagePerSecond, mutantBashReachMetres)
                     .WithBashNoise(bashNoiseMetres, bashNoiseIntervalSeconds)
                     .WithUse(useReachMetres, doorNoiseMetres, swingSeconds)
@@ -48,7 +57,11 @@ namespace Stilargo.Infrastructure.Config
                     .WithBarricading(planksPerBarricade, barricadeSeconds, tearDownSeconds)
                     .WithBarricadeNoise(barricadeNoiseMetres)
                     .WithPlankChance(plankChancePerChest)
-                    .WithDamagedLook(damagedLookBelowHealthShare);
+                    .WithWoodPile(woodPilePlanks)
+                    .WithEntranceCloseDelay(entranceCloseDelaySeconds)
+                    .WithDamagedLook(damagedLookBelowHealthShare)
+                    .WithPeek(peekRangeMetres, peekViewAngleDegrees)
+                    .WithPeekTurning(peekMaxTurnDegrees, peekTurnDegreesPerSecond);
             }
             catch (ArgumentException exception)
             {

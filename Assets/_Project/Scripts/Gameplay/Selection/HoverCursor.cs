@@ -43,6 +43,7 @@ namespace Stilargo.Gameplay.Selection
                     return _attack;
                 case HoverKind.OwnUnit:
                 case HoverKind.Building:
+                case HoverKind.Interaction:
                     return _select;
                 default:
                     return null;

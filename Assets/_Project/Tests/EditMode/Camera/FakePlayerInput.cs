@@ -40,6 +40,12 @@ namespace Stilargo.Tests.EditMode.Camera
 
         public bool WasHoldStancePressedThisFrame { get; set; }
 
+        public bool WasCrouchTogglePressedThisFrame { get; set; }
+
+        public bool WasProneTogglePressedThisFrame { get; set; }
+
+        public bool WasPeekPressedThisFrame { get; set; }
+
         public bool WasPauseMenuPressedThisFrame { get; set; }
     }
 }

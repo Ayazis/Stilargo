@@ -44,6 +44,14 @@ namespace Stilargo.Gameplay.Interiors
             return this;
         }
 
+        /// <summary>The model a container is shown with; false when it has none.</summary>
+        public bool TryGetModel(SearchContainer item, out GameObject model)
+        {
+            bool hasView = _views.TryGetValue(item, out SearchView view);
+            model = hasView ? view.gameObject : null;
+            return hasView;
+        }
+
         /// <summary>Opens everything to look at, with loot that stays; for photo tours. The search itself is untouched.</summary>
         public void ShowAllOpen()
         {

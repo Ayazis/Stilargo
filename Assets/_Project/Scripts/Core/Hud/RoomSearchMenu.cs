@@ -9,6 +9,7 @@ using Stilargo.Core.Selection;
 
 namespace Stilargo.Core.Hud
 {
+    /// <summary>What the one selected soldier can do in the room of the start house they are in.</summary>
     public sealed class RoomSearchMenu
     {
         private readonly UnitSelection _selection;
@@ -28,7 +29,7 @@ namespace Stilargo.Core.Hud
 
         public RoomSearchMenu WithDirections(WalkableInterior interior, Func<GridPosition, int, Vector3> point)
         {
-            _directions = new HouseDirections(interior, point, _house);
+            _directions = new HouseDirections(interior, point);
             return this;
         }
 
@@ -39,8 +40,6 @@ namespace Stilargo.Core.Hud
         }
 
         public bool CanAct => Room != null && Selected.Orders.IsIdle;
-
-        public RoomRoute NextRoom => CanAct ? _directions?.NextRoom(Room) : null;
 
         public RoomRoute Up => CanAct ? _directions?.Up(Room) : null;
 
@@ -77,50 +76,32 @@ namespace Stilargo.Core.Hud
             return new Vector3(Selected.Position.X, item.Centre.Y, Selected.Position.Z);
         }
 
-        public string ProgressText(RoomSearch room)
+        /// <summary>What the last opened container held; empty before the first one.</summary>
+        public string FindingsText(RoomSearch room)
         {
-            int onFloor = _house.SearchedOn(room.Floor);
-            return $"{room.Floor.Name}  {onFloor}/{room.Floor.Rooms.Count}    ·    House  {_house.RoomsSearched}/{_house.RoomCount}";
+            return room.LastOpened == null ? string.Empty : Findings(room.LastOpened);
         }
 
-        public string StatusText(RoomSearch room)
+        /// <summary>Extra advice about a container; empty when there is none.</summary>
+        public string DetailText(SearchContainer item)
         {
-            if (room.LastOpened != null)
-            {
-                return Findings(room.LastOpened);
-            }
-
-            return room.Containers.Any(item => item.IsLocked && CanSee(item))
-                ? "Try a drawer for the key or force the cupboard."
-                : "Click to approach. Hover to preview noise.";
-        }
-
-        public string HoverText(SearchContainer item)
-        {
-            if (!item.InReach(Selected.Position))
-            {
-                return "Click to approach. You decide whether to open it once you arrive.";
-            }
-
-            return item.IsLocked
-                ? "Click to force the lock. A key in this room opens it more quietly."
-                : "Click to open. The ring shows maximum noise range. Walls muffle it.";
+            return item.IsLocked ? "A key in this room opens it more quietly." : string.Empty;
         }
 
         public string ButtonText(SearchContainer item)
         {
+            if (item.IsWoodPile && !item.IsOpen)
+            {
+                return "Take planks";
+            }
+
             string name = item.IsPack ? "Pack" : item.IsCupboard ? "Cupboard" : "Drawer";
             if (item.IsOpen)
             {
                 return item.IsEmpty ? "Searched" : $"Take {LeftBehind(item.Supplies)}";
             }
 
-            string action = item.IsLocked ? "Locked cupboard" : name;
-            if (item.InReach(Selected.Position))
-            {
-                action = item.IsLocked ? "Force lock" : $"Open {name.ToLowerInvariant()}";
-            }
-
+            string action = item.IsLocked ? "Force lock" : $"Open {name.ToLowerInvariant()}";
             return $"{action}\nNoise · {item.NoiseMetres:0.#} m";
         }
 
@@ -158,6 +139,11 @@ namespace Stilargo.Core.Hud
                 finds.Add($"+{gear.TookRounds} rounds");
             }
 
+            if (gear.TookPlanks > 0)
+            {
+                finds.Add($"+{gear.TookPlanks} planks");
+            }
+
             if (gear.TookPocket.HasValue)
             {
                 finds.Add(gear.TookPocket.Value.ToString());
@@ -176,6 +162,11 @@ namespace Stilargo.Core.Hud
             if (gear.Rounds > 0)
             {
                 return $"{gear.Rounds} rounds";
+            }
+
+            if (gear.Planks > 0)
+            {
+                return $"{gear.Planks} planks";
             }
 
             return gear.Pocket?.ToString() ?? (gear.Pistol ? "pistol" : "knife");

@@ -42,7 +42,12 @@ namespace Stilargo.Tests.EditMode.Interiors.Doors
 
         public static HouseDoors Doors(DoorSettings settings)
         {
-            return new HouseDoors(Layout(), settings, Spot);
+            return new HouseDoors(Layout(), settings.WithEntranceCloseDelay(0f), Spot);
+        }
+
+        public static HouseDoors DoorsWithEntranceOpenFor(float seconds)
+        {
+            return new HouseDoors(Layout(), new DoorSettings().WithEntranceCloseDelay(seconds), Spot);
         }
 
         public static HouseDoors Doors()

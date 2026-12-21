@@ -62,7 +62,7 @@ namespace Stilargo.Core.Interiors.Doors
             }
 
             Door door = _doors.NearestShut(state.Position, state.Floor, Settings.BashReachMetres);
-            if (door == null || door.Spot.SideOf(state.Goal) == door.Spot.SideOf(state.Position))
+            if (door == null || door.IsImpenetrable || door.Spot.SideOf(state.Goal) == door.Spot.SideOf(state.Position))
             {
                 return;
             }

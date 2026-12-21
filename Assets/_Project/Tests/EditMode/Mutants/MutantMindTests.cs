@@ -81,12 +81,23 @@ namespace Stilargo.Tests.EditMode.Mutants
         }
 
         [Test]
-        public void SoundThroughWalls_IsMuffledAndCannotGiveAnAttackTarget()
+        public void OrdinaryNoiseBehindAWallOrShutDoor_IsNotHeardAtAll()
         {
             _line.IsBlocked = true;
-            _mind.Hear(Here, _human.Position, 9f);
+            _mind.Hear(Here, _human.Position, 40f);
             Assert.IsTrue(_mind.IsUnaware);
-            _mind.Hear(Here, _human.Position, 10f);
+            _line.IsBlocked = false;
+            _mind.Hear(Here, _human.Position, 40f);
+            Assert.IsTrue(_mind.IsSearching);
+        }
+
+        [Test]
+        public void GunshotThroughWalls_IsMuffledAndCannotGiveAnAttackTarget()
+        {
+            _line.IsBlocked = true;
+            _mind.HearLoud(Here, _human.Position, 9f);
+            Assert.IsTrue(_mind.IsUnaware);
+            _mind.HearLoud(Here, _human.Position, 10f);
             Assert.IsTrue(_mind.IsSearching);
             Assert.AreEqual(0.25f, _mind.Suspicion);
             Assert.AreEqual(_human.Position, _mind.SearchPoint);
@@ -145,7 +156,7 @@ namespace Stilargo.Tests.EditMode.Mutants
             Vector3 goal = 8f * Vector3.UnitZ;
             _line.IsBlocked = true;
             _mind.KeepSearching(goal);
-            _mind.Hear(Here, Vector3.UnitX, 10f);
+            _mind.HearLoud(Here, Vector3.UnitX, 10f);
             _mind.KeepSearching(goal);
             _mind.Tick(Here, 9f);
             _mind.KeepSearching(goal);

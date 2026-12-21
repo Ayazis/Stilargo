@@ -11,6 +11,11 @@ namespace Stilargo.Gameplay.Units
     {
         private const string RingName = "Enemy Marker";
 
+        public static bool IsRing(Component part)
+        {
+            return part != null && part.name == RingName;
+        }
+
         public static Transform Of(GameObject body)
         {
             if (body == null)

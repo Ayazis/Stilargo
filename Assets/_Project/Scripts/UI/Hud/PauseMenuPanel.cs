@@ -13,7 +13,6 @@ namespace Stilargo.UI.Hud
     /// </summary>
     internal sealed class PauseMenuPanel : VisualElement
     {
-        private const float PausedTimeScale = 0f;
         private const float GraphicsPageMaxHeightPercent = 80f;
 
         private readonly HudStyle _style;
@@ -31,7 +30,7 @@ namespace Stilargo.UI.Hud
         private readonly List<(Slider Slider, GraphicsMenuSlider Item)> _graphicsSliders = new List<(Slider Slider, GraphicsMenuSlider Item)>();
         private readonly TextField _moneyField = new TextField(PauseMenu.MoneyFieldLabel);
         private readonly Label _settingsMessage;
-        private float _timeScaleBeforePause = 1f;
+        private readonly TimeFreeze _freeze = new TimeFreeze();
 
         public PauseMenuPanel(HudStyle style, PauseMenu menu, GameOptions options)
         {
@@ -49,7 +48,7 @@ namespace Stilargo.UI.Hud
             _panel.Add(_settingsPage);
             _panel.Add(_graphicsPage);
             Add(_panel);
-            _menu.OpenChanged += OnOpenChanged;
+            _menu.OpenChanged += _freeze.SetFrozen;
             Refresh();
         }
 
@@ -96,6 +95,7 @@ namespace Stilargo.UI.Hud
         private void BuildSettingsPage()
         {
             _settingsPage.Add(_style.CreateLabel(PauseMenu.SettingsTitle));
+            _style.StyleField(_moneyField);
             _settingsPage.Add(_moneyField);
             _settingsPage.Add(_style.CreateButton(PauseMenu.ApplyMoneyLabel, ApplyMoney));
             _settingsPage.Add(_settingsMessage);
@@ -160,6 +160,7 @@ namespace Stilargo.UI.Hud
 
                 RefreshGraphicsLabels();
             });
+            _style.StyleField(slider);
             _graphicsSliders.Add((slider, item));
             _graphicsPage.Add(slider);
         }
@@ -269,18 +270,6 @@ namespace Stilargo.UI.Hud
         private void ApplyMoney()
         {
             _settingsMessage.text = _menu.ApplyMoney(_moneyField.value);
-        }
-
-        private void OnOpenChanged(bool isOpen)
-        {
-            if (isOpen)
-            {
-                _timeScaleBeforePause = Time.timeScale;
-                Time.timeScale = PausedTimeScale;
-                return;
-            }
-
-            Time.timeScale = _timeScaleBeforePause;
         }
 
         private static void SetVisible(VisualElement element, bool isVisible)

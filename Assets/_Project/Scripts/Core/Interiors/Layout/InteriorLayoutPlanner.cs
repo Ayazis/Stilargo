@@ -10,7 +10,7 @@ namespace Stilargo.Core.Interiors.Layout
     /// wall per storey, rooms split around it, one door in every interior wall (so every room is reachable), a front
     /// door in the south wall, windows along the outside, and furniture against the walls. Room kinds come from the
     /// <c>Interiors.json</c> template, nearest the entrance (or the stairs, upstairs) first; the match starts in the
-    /// ground-floor room furthest from the front door. The same seed gives the same house.
+    /// hall, just inside the front door. The same seed gives the same house.
     /// </summary>
     public sealed class InteriorLayoutPlanner
     {
@@ -41,7 +41,7 @@ namespace Stilargo.Core.Interiors.Layout
                 floors.Add(floor);
             }
 
-            return new InteriorLayout(floors, entrance, floors[0].Rooms.Last());
+            return new InteriorLayout(floors, entrance, floors[0].Rooms.First());
         }
 
         private StairFlight Stairs()

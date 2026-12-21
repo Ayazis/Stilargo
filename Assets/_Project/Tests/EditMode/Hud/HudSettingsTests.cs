@@ -1,6 +1,7 @@
 using System;
 using NUnit.Framework;
 using Stilargo.Core.Hud;
+using Stilargo.Infrastructure.Config;
 
 namespace Stilargo.Tests.EditMode.Hud
 {
@@ -27,6 +28,55 @@ namespace Stilargo.Tests.EditMode.Hud
         public void WithLayout_ZeroWidthColumn_Throws()
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => new HudSettings().WithLayout(10f, 0f, 300f));
+        }
+
+        [Test]
+        public void WithPortraitSize_NotPositive_Throws()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => new HudSettings().WithPortraitSize(0f));
+        }
+
+        [Test]
+        public void WithPortraitSize_StoresSize()
+        {
+            Assert.AreEqual(128f, new HudSettings().WithPortraitSize(128f).PortraitSizePixels);
+        }
+
+        [Test]
+        public void WithCommandSlotHeight_NotPositive_Throws()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => new HudSettings().WithCommandSlotHeight(0f));
+        }
+
+        [TestCase(0f, 180f)]
+        [TestCase(520f, 0f)]
+        [TestCase(180f, 180f)]
+        public void WithWeaponPopup_InvalidSizes_Throws(float widthPixels, float picturePixels)
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => new HudSettings().WithWeaponPopup(widthPixels, picturePixels));
+        }
+
+        [TestCase(null)]
+        [TestCase(" ")]
+        public void WithFontFamily_Blank_Throws(string familyName)
+        {
+            Assert.Throws<ArgumentException>(() => new HudSettings().WithFontFamily(familyName));
+        }
+
+        [Test]
+        public void ShippedConfig_Loads()
+        {
+            HudSettings shipped = HudConfig.Load();
+
+            Assert.Greater(shipped.CommandSlotHeightPixels, 0f);
+            Assert.IsNotEmpty(shipped.FontFamily);
+        }
+
+        [Test]
+        public void WithHidesTownInFirstHouse_DefaultsToHiding_AndCanBeTurnedOff()
+        {
+            Assert.IsTrue(new HudSettings().HidesTownInFirstHouse);
+            Assert.IsFalse(new HudSettings().WithHidesTownInFirstHouse(false).HidesTownInFirstHouse);
         }
 
         [Test]

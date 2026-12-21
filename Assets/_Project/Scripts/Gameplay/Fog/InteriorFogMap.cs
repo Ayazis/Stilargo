@@ -72,6 +72,18 @@ namespace Stilargo.Gameplay.Fog
             material.SetTexture(PreviousTextureId, _previousTexture);
         }
 
+        /// <summary>What the fog pass is given for a point in the house, to compare with what the soldiers see there.</summary>
+        public string DescribeAt(WorldPoint point, Material material)
+        {
+            InteriorSight sight = _fog.Sight;
+            float u = (point.X - sight.Origin.X) / sight.Width;
+            float v = (point.Z - sight.Origin.Z) / sight.Depth;
+            Texture bound = material.GetTexture(TextureId);
+            return $"soldier floor {sight.FloorAt(point)}, viewed floor {_house.ViewedFloor}, painted floor {_floor}, "
+                + $"seen state {_fog.StateAt(point)}, painted colour {_texture.GetPixelBilinear(u, v)}, "
+                + $"newest texture bound {bound == _texture}, bounds {material.GetVector(BoundsId)}";
+        }
+
         private void Paint()
         {
             _fog.CopyFloorTo(_floor, _states);

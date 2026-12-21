@@ -51,13 +51,16 @@ namespace Stilargo.Core.Hud
 
         public RoomSearchMenu RoomSearchMenu { get; private set; }
 
-        /// <summary>Buttons over the start house's doors; null without the opening, and then not shown.</summary>
-        public DoorMenu DoorMenu { get; private set; }
+        /// <summary>The popup for a found knife; null until <see cref="WithKnifeFoundNotice"/> is called, and then not shown.</summary>
+        public KnifeFoundNotice KnifeFoundNotice { get; private set; }
 
-        public HudContent WithDoorMenu(DoorMenu menu)
+        /// <summary>While it is active only what matters inside the first house is shown.</summary>
+        public FirstHousePhase FirstHouse { get; private set; } = FirstHousePhase.Over();
+
+        public HudContent WithFirstHouse(FirstHousePhase phase)
         {
             HudContent copy = (HudContent)MemberwiseClone();
-            copy.DoorMenu = menu ?? throw new ArgumentNullException(nameof(menu));
+            copy.FirstHouse = phase ?? throw new ArgumentNullException(nameof(phase));
             return copy;
         }
 
@@ -65,6 +68,13 @@ namespace Stilargo.Core.Hud
         {
             HudContent copy = (HudContent)MemberwiseClone();
             copy.RoomSearchMenu = menu ?? throw new ArgumentNullException(nameof(menu));
+            return copy;
+        }
+
+        public HudContent WithKnifeFoundNotice(KnifeFoundNotice notice)
+        {
+            HudContent copy = (HudContent)MemberwiseClone();
+            copy.KnifeFoundNotice = notice ?? throw new ArgumentNullException(nameof(notice));
             return copy;
         }
 

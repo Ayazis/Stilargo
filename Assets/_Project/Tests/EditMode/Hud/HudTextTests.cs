@@ -1,5 +1,6 @@
 using System;
 using NUnit.Framework;
+using Stilargo.Core.Combat;
 using Stilargo.Core.Hud;
 
 namespace Stilargo.Tests.EditMode.Hud
@@ -10,6 +11,14 @@ namespace Stilargo.Tests.EditMode.Hud
         public void Money_ShowsBalance()
         {
             Assert.AreEqual("Money: 125", HudText.Money(125));
+        }
+
+        [TestCase(Posture.Standing, 12f, "Standing · 12 m")]
+        [TestCase(Posture.Standing, 4.5f, "Standing · 4.5 m")]
+        [TestCase(Posture.Crouched, 0f, "Crouched · silent")]
+        public void Footsteps_TellPostureAndReach(Posture posture, float radius, string expected)
+        {
+            Assert.AreEqual(expected, HudText.Footsteps(posture, radius));
         }
 
         [TestCase(0f, "Time left: 00:00")]

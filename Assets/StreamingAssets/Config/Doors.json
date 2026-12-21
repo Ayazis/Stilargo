@@ -2,6 +2,7 @@
     "outsideDoorsStartClosed": true,
     "doorHitPoints": 40,
     "barricadeHitPoints": 300,
+    "barricadesCanBreak": false,
     "mutantBashDamagePerSecond": 12,
     "mutantBashReachMetres": 1.6,
     "bashNoiseMetres": 20,
@@ -9,11 +10,17 @@
     "useReachMetres": 1.5,
     "doorNoiseMetres": 3,
     "swingSeconds": 0.6,
+    "entranceCloseDelaySeconds": 1.5,
     "buttonRangeMetres": 8,
     "planksPerBarricade": 2,
     "barricadeSeconds": 8,
     "tearDownSeconds": 4,
     "barricadeNoiseMetres": 12,
     "plankChancePerChest": 0.5,
-    "damagedLookBelowHealthShare": 0.5
+    "woodPilePlanks": 3,
+    "damagedLookBelowHealthShare": 0.5,
+    "peekRangeMetres": 12,
+    "peekViewAngleDegrees": 100,
+    "peekMaxTurnDegrees": 40,
+    "peekTurnDegreesPerSecond": 90
 }

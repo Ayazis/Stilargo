@@ -12,8 +12,16 @@ namespace Stilargo.Gameplay.Fog
     /// units there are hidden by <see cref="FogHideable"/>), visible cells are clear. Everything that is not map,
     /// the sky included, is black too. The pass softens the edges between cells and fades from the previous fog state to the newest one between refreshes.
     /// </summary>
+    [DefaultExecutionOrder(ExecutionOrder)]
     public sealed class FogOverlay : MonoBehaviour
     {
+        /// <summary>
+        /// After the default-order scripts, so the start house's cutaway has chosen its floor before the fog is drawn.
+        /// Otherwise the first frame shows the start room as unseen, and it stays up for as long as that frame lasts:
+        /// over a second while loading, or until the window gets focus.
+        /// </summary>
+        public const int ExecutionOrder = 100;
+
         private static readonly int FogMapId = Shader.PropertyToID("_FogMap");
         private static readonly int FogMapWorldSizeId = Shader.PropertyToID("_FogMapWorldSize");
         private static readonly int OutsideColorId = Shader.PropertyToID("_OutsideColor");
@@ -75,6 +83,18 @@ namespace Stilargo.Gameplay.Fog
         public void ShowInterior(InteriorFog fog, Interiors.StartHouse house)
         {
             _interior = new InteriorFogMap(fog, house, _colorByState);
+        }
+
+        /// <summary>The indoor fog's state at a point, for the log; see <see cref="StartFogLog"/>.</summary>
+        public string DescribeInteriorAt(WorldPoint point)
+        {
+            if (_interior == null)
+            {
+                throw new InvalidOperationException($"Call {nameof(ShowInterior)} before describing the indoor fog.");
+            }
+
+            return $"{_interior.DescribeAt(point, _material)}, blend {_material.GetFloat(FogBlendId)}, "
+                + $"depth scale {_material.GetFloat(DepthScaleId)}, fog on {_grid.IsFogEnabled}";
         }
 
         private void LateUpdate()

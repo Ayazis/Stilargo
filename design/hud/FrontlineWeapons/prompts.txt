@@ -1,0 +1,9 @@
+knife (built-in ImageGen)
+Paint a single solid field knife with a satin steel blade and brown leather handle, on a diagonal from lower left to upper right for a game inventory, matching the provided rifle artwork's naturalistic proportions, worn materials and realistic painted style. Replace the rifle entirely. Warm highlights confined strictly to the object surface. Crisp clean hard cutout on true transparency. Absolutely no bloom, haze, white matte, reflections outside the object, cast shadow, text or outline. Square frame, 6% padding.
+
+rifle (built-in ImageGen)
+Create one square transparent inventory sprite for a fictional strategy game's loot popup. A classic wooden-stock sporting rifle oriented diagonally, stock at lower left and barrel upper right in side view, alone, centered, fully visible with narrow margins. Realistic digital painting matching the reference avatar's warm golden rim light, brushed silvery steel and rich earthy colors. Keep it simple and readable at 48 pixels. No people, lettering, branding, border, background or glow.
+
+revolver (built-in ImageGen)
+Create a matching game inventory icon for a vintage revolver with a curved walnut grip and antique silver steel, side view angled slightly up to the right. Use the reference rifle only for its realistic painted style, warm edge lighting and earthy palette. Only the revolver, centered full silhouette, 5% padding. Square transparent PNG, crisp clean cutout without any glow, shadow, people, letters or decoration. Readable at 48px.
+

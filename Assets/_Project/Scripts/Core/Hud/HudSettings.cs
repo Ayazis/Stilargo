@@ -11,7 +11,7 @@ namespace Stilargo.Core.Hud
         public const float DefaultRefreshIntervalSeconds = 0.1f;
         public const float DefaultEdgeMarginPixels = 10f;
         public const float DefaultLeftColumnWidthPixels = 320f;
-        public const float DefaultRightColumnWidthPixels = 380f;
+        public const float DefaultRightColumnWidthPixels = 400f;
         public const float DefaultPanelPaddingPixels = 8f;
         public const float DefaultWidgetGapPixels = 4f;
         public const float DefaultCornerRadiusPixels = 4f;
@@ -19,6 +19,13 @@ namespace Stilargo.Core.Hud
         public const int DefaultSmallFontSizePixels = 14;
         public const int DefaultResultFontSizePixels = 28;
         public const float DefaultPauseMenuWidthPixels = 320f;
+        public const float DefaultPortraitSizePixels = 150f;
+        public const float DefaultCommandSlotHeightPixels = 80f;
+        public const float DefaultWeaponPopupWidthPixels = 520f;
+        public const float DefaultWeaponPopupPicturePixels = 180f;
+        public const string DefaultFontFamily = "Bahnschrift";
+        public const float DefaultFindingsSeconds = 6f;
+        public const bool DefaultHidesTownInFirstHouse = true;
         private const float MaxRefreshIntervalSeconds = 5f;
 
         /// <summary>Seconds between text refreshes of the panels; 0 refreshes every frame.</summary>
@@ -46,16 +53,40 @@ namespace Stilargo.Core.Hud
         /// <summary>The match result in the middle of the screen.</summary>
         public int ResultFontSizePixels { get; private set; } = DefaultResultFontSizePixels;
 
+        /// <summary>True keeps the town panels and the advanced gear hidden until the first house is left.</summary>
+        public bool HidesTownInFirstHouse { get; private set; } = DefaultHidesTownInFirstHouse;
+
         public float PauseMenuWidthPixels { get; private set; } = DefaultPauseMenuWidthPixels;
+
+        /// <summary>Side of the square soldier portrait in the lower left.</summary>
+        public float PortraitSizePixels { get; private set; } = DefaultPortraitSizePixels;
+
+        /// <summary>Height of one button in the command tray in the lower right; four fill the tray's width.</summary>
+        public float CommandSlotHeightPixels { get; private set; } = DefaultCommandSlotHeightPixels;
+
+        /// <summary>Width of the popup that introduces a found weapon.</summary>
+        public float WeaponPopupWidthPixels { get; private set; } = DefaultWeaponPopupWidthPixels;
+
+        /// <summary>Side of the square weapon picture in that popup.</summary>
+        public float WeaponPopupPicturePixels { get; private set; } = DefaultWeaponPopupPicturePixels;
+
+        /// <summary>An installed font's family name. The HUD falls back to Unity's own font when it is missing.</summary>
+        public string FontFamily { get; private set; } = DefaultFontFamily;
 
         public HudPalette Palette { get; private set; } = new HudPalette();
 
-        /// <summary>How door and search labels pinned to the world scale with camera distance.</summary>
-        public WorldLabelScale WorldLabelScale { get; private set; } = new WorldLabelScale();
+        /// <summary>How long the finds of a search stay on screen.</summary>
+        public float FindingsSeconds { get; private set; } = DefaultFindingsSeconds;
 
-        public HudSettings WithWorldLabelScale(WorldLabelScale scale)
+        public HudSettings WithHidesTownInFirstHouse(bool hides)
         {
-            WorldLabelScale = scale ?? throw new ArgumentNullException(nameof(scale));
+            HidesTownInFirstHouse = hides;
+            return this;
+        }
+
+        public HudSettings WithFindingsSeconds(float seconds)
+        {
+            FindingsSeconds = RequirePositive(seconds, nameof(seconds));
             return this;
         }
 
@@ -75,6 +106,41 @@ namespace Stilargo.Core.Hud
             EdgeMarginPixels = RequireNonNegative(edgeMarginPixels, nameof(edgeMarginPixels));
             LeftColumnWidthPixels = RequirePositive(leftColumnWidthPixels, nameof(leftColumnWidthPixels));
             RightColumnWidthPixels = RequirePositive(rightColumnWidthPixels, nameof(rightColumnWidthPixels));
+            return this;
+        }
+
+        public HudSettings WithPortraitSize(float pixels)
+        {
+            PortraitSizePixels = RequirePositive(pixels, nameof(pixels));
+            return this;
+        }
+
+        public HudSettings WithCommandSlotHeight(float pixels)
+        {
+            CommandSlotHeightPixels = RequirePositive(pixels, nameof(pixels));
+            return this;
+        }
+
+        public HudSettings WithWeaponPopup(float widthPixels, float picturePixels)
+        {
+            WeaponPopupWidthPixels = RequirePositive(widthPixels, nameof(widthPixels));
+            WeaponPopupPicturePixels = RequirePositive(picturePixels, nameof(picturePixels));
+            if (picturePixels >= widthPixels)
+            {
+                throw new ArgumentOutOfRangeException(nameof(picturePixels), picturePixels, "The picture must be narrower than the popup.");
+            }
+
+            return this;
+        }
+
+        public HudSettings WithFontFamily(string familyName)
+        {
+            if (string.IsNullOrWhiteSpace(familyName))
+            {
+                throw new ArgumentException("Name an installed font, like Bahnschrift.", nameof(familyName));
+            }
+
+            FontFamily = familyName;
             return this;
         }
 

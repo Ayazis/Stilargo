@@ -18,6 +18,31 @@ namespace Stilargo.Tests.EditMode.Combat
         }
 
         [Test]
+        public void TogglingTheHeldPostureStandsUp()
+        {
+            var movement = new StealthMovement();
+
+            movement.Toggle(Posture.Crouched);
+            Assert.AreEqual(Posture.Crouched, movement.Current);
+
+            movement.Toggle(Posture.Crouched);
+            Assert.AreEqual(Posture.Standing, movement.Current);
+        }
+
+        [Test]
+        public void TogglingAnotherPostureSwitchesDirectly()
+        {
+            var movement = new StealthMovement();
+            movement.Toggle(Posture.Crouched);
+
+            movement.Toggle(Posture.Prone);
+            Assert.AreEqual(Posture.Prone, movement.Current);
+
+            movement.Toggle(Posture.Crouched);
+            Assert.AreEqual(Posture.Crouched, movement.Current);
+        }
+
+        [Test]
         public void LowPosturesTradeSpeedForStealthAndPreventJogging()
         {
             var movement = new StealthMovement();

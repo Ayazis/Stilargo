@@ -8,7 +8,7 @@ using Random = UnityEngine.Random;
 
 namespace Stilargo.Gameplay.Audio
 {
-    /// <summary>The sounds of one mutant: shuffling, groaning, the shriek on spotting prey, attacks, pain and death.</summary>
+    /// <summary>The sounds of one mutant: shuffling, groaning, a soft grunt on spotting prey, now and then a shout when attacking, pain and death.</summary>
     public sealed class MutantSoundEmitter : MonoBehaviour
     {
         private CombatUnit _unit;
@@ -83,7 +83,7 @@ namespace Stilargo.Gameplay.Audio
             bool isChasing = _wanderer != null && _wanderer.Mind.IsChasing;
             if (isChasing && !_wasChasing)
             {
-                _sounds.PlayAt(SoundCue.MutantAlert, _unit.Position);
+                _sounds.PlayAt(SoundCue.MutantGrowl, _unit.Position);
                 ScheduleGrowl();
             }
 
@@ -146,6 +146,11 @@ namespace Stilargo.Gameplay.Audio
 
         private void OnAttack(ICombatTarget target)
         {
+            if (Random.value >= _soundscape.AttackShoutChance)
+            {
+                return;
+            }
+
             _sounds.PlayAt(SoundCue.MutantAttack, _unit.Position);
         }
 

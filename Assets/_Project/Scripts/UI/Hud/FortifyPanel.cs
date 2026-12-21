@@ -9,11 +9,13 @@ namespace Stilargo.UI.Hud
     /// Offers a claim while the squad stands in an unclaimed building. Once a house is claimed it shows the total
     /// income, the selected house's health and upkeep, a repair button and one button per fortification. The building
     /// itself is described by <see cref="BuildingPanel"/> above it; with nothing to claim or manage, the panel hides.
+    /// Inside the first house the claim hint stays away; the buttons still show once they can be used.
     /// </summary>
     internal sealed class FortifyPanel : VisualElement
     {
         private readonly HudStyle _style;
         private readonly FortifyMenu _menu;
+        private readonly FirstHousePhase _firstHouse;
         private readonly VisualElement _claimSection = new VisualElement();
         private readonly VisualElement _shopSection = new VisualElement();
         private readonly Label _claimHint;
@@ -26,9 +28,10 @@ namespace Stilargo.UI.Hud
         private readonly Label _messageLabel;
         private readonly List<Button> _offerButtons = new List<Button>();
 
-        public FortifyPanel(HudStyle style, FortifyMenu menu)
+        public FortifyPanel(HudStyle style, FortifyMenu menu, FirstHousePhase firstHouse)
         {
             _style = style ?? throw new ArgumentNullException(nameof(style));
+            _firstHouse = firstHouse ?? throw new ArgumentNullException(nameof(firstHouse));
             _claimHint = _style.CreateLabel(FortifyMenu.ClaimHint);
             _incomeLabel = _style.CreateLabel(string.Empty);
             _healthLabel = _style.CreateLabel(string.Empty);
@@ -56,7 +59,7 @@ namespace Stilargo.UI.Hud
         {
             bool hasHouse = _menu.HasHouse;
             bool canClaim = _menu.CanClaim;
-            bool showsHint = _menu.ShowsClaimHint && _menu.HasFocusedBuilding;
+            bool showsHint = !_firstHouse.IsActive && _menu.ShowsClaimHint && _menu.HasFocusedBuilding;
             bool canSearch = _menu.CanOrderSearch;
             HudStyle.SetVisible(parent, hasHouse || canClaim || showsHint || canSearch);
             HudStyle.SetVisible(_claimSection, canClaim || showsHint || canSearch);

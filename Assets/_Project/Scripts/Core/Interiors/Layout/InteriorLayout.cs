@@ -7,10 +7,13 @@ namespace Stilargo.Core.Interiors.Layout
 {
     /// <summary>
     /// A walkable building interior on a fine layout grid, floor by floor. Cell (0, 0) is the house's south-west
-    /// corner; X runs east and Y north, like the city grid. The match starts in <see cref="StartRoom"/>.
+    /// corner; X runs east and Y north, like the city grid. The match starts in <see cref="StartRoom"/>, by the front door.
     /// </summary>
     public sealed class InteriorLayout
     {
+        // The front door swings through the first cell inside it, so characters start a little further in.
+        private const double StartInsetCells = 2.0;
+
         public InteriorLayout(IReadOnlyList<FloorLayout> floors, WallPiece entrance, LayoutRoom startRoom)
         {
             if (floors == null || floors.Count == 0 || floors.Any(floor => floor == null))
@@ -34,17 +37,21 @@ namespace Stilargo.Core.Interiors.Layout
         /// <summary>The front door on the ground floor's outer wall.</summary>
         public WallPiece Entrance { get; }
 
-        /// <summary>The ground-floor room the match starts in.</summary>
+        /// <summary>The ground-floor room the match starts in: the hall the front door opens into.</summary>
         public LayoutRoom StartRoom { get; }
 
         public int WidthCells => Ground.Footprint.Width;
 
         public int DepthCells => Ground.Footprint.Height;
 
-        /// <summary>Free cells of the start room, nearest its middle first, for placing the starting characters.</summary>
+        /// <summary>Free cells of the start room, nearest the front door first, for placing the starting characters.</summary>
         public IReadOnlyList<GridPosition> StartCells()
         {
-            return Ground.FreeCells(StartRoom).ToList();
+            double doorX = Entrance.Line.Start.X + (Entrance.Line.Length / 2.0);
+            double doorY = Entrance.Line.Start.Y + StartInsetCells;
+            return Ground.FreeCells(StartRoom)
+                .OrderBy(cell => Math.Pow(cell.X + 0.5 - doorX, 2) + Math.Pow(cell.Y + 0.5 - doorY, 2))
+                .ToList();
         }
     }
 }

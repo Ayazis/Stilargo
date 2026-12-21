@@ -8,13 +8,17 @@ namespace Stilargo.UI.Hud
     {
         private const int Segments = 80;
         private const float StrokeWidth = 2f;
-        private static readonly Color Amber = new Color(1f, 0.72f, 0.31f, 0.85f);
+        private const float StrokeAlpha = 0.85f;
+
+        private readonly Color _strokeColor;
         private Camera _camera;
         private Vector3 _origin;
         private float _radius;
 
-        public NoisePreview()
+        public NoisePreview(Color color)
         {
+            color.a = StrokeAlpha;
+            _strokeColor = color;
             pickingMode = PickingMode.Ignore;
             style.position = Position.Absolute;
             style.left = style.right = style.bottom = style.top = 0;
@@ -46,7 +50,7 @@ namespace Stilargo.UI.Hud
             }
 
             Painter2D pen = context.painter2D;
-            pen.strokeColor = Amber;
+            pen.strokeColor = _strokeColor;
             pen.lineWidth = StrokeWidth;
             pen.BeginPath();
             bool connected = false;

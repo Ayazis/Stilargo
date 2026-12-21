@@ -14,6 +14,12 @@ Scratchpad for Ci and FL: heads-ups, shared-file changes, questions and handover
 
 ---
 
+### 2026-12-21 · FL via Claude (peeking past shut doors, branch `feature/improve_iter_1`)
+
+- **@both** V makes the selected soldier peek past a shut door in the start house (`Core/Interiors/Doors/DoorPeeking`, `PeekView`, `Gameplay/Interiors/PeekController`). WASD turns the view while the camera's keyboard pan is off (`RtsCameraRig.IsKeyboardPanOn`). New `Doors.json` keys: `peekRangeMetres`, `peekViewAngleDegrees`, `peekMaxTurnDegrees`, `peekTurnDegreesPerSecond`.
+- **Contracts:** `IPlayerInput` has a new `WasPeekPressedThisFrame`. `IVisionSource` has a new `Covers(point)` that defaults to all round, so existing sources need no change. No scene, prefab or settings changes.
+- Every door action now works from both sides, barricading and tearing down included (was inside only). `DoorSpot.IsSeen` checks both faces of a door, so a shut door can be used from either side. `StartHouseCutaway.WatchPeeking` opens the house up while someone peeks in from the street.
+
 ### 2026-12-19 · FL via Claude (start-house doors and barricades, branch `feature/doors`)
 
 - **@both** Every doorway in the start house now has a door (new `Core/Interiors/Doors`, `Doors.json`). Soldiers open and close doors from buttons over the door (`DoorMenu`/`DoorPanel`). A shut door blocks sight and fog through `InteriorSight.WithDoors`, so it also muffles noise for mutants. On the NavMesh a shut door is a carving `NavMeshObstacle` (`DoorView`), so nobody paths through it. Outside doors start shut. Inside doors start open.
@@ -1097,3 +1103,23 @@ navigation and clicks. No scene, Build Settings or ProjectSettings changes.
 The coloured ground rings under characters are gone. The selection ring was removed from `SelectableUnit` and `MainSceneCreator`. Enemy and mutant rings are hidden at runtime and their transform still marks the mutant's feet.
 `Hud.json` has a new `worldLabels` section that scales door and search labels with camera distance. `Camera.json` has a new `startHeightMetres` key, 12 by default.
 The start-house fog shows the streets through the windows from the first frame. No scene, Build Settings or ProjectSettings changes.
+
+### 2026-12-21 · Claude for FL (first-house gameplay, branch `feature/improve_iter_1`)
+
+Noise: footsteps, searching and doors now reach mutants only along open ways (walls and shut doors stop them, and sound also passes between storeys through open doors). Gunshots keep the muffled bleed through walls. `ISightLine` gained `IsAudible`. Soldiers (and rival soldiers) only shoot targets with a clear line (`LineOfFireFilter`): not through walls, shut doors or floors.
+Start house: no rifle (`StartHouse.json` `rifleChancePerRoom` 0; the forced start-room rifle and the last-room rifle are gone), the knife stays. The room of the first ground-floor guard holds a wood pile (`Doors.json` `woodPilePlanks` 3). The front door's barricade button now hints at fortifying and the planks needed. Barricades are impenetrable for now (`Doors.json` `barricadesCanBreak` false; set true to bring the old hit points back).
+The hidden red ground ring under mutants and rival soldiers was being re-enabled by the fog (`FogHideable`); it now skips the ring. No scene, prefab or ProjectSettings change.
+
+### 2026-12-21 · Claude for FL (first-house HUD and hover actions, branch `feature/improve_iter_1`)
+
+Until a soldier steps outside or a building is claimed (`FirstHousePhase`), the HUD hides everything about the town: top bar, legend, building, training and recruit panels, skills. Gear and stealth lines show only what the soldier has or can do now.
+The floating door and search buttons are gone. Usable doors and containers get the white hover outline and a hint by the pointer (`HouseInteractions`, `InteractionHint`): left click uses them, right click on an outside door works on its barricade. `Hud.json`: `worldLabels` removed, `findingsSeconds` added. `Highlight.json`: `pointerPaddingMetres` added. No scene, prefab or ProjectSettings change.
+
+### 2026-12-21 · Claude for FL (Frontline HUD, branch `feature/improve_iter_1`)
+
+The HUD now uses the Frontline style from `design/hud`: steel plates, metal rims, dark readouts and the Bahnschrift font. The portrait and supplies sit in the lower left, an icon command tray in the lower right (`CommandTray` with one `CommandRow` class per row). `StanceBar`, `StealthBar`, `GearPanel`, `PortraitTexture` and `FrameRateOverlay` are replaced; the frame rate moved to the upper left. The panels after the first house share the plates and font but keep their layout; the compass map and score strip are not built.
+`Hud.json`: new colours `attackButton`, `friendly`, `hostile`, `rim`, `well`, `value`, plus `commandSlotHeightPixels` and `fontFamily`; `panel`, `button`, `activeButton`, `text` and `mutedText` have new values. Pictures are in `StreamingAssets/Hud`, made by `Tools/Art/hud/build_hud_art.py`. No scene, prefab or ProjectSettings change.
+
+### 2026-12-21 · Claude for FL (weapon pictures and knife popup, branch `feature/improve_iter_1`)
+
+The weapon slots show the full-colour pictures from `StreamingAssets/Hud/Weapons` (`WeaponPicture`); the line icons `knife`, `pistol` and `rifle` in `Hud/Icons` are no longer used. Taking the knife (`HouseSearch.KnifeFound`) opens `KnifeFoundPopup`, which stops game time until it is closed. `Hud.json`: `weaponPopupWidthPixels` and `weaponPopupPicturePixels` added. No scene, prefab or ProjectSettings change.

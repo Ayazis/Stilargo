@@ -67,6 +67,21 @@ namespace Stilargo.Core.Fog
             return IsClearOn(Layout.Floors[level], Local(from), Local(to));
         }
 
+        /// <summary>
+        /// Whether ordinary noise gets from one point to the other. On one storey that is the sight line. Between two
+        /// storeys the noise has to clear the walls and shut doors of both, so it passes only through open doors.
+        /// </summary>
+        public bool IsAudible(WorldPoint from, WorldPoint to)
+        {
+            if (!Contains(from) || !Contains(to) || FloorAt(from) == FloorAt(to))
+            {
+                return IsClear(from, to);
+            }
+
+            return IsClearOn(Layout.Floors[FloorAt(from)], Local(from), Local(to))
+                && IsClearOn(Layout.Floors[FloorAt(to)], Local(from), Local(to));
+        }
+
         private Vector2 Local(WorldPoint point)
         {
             return new Vector2((point.X - Origin.X) / CellSize, (point.Z - Origin.Z) / CellSize);

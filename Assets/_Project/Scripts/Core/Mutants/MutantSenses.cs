@@ -107,15 +107,22 @@ namespace Stilargo.Core.Mutants
             return Vector3.Distance(from, to) <= _settings.CloseAwarenessMetres;
         }
 
+        /// <summary>Ordinary noise (footsteps, searching, doors) reaches only along open ways: walls and shut doors stop it.</summary>
         public bool CanHear(Vector3 from, Vector3 point, float radiusMetres)
         {
-            float distance = Vector3.Distance(from, point);
-            if (radiusMetres <= 0f || distance > radiusMetres)
-            {
-                return false;
-            }
+            return IsWithin(from, point, radiusMetres) && _sightLine.IsAudible(from, point);
+        }
 
-            return distance <= radiusMetres * _settings.ObstructedNoiseFraction || _sightLine.IsClear(from, point);
+        /// <summary>A gunshot is loud enough to carry through walls, but only for part of its range.</summary>
+        public bool CanHearLoud(Vector3 from, Vector3 point, float radiusMetres)
+        {
+            return IsWithin(from, point, radiusMetres)
+                && (Vector3.Distance(from, point) <= radiusMetres * _settings.ObstructedNoiseFraction || _sightLine.IsAudible(from, point));
+        }
+
+        private static bool IsWithin(Vector3 from, Vector3 point, float radiusMetres)
+        {
+            return radiusMetres > 0f && Vector3.Distance(from, point) <= radiusMetres;
         }
 
         /// <summary>Close movement catches the eye even from behind, but never through an obstacle.</summary>

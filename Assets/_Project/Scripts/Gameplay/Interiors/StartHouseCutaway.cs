@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using Stilargo.Core.City;
 using Stilargo.Core.Combat;
+using Stilargo.Core.Fog;
+using Stilargo.Core.Interiors.Doors;
 using Stilargo.Core.Interiors.Layout;
 using UnityEngine;
 
@@ -10,7 +12,7 @@ namespace Stilargo.Gameplay.Interiors
     /// <summary>
     /// Opens the start house up for the camera while any of the player's living soldiers is inside: the roof and every floor above
     /// theirs are hidden, and the outer walls of their floor that face the camera are cut down to a low stub. With
-    /// nobody inside the house is shown whole. Only redraws when the floor or the camera's side changes.
+    /// nobody inside the house is shown whole, unless a soldier peeks in from the street. Only redraws when the floor or the camera's side changes.
     /// </summary>
     public sealed class StartHouseCutaway : MonoBehaviour
     {
@@ -21,6 +23,7 @@ namespace Stilargo.Gameplay.Interiors
         private float _cutawayWallMetres;
         private Transform _camera;
         private IReadOnlyList<ICombatTarget> _watched;
+        private DoorPeeking _peeking;
         private int _shownFloor = int.MinValue;
         private int _shownSides = -1;
 
@@ -41,6 +44,12 @@ namespace Stilargo.Gameplay.Interiors
         public void Watch(IReadOnlyList<ICombatTarget> soldiers)
         {
             _watched = soldiers ?? throw new ArgumentNullException(nameof(soldiers));
+        }
+
+        /// <summary>Also opens the house up for a soldier outside who peeks in, or the view would stay behind the walls.</summary>
+        public void WatchPeeking(DoorPeeking peeking)
+        {
+            _peeking = peeking ?? throw new ArgumentNullException(nameof(peeking));
         }
 
         private void LateUpdate()
@@ -66,7 +75,7 @@ namespace Stilargo.Gameplay.Interiors
 
         private int ViewedFloor()
         {
-            int lowest = int.MaxValue;
+            int lowest = IsPeekedInto() ? _peeking.Door.Floor : int.MaxValue;
             foreach (ICombatTarget soldier in _watched)
             {
                 if (soldier == null || !soldier.IsAlive)
@@ -82,6 +91,17 @@ namespace Stilargo.Gameplay.Interiors
             }
 
             return lowest == int.MaxValue ? NobodyInside : lowest;
+        }
+
+        private bool IsPeekedInto()
+        {
+            if (_peeking == null || !_peeking.IsPeeking)
+            {
+                return false;
+            }
+
+            WorldPoint eye = _peeking.View.Position;
+            return _house.Frame.Contains(new Vector3(eye.X, eye.Y, eye.Z));
         }
 
         // A bit per compass side that faces the camera, to notice when the camera has turned enough to matter.

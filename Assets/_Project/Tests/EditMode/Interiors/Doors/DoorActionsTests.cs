@@ -77,15 +77,11 @@ namespace Stilargo.Tests.EditMode.Interiors.Doors
         }
 
         [Test]
-        public void BarricadingTakesPlanksAndTimeAndIsDoneFromInside()
+        public void BarricadingTakesPlanksAndTime()
         {
             PackPlanks(1);
             Assert.IsFalse(_actions.CanBarricade(_unit, _front), "One plank is too few.");
             PackPlanks(1);
-            _unit.Position = DoorTestKit.Street;
-            Assert.IsFalse(_actions.CanBarricade(_unit, _front), "Not from the street.");
-
-            _unit.Position = DoorTestKit.Hall;
             _actions.Barricade(_unit, _front);
             Assert.IsNotNull(_actions.WorkOf(_unit));
             Assert.IsFalse(_actions.CanUse(_unit, _front), "One job at a time.");
@@ -98,6 +94,25 @@ namespace Stilargo.Tests.EditMode.Interiors.Doors
             Assert.AreEqual(0, _gear.Planks);
             Assert.IsNull(_actions.WorkOf(_unit));
             CollectionAssert.AreEqual(new[] { 12f, 12f }, _noises);
+        }
+
+        [Test]
+        public void EveryActionWorksFromTheStreetToo()
+        {
+            _unit.Position = DoorTestKit.Street;
+            _actions.Use(_unit, _front);
+            Assert.AreEqual(DoorState.Open, _front.State);
+            _actions.Use(_unit, _front);
+            Assert.AreEqual(DoorState.Closed, _front.State);
+
+            PackPlanks(2);
+            _actions.Barricade(_unit, _front);
+            _actions.Tick(8f);
+            Assert.IsTrue(_front.IsBarricaded);
+            _actions.TearDown(_unit, _front);
+            _actions.Tick(4f);
+            Assert.IsFalse(_front.IsBarricaded);
+            Assert.AreEqual(2, _gear.Planks);
         }
 
         [Test]

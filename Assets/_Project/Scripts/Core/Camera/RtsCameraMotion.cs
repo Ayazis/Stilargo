@@ -22,6 +22,9 @@ namespace Stilargo.Core.Camera
             _edgeScroll = new EdgeScroll(settings.Pan.EdgeMarginPixels);
         }
 
+        /// <summary>False while the pan keys steer something else; the screen edges still pan.</summary>
+        public bool IsKeyboardPanOn { get; set; } = true;
+
         public CameraState Step(CameraState current, IPlayerInput input, CameraFrame frame)
         {
             if (input == null)
@@ -55,7 +58,7 @@ namespace Stilargo.Core.Camera
         private Vector2 PanDirection(IPlayerInput input, ScreenSize screen)
         {
             Vector2 edge = input.IsEdgeScrollEnabled ? _edgeScroll.DirectionFor(input.PointerScreenPosition, screen) : Vector2.Zero;
-            Vector2 combined = input.PanAxis + edge;
+            Vector2 combined = IsKeyboardPanOn ? input.PanAxis + edge : edge;
             float length = combined.Length();
 
             // Diagonals and keyboard plus edge scroll together must not pan faster than one key.

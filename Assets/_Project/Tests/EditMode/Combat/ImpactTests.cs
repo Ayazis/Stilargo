@@ -114,6 +114,33 @@ namespace Stilargo.Tests.EditMode.Combat
         }
 
         [Test]
+        public void AnEmptyMagazineReloadsByItselfWhenRoundsAreInReserve()
+        {
+            var gear = new SurvivorGear(new GearSettings().WithRifle(1, 6, 2f));
+            _combat.Carry(gear);
+            gear.TakeRifle();
+            gear.StoreRounds(6);
+            Tick(0.1f);
+            Assert.AreEqual(0, gear.Loaded);
+            Tick(0.1f);
+            Assert.IsTrue(gear.IsReloading);
+            Tick(2.1f);
+            Assert.AreEqual(5, gear.Reserve);
+        }
+
+        [Test]
+        public void AnEmptyMagazineWithNoReserveDoesNotStartReloading()
+        {
+            var gear = new SurvivorGear(new GearSettings().WithRifle(1, 6, 2f));
+            _combat.Carry(gear);
+            gear.TakeRifle();
+            Tick(0.1f);
+            Assert.AreEqual(0, gear.Loaded);
+            Tick(0.1f);
+            Assert.IsFalse(gear.IsReloading);
+        }
+
+        [Test]
         public void AnInterruptedOrSwitchedAttackCannotResolveLater()
         {
             Sneak();
