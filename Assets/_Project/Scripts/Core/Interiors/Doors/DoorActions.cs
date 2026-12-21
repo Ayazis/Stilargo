@@ -128,6 +128,16 @@ namespace Stilargo.Core.Interiors.Doors
             return unit != null && _combat.TryGetValue(unit, out UnitCombat combat) && combat.Gear != null && !_work.ContainsKey(unit);
         }
 
+        public Posture PostureOf(ISelectable unit)
+        {
+            return _combat[unit].Movement.Current;
+        }
+
+        public void Choose(ISelectable unit, Posture posture)
+        {
+            _combat[unit].Movement.Choose(posture);
+        }
+
         /// <summary>The gesture of a hand going to the door.</summary>
         public void ReachFor(ISelectable unit, Door door)
         {

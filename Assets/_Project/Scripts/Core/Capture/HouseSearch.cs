@@ -41,6 +41,9 @@ namespace Stilargo.Core.Capture
         /// <summary>A soldier took a knife from a container.</summary>
         public event Action KnifeFound;
 
+        /// <summary>A search gave a soldier something (the knife aside); an empty first opening reports <see cref="FoundKind.Nothing"/>.</summary>
+        public event Action<IReadOnlyList<FoundItem>> ItemsFound;
+
         public IEnumerable<RoomSearch> Rooms => _rooms.Values;
 
         public int RoomCount => _rooms.Count;
@@ -194,6 +197,7 @@ namespace Stilargo.Core.Capture
             {
                 room.Revisit(item);
                 Collect(item.Supplies, combat.Gear);
+                Announce(item, false);
                 combat.UseHands(HandAction.PickUp, item.Centre);
                 return;
             }
@@ -219,10 +223,20 @@ namespace Stilargo.Core.Capture
 
             ContainerOpened?.Invoke(item, opening);
             Collect(item.Supplies, combat.Gear);
+            Announce(item, true);
             HandAction action = opening == OpeningKind.Forced ? HandAction.Force
                 : item.IsCupboard ? HandAction.Reach : HandAction.PickUp;
             combat.UseHands(action, item.Centre);
             NoiseMade?.Invoke(unit.Position, noise);
+        }
+
+        private void Announce(SearchContainer item, bool isFirstOpening)
+        {
+            List<FoundItem> finds = ContainerFinds.Of(item, isFirstOpening);
+            if (finds.Count > 0)
+            {
+                ItemsFound?.Invoke(finds);
+            }
         }
 
         private void Collect(ContainerSupplies supplies, SurvivorGear gear)

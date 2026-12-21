@@ -76,12 +76,6 @@ namespace Stilargo.Core.Hud
             return new Vector3(Selected.Position.X, item.Centre.Y, Selected.Position.Z);
         }
 
-        /// <summary>What the last opened container held; empty before the first one.</summary>
-        public string FindingsText(RoomSearch room)
-        {
-            return room.LastOpened == null ? string.Empty : Findings(room.LastOpened);
-        }
-
         /// <summary>Extra advice about a container; empty when there is none.</summary>
         public string DetailText(SearchContainer item)
         {
@@ -103,58 +97,6 @@ namespace Stilargo.Core.Hud
 
             string action = item.IsLocked ? "Force lock" : $"Open {name.ToLowerInvariant()}";
             return $"{action}\nNoise · {item.NoiseMetres:0.#} m";
-        }
-
-        private static string Findings(SearchContainer item)
-        {
-            var finds = new List<string>();
-            ContainerSupplies gear = item.Supplies;
-            if (item.FoundKey && !gear.WasRevisited)
-            {
-                finds.Add("Key found — cupboard unlocked");
-            }
-
-            if (item.FoundRifle && !gear.WasRevisited)
-            {
-                finds.Add("Rifle equipped");
-            }
-
-            if (item.MoneyFound > 0 && !gear.WasRevisited)
-            {
-                finds.Add($"+${item.MoneyFound}");
-            }
-
-            if (gear.TookKnife)
-            {
-                finds.Add("Knife");
-            }
-
-            if (gear.TookPistol)
-            {
-                finds.Add("Pistol");
-            }
-
-            if (gear.TookRounds > 0)
-            {
-                finds.Add($"+{gear.TookRounds} rounds");
-            }
-
-            if (gear.TookPlanks > 0)
-            {
-                finds.Add($"+{gear.TookPlanks} planks");
-            }
-
-            if (gear.TookPocket.HasValue)
-            {
-                finds.Add(gear.TookPocket.Value.ToString());
-            }
-
-            if (gear.HasRemaining)
-            {
-                finds.Add($"Left behind · {LeftBehind(gear)}");
-            }
-
-            return finds.Count == 0 ? "Empty" : string.Join("   ·   ", finds);
         }
 
         private static string LeftBehind(ContainerSupplies gear)

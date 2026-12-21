@@ -22,6 +22,7 @@
     },
     "fontFamily": "Bahnschrift",
     "findingsSeconds": 6,
+    "maxFindNotices": 4,
     "hidesTownInFirstHouse": false,
     "colors": {
         "panel": "#3E4433",

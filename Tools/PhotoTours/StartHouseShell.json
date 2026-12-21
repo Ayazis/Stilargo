@@ -8,6 +8,10 @@
         { "name": "three_quarter", "focusEastMetres": 17.8, "focusNorthMetres": 190.2, "heightMetres": 22, "pitchDegrees": 43, "yawDegrees": -54 },
         { "name": "east_facade", "focusEastMetres": 22, "focusNorthMetres": 188.6, "heightMetres": 17, "pitchDegrees": 49, "yawDegrees": -90 },
         { "name": "rts", "focusEastMetres": 19, "focusNorthMetres": 189, "heightMetres": 26, "pitchDegrees": 60, "yawDegrees": 20 },
+        { "name": "facade_yaw0", "focusEastMetres": 19, "focusNorthMetres": 189, "heightMetres": 15, "pitchDegrees": 40, "yawDegrees": 0 },
+        { "name": "facade_yaw90", "focusEastMetres": 19, "focusNorthMetres": 189, "heightMetres": 15, "pitchDegrees": 40, "yawDegrees": 90 },
+        { "name": "facade_yaw180", "focusEastMetres": 19, "focusNorthMetres": 189, "heightMetres": 15, "pitchDegrees": 40, "yawDegrees": 180 },
+        { "name": "rts_45", "focusEastMetres": 19, "focusNorthMetres": 189, "heightMetres": 45, "pitchDegrees": 60, "yawDegrees": 20 },
         { "name": "start_room", "focusEastMetres": 24.7, "focusNorthMetres": 193.1, "heightMetres": 9, "pitchDegrees": 61, "yawDegrees": 0 },
         { "name": "house_1", "isShowcaseHouse": true, "subject": "front", "heightMetres": 15, "pitchDegrees": 52, "yawDegrees": 35 }
     ]

@@ -19,6 +19,27 @@ namespace Stilargo.Gameplay.CameraControl
         private CameraOrbit _orbit;
         private CameraState _state;
         private CameraAngles _angles;
+        private CameraHold? _hold;
+        private bool _isMoving;
+        private float _moveElapsedSeconds;
+        private Vector3 _moveFromPosition;
+        private Quaternion _moveFromRotation;
+
+        private readonly struct CameraHold
+        {
+            public CameraHold(Vector3 focus, float heightMetres, float pitchDegrees, float yawDegrees)
+            {
+                Focus = focus;
+                HeightMetres = heightMetres;
+                PitchDegrees = pitchDegrees;
+                YawDegrees = yawDegrees;
+            }
+
+            public Vector3 Focus { get; }
+            public float HeightMetres { get; }
+            public float PitchDegrees { get; }
+            public float YawDegrees { get; }
+        }
 
         private bool IsConstructed => _motion != null;
 
@@ -42,6 +63,9 @@ namespace Stilargo.Gameplay.CameraControl
                 _motion.IsKeyboardPanOn = value;
             }
         }
+
+        /// <summary>How long the camera takes to fly into a held pose and back out of it; 0 jumps.</summary>
+        public float HoldMoveSeconds { get; set; }
 
         public void Construct(IPlayerInput input, CameraSettings settings, CameraLimits limits)
         {
@@ -83,10 +107,53 @@ namespace Stilargo.Gameplay.CameraControl
             ApplyPose();
         }
 
+        /// <summary>
+        /// Takes the camera over: it hangs <paramref name="heightMetres"/> above the world's ground over
+        /// <paramref name="focus"/>, tilted and turned as given, and ignores the player's controls until <see cref="Release"/>.
+        /// </summary>
+        public void Hold(Vector3 focus, float heightMetres, float pitchDegrees, float yawDegrees)
+        {
+            if (!IsConstructed)
+            {
+                throw new InvalidOperationException($"{nameof(RtsCameraRig)} must be constructed before it can be held.");
+            }
+
+            if (!_hold.HasValue)
+            {
+                BeginMove();
+            }
+
+            _hold = new CameraHold(focus, heightMetres, pitchDegrees, yawDegrees);
+        }
+
+        /// <summary>Flies the camera back to where the player left it, then gives the controls back.</summary>
+        public void Release()
+        {
+            if (!_hold.HasValue)
+            {
+                return;
+            }
+
+            _hold = null;
+            BeginMove();
+        }
+
         private void LateUpdate()
         {
             if (!IsConstructed)
             {
+                return;
+            }
+
+            if (_hold.HasValue)
+            {
+                ApplyHold(_hold.Value);
+                return;
+            }
+
+            if (_isMoving)
+            {
+                ApplyReturn();
                 return;
             }
 
@@ -100,6 +167,44 @@ namespace Stilargo.Gameplay.CameraControl
             ApplyPose();
         }
 
+        private void ApplyHold(CameraHold hold)
+        {
+            float pitchRadians = hold.PitchDegrees * Mathf.Deg2Rad;
+            var facing = Quaternion.Euler(0f, hold.YawDegrees, 0f);
+            float behind = hold.HeightMetres * Mathf.Cos(pitchRadians) / Mathf.Sin(pitchRadians);
+            Vector3 target = hold.Focus - (facing * Vector3.forward * behind) + (Vector3.up * hold.HeightMetres);
+            MoveTowards(target, Quaternion.Euler(hold.PitchDegrees, hold.YawDegrees, 0f));
+        }
+
+        private void ApplyReturn()
+        {
+            MoveTowards(FreePosition(), FreeRotation());
+        }
+
+        private void BeginMove()
+        {
+            _isMoving = true;
+            _moveElapsedSeconds = 0f;
+            _moveFromPosition = transform.position;
+            _moveFromRotation = transform.rotation;
+        }
+
+        // Eased over a fixed time so every fly-in and fly-out looks alike; the target may still drift while it runs.
+        private void MoveTowards(Vector3 position, Quaternion rotation)
+        {
+            if (!_isMoving)
+            {
+                transform.SetPositionAndRotation(position, rotation);
+                return;
+            }
+
+            _moveElapsedSeconds += Time.unscaledDeltaTime;
+            float progress = HoldMoveSeconds > 0f ? Mathf.Clamp01(_moveElapsedSeconds / HoldMoveSeconds) : 1f;
+            float eased = Mathf.SmoothStep(0f, 1f, progress);
+            transform.SetPositionAndRotation(Vector3.Lerp(_moveFromPosition, position, eased), Quaternion.Slerp(_moveFromRotation, rotation, eased));
+            _isMoving = progress < 1f;
+        }
+
         private CameraState StateFromTransform()
         {
             Vector3 position = transform.position;
@@ -109,10 +214,19 @@ namespace Stilargo.Gameplay.CameraControl
 
         private void ApplyPose()
         {
-            // The camera sits behind the focus, against its facing, so that looking down at the pitch
-            // the focus ends up in the centre of the screen.
-            Vector3 position = FocusPoint - (FlatForward() * HorizontalOffset(_state.Height)) + (Vector3.up * _state.Height);
-            transform.SetPositionAndRotation(position, Quaternion.Euler(_angles.PitchDegrees, _angles.YawDegrees, 0f));
+            transform.SetPositionAndRotation(FreePosition(), FreeRotation());
+        }
+
+        // The camera sits behind the focus, against its facing, so that looking down at the pitch
+        // the focus ends up in the centre of the screen.
+        private Vector3 FreePosition()
+        {
+            return FocusPoint - (FlatForward() * HorizontalOffset(_state.Height)) + (Vector3.up * _state.Height);
+        }
+
+        private Quaternion FreeRotation()
+        {
+            return Quaternion.Euler(_angles.PitchDegrees, _angles.YawDegrees, 0f);
         }
 
         private Vector3 FlatForward()

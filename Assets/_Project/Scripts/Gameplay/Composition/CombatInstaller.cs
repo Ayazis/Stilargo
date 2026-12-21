@@ -89,6 +89,7 @@ namespace Stilargo.Gameplay.Composition
         private GunfireHearing _hearing;
         private DoorsOnTheWay _doorsOnTheWay;
         private DoorMenu _doorMenu;
+        private readonly List<MutantAlertSource> _mutantAlerts = new List<MutantAlertSource>();
         private (int floor, int room)? _guardedRoom;
         private readonly Dictionary<ISelectable, ICasualtyCarrier> _carrierByUnit = new Dictionary<ISelectable, ICasualtyCarrier>();
 
@@ -134,6 +135,9 @@ namespace Stilargo.Gameplay.Composition
         public IReadOnlyList<ICombatTarget> LiveMutants { get; private set; } = Array.Empty<ICombatTarget>();
 
         public MutantDirector Mutants { get; private set; }
+
+        /// <summary>The alert icon source of every living mutant.</summary>
+        public IReadOnlyList<MutantAlertSource> MutantAlerts => _mutantAlerts;
 
         public IReadOnlyList<ICombatTarget> LiveEnemyUnits => _roster == null ? null : _roster.EnemyUnits;
 
@@ -309,6 +313,7 @@ namespace Stilargo.Gameplay.Composition
                 .WithTeam(roster.SoldierByUnit, (from, to) => _world.VisibilityGrid.HasLineOfSight(from, to, VisionSettings.DefaultEyeHeightMetres))
                 .WithShelters(_playerShelters, _world.Wallet);
             _moveOrderController.AddHandler(StealthOrders);
+            _moveOrderController.JogOrdered += () => StealthOrders.Choose(Posture.Standing);
             if (HouseInteractions != null)
             {
                 _moveOrderController.AddHandler(HouseInteractions);
@@ -343,6 +348,7 @@ namespace Stilargo.Gameplay.Composition
                 .WithSight(new FogSightLine(_world.VisibilityGrid, mutants.EyeHeightMetres), new GarrisonShelters());
             Mutants = gameObject.AddComponent<MutantDirector>();
             Mutants.Construct(new MutantSpawnSetup(mutants, _injuries, humans), world);
+            Mutants.Spawned += ShowAlertOver;
             if (_world.Doors != null)
             {
                 Mutants.Spawned += LetBashDoors;
@@ -365,6 +371,13 @@ namespace Stilargo.Gameplay.Composition
             StartHouseFrame frame = _world.StartHouse.Frame;
             _doorsOnTheWay = new DoorsOnTheWay(_world.Doors, point => frame.FloorOf(WorldVectorConversion.ToUnity(point)));
             _doorsOnTheWay.NoiseMade += (point, radius) => Mutants.MakeNoise(point, radius);
+        }
+
+        private void ShowAlertOver(CombatUnit mutant)
+        {
+            var alert = new MutantAlertSource(mutant, mutant.GetComponent<MutantWanderer>(), new VisibilityGridQuery(_world.VisibilityGrid));
+            _mutantAlerts.Add(alert);
+            mutant.Died += () => _mutantAlerts.Remove(alert);
         }
 
         private void LetBashDoors(CombatUnit mutant)
@@ -652,6 +665,13 @@ namespace Stilargo.Gameplay.Composition
                 .AddContainers(RoomSearchMenu, HouseSearch, views)
                 .All;
             HouseInteractions = new HouseInteractions(spots, config.Highlight.PointerPaddingMetres);
+            _moveOrderController.UseDestinationFilter(point => IsOnShownFloor(house, point));
+        }
+
+        // The cutaway hides every floor above the viewed one; ground the player can't see is not a destination.
+        private static bool IsOnShownFloor(StartHouse house, Vector3 point)
+        {
+            return !house.Frame.Contains(point) || house.Frame.FloorOf(point) <= Math.Max(0, house.ViewedFloor);
         }
 
         private bool IsInSight(System.Numerics.Vector3 point)

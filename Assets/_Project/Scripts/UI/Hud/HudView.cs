@@ -6,6 +6,7 @@ using Stilargo.Core.Input;
 using Stilargo.Core.Performance;
 using Stilargo.Gameplay.Combat;
 using Stilargo.Gameplay.Interiors;
+using Stilargo.Gameplay.Mutants;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -53,6 +54,7 @@ namespace Stilargo.UI.Hud
         private PauseMenu _pauseMenu;
         private PauseMenuPanel _pauseMenuPanel;
         private HealthBarOverlay _healthBars;
+        private MutantAlertOverlay _mutantAlerts;
         private FrameRateReadout _frameRate;
         private VisualElement _leftTop;
         private InteractionHint _hint;
@@ -116,6 +118,23 @@ namespace Stilargo.UI.Hud
             _root.Insert(0, _healthBars);
         }
 
+        /// <summary>Floats an alert icon over every mutant in <paramref name="sources"/> that is not calm. Call once, after <see cref="Construct"/>.</summary>
+        public void ShowMutantAlerts(IReadOnlyList<MutantAlertSource> sources, UnityEngine.Camera camera)
+        {
+            if (_root == null)
+            {
+                throw new InvalidOperationException($"Construct {nameof(HudView)} before showing mutant alerts.");
+            }
+
+            if (_mutantAlerts != null)
+            {
+                throw new InvalidOperationException($"{nameof(HudView)} already shows mutant alerts.");
+            }
+
+            _mutantAlerts = new MutantAlertOverlay(_style, sources, camera);
+            _root.Insert(1, _mutantAlerts);
+        }
+
         /// <summary>Shows the frame rate in the upper left corner. Call once, after <see cref="Construct"/>.</summary>
         public void ShowFrameRate(FrameRateMeter meter)
         {
@@ -175,6 +194,11 @@ namespace Stilargo.UI.Hud
             if (_healthBars != null)
             {
                 _healthBars.Refresh();
+            }
+
+            if (_mutantAlerts != null)
+            {
+                _mutantAlerts.Refresh();
             }
 
             if (_frameRate != null)
@@ -312,7 +336,7 @@ namespace Stilargo.UI.Hud
             anchor.style.bottom = _content.Settings.EdgeMarginPixels;
             anchor.style.justifyContent = Justify.Center;
             _root.Add(anchor);
-            var roomSearch = new RoomSearchPanel(_style, _content.RoomSearchMenu);
+            var roomSearch = new RoomSearchPanel(_style, _content.RoomSearchMenu, _content.FindNotices);
             AddPanel(anchor, roomSearch, roomSearch.Refresh);
         }
 

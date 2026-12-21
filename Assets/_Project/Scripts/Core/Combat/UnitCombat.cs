@@ -101,6 +101,18 @@ namespace Stilargo.Core.Combat
             _mutantSwing = ContactTiming.MutantSwing(_weapon.Settings.CooldownSeconds);
         }
 
+        /// <summary>
+        /// Being hit blows a low posture's cover, which would otherwise hold fire, so an idle unit fights back. A unit
+        /// following a move order keeps going: the player's instruction comes first.
+        /// </summary>
+        public void RespondToAttack(bool isFollowingMoveOrder)
+        {
+            if (!isFollowingMoveOrder)
+            {
+                Movement.Choose(Posture.Standing);
+            }
+        }
+
         public void Interrupt()
         {
             _windup.Cancel();

@@ -17,10 +17,10 @@ from kit.build import export, join
 from kit.damage_plan import fallen_roof_outline
 from kit.fidelity import DETAILED, SLIM
 from kit.layout import HouseLayout
-from kit.masonry import build_surround
 from kit.materials import make_materials
 from kit.mesh import FRONT, Mesh, Side
 from kit.openings import Opening
+from kit.storey_trim import (build_rowlock_window, build_stone_window, build_string_course, build_wall_plinth)
 from kit.ruined_masonry import build_frame_remnant, build_ruined_balcony
 from kit.ruined_roof import build_ruined_chimney, build_ruined_roof
 from kit.weeds import FERN, GRASS, WeedSpot, build_weeds
@@ -31,11 +31,34 @@ CHIMNEY = ((3.8, -1.6), (0.9, 0.75))
 PANEL_WIDTH = 2.0
 COURSE = 0.1
 BRICK = 0.25
+WALL_HEIGHT = 3.3  # the storey's 3.5 m less its 0.2 m floor: both floors' walls and the courses on them line up at 0.1 m
+WALL_FACE = 0.1
+GROUND_BASE = 0.05  # the ground-floor wall's foot sits 5 cm above the plinth's foot
+UPPER_BASE = 3.55
+SILL_SPAN = 0.9
+GROUND_LINTEL_SPAN = 0.5
+UPPER_LINTEL_SPAN = 1.0
+DOOR_LINTEL_SPAN = 1.0  # door top 2.3 m to the 3.3 m wall top
+WINDOW_WIDTH = 1.5
+GROUND_WINDOW = (0.0, 1.7, 0.2)  # (bottom, height to the arch's spring, rise): 1.9 m tall, top at 2.8 m on the wall
+UPPER_WINDOW = (0.0, 1.2, 0.2)  # 1.4 m tall, top at 2.3 m
+BAND_BOTTOM = 3.30
+MODULE_LENGTH = 2.0
+MISSING_BRICK_SHARE = 0.03
+
+
+def triangles(obj):
+    evaluated = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    mesh = evaluated.to_mesh()
+    count = sum(len(polygon.vertices) - 2 for polygon in mesh.polygons)
+    evaluated.to_mesh_clear()
+    return count
 
 
 def save(name, mesh, bevel=0.005, children=()):
     obj = mesh.to_object(name, bevel=bevel, segments=1)
-    print(name, sorted({obj.data.materials[p.material_index].name for p in obj.data.polygons}))
+    slots = sorted({obj.data.materials[p.material_index].name for p in obj.data.polygons})
+    print(f"MODEL {name}: {triangles(obj)} tris, {len(slots)} slots {slots}")
     export(obj, OUTPUT / (name + ".fbx"), children)
 
 
@@ -53,19 +76,30 @@ def roof():
     export(combined, OUTPUT / "StartHouseRoof.fbx")
 
 
-def window():
-    side = Side(FRONT, (-0.75, 0, 0), (1, 0, 0), (0, -1, 0), 1.5)
-    opening = Opening(0.75, (0.0, 1.1, 0.2), 1.5, "window")
-    stone = Mesh()
-    build_surround(stone, side, opening)
-    build_frame_remnant(stone, side, opening, (FRONT, 3))
-    arc = opening.arc(opening.radius, 8)
-    for (a, low, _), (b, high, _) in zip(arc, arc[1:]):
-        side.block(stone, [(a, low), (b, high), (b, 1.31), (a, 1.31)], -0.19, 0.0, "Brick")
-    save("StartHouseWindow", stone, 0.009)
-    balcony = Mesh()
-    build_ruined_balcony(balcony, balcony, side, opening)
-    save("Balcony", balcony)
+def window_frame():
+    return Side(FRONT, (-WINDOW_WIDTH / 2, 0, 0), (1, 0, 0), (0, -1, 0), WINDOW_WIDTH)
+
+
+def window(name, spec, dressing, key):
+    side = window_frame()
+    opening = Opening(WINDOW_WIDTH / 2, spec, WINDOW_WIDTH, "window")
+    mesh = Mesh()
+    dressing(mesh, side, opening)
+    build_frame_remnant(mesh, side, opening, key)
+    save(name, mesh, 0.009)
+
+
+def balcony():
+    mesh = Mesh()
+    opening = Opening(WINDOW_WIDTH / 2, UPPER_WINDOW, WINDOW_WIDTH, "window")
+    build_ruined_balcony(mesh, mesh, window_frame(), opening)
+    save("Balcony", mesh)
+
+
+def band(name, builder, seed):
+    mesh = Mesh()
+    builder(mesh, random.Random(seed), MODULE_LENGTH)
+    save(name, mesh, 0.005)
 
 
 def plaster(mesh, height, seed, edge):
@@ -90,27 +124,32 @@ def plaster(mesh, height, seed, edge):
                 mesh.poly([a, b, point(i + 1, j + 1), point(i, j + 1)], "InsidePaint0", (0, 1, 0))
 
 
-def wall(name, height, seed, loss):
+def wall(name, height, seed, loss, flat=False):
+    """A brick panel `height` tall. A flat panel keeps an intact top and varies only in depth and missing bricks."""
     rng = random.Random(seed)
     mesh = Mesh()
     trough = rng.uniform(-0.75, 0.75)
     def edge(x):
+        if flat:
+            return height
         return height - loss * max(0, 1 - abs(x - trough) * 1.35) - 0.06 * math.sin(x * 13 + seed)
 
-    for row in range(round(height / COURSE)):
+    for row in range(math.ceil(round(height / COURSE, 6))):
         x = -1.0
+        bottom, top = row * COURSE, min((row + 1) * COURSE, height)
         while x < 1:
             width = min(1 - x, BRICK / 2 if row % 2 and x == -1 else BRICK)
             mid = x + width / 2
-            top = (row + 1) * COURSE
-            if top <= edge(mid) + rng.uniform(-0.075, 0.055):
+            crest = 0.0 if flat else rng.uniform(-0.075, 0.055)
+            if top <= edge(mid) + crest:
                 depth = rng.uniform(0.176, 0.215)
                 if rng.random() < 0.09:
                     depth *= 0.65
                 slot = rng.choice(("BrickBroken", "Brick", "Brick"))
-                mesh.box((mid, 0, top - COURSE / 2), (width - 0.006, depth, COURSE - 0.006), slot)
+                if not (flat and rng.random() < MISSING_BRICK_SHARE):
+                    mesh.box((mid, 0, (bottom + top) / 2), (width - 0.006, depth, top - bottom - 0.006), slot)
                 # Recessed mortar closes joints without bridging losses at the crest.
-                mesh.box((mid, 0, top - COURSE / 2), (width, 0.105, COURSE - 0.002), "Mortar")
+                mesh.box((mid, 0, (bottom + top) / 2), (width, 0.105, top - bottom - 0.002), "Mortar")
             x += width
     plaster(mesh, height, seed, edge)
     save(name, mesh, 0.004)
@@ -180,18 +219,35 @@ def stairs():
     save("Stairs", mesh)
 
 
+def build_panels():
+    wall("GroundPier", WALL_HEIGHT, 111, 0, flat=True)
+    wall("GroundSpall", WALL_HEIGHT, 184, 0, flat=True)
+    wall("GroundSill", SILL_SPAN, 141, 0, flat=True)
+    wall("GroundLintel", GROUND_LINTEL_SPAN, 125, 0, flat=True)
+    wall("GroundDoorLintel", DOOR_LINTEL_SPAN, 137, 0, flat=True)
+    wall("Pier", WALL_HEIGHT, 11, 0.48)
+    wall("Fracture", WALL_HEIGHT, 63, 0.79)
+    wall("Spall", WALL_HEIGHT, 84, 0.36)
+    wall("Breach", WALL_HEIGHT, 27, 1.85)
+    wall("Lintel", UPPER_LINTEL_SPAN, 25, 0.3)
+    wall("Sill", SILL_SPAN, 41, 0.12)
+    wall("Cut", 0.6, 39, 0.24)
+
+
+def build_trim():
+    window("GroundWindow", GROUND_WINDOW, build_stone_window, (FRONT, 3))
+    window("UpperWindow", UPPER_WINDOW, build_rowlock_window, (FRONT, 5))
+    balcony()
+    band("StringCourse", build_string_course, 301)
+    band("Plinth", build_wall_plinth, 302)
+
+
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True)
     make_materials(ROOF)
     state.begin(ROOF, DETAILED)
-    window()
-    wall("Pier", 3.5, 11, 0.48)
-    wall("Fracture", 3.5, 63, 0.79)
-    wall("Spall", 3.5, 84, 0.36)
-    wall("Lintel", 1.0, 25, 0.3)
-    wall("Breach", 3.5, 27, 1.85)
-    wall("Sill", 1.0, 41, 0.12)
-    wall("Cut", 0.6, 39, 0.24)
+    build_trim()
+    build_panels()
     floor("Floorboards", 24)
     floor("WornBoards", 51)
     stairs()

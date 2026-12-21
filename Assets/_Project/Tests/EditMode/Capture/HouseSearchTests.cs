@@ -122,20 +122,58 @@ namespace Stilargo.Tests.EditMode.Capture
         [Test]
         public void DrawerFirstUnlocksCupboardAndEachRewardAndNoiseHappensOnce()
         {
+            var found = new List<FoundKind>();
+            _house.ItemsFound += items => found.AddRange(items.Select(item => item.Kind));
             Open(_drawer);
             Open(_drawer);
             Assert.IsTrue(_drawer.FoundKey);
             Assert.IsFalse(_cupboard.IsLocked);
             Assert.IsFalse(_combat.IsArmed);
             Assert.AreEqual(0, _house.RoomsSearched);
-            StringAssert.Contains("Key", _menu.FindingsText(_menu.Room));
+            CollectionAssert.Contains(found, FoundKind.Key);
             Open(_cupboard);
             Open(_cupboard);
             Assert.IsTrue(_combat.IsArmed);
             Assert.AreEqual(10, _wallet.Balance);
             Assert.AreEqual(1, _house.RoomsSearched);
             CollectionAssert.AreEqual(new[] { 2f, 5f }, _sounds);
-            StringAssert.Contains("Rifle equipped", _menu.FindingsText(_menu.Room));
+            CollectionAssert.Contains(found, FoundKind.Rifle);
+        }
+
+        [Test]
+        public void TakingTheKnifeAndBottleFromTheStartDrawerLeavesNothingMoreToTake()
+        {
+            var gear = new SurvivorGear(new GearSettings());
+            _combat.Carry(gear);
+            _house.WithSupplies();
+            var found = new List<FoundKind>();
+            _house.ItemsFound += items => found.AddRange(items.Select(item => item.Kind));
+
+            Open(_drawer);
+
+            Assert.IsTrue(gear.HasKnife);
+            Assert.AreEqual(1, gear.Bottles);
+            Assert.IsTrue(_drawer.IsEmpty);
+            Assert.AreEqual("Searched", _menu.ButtonText(_drawer));
+            CollectionAssert.Contains(found, FoundKind.Bottle);
+            CollectionAssert.DoesNotContain(found, FoundKind.Nothing);
+        }
+
+        [Test]
+        public void ARevisitThatTakesNothingAnnouncesNothing()
+        {
+            var gear = new SurvivorGear(new GearSettings().WithEquipment(1, 3, 10));
+            _combat.Carry(gear);
+            _house.WithSupplies();
+            gear.TryPack(PackItem.Bottle);
+            Open(_drawer);
+            var found = new List<FoundKind>();
+            _house.ItemsFound += items => found.AddRange(items.Select(item => item.Kind));
+
+            Open(_drawer);
+
+            CollectionAssert.IsEmpty(found);
+            StringAssert.Contains("Bottle", _menu.ButtonText(_drawer));
         }
 
         [Test]

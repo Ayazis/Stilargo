@@ -89,7 +89,7 @@ namespace Stilargo.Gameplay.Mutants
             int floor = _frame.FloorOf(position);
             MutantMind mind = _wanderer.Mind;
             bool isKnockedOut = _unit.Vitals.IsDown;
-            if (isKnockedOut || !(mind.IsChasing || mind.IsSearching))
+            if (isKnockedOut || !mind.IsHuntingPrey)
             {
                 return BasherState.Idle(position.ToNumerics(), floor);
             }

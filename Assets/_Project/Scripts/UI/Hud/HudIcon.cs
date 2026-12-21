@@ -20,6 +20,8 @@ namespace Stilargo.UI.Hud
         Bottle,
         Planks,
         Ammo,
+        Rifle,
+        Pistol,
         Knockout
     }
 }

@@ -12,7 +12,7 @@ namespace Stilargo.Core.Mutants
         public const float DefaultMoveSpeedMetresPerSecond = 3.2f;
         public const float DefaultSightRangeMetres = 25f;
         public const float DefaultAttackRangeMetres = 1.8f;
-        public const float DefaultDamagePerHit = 12f;
+        public const float DefaultDamagePerHit = 85f;
         public const float DefaultSecondsBetweenAttacks = 1.2f;
         public const float DefaultHitChance = 0.8f;
         public const int DefaultStartGroupCount = 5;
@@ -192,6 +192,18 @@ namespace Stilargo.Core.Mutants
             CloseAwarenessMetres = closeAwarenessMetres;
             DetectionSeconds = detectionSeconds;
             SearchSeconds = searchSeconds;
+            return this;
+        }
+
+        public const float DefaultLoseTrackSeconds = 6f;
+
+        /// <summary>How long after it last saw prey a mutant still counts as tracking it, e.g. enough to bash a door after it.</summary>
+        public float LoseTrackSeconds { get; private set; } = DefaultLoseTrackSeconds;
+
+        public MutantSettings WithLoseTrack(float seconds)
+        {
+            RequireNonNegative(seconds, nameof(seconds));
+            LoseTrackSeconds = seconds;
             return this;
         }
 

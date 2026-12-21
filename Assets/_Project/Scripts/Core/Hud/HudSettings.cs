@@ -25,6 +25,7 @@ namespace Stilargo.Core.Hud
         public const float DefaultWeaponPopupPicturePixels = 180f;
         public const string DefaultFontFamily = "Bahnschrift";
         public const float DefaultFindingsSeconds = 6f;
+        public const int DefaultMaxFindNotices = 4;
         public const bool DefaultHidesTownInFirstHouse = true;
         private const float MaxRefreshIntervalSeconds = 5f;
 
@@ -81,6 +82,15 @@ namespace Stilargo.Core.Hud
         public HudSettings WithHidesTownInFirstHouse(bool hides)
         {
             HidesTownInFirstHouse = hides;
+            return this;
+        }
+
+        /// <summary>How many find popups can show at once; a new one pushes out the oldest.</summary>
+        public int MaxFindNotices { get; private set; } = DefaultMaxFindNotices;
+
+        public HudSettings WithMaxFindNotices(int count)
+        {
+            MaxFindNotices = RequirePositive(count, nameof(count));
             return this;
         }
 

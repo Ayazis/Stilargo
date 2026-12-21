@@ -36,6 +36,10 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private float peekViewAngleDegrees = DoorSettings.DefaultPeekViewAngleDegrees;
         [SerializeField] private float peekMaxTurnDegrees = DoorSettings.DefaultPeekMaxTurnDegrees;
         [SerializeField] private float peekTurnDegreesPerSecond = DoorSettings.DefaultPeekTurnDegreesPerSecond;
+        [SerializeField] private float peekStandOffMetres = DoorSettings.DefaultPeekStandOffMetres;
+        [SerializeField] private float peekCameraHeightMetres = DoorSettings.DefaultPeekCameraHeightMetres;
+        [SerializeField] private float peekCameraPitchDegrees = DoorSettings.DefaultPeekCameraPitchDegrees;
+        [SerializeField] private float peekCameraMoveSeconds = DoorSettings.DefaultPeekCameraMoveSeconds;
 
         public static DoorSettings Load()
         {
@@ -61,7 +65,9 @@ namespace Stilargo.Infrastructure.Config
                     .WithEntranceCloseDelay(entranceCloseDelaySeconds)
                     .WithDamagedLook(damagedLookBelowHealthShare)
                     .WithPeek(peekRangeMetres, peekViewAngleDegrees)
-                    .WithPeekTurning(peekMaxTurnDegrees, peekTurnDegreesPerSecond);
+                    .WithPeekTurning(peekMaxTurnDegrees, peekTurnDegreesPerSecond)
+                    .WithPeekPose(peekStandOffMetres, peekCameraHeightMetres, peekCameraPitchDegrees)
+                    .WithPeekCameraMove(peekCameraMoveSeconds);
             }
             catch (ArgumentException exception)
             {

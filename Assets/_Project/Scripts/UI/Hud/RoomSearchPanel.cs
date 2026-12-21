@@ -6,23 +6,25 @@ using UnityEngine.UIElements;
 
 namespace Stilargo.UI.Hud
 {
-    /// <summary>Bottom middle: for a moment what the last search turned up, and the stairs while the soldier is in their room.</summary>
+    /// <summary>Bottom middle: small popups for what the searches turn up, and the stairs while the soldier is in their room.</summary>
     internal sealed class RoomSearchPanel : VisualElement
     {
         private readonly HudStyle _style;
         private readonly RoomSearchMenu _menu;
-        private readonly Label _findings;
+        private readonly FindNotices _finds;
+        private readonly VisualElement _findList;
         private readonly Button _up;
         private readonly Button _down;
-        private RoomSearch _room;
-        private SearchContainer _lastOpened;
-        private float _hideFindingsAt;
+        private int _shownRevision = -1;
+        private float _lastSeconds;
 
-        public RoomSearchPanel(HudStyle style, RoomSearchMenu menu)
+        public RoomSearchPanel(HudStyle style, RoomSearchMenu menu, FindNotices finds)
         {
             _style = style ?? throw new ArgumentNullException(nameof(style));
             _menu = menu ?? throw new ArgumentNullException(nameof(menu));
-            _findings = style.CreateLabel(string.Empty);
+            _finds = finds;
+            _findList = new VisualElement { pickingMode = PickingMode.Ignore };
+            _findList.style.alignItems = Align.Center;
             _up = style.CreateButton(string.Empty, () => _menu.Go(_menu.Up));
             _down = style.CreateButton(string.Empty, () => _menu.Go(_menu.Down));
             var stairs = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -30,41 +32,86 @@ namespace Stilargo.UI.Hud
             stairs.style.justifyContent = Justify.Center;
             stairs.Add(_up);
             stairs.Add(_down);
-            Add(_findings);
+            Add(_findList);
             Add(stairs);
         }
 
         /// <summary>Shows or hides the panel that holds this element, so an empty panel takes no space.</summary>
         public void Refresh()
         {
-            bool hasFindings = RefreshFindings();
+            bool hasFinds = RefreshFinds();
             bool hasUp = ShowRoute(_up, _menu.Up);
             bool hasDown = ShowRoute(_down, _menu.Down);
-            HudStyle.SetVisible(parent, hasFindings || hasUp || hasDown);
+            HudStyle.SetVisible(parent, hasFinds || hasUp || hasDown);
         }
 
-        private bool RefreshFindings()
+        private bool RefreshFinds()
         {
-            RoomSearch room = _menu.Room;
-            string text = room == null ? string.Empty : _menu.FindingsText(room);
-            if (room != _room)
+            if (_finds == null)
             {
-                // What was found here on an earlier visit is old news.
-                _room = room;
-                _lastOpened = room?.LastOpened;
-                _findings.text = text;
-                _hideFindingsAt = 0f;
-            }
-            else if (room != null && (room.LastOpened != _lastOpened || text != _findings.text))
-            {
-                _lastOpened = room.LastOpened;
-                _findings.text = text;
-                _hideFindingsAt = Time.time + _style.Settings.FindingsSeconds;
+                return false;
             }
 
-            bool isShown = text.Length > 0 && Time.time < _hideFindingsAt;
-            HudStyle.SetVisible(_findings, isShown);
-            return isShown;
+            // Real time, so the popups still fade while a notice has stopped the game.
+            float now = Time.unscaledTime;
+            _finds.Tick(now - _lastSeconds);
+            _lastSeconds = now;
+            if (_finds.Revision != _shownRevision)
+            {
+                _shownRevision = _finds.Revision;
+                Rebuild();
+            }
+
+            return _finds.Notices.Count > 0;
+        }
+
+        private void Rebuild()
+        {
+            _findList.Clear();
+            foreach (FindNotice notice in _finds.Notices)
+            {
+                _findList.Add(CreateFind(notice));
+            }
+        }
+
+        private VisualElement CreateFind(FindNotice notice)
+        {
+            VisualElement well = _style.CreateWell();
+            well.style.flexDirection = FlexDirection.Row;
+            well.style.alignItems = Align.Center;
+            well.style.marginBottom = _style.Settings.WidgetGapPixels;
+            HudStyle.SetPadding(well, _style.Settings.WidgetGapPixels * 2f);
+            HudIcon? icon = IconOf(notice.Kind);
+            if (icon.HasValue)
+            {
+                well.Add(_style.CreateIcon(icon.Value, _style.Settings.FontSizePixels * 1.25f, _style.Settings.Palette.Value));
+            }
+
+            well.Add(_style.CreateLabel(notice.Text));
+            return well;
+        }
+
+        private static HudIcon? IconOf(FoundKind kind)
+        {
+            switch (kind)
+            {
+                case FoundKind.Key:
+                    return HudIcon.Notice;
+                case FoundKind.Rifle:
+                    return HudIcon.Rifle;
+                case FoundKind.Pistol:
+                    return HudIcon.Pistol;
+                case FoundKind.Rounds:
+                    return HudIcon.Ammo;
+                case FoundKind.Planks:
+                    return HudIcon.Planks;
+                case FoundKind.Bandage:
+                    return HudIcon.Bandage;
+                case FoundKind.Bottle:
+                    return HudIcon.Bottle;
+                default:
+                    return null;
+            }
         }
 
         private static bool ShowRoute(Button button, RoomRoute route)

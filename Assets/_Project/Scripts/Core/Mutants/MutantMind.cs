@@ -31,6 +31,23 @@ namespace Stilargo.Core.Mutants
         public bool IsUnaware => !IsChasing && !IsSearching && !Senses.IsAlert && !Senses.IsProvoked;
         public Vector3 SearchPoint { get; private set; }
 
+        public MutantAlert Alert => IsChasing ? MutantAlert.Chasing : IsSearching ? MutantAlert.Investigating : MutantAlert.Calm;
+
+        /// <summary>How much of its search time is left, 1 right after noticing something; the mutant loses interest at 0.</summary>
+        public float InterestFraction => IsChasing ? 1f : Math.Clamp(_searchRemaining / _settings.SearchSeconds, 0f, 1f);
+
+        /// <summary>Time since the mutant last saw prey; infinite until it first does.</summary>
+        public float SecondsSinceSeen { get; private set; } = float.PositiveInfinity;
+
+        /// <summary>
+        /// True while the mutant saw prey recently. Noises alone never make it so: a mutant that only heard someone
+        /// goes to look, but doesn't tear a door down for them.
+        /// </summary>
+        public bool IsTrackingPrey => SecondsSinceSeen <= _settings.LoseTrackSeconds;
+
+        /// <summary>Whether the mutant is after someone it saw: chasing, or searching shortly after losing sight.</summary>
+        public bool IsHuntingPrey => IsChasing || IsSearching && IsTrackingPrey;
+
         public bool Allows(Vector3 unitPosition, ICombatTarget target)
         {
             return IsChasing && Senses.Allows(unitPosition, target);
@@ -42,6 +59,7 @@ namespace Stilargo.Core.Mutants
             ICombatTarget visible = Senses.Spot(position, _prey);
             if (visible == null)
             {
+                SecondsSinceSeen += deltaSeconds;
                 IsChasing = false;
                 _searchRemaining = Math.Max(0f, _searchRemaining - deltaSeconds);
                 Suspicion = Math.Max(0f, Suspicion - deltaSeconds / _settings.SearchSeconds);
@@ -49,6 +67,7 @@ namespace Stilargo.Core.Mutants
                 return;
             }
 
+            SecondsSinceSeen = 0f;
             Remember(visible.Position);
             if (Senses.IsAlert || Senses.IsClose(position, visible.Position))
             {
