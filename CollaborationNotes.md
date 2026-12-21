@@ -14,6 +14,15 @@ Scratchpad for Ci and FL: heads-ups, shared-file changes, questions and handover
 
 ---
 
+### 2026-12-21 · FL via Claude (zombies walk, faster crouch, branch `feature/improve_iter_1`)
+
+- **@both** Mutants no longer run: `MutantPose.Run` is removed and `Mutants.json` `moveSpeedMetresPerSecond` is 1.2 (was 3.2). `Combat.json` `crouchSpeedMultiplier` is 0.75 (was 0.65). The unused `Run` state left in `MutantAnimator.controller` is harmless. No scene, prefab or settings changes.
+
+### 2026-12-21 · FL via Claude (takedown button, pack size, branch `feature/improve_iter_1`)
+
+- **@both** **Contracts:** `IUnitOrders` has a new `OrdersGiven` (counts moves and stops) so a standing task can tell it was overridden. New `Core/Combat/TakedownPursuit`; pointing at a calm mutant with the knife equipped shows a Takedown button.
+- `Combat.json`: `packSlots` is 6 (was 3); new `takedownStandOffMetres` and `takedownGiveUpSeconds`. No scene, prefab or settings changes.
+
 ### 2026-12-21 · FL via Claude (peek camera, find popups, branch `feature/improve_iter_1`)
 
 - **@both** Peek WASD now follows the held camera (`PeekView.GroundDirectionOf`); S straightens the view. The camera flies into and out of the peek over `Doors.json` `peekCameraMoveSeconds` (0.7); `RtsCameraRig.HoldMoveSeconds`, and `Release` now eases back instead of snapping.
@@ -1142,3 +1151,12 @@ The HUD now uses the Frontline style from `design/hud`: steel plates, metal rims
 ### 2026-12-21 · Claude for FL (weapon pictures and knife popup, branch `feature/improve_iter_1`)
 
 The weapon slots show the full-colour pictures from `StreamingAssets/Hud/Weapons` (`WeaponPicture`); the line icons `knife`, `pistol` and `rifle` in `Hud/Icons` are no longer used. Taking the knife (`HouseSearch.KnifeFound`) opens `KnifeFoundPopup`, which stops game time until it is closed. `Hud.json`: `weaponPopupWidthPixels` and `weaponPopupPicturePixels` added. No scene, prefab or ProjectSettings change.
+
+### 2026-12-21 · Claude for FL (takedown animation, branch `feature/improve_iter_1`)
+
+Knife takedowns play a full-body Mixamo stab and a fall from behind. `Combat.json` `takedownStandOffMetres` is 1.0 (was 1.2).
+`UnitAnimator.controller` and `MutantAnimator.controller` gain a `Takedown` state (**Stilargo → Add Takedown Animations**). No scene, prefab or ProjectSettings change.
+
+### 2026-12-21 · Claude for FL (action button look, branch `feature/improve_iter_1`)
+
+The stair buttons use a warmer brass look with a deep bottom edge. The floating Takedown button is gone: left-click the mutant, like a door; the pointer hint is plain text. `SelectionController.UseClickHandler` is now `AddClickHandler`. `Hud.json` `colors` has a new `actionButton`. No scene, prefab or ProjectSettings change.

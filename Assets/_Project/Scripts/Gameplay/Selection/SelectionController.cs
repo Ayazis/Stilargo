@@ -22,7 +22,7 @@ namespace Stilargo.Gameplay.Selection
         private IReadOnlyList<ISelectable> _units;
         private IScreenProjector _projector;
         private UnitSelection _selection;
-        private IWorldClickHandler _clickHandler;
+        private readonly List<IWorldClickHandler> _clickHandlers = new List<IWorldClickHandler>();
         private IUiPointerBlocker _uiPointerBlocker = new NoUiPointerBlocker();
 
         public UnitSelection Selection
@@ -70,10 +70,13 @@ namespace Stilargo.Gameplay.Selection
             _uiPointerBlocker = uiPointerBlocker ?? throw new ArgumentNullException(nameof(uiPointerBlocker));
         }
 
-        /// <summary>Asks this first about every click on the world; a click it uses leaves the selection alone.</summary>
-        public void UseClickHandler(IWorldClickHandler clickHandler)
+        /// <summary>
+        /// Asks the handlers about every click on the world, in the order added; a click one of them uses leaves the
+        /// selection alone.
+        /// </summary>
+        public void AddClickHandler(IWorldClickHandler clickHandler)
         {
-            _clickHandler = clickHandler ?? throw new ArgumentNullException(nameof(clickHandler));
+            _clickHandlers.Add(clickHandler ?? throw new ArgumentNullException(nameof(clickHandler)));
         }
 
         private void Update()
@@ -114,8 +117,21 @@ namespace Stilargo.Gameplay.Selection
 
         private bool IsClickUsed()
         {
-            return !Drag.IsBox && _clickHandler != null
-                && _clickHandler.TryHandleClick(_camera.ScreenPointToRay(Drag.CurrentPoint.ToScreenPoint()));
+            if (Drag.IsBox)
+            {
+                return false;
+            }
+
+            Ray ray = _camera.ScreenPointToRay(Drag.CurrentPoint.ToScreenPoint());
+            foreach (IWorldClickHandler handler in _clickHandlers)
+            {
+                if (handler.TryHandleClick(ray))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private IReadOnlyList<ISelectable> PickedUnits()

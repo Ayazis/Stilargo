@@ -41,6 +41,16 @@ namespace Stilargo.Tests.EditMode.Animation
         }
 
         [Test]
+        public void TakedownShowsTheKnifeAndLeavesTheUpperBodyToTheFullBodyClip()
+        {
+            _gear.TakeKnife();
+            _actions.Begin(HandAction.Takedown, Vector3.UnitZ);
+
+            Assert.IsTrue(_actions.ShowsKnife);
+            Assert.IsNull(_actions.UpperBody(UnitPose.Crouch, 3f));
+        }
+
+        [Test]
         public void SwitchingWeaponsEndsTheGestureAndDrawsTheCorrectModel()
         {
             _gear.TakeKnife();

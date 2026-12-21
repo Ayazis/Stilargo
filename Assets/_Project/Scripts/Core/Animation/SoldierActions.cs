@@ -20,6 +20,7 @@ namespace Stilargo.Core.Animation
         public const string Hit = "Hit_Chest";
         public const string Slash = "Sword_Attack";
         public const string Treat = "Fixing_Kneeling";
+        public const string Takedown = "Takedown";
         public const string CrouchWalk = "Crouch_Fwd_Loop";
         public const string ProgressParameter = "ActionProgress";
 
@@ -38,7 +39,7 @@ namespace Stilargo.Core.Animation
         public Vector3 Target { get; private set; }
         public bool IsBusy => Current != HandAction.None || _gear.IsReloading;
         public bool IsPistol => _gear.Equipped == Equipment.Pistol;
-        public bool ShowsKnife => Current == HandAction.Slash
+        public bool ShowsKnife => Current == HandAction.Slash || Current == HandAction.Takedown
             || !IsBusy && _gear.Equipped == Equipment.Melee && _gear.HasKnife;
         public bool ShowsGun => Current == HandAction.None && _gear.Equipped != Equipment.Melee;
         public float Progress => Current != HandAction.None ? _elapsed / _duration
@@ -51,6 +52,7 @@ namespace Stilargo.Core.Animation
                 HandAction.Punch => ContactTiming.PunchSeconds,
                 HandAction.Slash => ContactTiming.SlashSeconds,
                 HandAction.Throw => ContactTiming.ThrowSeconds,
+                HandAction.Takedown => ContactTiming.TakedownSeconds,
                 HandAction.Bandage => 1.65f,
                 HandAction.Force => 0.95f,
                 HandAction.Reach or HandAction.PickUp => 0.8f,
@@ -83,6 +85,12 @@ namespace Stilargo.Core.Animation
 
         public string UpperBody(UnitPose pose, float secondsSinceShot)
         {
+            // A takedown moves the whole body, so the locomotion layer plays it.
+            if (Current == HandAction.Takedown)
+            {
+                return null;
+            }
+
             if (Current != HandAction.None)
             {
                 return Current switch

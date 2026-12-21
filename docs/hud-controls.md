@@ -28,7 +28,7 @@
 ## Playing the opening
 
 1. Select the drawer in the first room, then open it within reach. The key unlocks the cupboard. The knife stays in the melee slot and the bottle goes in the pack. Alternatively, force the cupboard to go straight for the rifle.
-2. With the knife equipped, crouch and get behind a calm mutant. **Silent takedown** downs the mutant. **Knock out** is temporary. An ordinary strike can draw nearby mutants within 4 m. Standing still with fists, knife or a dry gun defends automatically in reach. Moving and sneaking suppress that automatic strike.
+2. With the knife equipped, left-click a calm mutant (the pointer hint reads **Takedown**): the soldier crouches, sneaks behind it and stabs at the first opening. Any other order calls it off. Crouching behind a calm mutant yourself still turns **Stab** into **Takedown**. **Knock out** is temporary. An ordinary strike can draw nearby mutants within 4 m. Standing still with fists, knife or a dry gun defends automatically in reach. Moving and sneaking suppress that automatic strike.
 3. Use **Throw bottle** and right-click visible ground. A valid throw spends one bottle and draws attention up to 24 m away. **Distract** still throws a free pebble with a 14 m noise range. The two throws share recovery time.
 4. The rifle holds eight rounds and the pistol holds three. Both draw from the same 24-round reserve. Every shot costs a round, including a miss. Select **Reload** to refill over 2.4 seconds. Switching weapons cancels without spending reserves. Crouch or go prone to hold fire once the reload completes.
 5. Search the rest of the house for a pistol, medical supplies, bottles and ammunition. Overflow stays in the container. Return with space or send another survivor. A bandage restores up to 60 health to its user. Downed soldiers still require rescue.
@@ -46,6 +46,6 @@
 
 | Page | Controls |
 |---|---|
-| Paused | **Resume**, **Settings**, **Graphics** when available, **Quit game** |
+| Paused | **Resume**, **Settings**, **Graphics** when available, **Restart** (starts the game over at once), **Quit game** |
 | Settings | **Money** field and **Set money**, fog of war toggle, AI vs AI toggle when available, rival and player AI style and difficulty when available, camera preset selector with the current bindings, **Back** |
 | Graphics | **Preset**, **Upscaler**, **Render scale**, **Shadow quality**, **Bounce light (SSGI)**, **Volumetric fog**, **Contact shadows**, **Ambient occlusion**, **Screen-space reflections**, resolution slider and **Apply resolution**, **Window** mode, **Frame rate**, **Back** |

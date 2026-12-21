@@ -1,5 +1,3 @@
-using System;
-
 namespace Stilargo.Core.Mutants
 {
     /// <summary>
@@ -11,28 +9,11 @@ namespace Stilargo.Core.Mutants
         // Below this a mutant reads as standing.
         private const float WalkThresholdMetresPerSecond = 0.15f;
 
-        private readonly float _runThresholdMetresPerSecond;
-
-        public MutantPosePicker(float runThresholdMetresPerSecond)
-        {
-            if (!(runThresholdMetresPerSecond > WalkThresholdMetresPerSecond))
-            {
-                throw new ArgumentOutOfRangeException(nameof(runThresholdMetresPerSecond), runThresholdMetresPerSecond, "Must be above the walking threshold.");
-            }
-
-            _runThresholdMetresPerSecond = runThresholdMetresPerSecond;
-        }
-
         public MutantPose Pick(MutantPoseInput input)
         {
             if (input.IsDown)
             {
-                return MutantPose.Death;
-            }
-
-            if (input.SpeedMetresPerSecond >= _runThresholdMetresPerSecond)
-            {
-                return MutantPose.Run;
+                return input.IsTakenDown ? MutantPose.Takedown : MutantPose.Death;
             }
 
             if (input.SpeedMetresPerSecond >= WalkThresholdMetresPerSecond)

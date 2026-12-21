@@ -43,6 +43,8 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private float proneSpeedMultiplier = StealthSettings.DefaultProneSpeed;
         [SerializeField] private float proneVisibilityMultiplier = StealthSettings.DefaultProneVisibility;
         [SerializeField] private float knockOutReachMetres = StealthSettings.DefaultKnockOutReach;
+        [SerializeField] private float takedownStandOffMetres = StealthSettings.DefaultTakedownStandOff;
+        [SerializeField] private float takedownGiveUpSeconds = StealthSettings.DefaultTakedownGiveUpSeconds;
         [SerializeField] private float throwRangeMetres = StealthSettings.DefaultThrowRange;
         [SerializeField] private float lureNoiseMetres = StealthSettings.DefaultLureNoise;
         [SerializeField] private float lureCooldownSeconds = StealthSettings.DefaultLureCooldown;
@@ -61,6 +63,7 @@ namespace Stilargo.Infrastructure.Config
                     .WithCrouch(crouchSpeedMultiplier, crouchVisibilityMultiplier, crouchNoiseMetres)
                     .WithProne(proneSpeedMultiplier, proneVisibilityMultiplier, proneNoiseMetres)
                     .WithKnockOutReach(knockOutReachMetres)
+                    .WithTakedown(takedownStandOffMetres, takedownGiveUpSeconds)
                     .WithDistraction(throwRangeMetres, lureNoiseMetres, lureCooldownSeconds);
                 var gear = new GearSettings()
                     .WithRifle(rifleMagazine, reserveLimit, reloadSeconds)

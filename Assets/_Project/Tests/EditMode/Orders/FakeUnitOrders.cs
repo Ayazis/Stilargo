@@ -24,6 +24,8 @@ namespace Stilargo.Tests.EditMode.Orders
 
         public bool IsJogging { get; private set; }
 
+        public int OrdersGiven => MoveTargets.Count + QueuedTargets.Count + StopCount;
+
         public void Jog()
         {
             IsJogging = true;

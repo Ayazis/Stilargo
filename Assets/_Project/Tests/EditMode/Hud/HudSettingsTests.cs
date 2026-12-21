@@ -86,6 +86,15 @@ namespace Stilargo.Tests.EditMode.Hud
         }
 
         [Test]
+        public void WithActionButtonColor_ReplacesColour_AndDefaultsApartFromPlainButtons()
+        {
+            HudColor red = HudColor.Parse("#FF0000");
+
+            Assert.AreNotEqual(HudPalette.DefaultButton, new HudPalette().ActionButton);
+            Assert.AreEqual(red, new HudPalette().WithActionButtonColor(red).ActionButton);
+        }
+
+        [Test]
         public void WithPalette_ReplacesColours()
         {
             HudColor red = HudColor.Parse("#FF0000");

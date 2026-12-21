@@ -9,6 +9,7 @@ namespace Stilargo.Tests.EditMode.Hud
     {
         private Wallet _wallet;
         private FakeGameQuitter _quitter;
+        private FakeGameRestarter _restarter;
         private PauseMenu _menu;
 
         [SetUp]
@@ -16,7 +17,8 @@ namespace Stilargo.Tests.EditMode.Hud
         {
             _wallet = new Wallet();
             _quitter = new FakeGameQuitter();
-            _menu = new PauseMenu(_wallet, _quitter);
+            _restarter = new FakeGameRestarter();
+            _menu = new PauseMenu(_wallet, _quitter, _restarter);
         }
 
         [Test]
@@ -110,6 +112,28 @@ namespace Stilargo.Tests.EditMode.Hud
             _menu.Quit();
 
             Assert.IsTrue(_quitter.WasQuitCalled);
+        }
+
+        [Test]
+        public void Restart_ClosesTheMenuBeforeAskingTheRestarter()
+        {
+            bool? wasOpenAtRestart = null;
+            _restarter.Restarted += () => wasOpenAtRestart = _menu.IsOpen;
+            _menu.HandleEscape();
+
+            _menu.Restart();
+
+            Assert.AreEqual(false, wasOpenAtRestart);
+        }
+
+        private sealed class FakeGameRestarter : IGameRestarter
+        {
+            public event Action Restarted;
+
+            public void Restart()
+            {
+                Restarted?.Invoke();
+            }
         }
 
         private sealed class FakeGameQuitter : IGameQuitter

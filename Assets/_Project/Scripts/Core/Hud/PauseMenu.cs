@@ -6,7 +6,7 @@ namespace Stilargo.Core.Hud
 {
     /// <summary>
     /// The Esc menu: opens and closes, switches between the main page, settings and graphics, sets the player's money
-    /// and quits. The view only shows this state and forwards clicks.
+    /// restarts and quits. The view only shows this state and forwards clicks.
     /// </summary>
     public sealed class PauseMenu
     {
@@ -15,6 +15,7 @@ namespace Stilargo.Core.Hud
         public const string ResumeLabel = "Resume";
         public const string SettingsLabel = "Settings";
         public const string GraphicsLabel = "Graphics";
+        public const string RestartLabel = "Restart";
         public const string QuitLabel = "Quit game";
         public const string BackLabel = "Back";
         public const string MoneyFieldLabel = "Money";
@@ -23,11 +24,13 @@ namespace Stilargo.Core.Hud
 
         private readonly Wallet _wallet;
         private readonly IGameQuitter _quitter;
+        private readonly IGameRestarter _restarter;
 
-        public PauseMenu(Wallet wallet, IGameQuitter quitter)
+        public PauseMenu(Wallet wallet, IGameQuitter quitter, IGameRestarter restarter)
         {
             _wallet = wallet ?? throw new ArgumentNullException(nameof(wallet));
             _quitter = quitter ?? throw new ArgumentNullException(nameof(quitter));
+            _restarter = restarter ?? throw new ArgumentNullException(nameof(restarter));
         }
 
         public event Action<bool> OpenChanged;
@@ -83,6 +86,13 @@ namespace Stilargo.Core.Hud
 
             _wallet.SetBalance(amount);
             return $"Money set to {amount}.";
+        }
+
+        /// <summary>Closes first, so game time runs again before the game starts over.</summary>
+        public void Restart()
+        {
+            Resume();
+            _restarter.Restart();
         }
 
         public void Quit()

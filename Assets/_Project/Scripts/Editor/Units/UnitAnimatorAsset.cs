@@ -26,6 +26,7 @@ namespace Stilargo.Editor.Units
         // Measured from the feet these clips still hover this much; a positive offset lowers them.
         private const float WalkHeightOffsetMetres = 0.02f;
         private const float UnarmedStandingHeightOffsetMetres = 0.03f;
+        private const string TakedownFileName = "TakedownStab";
         private const string LocomotionTreeName = "Locomotion";
         private const string UpperBodyName = "UpperBody";
         private static readonly string[] UpperClips =
@@ -58,6 +59,7 @@ namespace Stilargo.Editor.Units
             PlayOn(controller, UnitPoseState.UnarmedIdle, UnarmedIdleClipName);
             PlayOn(controller, UnitPoseState.UnarmedCrouch, UnarmedCrouchClipName);
             PlayOn(controller, SoldierActions.CrouchWalk, SoldierActions.CrouchWalk);
+            AddTakedown(controller);
             LayRifleOverUpperBody(controller);
             AddActions(controller);
             DriveRunSpeed(controller);
@@ -130,6 +132,46 @@ namespace Stilargo.Editor.Units
             AnimatorState state = GetOrAdd(controller.layers[0].stateMachine, stateName);
             state.motion = LoadClip(LocomotionPath, clipName);
             state.iKOnFeet = true;
+        }
+
+        // The whole body stabs, so it sits on the base layer and follows the gesture's progress.
+        private static void AddTakedown(AnimatorController controller)
+        {
+            AddFloat(controller, SoldierActions.ProgressParameter, 0f);
+            AnimatorState state = GetOrAdd(controller.layers[0].stateMachine, SoldierActions.Takedown);
+            state.motion = ImportTakedownClip();
+            state.iKOnFeet = true;
+            DriveProgress(state);
+        }
+
+        private static AnimationClip ImportTakedownClip()
+        {
+            string path = $"{ClipFolder}/{TakedownFileName}.fbx";
+            ModelImporter importer = ImporterAt(path);
+            importer.materialImportMode = ModelImporterMaterialImportMode.None;
+            ModelImporterClipAnimation[] clips = importer.defaultClipAnimations;
+            foreach (ModelImporterClipAnimation clip in clips)
+            {
+                LoopInPlace(clip);
+                clip.loopTime = false;
+            }
+
+            importer.clipAnimations = clips;
+            importer.SaveAndReimport();
+            return FirstClip(path);
+        }
+
+        private static AnimationClip FirstClip(string path)
+        {
+            AnimationClip result = AssetDatabase.LoadAllAssetsAtPath(path)
+                .OfType<AnimationClip>()
+                .FirstOrDefault(asset => !asset.name.StartsWith("__preview__", StringComparison.Ordinal));
+            if (result == null)
+            {
+                throw new InvalidOperationException($"{path} has no animation clip.");
+            }
+
+            return result;
         }
 
         private static AnimatorState GetOrAdd(AnimatorStateMachine states, string name)
@@ -275,15 +317,7 @@ namespace Stilargo.Editor.Units
             importer.clipAnimations = clips;
             importer.SaveAndReimport();
 
-            AnimationClip result = AssetDatabase.LoadAllAssetsAtPath(path)
-                .OfType<AnimationClip>()
-                .FirstOrDefault(asset => !asset.name.StartsWith("__preview__", StringComparison.Ordinal));
-            if (result == null)
-            {
-                throw new InvalidOperationException($"{path} has no animation clip.");
-            }
-
-            return result;
+            return FirstClip(path);
         }
 
         // Only the clips the soldiers play are taken from the file's many.

@@ -178,6 +178,20 @@ namespace Stilargo.Core.Capture
             return room == null ? null : _rooms[room];
         }
 
+        /// <summary>True when only things for the pack are left in an opened container and the unit's pack has no room.</summary>
+        public bool IsBlockedByFullPack(ISelectable unit, SearchContainer item)
+        {
+            if (unit == null || _combat == null || !_combat.TryGetValue(unit, out UnitCombat combat) || combat.Gear == null)
+            {
+                return false;
+            }
+
+            ContainerSupplies supplies = item.Supplies;
+            bool hasOnlyPackItems = supplies.Rounds == 0 && !supplies.Knife && !supplies.Pistol
+                && (supplies.Planks > 0 || supplies.Pocket.HasValue);
+            return item.IsOpen && hasOnlyPackItems && !combat.Gear.HasSpace;
+        }
+
         public void Interact(ISelectable unit, SearchContainer item)
         {
             RoomSearch room = CurrentRoom(unit);

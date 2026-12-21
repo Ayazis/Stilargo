@@ -16,6 +16,7 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private string button = "#3A3E32";
         [SerializeField] private string activeButton = "#A07C44";
         [SerializeField] private string attackButton = "#852A1E";
+        [SerializeField] private string actionButton = "#6B572E";
         [SerializeField] private string text = "#F5EFD8";
         [SerializeField] private string mutedText = "#C9C4AF";
         [SerializeField] private string friendly = "#79BAFB";
@@ -34,6 +35,7 @@ namespace Stilargo.Infrastructure.Config
             return new HudPalette()
                 .WithPanelColors(HudColor.Parse(panel), HudColor.Parse(button), HudColor.Parse(activeButton))
                 .WithAttackButtonColor(HudColor.Parse(attackButton))
+                .WithActionButtonColor(HudColor.Parse(actionButton))
                 .WithSideColors(HudColor.Parse(friendly), HudColor.Parse(hostile))
                 .WithInstrumentColors(HudColor.Parse(rim), HudColor.Parse(well), HudColor.Parse(value))
                 .WithTextColors(HudColor.Parse(text), HudColor.Parse(mutedText))

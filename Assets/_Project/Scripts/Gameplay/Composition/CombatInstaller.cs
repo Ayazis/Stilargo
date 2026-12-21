@@ -313,11 +313,12 @@ namespace Stilargo.Gameplay.Composition
                 .WithTeam(roster.SoldierByUnit, (from, to) => _world.VisibilityGrid.HasLineOfSight(from, to, VisionSettings.DefaultEyeHeightMetres))
                 .WithShelters(_playerShelters, _world.Wallet);
             _moveOrderController.AddHandler(StealthOrders);
+            _selectionController.AddClickHandler(StealthOrders);
             _moveOrderController.JogOrdered += () => StealthOrders.Choose(Posture.Standing);
             if (HouseInteractions != null)
             {
                 _moveOrderController.AddHandler(HouseInteractions);
-                _selectionController.UseClickHandler(HouseInteractions);
+                _selectionController.AddClickHandler(HouseInteractions);
                 PeekController peeking = gameObject.AddComponent<PeekController>();
                 peeking.Construct(context.PlayerInput, _cameraRig, _doorMenu);
                 peeking.UsePointer(HouseInteractions);

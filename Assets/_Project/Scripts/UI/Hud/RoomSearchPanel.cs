@@ -25,8 +25,8 @@ namespace Stilargo.UI.Hud
             _finds = finds;
             _findList = new VisualElement { pickingMode = PickingMode.Ignore };
             _findList.style.alignItems = Align.Center;
-            _up = style.CreateButton(string.Empty, () => _menu.Go(_menu.Up));
-            _down = style.CreateButton(string.Empty, () => _menu.Go(_menu.Down));
+            _up = style.CreateActionButton(string.Empty, () => _menu.Go(_menu.Up));
+            _down = style.CreateActionButton(string.Empty, () => _menu.Go(_menu.Down));
             var stairs = new VisualElement { pickingMode = PickingMode.Ignore };
             stairs.style.flexDirection = FlexDirection.Row;
             stairs.style.justifyContent = Justify.Center;

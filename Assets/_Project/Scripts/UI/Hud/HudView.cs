@@ -22,6 +22,7 @@ namespace Stilargo.UI.Hud
     /// </summary>
     public sealed class HudView : MonoBehaviour, IUiPointerBlocker
     {
+        private const string TakedownHint = "Takedown";
         private const float TrayCornerRadiusPixels = 24f;
 
         [SerializeField] private PanelSettings _panelSettings;
@@ -147,10 +148,21 @@ namespace Stilargo.UI.Hud
             _leftTop.Insert(0, _frameRate);
         }
 
-        /// <summary>Tells next to the pointer what a click on a door or container does. Call once, after <see cref="Construct"/>.</summary>
+        /// <summary>Adds doors and containers to the pointer hints. Call once, after <see cref="ShowPointerHints"/>.</summary>
         public void ShowInteractions(HouseInteractions interactions, Camera camera)
         {
             _interactions = interactions ?? throw new ArgumentNullException(nameof(interactions));
+            _camera = camera != null ? camera : throw new ArgumentNullException(nameof(camera));
+        }
+
+        /// <summary>Tells next to the pointer what a click does. Call once, after <see cref="UseStealthOrders"/> and <see cref="Construct"/>.</summary>
+        public void ShowPointerHints(Camera camera)
+        {
+            if (_root == null || _stealth == null)
+            {
+                throw new InvalidOperationException($"Construct {nameof(HudView)} with stealth orders before showing pointer hints.");
+            }
+
             _camera = camera != null ? camera : throw new ArgumentNullException(nameof(camera));
             _hint = new InteractionHint(_style);
             _root.Insert(0, _hint);
@@ -228,7 +240,13 @@ namespace Stilargo.UI.Hud
                 return;
             }
 
-            InteractionSpot hovered = _interactions.Hovered;
+            if (IsTakedownUnderPointer())
+            {
+                _hint.ShowClick(TakedownHint, PointerOnPanel);
+                return;
+            }
+
+            InteractionSpot hovered = _interactions?.Hovered;
             if (hovered == null || !hovered.Interaction.IsAvailable)
             {
                 _hint.Hide();
@@ -236,6 +254,17 @@ namespace Stilargo.UI.Hud
             }
 
             _hint.Show(hovered.Interaction, PointerOnPanel, _camera);
+        }
+
+        private bool IsTakedownUnderPointer()
+        {
+            if (IsPointerOverUi)
+            {
+                return false;
+            }
+
+            System.Numerics.Vector2 pointer = _input.PointerScreenPosition;
+            return _stealth.TakedownCandidate(_camera.ScreenPointToRay(new Vector3(pointer.X, pointer.Y, 0f))) != null;
         }
 
         // Panel text only changes a few times a second, so it refreshes at the interval from Hud.json.

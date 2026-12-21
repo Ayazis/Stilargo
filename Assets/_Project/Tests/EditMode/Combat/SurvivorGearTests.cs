@@ -172,7 +172,7 @@ namespace Stilargo.Tests.EditMode.Combat
             Assert.IsFalse(_combat.TryAmbush(Vector3.Zero, _target, () => _target.CurrentHealth));
             _target.Position = Vector3.UnitX;
             Assert.IsTrue(_combat.TryAmbush(Vector3.Zero, _target, () => _target.CurrentHealth));
-            Tick(0.2f);
+            Tick(ContactTiming.ContactSeconds(HandAction.Takedown) - 0.05f);
             Assert.IsTrue(_target.IsAlive);
             Tick(0.1f);
             Assert.IsFalse(_target.IsAlive);
@@ -203,6 +203,11 @@ namespace Stilargo.Tests.EditMode.Combat
             Assert.IsTrue(_gear.TryPack(PackItem.Bandage));
             Assert.IsTrue(_gear.TryPack(PackItem.Bottle));
             Assert.IsTrue(_gear.TryPack(PackItem.Bandage));
+            while (_gear.HasSpace)
+            {
+                Assert.IsTrue(_gear.TryPack(PackItem.Plank));
+            }
+
             Assert.IsFalse(_gear.TryPack(PackItem.Bottle));
             Assert.IsFalse(_gear.TryBandage(vitals));
             vitals.TakeDamage(70f);

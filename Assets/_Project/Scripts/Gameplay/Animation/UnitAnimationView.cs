@@ -146,15 +146,62 @@ namespace Stilargo.Gameplay.Animation
             UnitPose pose = sneaking ? UnitPose.Run : _picker.Pick(CurrentInput(speed));
             MatchRunToSpeed(speed);
             FadeUpperBody(pose);
+            TraceTakedown();
             bool holdsRifle = _combat.IsArmed && Actions?.IsPistol != true;
-            string stateName = sneaking ? SoldierActions.CrouchWalk : UnitPoseState.NameFor(pose, holdsRifle);
+            string stateName = IsTakingDown() ? SoldierActions.Takedown
+                : sneaking ? SoldierActions.CrouchWalk : UnitPoseState.NameFor(pose, holdsRifle);
             if (stateName == _stateName)
             {
                 return;
             }
 
+            if (_stateName == SoldierActions.Takedown)
+            {
+                Debug.Log($"[TakedownTrace] leaves for {stateName}: action {Actions?.Current} path {_agent.hasPath}");
+            }
+
             _stateName = stateName;
+            if (stateName == SoldierActions.Takedown)
+            {
+                Debug.Log($"[TakedownTrace] {name} stabs; state exists: {_animator.HasState(LocomotionLayer, Animator.StringToHash(stateName))}");
+            }
+
             _animator.CrossFadeInFixedTime(stateName, _crossFadeSeconds, LocomotionLayer);
+        }
+
+        // A new walk ends the gesture, so the legs never slide through the stab. Speed cannot tell: the soldier is
+        // usually still braking when the blow starts.
+        private bool IsTakingDown()
+        {
+            if (Actions?.Current != HandAction.Takedown)
+            {
+                return false;
+            }
+
+            if (!_agent.enabled || !_agent.hasPath)
+            {
+                return true;
+            }
+
+            Actions.Clear();
+            return false;
+        }
+
+        private float _nextTrace;
+
+        private void TraceTakedown()
+        {
+            if (_stateName != SoldierActions.Takedown || Time.time < _nextTrace)
+            {
+                return;
+            }
+
+            _nextTrace = Time.time + 0.2f;
+            AnimatorClipInfo[] clips = _animator.GetCurrentAnimatorClipInfo(LocomotionLayer);
+            AnimatorStateInfo state = _animator.GetCurrentAnimatorStateInfo(LocomotionLayer);
+            Vector3 hand = transform.InverseTransformPoint(_animator.GetBoneTransform(HumanBodyBones.RightHand).position);
+            Debug.Log($"[TakedownTrace] action {Actions?.Current} progress {Actions?.Progress:0.00} path {_agent.hasPath} "
+                + $"inTakedown {state.IsName(SoldierActions.Takedown)} clip {(clips.Length > 0 ? clips[0].clip.name + " " + clips[0].clip.length : "none")} hand {hand}");
         }
 
         private void LateUpdate()

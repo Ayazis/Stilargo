@@ -89,6 +89,7 @@ namespace Stilargo.UI.Hud
                 _mainPage.Add(_style.CreateButton(PauseMenu.GraphicsLabel, OpenGraphics));
             }
 
+            _mainPage.Add(_style.CreateButton(PauseMenu.RestartLabel, _menu.Restart));
             _mainPage.Add(_style.CreateButton(PauseMenu.QuitLabel, _menu.Quit));
         }
 

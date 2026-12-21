@@ -9,7 +9,7 @@ namespace Stilargo.Core.Mutants
         public const int DefaultMinGroupSize = 2;
         public const int DefaultMaxGroupSize = 4;
         public const float DefaultMaxHealth = 60f;
-        public const float DefaultMoveSpeedMetresPerSecond = 3.2f;
+        public const float DefaultMoveSpeedMetresPerSecond = 1.2f;
         public const float DefaultSightRangeMetres = 25f;
         public const float DefaultAttackRangeMetres = 1.8f;
         public const float DefaultDamagePerHit = 85f;
@@ -145,7 +145,7 @@ namespace Stilargo.Core.Mutants
         public const float DefaultAlertMemorySeconds = 4f;
         public const float DefaultProvokedMemorySeconds = 12f;
         public const float DefaultEyeHeightMetres = 1.6f;
-        public const float DefaultCloseAwarenessMetres = 1.5f;
+        public const float DefaultCloseAwarenessMetres = 1f;
         public const float DefaultDetectionSeconds = 1.6f;
         public const float DefaultSearchSeconds = 10f;
         public const float DefaultGunshotRadiusMetres = 40f;
