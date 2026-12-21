@@ -12,6 +12,7 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private float strideMetres = SoundscapeSettings.DefaultStrideMetres;
         [SerializeField] private float mutantStrideMetres = SoundscapeSettings.DefaultMutantStrideMetres;
         [SerializeField] private float hurtCooldownSeconds = SoundscapeSettings.DefaultHurtCooldownSeconds;
+        [SerializeField] private float attackShoutChance = SoundscapeSettings.DefaultAttackShoutChance;
         [SerializeField] private float growlMinSeconds = SoundscapeSettings.DefaultGrowlMinSeconds;
         [SerializeField] private float growlMaxSeconds = SoundscapeSettings.DefaultGrowlMaxSeconds;
         [SerializeField] private float ambientMinSeconds = SoundscapeSettings.DefaultAmbientMinSeconds;
@@ -22,6 +23,7 @@ namespace Stilargo.Infrastructure.Config
             return new SoundscapeSettings()
                 .WithStrides(strideMetres, mutantStrideMetres)
                 .WithHurtCooldown(hurtCooldownSeconds)
+                .WithAttackShoutChance(attackShoutChance)
                 .WithIntervals(new SecondsRange(growlMinSeconds, growlMaxSeconds), new SecondsRange(ambientMinSeconds, ambientMaxSeconds));
         }
     }

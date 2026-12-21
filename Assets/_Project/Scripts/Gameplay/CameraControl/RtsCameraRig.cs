@@ -28,6 +28,21 @@ namespace Stilargo.Gameplay.CameraControl
         /// <summary>Which way the view faces, turned about the vertical only, without the downward tilt.</summary>
         public Quaternion FlatFacing => Quaternion.Euler(0f, _angles.YawDegrees, 0f);
 
+        /// <summary>Switched off while the pan keys steer something else, such as a peek past a door.</summary>
+        public bool IsKeyboardPanOn
+        {
+            get => IsConstructed && _motion.IsKeyboardPanOn;
+            set
+            {
+                if (!IsConstructed)
+                {
+                    throw new InvalidOperationException($"{nameof(RtsCameraRig)} must be constructed before its pan keys can be switched.");
+                }
+
+                _motion.IsKeyboardPanOn = value;
+            }
+        }
+
         public void Construct(IPlayerInput input, CameraSettings settings, CameraLimits limits)
         {
             if (input == null)
@@ -76,12 +91,12 @@ namespace Stilargo.Gameplay.CameraControl
             }
 
             // Unscaled time so the camera still moves while the game is paused or slowed.
-            float deltaTime = Time.unscaledDeltaTime;
+            CameraFrame frame = CameraFrame.Capped(new ScreenSize(Screen.width, Screen.height), Time.unscaledDeltaTime);
             float oldPitch = _angles.PitchDegrees;
-            _angles = _orbit.Step(_angles, _input, deltaTime);
+            _angles = _orbit.Step(_angles, _input, frame.DeltaTime);
             float height = TiltDistance.HeightAfterTilt(_state.Height, oldPitch, _angles.PitchDegrees);
             var turned = new CameraState(_state.Focus, height, _angles.YawDegrees);
-            _state = _motion.Step(turned, _input, new CameraFrame(new ScreenSize(Screen.width, Screen.height), deltaTime));
+            _state = _motion.Step(turned, _input, frame);
             ApplyPose();
         }
 

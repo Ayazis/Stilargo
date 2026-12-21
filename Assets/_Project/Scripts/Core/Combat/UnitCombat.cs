@@ -176,6 +176,11 @@ namespace Stilargo.Core.Combat
                 }
 
                 Gear.Tick(deltaSeconds);
+                if (Gear.Equipped != Equipment.Melee && Gear.Loaded == 0)
+                {
+                    Gear.Reload();
+                }
+
                 _weapon.Settings = Gear.Equipped == Equipment.Pistol ? _pistol : _rifle;
             }
 

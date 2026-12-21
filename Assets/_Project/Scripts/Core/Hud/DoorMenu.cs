@@ -1,16 +1,19 @@
 using System;
+using System.Linq;
+using System.Numerics;
 using Stilargo.Core.Interiors.Doors;
 using Stilargo.Core.Selection;
 
 namespace Stilargo.Core.Hud
 {
-    /// <summary>Buttons over the doors near the one selected soldier: open or close, and barricade outside doors.</summary>
+    /// <summary>What the one selected soldier can do with the doors nearby: open or close, peek past, and barricade outside doors.</summary>
     public sealed class DoorMenu
     {
         private readonly UnitSelection _selection;
         private readonly HouseDoors _doors;
         private readonly DoorActions _actions;
         private Func<Door, bool> _isVisible = door => true;
+        private DoorPeeking _peeking;
 
         public DoorMenu(UnitSelection selection, HouseDoors doors, DoorActions actions)
         {
@@ -25,11 +28,60 @@ namespace Stilargo.Core.Hud
 
         private DoorSettings Settings => _doors.Settings;
 
-        /// <summary>Only doors the player can see right now get buttons, e.g. on the floor the cutaway shows.</summary>
+        /// <summary>Only doors the player can see right now can be used, e.g. on the floor the cutaway shows.</summary>
         public DoorMenu WithSight(Func<Door, bool> isVisible)
         {
             _isVisible = isVisible ?? throw new ArgumentNullException(nameof(isVisible));
             return this;
+        }
+
+        public DoorMenu WithPeeking(DoorPeeking peeking)
+        {
+            _peeking = peeking ?? throw new ArgumentNullException(nameof(peeking));
+            return this;
+        }
+
+        public bool IsPeeking => _peeking != null && _peeking.IsPeeking;
+
+        /// <summary>
+        /// Peeks past the door pointed at (null for none), else stops the peek going on, else peeks past the nearest
+        /// shut door in reach.
+        /// </summary>
+        public void TogglePeek(Door pointedAt)
+        {
+            if (_peeking == null)
+            {
+                return;
+            }
+
+            Door door = CanPeek(pointedAt) ? pointedAt : _peeking.Door ?? NearestToPeek();
+            if (door != null)
+            {
+                _peeking.Toggle(Selected, door);
+            }
+        }
+
+        /// <summary>Turns a running peek towards a ground direction (world X and Z), and ends it when it can't go on.</summary>
+        public void TickPeek(Vector2 groundDirection, float seconds)
+        {
+            if (_peeking == null)
+            {
+                return;
+            }
+
+            _peeking.Review(Selected);
+            _peeking.Steer(groundDirection, seconds);
+        }
+
+        /// <summary>What the peek key does at this door; empty when it does nothing.</summary>
+        public string PeekText(Door door)
+        {
+            if (!CanPeek(door))
+            {
+                return string.Empty;
+            }
+
+            return _peeking.Door == door ? "Peeking · WASD turns the view\nV · Stop peeking" : "V · Peek past the door";
         }
 
         public bool IsShown(Door door)
@@ -60,14 +112,20 @@ namespace Stilargo.Core.Hud
                 case DoorState.Open:
                     return Action(door, "Close door");
                 default:
-                    return door.IsBarricaded ? $"Barricaded · {door.BarricadeFraction:P0}" : Action(door, "Open door");
+                    return door.IsBarricaded ? BarricadedText(door) : Action(door, "Open door");
             }
         }
 
         /// <summary>Only outside doors that still stand can be barricaded.</summary>
-        public bool HasBarricadeButton(Door door)
+        public bool HasBarricade(Door door)
         {
             return door.IsOutside && door.State != DoorState.Broken;
+        }
+
+        public bool IsWorkingOn(Door door)
+        {
+            DoorWork work = _actions.WorkOf(Selected);
+            return work != null && work.Door == door;
         }
 
         public bool CanWorkOnBarricade(Door door)
@@ -102,9 +160,9 @@ namespace Stilargo.Core.Hud
                 return $"{job} · {work.Progress:P0}\nMoving cancels";
             }
 
-            if (unit != null && !_actions.IsInside(unit, door))
+            if (!door.IsBarricaded && unit != null && _actions.PlanksCarriedBy(unit) < Settings.PlanksPerBarricade)
             {
-                return door.IsBarricaded ? "Barricaded from inside" : "Barricade from inside";
+                return $"Fortify this door: mutants can't break a barricade\nNeeds {Settings.PlanksPerBarricade} planks · carrying {_actions.PlanksCarriedBy(unit)}";
             }
 
             if (door.IsBarricaded)
@@ -116,14 +174,27 @@ namespace Stilargo.Core.Hud
             return door.IsShut ? $"Barricade · {planks}\nNoise · {Settings.BarricadeNoiseMetres:0.#} m" : $"Close to barricade · {planks}";
         }
 
-        private string Action(Door door, string action)
+        private bool CanPeek(Door door)
+        {
+            return _peeking != null && door != null && IsShown(door) && _peeking.CanPeek(Selected, door);
+        }
+
+        private Door NearestToPeek()
         {
             ISelectable unit = Selected;
-            if (unit != null && !_actions.InReach(unit, door))
-            {
-                return $"Go to door\nthen {action.ToLowerInvariant()}";
-            }
+            return _doors.All
+                .Where(door => CanPeek(door) && _actions.InReach(unit, door))
+                .OrderBy(door => door.Spot.GroundDistanceTo(unit.Position))
+                .FirstOrDefault();
+        }
 
+        private static string BarricadedText(Door door)
+        {
+            return door.IsImpenetrable ? "Fortified" : $"Barricaded · {door.BarricadeFraction:P0}";
+        }
+
+        private string Action(Door door, string action)
+        {
             return door.HealthFraction < 1f ? $"{action}\nDamaged · {door.HealthFraction:P0}" : $"{action}\nNoise · {Settings.DoorNoiseMetres:0.#} m";
         }
     }

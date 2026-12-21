@@ -25,5 +25,10 @@ namespace Stilargo.Gameplay.Mutants
         {
             return _grid.HasLineOfSight(from, to, _eyeHeightMetres);
         }
+
+        public bool IsAudible(System.Numerics.Vector3 from, System.Numerics.Vector3 to)
+        {
+            return _grid.IsSoundClear(new WorldPoint(from.X, from.Y, from.Z), new WorldPoint(to.X, to.Y, to.Z), _eyeHeightMetres);
+        }
     }
 }

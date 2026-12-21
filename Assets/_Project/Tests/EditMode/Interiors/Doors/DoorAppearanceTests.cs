@@ -6,7 +6,7 @@ namespace Stilargo.Tests.EditMode.Interiors.Doors
 {
     public sealed class DoorAppearanceTests
     {
-        private static readonly DoorSettings Settings = new DoorSettings().WithStrength(40f, 100f).WithDamagedLook(0.5f);
+        private static readonly DoorSettings Settings = new DoorSettings().WithStrength(40f, 100f).WithDamagedLook(0.5f).WithBarricadesBreaking(true);
 
         [Test]
         public void TheLeafShowsDamageBelowTheConfiguredShareAndBreaksAtZero()

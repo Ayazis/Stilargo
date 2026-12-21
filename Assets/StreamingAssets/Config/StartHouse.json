@@ -1,6 +1,6 @@
 ﻿{
     "cellMetres": 0.5,
-    "rifleChancePerRoom": 0.25,
+    "rifleChancePerRoom": 0,
     "drawerNoiseMetres": 2,
     "cupboardNoiseMetres": 5,
     "forcedLockNoiseMetres": 12,

@@ -10,6 +10,7 @@ namespace Stilargo.Core.Audio
         public const float DefaultHurtCooldownSeconds = 1.2f;
         public const float DefaultGrowlMinSeconds = 6f;
         public const float DefaultGrowlMaxSeconds = 18f;
+        public const float DefaultAttackShoutChance = 0.2f;
         public const float DefaultAmbientMinSeconds = 14f;
         public const float DefaultAmbientMaxSeconds = 40f;
 
@@ -19,6 +20,9 @@ namespace Stilargo.Core.Audio
 
         /// <summary>The shortest time between two cries of pain from one body.</summary>
         public float HurtCooldownSeconds { get; private set; } = DefaultHurtCooldownSeconds;
+
+        /// <summary>The share of mutant attacks that come with a shout; the rest stay quiet apart from the blow.</summary>
+        public float AttackShoutChance { get; private set; } = DefaultAttackShoutChance;
 
         public SecondsRange GrowlInterval { get; private set; } = new SecondsRange(DefaultGrowlMinSeconds, DefaultGrowlMaxSeconds);
 
@@ -34,6 +38,17 @@ namespace Stilargo.Core.Audio
         public SoundscapeSettings WithHurtCooldown(float seconds)
         {
             HurtCooldownSeconds = RequirePositive(seconds, nameof(seconds));
+            return this;
+        }
+
+        public SoundscapeSettings WithAttackShoutChance(float chance)
+        {
+            if (!(chance >= 0f && chance <= 1f))
+            {
+                throw new ArgumentOutOfRangeException(nameof(chance), chance, "Must be between 0 and 1.");
+            }
+
+            AttackShoutChance = chance;
             return this;
         }
 

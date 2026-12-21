@@ -25,6 +25,7 @@ namespace Stilargo.Core.Combat
         public bool HasRifle { get; private set; }
         public bool HasPistol { get; private set; }
         public bool HasKnife { get; private set; }
+        public bool HasFirearm => HasRifle || HasPistol;
         public int Bandages { get; private set; }
         public int Bottles { get; private set; }
 

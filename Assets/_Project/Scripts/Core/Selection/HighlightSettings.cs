@@ -11,6 +11,8 @@ namespace Stilargo.Core.Selection
         public const float DefaultFlashSeconds = 0.35f;
         public const float DefaultFlashPeakOpacity = 0.45f;
 
+        public const float DefaultPointerPaddingMetres = 0.1f;
+
         private const float MaxOutlineWidthPixels = 8f;
 
         /// <summary>How thick the outline is, in screen pixels at render resolution.</summary>
@@ -27,6 +29,20 @@ namespace Stilargo.Core.Selection
 
         /// <summary>How white the object turns at the start of the flash, 0 to 1.</summary>
         public float FlashPeakOpacity { get; private set; } = DefaultFlashPeakOpacity;
+
+        /// <summary>How far beside a door or container the pointer still counts as on it, so thin leaves are easy to hit.</summary>
+        public float PointerPaddingMetres { get; private set; } = DefaultPointerPaddingMetres;
+
+        public HighlightSettings WithPointerPadding(float metres)
+        {
+            if (!(metres >= 0f) || float.IsInfinity(metres))
+            {
+                throw new ArgumentOutOfRangeException(nameof(metres), metres, "Must be zero or more and finite.");
+            }
+
+            PointerPaddingMetres = metres;
+            return this;
+        }
 
         public HighlightSettings WithOutline(float widthPixels, float opacity, float brightness)
         {

@@ -56,6 +56,9 @@ namespace Stilargo.Gameplay.World
         /// <summary>The fog of war on screen: the player's, or both sides' while the AI plays both. Only for visuals.</summary>
         public ShownFog ShownFog { get; private set; }
 
+        /// <summary>Draws <see cref="ShownFog"/> over the picture.</summary>
+        public FogOverlay FogOverlay => _fogOverlay;
+
         public Wallet Wallet { get; private set; }
 
         public ScavengingArea ScavengingArea { get; private set; }

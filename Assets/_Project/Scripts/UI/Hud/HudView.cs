@@ -1,27 +1,32 @@
 using System;
 using System.Collections.Generic;
 using Stilargo.Core.Audio;
-using Stilargo.Core.Interiors.Layout;
 using Stilargo.Core.Hud;
 using Stilargo.Core.Input;
+using Stilargo.Core.Performance;
 using Stilargo.Gameplay.Combat;
+using Stilargo.Gameplay.Interiors;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace Stilargo.UI.Hud
 {
     /// <summary>
-    /// The player's HUD, built in code with UI Toolkit. A top bar holds the timer, territory, hill and money; the left
-    /// column the selected soldier, stance and carry buttons, with the marker legend at the bottom; the right column the
-    /// focused building, fortify and training, with recruiting at the bottom. The match result shows in the middle and
+    /// The player's HUD, built in code with UI Toolkit in the Frontline style. A top bar holds the timer, territory, hill
+    /// and money. The selected soldier's portrait and supplies fill the lower left corner and the command tray the lower
+    /// right, with alerts above it. Notices, carrying and the legend sit on the left; the focused building, handing over
+    /// gear, fortify, training and recruiting on the right. The match result and a found knife show in the middle and
     /// Esc opens the pause menu. Sizes and colours come from <c>Hud.json</c>. It only reads Core state and forwards
-    /// button clicks to Core menus.
+    /// button clicks to Core menus. Until the first house is left, everything about the town stays hidden.
     /// </summary>
     public sealed class HudView : MonoBehaviour, IUiPointerBlocker
     {
+        private const float TrayCornerRadiusPixels = 24f;
+
         [SerializeField] private PanelSettings _panelSettings;
 
         private readonly List<Action> _panelRefreshes = new List<Action>();
+        private readonly List<VisualElement> _townPanels = new List<VisualElement>();
         private IPlayerInput _input;
         private HudContent _content;
         private Gameplay.Orders.StealthOrders _stealth;
@@ -34,6 +39,13 @@ namespace Stilargo.UI.Hud
             _gear = gear ?? throw new ArgumentNullException(nameof(gear));
         }
 
+        /// <summary>Tells a selected group's formation above the command tray. Call before <see cref="Construct"/>.</summary>
+        public void UseFormationLabel(Gameplay.Orders.FormationLabelView formation)
+        {
+            _formation = formation != null ? formation : throw new ArgumentNullException(nameof(formation));
+        }
+
+        private Gameplay.Orders.FormationLabelView _formation;
         private HudStyle _style;
         private VisualElement _root;
         private LevelUpPanel _levelUpPanel;
@@ -41,10 +53,11 @@ namespace Stilargo.UI.Hud
         private PauseMenu _pauseMenu;
         private PauseMenuPanel _pauseMenuPanel;
         private HealthBarOverlay _healthBars;
-        private RoomSearchPanel _roomSearch;
-        private DoorPanel _doors;
-        private Camera _doorCamera;
-        private Camera _roomCamera;
+        private FrameRateReadout _frameRate;
+        private VisualElement _leftTop;
+        private InteractionHint _hint;
+        private HouseInteractions _interactions;
+        private Camera _camera;
         private float _secondsSinceRefresh = float.PositiveInfinity;
 
         public bool IsPointerOverUi
@@ -56,10 +69,17 @@ namespace Stilargo.UI.Hud
                     return false;
                 }
 
+                return _root.panel.Pick(PointerOnPanel) != null;
+            }
+        }
+
+        private Vector2 PointerOnPanel
+        {
+            get
+            {
                 System.Numerics.Vector2 pointer = _input.PointerScreenPosition;
                 var screenPoint = new Vector2(pointer.X, Screen.height - pointer.Y);
-                Vector2 panelPoint = RuntimePanelUtils.ScreenToPanel(_root.panel, screenPoint);
-                return _root.panel.Pick(panelPoint) != null;
+                return RuntimePanelUtils.ScreenToPanel(_root.panel, screenPoint);
             }
         }
 
@@ -73,7 +93,7 @@ namespace Stilargo.UI.Hud
             _content = content ?? throw new ArgumentNullException(nameof(content));
             _input = input ?? throw new ArgumentNullException(nameof(input));
             _pauseMenu = pauseMenu ?? throw new ArgumentNullException(nameof(pauseMenu));
-            _style = new HudStyle(content.Settings);
+            _style = new HudStyle(content.Settings, new HudArt());
             _root = CreateRoot();
             BuildWidgets();
         }
@@ -92,24 +112,29 @@ namespace Stilargo.UI.Hud
             }
 
             // Inserted first so every panel draws on top of the bars.
-            _healthBars = new HealthBarOverlay(sources, camera);
+            _healthBars = new HealthBarOverlay(_style, sources, camera);
             _root.Insert(0, _healthBars);
         }
 
-        public void ShowRoomSearch(Camera camera, StartHouseLook look)
+        /// <summary>Shows the frame rate in the upper left corner. Call once, after <see cref="Construct"/>.</summary>
+        public void ShowFrameRate(FrameRateMeter meter)
         {
-            _roomCamera = camera != null ? camera : throw new ArgumentNullException(nameof(camera));
-            _roomSearch = new RoomSearchPanel(_style, _content.RoomSearchMenu, look);
-            _root.Insert(0, _roomSearch);
-            _panelRefreshes.Add(_roomSearch.Refresh);
+            if (_root == null)
+            {
+                throw new InvalidOperationException($"Construct {nameof(HudView)} before showing the frame rate.");
+            }
+
+            _frameRate = new FrameRateReadout(_style, meter);
+            _leftTop.Insert(0, _frameRate);
         }
 
-        public void ShowDoors(Camera camera)
+        /// <summary>Tells next to the pointer what a click on a door or container does. Call once, after <see cref="Construct"/>.</summary>
+        public void ShowInteractions(HouseInteractions interactions, Camera camera)
         {
-            _doorCamera = camera != null ? camera : throw new ArgumentNullException(nameof(camera));
-            _doors = new DoorPanel(_style, _content.DoorMenu);
-            _root.Insert(0, _doors);
-            _panelRefreshes.Add(_doors.Refresh);
+            _interactions = interactions ?? throw new ArgumentNullException(nameof(interactions));
+            _camera = camera != null ? camera : throw new ArgumentNullException(nameof(camera));
+            _hint = new InteractionHint(_style);
+            _root.Insert(0, _hint);
         }
 
         /// <summary>Every HUD button, pause menu included, ticks when clicked. Call once, after <see cref="Construct"/>.</summary>
@@ -143,7 +168,7 @@ namespace Stilargo.UI.Hud
 
             if (_input.WasPauseMenuPressedThisFrame)
             {
-                _pauseMenu.HandleEscape();
+                HandleEscape();
             }
 
             _pauseMenuPanel.Refresh();
@@ -152,13 +177,41 @@ namespace Stilargo.UI.Hud
                 _healthBars.Refresh();
             }
 
+            if (_frameRate != null)
+            {
+                _frameRate.Tick();
+            }
+
             RefreshPanelsWhenDue();
+        }
+
+        // An open popup already stops the game, so Esc closes it before it can open the pause menu.
+        private void HandleEscape()
+        {
+            if (_content.KnifeFoundNotice != null && _content.KnifeFoundNotice.IsOpen)
+            {
+                _content.KnifeFoundNotice.Dismiss();
+                return;
+            }
+
+            _pauseMenu.HandleEscape();
         }
 
         private void LateUpdate()
         {
-            _roomSearch?.Place(_roomCamera);
-            _doors?.Place(_doorCamera);
+            if (_hint == null)
+            {
+                return;
+            }
+
+            InteractionSpot hovered = _interactions.Hovered;
+            if (hovered == null || !hovered.Interaction.IsAvailable)
+            {
+                _hint.Hide();
+                return;
+            }
+
+            _hint.Show(hovered.Interaction, PointerOnPanel, _camera);
         }
 
         // Panel text only changes a few times a second, so it refreshes at the interval from Hud.json.
@@ -172,6 +225,7 @@ namespace Stilargo.UI.Hud
 
             float elapsedSeconds = float.IsPositiveInfinity(_secondsSinceRefresh) ? 0f : _secondsSinceRefresh;
             _secondsSinceRefresh = 0f;
+            RefreshTownPanels();
             foreach (Action refresh in _panelRefreshes)
             {
                 refresh();
@@ -183,6 +237,15 @@ namespace Stilargo.UI.Hud
             }
 
             _resultOverlay.Refresh();
+        }
+
+        private void RefreshTownPanels()
+        {
+            _content.FirstHouse.Tick();
+            foreach (VisualElement panel in _townPanels)
+            {
+                HudStyle.SetVisible(panel, !_content.FirstHouse.IsActive);
+            }
         }
 
         private VisualElement CreateRoot()
@@ -211,7 +274,7 @@ namespace Stilargo.UI.Hud
 
             VisualElement frame = CreateFrame();
             var matchBar = new MatchBar(_style, _content);
-            AddPanel(frame, matchBar, matchBar.Refresh).style.alignSelf = Align.Center;
+            AddTownPanel(frame, matchBar, matchBar.Refresh).style.alignSelf = Align.Center;
             var body = CreateBox(FlexDirection.Row);
             body.style.flexGrow = 1f;
             body.style.justifyContent = Justify.SpaceBetween;
@@ -219,23 +282,45 @@ namespace Stilargo.UI.Hud
             body.Add(BuildRightColumn());
             frame.Add(body);
             _root.Add(frame);
+            AddRoomSearch();
 
             _resultOverlay = new ResultOverlay(_style, _content.MatchReport);
             _root.Add(_resultOverlay);
+            if (_content.KnifeFoundNotice != null)
+            {
+                _root.Add(new KnifeFoundPopup(_style, _content.KnifeFoundNotice));
+            }
+
             _pauseMenuPanel = new PauseMenuPanel(_style, _pauseMenu, _content.Options);
             _root.Add(_pauseMenuPanel);
+        }
+
+        // How to fight is only a choice once there is something to shoot with, or a town to fight over.
+        private bool HasUseForStances => !_content.FirstHouse.IsActive || (_gear?.Gear != null && _gear.Gear.HasFirearm);
+
+        private void AddRoomSearch()
+        {
+            if (_content.RoomSearchMenu == null)
+            {
+                return;
+            }
+
+            VisualElement anchor = CreateBox(FlexDirection.Row);
+            anchor.style.position = Position.Absolute;
+            anchor.style.left = 0;
+            anchor.style.right = 0;
+            anchor.style.bottom = _content.Settings.EdgeMarginPixels;
+            anchor.style.justifyContent = Justify.Center;
+            _root.Add(anchor);
+            var roomSearch = new RoomSearchPanel(_style, _content.RoomSearchMenu);
+            AddPanel(anchor, roomSearch, roomSearch.Refresh);
         }
 
         private VisualElement BuildLeftColumn()
         {
             VisualElement column = CreateColumn(_content.Settings.LeftColumnWidthPixels);
             VisualElement top = CreateBox(FlexDirection.Column);
-            if (_content.SoldierCard != null)
-            {
-                var soldierPanel = new SoldierPanel(_style, _content.SoldierCard);
-                AddPanel(top, soldierPanel, soldierPanel.Refresh);
-            }
-
+            _leftTop = top;
             if (_content.LevelUpNotices != null)
             {
                 _levelUpPanel = new LevelUpPanel(_style, _content.LevelUpNotices);
@@ -248,16 +333,77 @@ namespace Stilargo.UI.Hud
                 AddPanel(top, carryPanel, carryPanel.Refresh);
             }
 
-            var stanceBar = new StanceBar(_style, _content.StanceMenu);
-            AddPanel(top, stanceBar, stanceBar.Refresh);
+            column.Add(top);
+            column.Add(BuildLeftBottom());
+            return column;
+        }
+
+        // The soldier fills the lower left corner, below the marker legend.
+        private VisualElement BuildLeftBottom()
+        {
+            VisualElement bottom = CreateBox(FlexDirection.Column);
+            bottom.style.alignItems = Align.FlexStart;
+            AddTownPanel(bottom, new MarkerLegend(_style), null);
+            if (_content.SoldierCard != null && _stealth != null)
+            {
+                var cluster = new SoldierCluster(
+                    new SupplyReadouts(_style, _gear, _content.FirstHouse),
+                    new SoldierPanel(_style, _content.SoldierCard, _stealth, _content.FirstHouse));
+                VisualElement panel = AddPanel(bottom, cluster, cluster.Refresh);
+                panel.style.marginLeft = -_content.Settings.EdgeMarginPixels;
+                DropToScreenEdge(panel);
+            }
+
+            return bottom;
+        }
+
+        private VisualElement BuildRightBottom()
+        {
+            VisualElement bottom = CreateBox(FlexDirection.Column);
+            if (_content.RecruitMenu != null)
+            {
+                var recruitPanel = new RecruitPanel(_style, _content.RecruitMenu);
+                AddTownPanel(bottom, recruitPanel, recruitPanel.Refresh);
+            }
+
             if (_stealth != null)
             {
-                var stealth = new StealthBar(_style, _stealth);
-                AddPanel(top, stealth, stealth.Refresh);
+                var alerts = new AlertReadouts(_style, _stealth, _gear, _content.FirstHouse);
+                if (_formation != null)
+                {
+                    alerts.UseFormationLabel(_formation);
+                }
+
+                bottom.Add(alerts);
+                _panelRefreshes.Add(alerts.Refresh);
             }
-            column.Add(top);
-            AddPanel(column, new MarkerLegend(_style), null);
-            return column;
+
+            var tray = new CommandTray(CreateCommandRows());
+            VisualElement panel = AddPanel(bottom, tray, tray.Refresh);
+            panel.style.marginRight = -_content.Settings.EdgeMarginPixels;
+            panel.style.borderTopLeftRadius = TrayCornerRadiusPixels;
+            DropToScreenEdge(panel);
+            return bottom;
+        }
+
+        private List<CommandRow> CreateCommandRows()
+        {
+            var rows = new List<CommandRow>();
+            if (_stealth != null)
+            {
+                rows.Add(new WeaponCommands(_style, _gear, _stealth, _content.FirstHouse));
+                rows.Add(new PostureCommands(_style, _stealth));
+                rows.Add(new SupplyCommands(_style, _gear, _stealth, _content.FirstHouse));
+            }
+
+            rows.Add(new StanceCommands(_style, _content.StanceMenu, () => HasUseForStances));
+            return rows;
+        }
+
+        // Cancels the frame's margin, so the corner panels grow out of the bottom of the screen.
+        private void DropToScreenEdge(VisualElement panel)
+        {
+            panel.style.marginBottom = -_content.Settings.EdgeMarginPixels;
         }
 
         private VisualElement BuildRightColumn()
@@ -266,31 +412,26 @@ namespace Stilargo.UI.Hud
             VisualElement top = CreateBox(FlexDirection.Column);
             if (_gear != null)
             {
-                var gear = new GearPanel(_style, _gear, _stealth);
-                AddPanel(top, gear, gear.Refresh);
+                var handoff = new HandoffPanel(_style, _gear);
+                AddPanel(top, handoff, handoff.Refresh);
             }
 
             if (_content.BuildingReport != null)
             {
                 var buildingPanel = new BuildingPanel(_style, _content.FortifyMenu, _content.BuildingReport);
-                AddPanel(top, buildingPanel, buildingPanel.Refresh);
+                AddTownPanel(top, buildingPanel, buildingPanel.Refresh);
             }
 
-            var fortifyPanel = new FortifyPanel(_style, _content.FortifyMenu);
+            var fortifyPanel = new FortifyPanel(_style, _content.FortifyMenu, _content.FirstHouse);
             AddPanel(top, fortifyPanel, fortifyPanel.Refresh);
             if (_content.TrainingMenu != null)
             {
                 var trainingPanel = new TrainingPanel(_style, _content.TrainingMenu);
-                AddPanel(top, trainingPanel, trainingPanel.Refresh);
+                AddTownPanel(top, trainingPanel, trainingPanel.Refresh);
             }
 
             column.Add(top);
-            if (_content.RecruitMenu != null)
-            {
-                var recruitPanel = new RecruitPanel(_style, _content.RecruitMenu);
-                AddPanel(column, recruitPanel, recruitPanel.Refresh);
-            }
-
+            column.Add(BuildRightBottom());
             return column;
         }
 
@@ -322,6 +463,15 @@ namespace Stilargo.UI.Hud
             box.pickingMode = PickingMode.Ignore;
             box.style.flexDirection = direction;
             return box;
+        }
+
+        // Panels show and hide themselves, so the phase switches a wrapper around them instead.
+        private VisualElement AddTownPanel(VisualElement parent, VisualElement content, Action refresh)
+        {
+            VisualElement wrapper = CreateBox(FlexDirection.Column);
+            parent.Add(wrapper);
+            _townPanels.Add(wrapper);
+            return AddPanel(wrapper, content, refresh);
         }
 
         private VisualElement AddPanel(VisualElement parent, VisualElement content, Action refresh)

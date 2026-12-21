@@ -1,6 +1,7 @@
 using System;
 using Stilargo.Core.Input;
 using Stilargo.Core.Selection;
+using Stilargo.Gameplay.Interiors;
 using UnityEngine;
 
 namespace Stilargo.Gameplay.Selection
@@ -35,7 +36,16 @@ namespace Stilargo.Gameplay.Selection
         /// <summary>The highlight shader; null until <see cref="WithLook"/> is called.</summary>
         public Shader Shader { get; private set; }
 
+        /// <summary>The start house's doors and containers; null in a match without the opening.</summary>
+        public HouseInteractions Interactions { get; private set; }
+
         public bool IsComplete => Picker != null && Settings != null && Shader != null;
+
+        public PointerHighlightSetup WithInteractions(HouseInteractions interactions)
+        {
+            Interactions = interactions ?? throw new ArgumentNullException(nameof(interactions));
+            return this;
+        }
 
         public PointerHighlightSetup WithLook(HoverPicker picker, HighlightSettings settings, Shader shader)
         {

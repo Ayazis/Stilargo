@@ -69,6 +69,7 @@ namespace Stilargo.Gameplay.Composition
         private StartHouseCutaway _startHouseCutaway;
         private CombatRoster _roster;
         private GearSettings _gear;
+        private LineOfFireFilter _lineOfFire;
         private float _corpseSeconds;
         private float _playerMoveSpeed;
         private float _playerJogSpeed;
@@ -87,6 +88,8 @@ namespace Stilargo.Gameplay.Composition
         private TeamShelters _enemyShelters;
         private GunfireHearing _hearing;
         private DoorsOnTheWay _doorsOnTheWay;
+        private DoorMenu _doorMenu;
+        private (int floor, int room)? _guardedRoom;
         private readonly Dictionary<ISelectable, ICasualtyCarrier> _carrierByUnit = new Dictionary<ISelectable, ICasualtyCarrier>();
 
         public SelectionController SelectionController => _selectionController;
@@ -103,6 +106,12 @@ namespace Stilargo.Gameplay.Composition
         public DoorActions DoorActions { get; private set; }
 
         public WalkableInterior OpeningInterior { get; private set; }
+
+        /// <summary>What the player can do in the start house's rooms; null without the opening.</summary>
+        public RoomSearchMenu RoomSearchMenu { get; private set; }
+
+        /// <summary>The start house's doors and containers as things to point at and click; null without the opening.</summary>
+        public HouseInteractions HouseInteractions { get; private set; }
 
         public UnityEngine.Camera Camera => _camera;
 
@@ -212,6 +221,9 @@ namespace Stilargo.Gameplay.Composition
             return enemy;
         }
 
+        /// <summary>The words for the formation a group moves in.</summary>
+        public FormationLabelView FormationLabel => _formationLabelView;
+
         public override void Install(GameContext context)
         {
             if (context == null)
@@ -250,6 +262,7 @@ namespace Stilargo.Gameplay.Composition
             _vision = context.Config.Vision;
             _stealth = combat.Stealth;
             _gear = context.Config.AiVsAi.IsEnabled ? null : combat.Gear;
+            _lineOfFire = new LineOfFireFilter(new FogSightLine(_world.VisibilityGrid, VisionSettings.DefaultEyeHeightMetres));
             OpenDoorsOnTheWay();
             foreach (SelectableUnit unit in _units)
             {
@@ -282,6 +295,7 @@ namespace Stilargo.Gameplay.Composition
             roster.AttachSelection(_selectionController.Selection);
             _selectionBoxView.Construct(_selectionController.Drag);
             _moveOrderController.Construct(context.PlayerInput, _camera, _selectionController.Selection);
+            gameObject.AddComponent<OrderMarkerView>().Construct(_moveOrderController);
             _formationLabelView.Construct(_moveOrderController);
 
             SelectionStance = new SelectionStance(stances, roster.CombatByUnit);
@@ -290,10 +304,19 @@ namespace Stilargo.Gameplay.Composition
             InstallRoomSearch(context.Config);
             StealthOrders = new StealthOrders(_selectionController.Selection, roster.CombatByUnit, _stealth);
             StealthOrders.Watch(Mutants, LiveMutants, _world.VisibilityGrid);
+            _stanceController.UsePostures(StealthOrders);
             GearMenu = new GearMenu(_selectionController.Selection, roster.CombatByUnit, roster.VitalsByUnit)
                 .WithTeam(roster.SoldierByUnit, (from, to) => _world.VisibilityGrid.HasLineOfSight(from, to, VisionSettings.DefaultEyeHeightMetres))
                 .WithShelters(_playerShelters, _world.Wallet);
             _moveOrderController.AddHandler(StealthOrders);
+            if (HouseInteractions != null)
+            {
+                _moveOrderController.AddHandler(HouseInteractions);
+                _selectionController.UseClickHandler(HouseInteractions);
+                PeekController peeking = gameObject.AddComponent<PeekController>();
+                peeking.Construct(context.PlayerInput, _cameraRig, _doorMenu);
+                peeking.UsePointer(HouseInteractions);
+            }
         }
 
         /// <summary>A fresh, unconstructed mutant body (a rival soldier copy wearing the mutant look) at <paramref name="position"/>.</summary>
@@ -327,7 +350,7 @@ namespace Stilargo.Gameplay.Composition
 
             if (_startHouseCutaway != null)
             {
-                Mutants.GuardHouse(_world.StartHouse);
+                _guardedRoom = Mutants.GuardHouse(_world.StartHouse);
             }
         }
 
@@ -408,6 +431,7 @@ namespace Stilargo.Gameplay.Composition
             CombatUnit combatUnit = ComponentOf<CombatUnit>(unit);
             combatUnit.SetJogSpeedMultiplier(_playerJogSpeed / _playerMoveSpeed);
             roster.AddPlayerUnit(unit, combatUnit, ChildComponentOf<HitEffectView>(unit));
+            combatUnit.Combat.UseTargetFilter(_lineOfFire);
             if (_doorsOnTheWay != null)
             {
                 unit.UseWayOpener(_doorsOnTheWay);
@@ -439,6 +463,7 @@ namespace Stilargo.Gameplay.Composition
                 _roster.TickFirstAid();
                 StealthOrders.Tick(Time.deltaTime);
                 DoorActions?.Tick(Time.deltaTime);
+                _world.Doors?.Tick(Time.deltaTime);
             }
         }
 
@@ -449,6 +474,7 @@ namespace Stilargo.Gameplay.Composition
             autonomous.Construct();
             roster.AddEnemyUnit(enemy, ChildComponentOf<HitEffectView>(enemy), autonomous.Orders);
             enemy.EnableHitReactions(RivalReactionCooldown);
+            enemy.Combat.UseTargetFilter(_lineOfFire);
             enemy.Combat.Fired += _ => _hearing.HearShot(enemy.Position);
             enemy.Combat.Missed += _ => _hearing.HearShot(enemy.Position);
             Animate(enemy);
@@ -567,6 +593,7 @@ namespace Stilargo.Gameplay.Composition
                 _startHouseCutaway.Watch(roster.PlayerUnits);
                 System.Numerics.Vector3 start = roster.PlayerUnits[0].Position;
                 _world.VisibilityGrid.Interior.StartInRoom(new WorldPoint(start.X, start.Y, start.Z));
+                gameObject.AddComponent<StartFogLog>().Construct(_world.FogOverlay, _units[0].transform, _cameraRig);
             }
         }
 
@@ -580,18 +607,59 @@ namespace Stilargo.Gameplay.Composition
             OpeningInterior = new WalkableInterior(_world.StartHouse.Layout, config.Interiors.FloorNames);
             HouseSearch = new HouseSearch(config.Capture, new SystemRandomSource())
                 .Stock(OpeningInterior, config.StartHouse, (cell, level) => WorldVectorConversion.ToNumerics(_world.StartHouse.Frame.CellCentre(cell, level)))
-                .WithSupplies(_gear)
-                .WithPlanks(config.Doors)
-                .Watch(_roster.CombatByUnit, OccupiedRoom, _world.Wallet);
+                .WithSupplies()
+                .WithPlanks(config.Doors);
+            PlaceWoodPile(config);
+            HouseSearch.Watch(_roster.CombatByUnit, OccupiedRoom, _world.Wallet);
             HouseSearch.NoiseMade += Mutants.MakeNoise;
             var doorways = new DoorwayOccupancy(new[] { _roster.PlayerUnits, _roster.EnemyUnits, LiveMutants });
             DoorActions = new DoorActions(_world.Doors, _roster.CombatByUnit).WithDoorwayCheck(doorways.IsOccupied);
             DoorActions.NoiseMade += Mutants.MakeNoise;
-            ShowSearching(config);
+            InstallHouseInteractions(config, ShowSearching(config));
             _selectionController.Selection.Replace(new[] { _units[0] });
         }
 
-        private void ShowSearching(GameConfig config)
+        // The guarded room holds a pile of planks, so fortifying the front door is possible early.
+        private void PlaceWoodPile(GameConfig config)
+        {
+            if (_guardedRoom.HasValue)
+            {
+                HouseSearch.WithWoodPile(_guardedRoom.Value.floor, _guardedRoom.Value.room, config.Doors.WoodPilePlanks);
+                return;
+            }
+
+            var rooms = new HousePatrols(_world.StartHouse, config.Mutants.HousePatrolMetres, new SystemRandomSource());
+            if (rooms.TryChooseRoute(out var route))
+            {
+                HouseSearch.WithWoodPile(route.floor, route.room, config.Doors.WoodPilePlanks);
+            }
+        }
+
+        private void InstallHouseInteractions(GameConfig config, SearchViews views)
+        {
+            StartHouse house = _world.StartHouse;
+            UnitSelection selection = _selectionController.Selection;
+            RoomSearchMenu = new RoomSearchMenu(selection, HouseSearch)
+                .WithDirections(OpeningInterior, (cell, level) => WorldVectorConversion.ToNumerics(house.Frame.CellCentre(cell, level)))
+                .WithSight(point => house.ViewedFloor == house.Frame.FloorOf(WorldVectorConversion.ToUnity(point)) && IsInSight(point));
+            var peeking = new DoorPeeking(DoorActions, config.Doors, _world.VisibilityGrid);
+            _startHouseCutaway.WatchPeeking(peeking);
+            _doorMenu = new DoorMenu(selection, _world.Doors, DoorActions)
+                .WithSight(door => door.Floor == Math.Max(0, house.ViewedFloor) && door.Spot.IsSeen(IsInSight))
+                .WithPeeking(peeking);
+            IReadOnlyList<InteractionSpot> spots = new InteractionSpots(house, config.StartHouseLook)
+                .AddDoors(_doorMenu)
+                .AddContainers(RoomSearchMenu, HouseSearch, views)
+                .All;
+            HouseInteractions = new HouseInteractions(spots, config.Highlight.PointerPaddingMetres);
+        }
+
+        private bool IsInSight(System.Numerics.Vector3 point)
+        {
+            return _world.VisibilityGrid.IsVisible(new WorldPoint(point.X, point.Y, point.Z));
+        }
+
+        private SearchViews ShowSearching(GameConfig config)
         {
             SearchViews views = new SearchViews(_world.StartHouse, _world.City.Furniture, config.StartHouse, config.StartHouseLook)
                 .Watch(HouseSearch);
@@ -604,6 +672,8 @@ namespace Stilargo.Gameplay.Composition
             {
                 views.ShowAllOpen();
             }
+
+            return views;
         }
 
         // So a tour file can aim its shots at the furniture.

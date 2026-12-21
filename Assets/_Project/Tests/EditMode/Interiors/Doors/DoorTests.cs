@@ -1,7 +1,9 @@
 using System;
+using System.Linq;
 using NUnit.Framework;
 using Stilargo.Core.City;
 using Stilargo.Core.Fog;
+using Stilargo.Core.Interiors;
 using Stilargo.Core.Interiors.Doors;
 using Stilargo.Core.Interiors.Layout;
 
@@ -9,7 +11,7 @@ namespace Stilargo.Tests.EditMode.Interiors.Doors
 {
     public sealed class DoorTests
     {
-        private static readonly DoorSettings Settings = new DoorSettings().WithStrength(40f, 100f).WithBarricading(2, 8f, 4f);
+        private static readonly DoorSettings Settings = new DoorSettings().WithStrength(40f, 100f).WithBarricading(2, 8f, 4f).WithBarricadesBreaking(true);
 
         [Test]
         public void OutsideDoorsStartAsConfiguredAndInsideDoorsStartOpen()
@@ -40,6 +42,46 @@ namespace Stilargo.Tests.EditMode.Interiors.Doors
 
             inside.TryOpen();
             Assert.IsTrue(sight.IsClear(west, east));
+        }
+
+        [Test]
+        public void NoiseBetweenStoreysPassesOnlyWhereTheDoorsOnBothStoreysAreOpen()
+        {
+            var kind = new RoomKind("Room", "Room");
+            var area = new GridRect(new GridPosition(0, 0), 8, 6);
+            var rooms = new[]
+            {
+                new LayoutRoom(new GridRect(new GridPosition(0, 0), 4, 6), kind),
+                new LayoutRoom(new GridRect(new GridPosition(4, 0), 4, 6), kind)
+            };
+            WallPiece GroundDoor() => DoorTestKit.InsideDoorway;
+            var upperDoor = new WallPiece(new WallLine(new GridPosition(4, 2), 1, WallAxis.AlongY), WallPieceKind.Door);
+            FloorLayout Storey(int index, WallPiece door, params WallPiece[] extra) => new FloorLayout(index, area, rooms).WithWalls(
+                new[]
+                {
+                    new WallPiece(new WallLine(new GridPosition(4, 0), 2, WallAxis.AlongY), WallPieceKind.Solid),
+                    door,
+                    new WallPiece(new WallLine(new GridPosition(4, 3), 3, WallAxis.AlongY), WallPieceKind.Solid)
+                }.Concat(extra).ToList());
+            var layout = new InteriorLayout(
+                new[] { Storey(0, GroundDoor(), DoorTestKit.FrontDoorway), Storey(1, upperDoor) },
+                DoorTestKit.FrontDoorway,
+                rooms[0]);
+            var doors = new HouseDoors(layout, new DoorSettings(), (doorway, floor) => new DoorSpot(System.Numerics.Vector3.Zero, System.Numerics.Vector3.UnitX));
+            var sight = new InteriorSight(layout, new StartHouseSettings().WithGrid(1f, 3.5f), new WorldPoint(0f, 0f)).WithDoors(doors);
+            var upstairs = new WorldPoint(2.5f, 3.5f, 2.5f);
+            var downstairs = new WorldPoint(5.5f, 0f, 2.5f);
+            Door ground = doors.All.Single(door => door.Doorway == DoorTestKit.InsideDoorway);
+            Door upper = doors.All.Single(door => door.Doorway == upperDoor);
+
+            Assert.IsFalse(sight.IsClear(upstairs, downstairs), "Sight does not pass through a floor.");
+            Assert.IsTrue(sight.IsAudible(upstairs, downstairs));
+
+            upper.TryClose();
+            Assert.IsFalse(sight.IsAudible(upstairs, downstairs));
+            upper.TryOpen();
+            ground.TryClose();
+            Assert.IsFalse(sight.IsAudible(upstairs, downstairs));
         }
 
         [Test]
@@ -79,6 +121,21 @@ namespace Stilargo.Tests.EditMode.Interiors.Doors
             front.Bash(120f);
             Assert.IsFalse(front.IsBarricaded);
             Assert.AreEqual(20f, front.Health, 1e-4f, "What the barricade can't hold lands on the door.");
+        }
+
+        [Test]
+        public void ABarricadeThatCannotBreakTakesNoDamageAndNeitherDoesTheDoor()
+        {
+            Door front = DoorTestKit.Front(DoorTestKit.Doors(new DoorSettings().WithStrength(40f, 100f)));
+            front.Barricade();
+
+            front.Bash(10000f);
+
+            Assert.IsTrue(front.IsImpenetrable);
+            Assert.IsTrue(front.IsBarricaded);
+            Assert.AreEqual(1f, front.BarricadeFraction, 1e-4f);
+            Assert.AreEqual(40f, front.Health, 1e-4f);
+            Assert.AreEqual(DoorState.Closed, front.State);
         }
 
         [Test]

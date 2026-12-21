@@ -11,6 +11,7 @@
         "strideMetres": 1.2,
         "mutantStrideMetres": 0.9,
         "hurtCooldownSeconds": 1.2,
+        "attackShoutChance": 0.2,
         "growlMinSeconds": 6,
         "growlMaxSeconds": 18,
         "ambientMinSeconds": 14,
@@ -102,8 +103,8 @@
         },
         {
             "cue": "MutantGrowl",
-            "volume": 0.65,
-            "audibleMetres": 20,
+            "volume": 0.5,
+            "audibleMetres": 15,
             "closeFiles": ["Mutants/growl_01.ogg", "Mutants/growl_02.ogg", "Mutants/growl_03.ogg", "Mutants/growl_04.ogg", "Mutants/growl_05.ogg"]
         },
         {
@@ -114,20 +115,20 @@
         },
         {
             "cue": "MutantAttack",
-            "volume": 0.85,
-            "audibleMetres": 28,
+            "volume": 0.8,
+            "audibleMetres": 25,
             "closeFiles": ["Mutants/attack_01.ogg", "Mutants/attack_02.ogg", "Mutants/attack_03.ogg", "Mutants/attack_04.ogg"]
         },
         {
             "cue": "MutantHurt",
-            "volume": 0.75,
-            "audibleMetres": 25,
+            "volume": 0.45,
+            "audibleMetres": 14,
             "closeFiles": ["Mutants/hurt_01.ogg", "Mutants/hurt_02.ogg", "Mutants/hurt_03.ogg", "Mutants/hurt_04.ogg"]
         },
         {
             "cue": "MutantDeath",
-            "volume": 0.8,
-            "audibleMetres": 28,
+            "volume": 0.5,
+            "audibleMetres": 16,
             "closeFiles": ["Mutants/death_01.ogg", "Mutants/death_02.ogg", "Mutants/death_03.ogg"]
         },
         {

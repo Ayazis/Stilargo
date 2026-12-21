@@ -1,0 +1,118 @@
+using System;
+using Stilargo.Core.Hud;
+using UnityEngine.UIElements;
+
+namespace Stilargo.UI.Hud
+{
+    /// <summary>
+    /// The found knife in the middle of the screen: its picture, what it is and how to take a mutant down silently.
+    /// While open it stops game time and its backdrop swallows clicks, so the player can read in peace.
+    /// </summary>
+    internal sealed class KnifeFoundPopup : VisualElement
+    {
+        private const float SectionGapPixels = 12f;
+        private const float StepNumberWidthPixels = 24f;
+
+        private readonly HudStyle _style;
+        private readonly TimeFreeze _freeze = new TimeFreeze();
+
+        public KnifeFoundPopup(HudStyle style, KnifeFoundNotice notice)
+        {
+            _style = style ?? throw new ArgumentNullException(nameof(style));
+            if (notice == null)
+            {
+                throw new ArgumentNullException(nameof(notice));
+            }
+
+            StyleBackdrop();
+            VisualElement panel = _style.CreatePanel();
+            panel.style.width = _style.Settings.WeaponPopupWidthPixels;
+            HudStyle.SetPadding(panel, SectionGapPixels);
+            panel.Add(CreateIntroduction());
+            panel.Add(CreateTakedown());
+            Button dismiss = _style.CreateButton(KnifeFoundNotice.DismissLabel, notice.Dismiss);
+            dismiss.style.marginTop = SectionGapPixels;
+            dismiss.style.marginRight = 0f;
+            panel.Add(dismiss);
+            Add(panel);
+            notice.OpenChanged += OnOpenChanged;
+            HudStyle.SetVisible(this, notice.IsOpen);
+        }
+
+        private void StyleBackdrop()
+        {
+            style.position = Position.Absolute;
+            style.left = 0;
+            style.right = 0;
+            style.top = 0;
+            style.bottom = 0;
+            style.alignItems = Align.Center;
+            style.justifyContent = Justify.Center;
+            style.backgroundColor = HudStyle.ToColor(_style.Settings.Palette.Backdrop);
+        }
+
+        private VisualElement CreateIntroduction()
+        {
+            VisualElement row = HudStyle.CreateRow();
+            row.Add(CreatePicture());
+            var text = new VisualElement { pickingMode = PickingMode.Ignore };
+            text.style.flexGrow = 1f;
+            text.style.flexBasis = 0f;
+            text.style.marginLeft = SectionGapPixels;
+            text.style.justifyContent = Justify.Center;
+            text.Add(_style.CreateResultLabel(KnifeFoundNotice.Title));
+            text.Add(_style.CreateLabel(KnifeFoundNotice.Description));
+            row.Add(text);
+            return row;
+        }
+
+        private VisualElement CreatePicture()
+        {
+            float size = _style.Settings.WeaponPopupPicturePixels;
+            VisualElement well = _style.CreateWell();
+            well.style.flexShrink = 0f;
+            var picture = new VisualElement { pickingMode = PickingMode.Ignore };
+            picture.style.width = size;
+            picture.style.height = size;
+            picture.style.backgroundImage = _style.Art.LargeWeapon(WeaponPicture.Knife);
+            well.Add(picture);
+            return well;
+        }
+
+        private VisualElement CreateTakedown()
+        {
+            var section = new VisualElement { pickingMode = PickingMode.Ignore };
+            section.style.marginTop = SectionGapPixels;
+            Label title = _style.CreateLabel(KnifeFoundNotice.TakedownTitle);
+            title.style.color = HudStyle.ToColor(_style.Settings.Palette.Value);
+            section.Add(title);
+            for (int index = 0; index < KnifeFoundNotice.TakedownSteps.Count; index++)
+            {
+                section.Add(CreateStep(index + 1, KnifeFoundNotice.TakedownSteps[index]));
+            }
+
+            section.Add(_style.CreateSmallLabel(KnifeFoundNotice.TakedownWarning));
+            return section;
+        }
+
+        private VisualElement CreateStep(int number, string text)
+        {
+            VisualElement row = HudStyle.CreateRow();
+            Label marker = _style.CreateLabel($"{number}.");
+            marker.style.width = StepNumberWidthPixels;
+            marker.style.flexShrink = 0f;
+            Label step = _style.CreateLabel(text);
+            step.style.flexGrow = 1f;
+            step.style.flexBasis = 0f;
+            row.Add(marker);
+            row.Add(step);
+            return row;
+        }
+
+        private void OnOpenChanged(bool isOpen)
+        {
+            HudStyle.SetVisible(this, isOpen);
+            _freeze.SetFrozen(isOpen);
+        }
+    }
+}

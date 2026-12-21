@@ -6,6 +6,7 @@ namespace Stilargo.Core.Selection
         None,
         OwnUnit,
         Building,
+        Interaction,
         Enemy
     }
 }

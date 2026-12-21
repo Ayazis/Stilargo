@@ -1,5 +1,6 @@
 using System;
 using Stilargo.Core.Fog;
+using Stilargo.Gameplay.Units;
 using UnityEngine;
 
 namespace Stilargo.Gameplay.Fog
@@ -47,7 +48,8 @@ namespace Stilargo.Gameplay.Fog
             }
 
             _transform = transform;
-            _renderers = GetComponentsInChildren<Renderer>(true);
+            // The hidden ground ring must stay hidden, so the fog never switches it back on.
+            _renderers = Array.FindAll(GetComponentsInChildren<Renderer>(true), renderer => !GroundRing.IsRing(renderer));
         }
 
         private void OnEnable()

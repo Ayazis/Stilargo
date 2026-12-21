@@ -75,6 +75,14 @@ namespace Stilargo.Core.Mutants
             }
         }
 
+        public void HearLoud(Vector3 position, Vector3 source, float radiusMetres)
+        {
+            if (!IsChasing && Senses.CanHearLoud(position, source, radiusMetres))
+            {
+                Investigate(source);
+            }
+        }
+
         /// <summary>
         /// Holds the search on <paramref name="point"/> while something keeps the mutant busy there, e.g. bashing a
         /// shut door towards it; its own noise must not move the search to the door.

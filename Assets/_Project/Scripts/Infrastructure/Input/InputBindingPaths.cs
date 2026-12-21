@@ -22,9 +22,15 @@ namespace Stilargo.Infrastructure.Input
         public const string KeyRightArrow = "<Keyboard>/rightArrow";
         public const string KeyLeftShift = "<Keyboard>/leftShift";
         public const string KeyRightShift = "<Keyboard>/rightShift";
+        public const string KeyLeftCtrl = "<Keyboard>/leftCtrl";
+        public const string KeyRightCtrl = "<Keyboard>/rightCtrl";
+        public const string Key1 = "<Keyboard>/1";
+        public const string Key2 = "<Keyboard>/2";
+        public const string Key3 = "<Keyboard>/3";
         public const string KeyF = "<Keyboard>/f";
         public const string KeyZ = "<Keyboard>/z";
         public const string KeyX = "<Keyboard>/x";
+        public const string KeyV = "<Keyboard>/v";
         public const string KeyC = "<Keyboard>/c";
         public const string KeyQ = "<Keyboard>/q";
         public const string KeyE = "<Keyboard>/e";

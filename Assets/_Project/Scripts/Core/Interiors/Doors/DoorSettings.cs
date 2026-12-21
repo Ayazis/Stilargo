@@ -21,15 +21,33 @@ namespace Stilargo.Core.Interiors.Doors
         public const float DefaultBarricadeNoiseMetres = 12f;
         public const float DefaultPlankChancePerChest = 0.5f;
         public const float DefaultDamagedLookBelowHealthShare = 0.5f;
+        public const int DefaultWoodPilePlanks = 3;
+        public const float DefaultEntranceCloseDelaySeconds = 1.5f;
+        public const float DefaultPeekRangeMetres = 12f;
+        public const float DefaultPeekViewAngleDegrees = 100f;
+        public const float DefaultPeekMaxTurnDegrees = 40f;
+        public const float DefaultPeekTurnDegreesPerSecond = 90f;
+
+        private const float HalfTurnDegrees = 180f;
+        private const float QuarterTurnDegrees = 90f;
 
         /// <summary>How outside doors stand when the match starts; inside doors always start open.</summary>
         public DoorState OutsideDoorsStart { get; private set; } = DoorState.Closed;
+
+        /// <summary>
+        /// Seconds after the match starts that the front door swings shut behind the arriving soldiers; 0 starts it shut.
+        /// Only matters when outside doors start closed.
+        /// </summary>
+        public float EntranceCloseDelaySeconds { get; private set; } = DefaultEntranceCloseDelaySeconds;
 
         /// <summary>Damage a closed door takes before it breaks and stays open for good.</summary>
         public float DoorHitPoints { get; private set; } = DefaultDoorHitPoints;
 
         /// <summary>Damage a barricade absorbs before the door behind it takes any.</summary>
         public float BarricadeHitPoints { get; private set; } = DefaultBarricadeHitPoints;
+
+        /// <summary>When false (the default) a barricade holds against mutants for good; they can't hurt it or the door behind it.</summary>
+        public bool BarricadesCanBreak { get; private set; }
 
         public float BashDamagePerSecond { get; private set; } = DefaultBashDamagePerSecond;
 
@@ -61,8 +79,48 @@ namespace Stilargo.Core.Interiors.Doors
         /// <summary>Chance that a low chest holds a plank instead of a bottle; the house always holds one barricade's worth.</summary>
         public float PlankChancePerChest { get; private set; } = DefaultPlankChancePerChest;
 
+        /// <summary>Planks in the wood pile of the room the first mutant guards.</summary>
+        public int WoodPilePlanks { get; private set; } = DefaultWoodPilePlanks;
+
         /// <summary>Below this share of its health a door shows its damaged leaf.</summary>
         public float DamagedLookBelowHealthShare { get; private set; } = DefaultDamagedLookBelowHealthShare;
+
+        /// <summary>How far a soldier sees past a shut door while peeking.</summary>
+        public float PeekRangeMetres { get; private set; } = DefaultPeekRangeMetres;
+
+        /// <summary>Full width of the view while peeking.</summary>
+        public float PeekViewAngleDegrees { get; private set; } = DefaultPeekViewAngleDegrees;
+
+        /// <summary>How far the player can turn the peek to either side of straight ahead.</summary>
+        public float PeekMaxTurnDegrees { get; private set; } = DefaultPeekMaxTurnDegrees;
+
+        public float PeekTurnDegreesPerSecond { get; private set; } = DefaultPeekTurnDegreesPerSecond;
+
+        public DoorSettings WithPeek(float rangeMetres, float viewAngleDegrees)
+        {
+            PeekRangeMetres = Positive(rangeMetres, nameof(rangeMetres));
+            PeekViewAngleDegrees = Positive(viewAngleDegrees, nameof(viewAngleDegrees)) <= HalfTurnDegrees
+                ? viewAngleDegrees
+                : throw new ArgumentOutOfRangeException(nameof(viewAngleDegrees), viewAngleDegrees, "Must be at most 180.");
+            return this;
+        }
+
+        public DoorSettings WithPeekTurning(float maxTurnDegrees, float degreesPerSecond)
+        {
+            PeekMaxTurnDegrees = maxTurnDegrees >= 0f && maxTurnDegrees <= QuarterTurnDegrees
+                ? maxTurnDegrees
+                : throw new ArgumentOutOfRangeException(nameof(maxTurnDegrees), maxTurnDegrees, "Must be between 0 and 90.");
+            PeekTurnDegreesPerSecond = Positive(degreesPerSecond, nameof(degreesPerSecond));
+            return this;
+        }
+
+        public DoorSettings WithEntranceCloseDelay(float seconds)
+        {
+            EntranceCloseDelaySeconds = seconds >= 0f && !float.IsInfinity(seconds)
+                ? seconds
+                : throw new ArgumentOutOfRangeException(nameof(seconds), seconds, "Must be zero or positive.");
+            return this;
+        }
 
         public DoorSettings WithDamagedLook(float belowHealthShare)
         {
@@ -90,6 +148,12 @@ namespace Stilargo.Core.Interiors.Doors
         {
             DoorHitPoints = Positive(doorHitPoints, nameof(doorHitPoints));
             BarricadeHitPoints = Positive(barricadeHitPoints, nameof(barricadeHitPoints));
+            return this;
+        }
+
+        public DoorSettings WithBarricadesBreaking(bool canBreak)
+        {
+            BarricadesCanBreak = canBreak;
             return this;
         }
 
@@ -132,6 +196,12 @@ namespace Stilargo.Core.Interiors.Doors
         public DoorSettings WithBarricadeNoise(float radiusMetres)
         {
             BarricadeNoiseMetres = Positive(radiusMetres, nameof(radiusMetres));
+            return this;
+        }
+
+        public DoorSettings WithWoodPile(int planks)
+        {
+            WoodPilePlanks = planks > 0 ? planks : throw new ArgumentOutOfRangeException(nameof(planks), planks, "Must be positive.");
             return this;
         }
 

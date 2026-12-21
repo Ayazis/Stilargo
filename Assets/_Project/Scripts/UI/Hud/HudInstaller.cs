@@ -1,12 +1,11 @@
 using System;
+using System.Linq;
 using Stilargo.Core.Fortification;
-using Stilargo.Core.Fog;
 using Stilargo.Core.Hud;
 using Stilargo.Core.Performance;
 using Stilargo.Gameplay.Audio;
 using Stilargo.Gameplay.Composition;
 using Stilargo.Gameplay.Fortification;
-using Stilargo.Gameplay.Interiors;
 using Stilargo.Gameplay.Units;
 using Stilargo.Gameplay.World;
 using UnityEngine;
@@ -75,43 +74,38 @@ namespace Stilargo.UI.Hud
                 .WithCarryMenu(new CarryMenu(_combat.SelectionController.Selection, _combat.CarrierByUnit))
                 .WithLevelUpNotices(new LevelUpNotices(_combat.SkillProgression, Team.Blue, context.Config.Experience))
                 .WithOptions(CreateOptions(context));
-            if (_combat.HouseSearch != null)
+            if (_combat.HouseInteractions != null)
             {
-                var roomSearch = new RoomSearchMenu(_combat.SelectionController.Selection, _combat.HouseSearch)
-                    .WithDirections(_combat.OpeningInterior, (cell, level) => _world.StartHouse.Frame.CellCentre(cell, level).ToNumerics())
-                    .WithSight(point => _world.StartHouse.ViewedFloor == _world.StartHouse.Frame.FloorOf(point.ToUnity())
-                        && _world.VisibilityGrid.IsVisible(new WorldPoint(point.X, point.Y, point.Z)));
-                content = content.WithRoomSearch(roomSearch);
-            }
-
-            if (_combat.DoorActions != null)
-            {
-                StartHouse house = _world.StartHouse;
-                var doors = new DoorMenu(_combat.SelectionController.Selection, _world.Doors, _combat.DoorActions)
-                    .WithSight(door => door.Floor == Math.Max(0, house.ViewedFloor)
-                        && _world.VisibilityGrid.IsVisible(new WorldPoint(door.Spot.Centre.X, door.Spot.Centre.Y, door.Spot.Centre.Z)));
-                content = content.WithDoorMenu(doors);
+                content = content.WithRoomSearch(_combat.RoomSearchMenu)
+                    .WithKnifeFoundNotice(new KnifeFoundNotice(_combat.HouseSearch));
+                if (context.Config.Hud.HidesTownInFirstHouse)
+                {
+                    content = content.WithFirstHouse(CreateFirstHousePhase());
+                }
             }
 
             var pauseMenu = new PauseMenu(_world.Wallet, new ApplicationQuitter());
             _view.UseStealthOrders(_combat.StealthOrders, _combat.GearMenu);
+            _view.UseFormationLabel(_combat.FormationLabel);
             _view.Construct(content, context.PlayerInput, pauseMenu);
             _view.ShowHealthBars(_combat.HealthBars, _combat.Camera);
-            if (content.RoomSearchMenu != null)
+            if (_combat.HouseInteractions != null)
             {
-                _view.ShowRoomSearch(_combat.Camera, context.Config.StartHouseLook);
+                _view.ShowInteractions(_combat.HouseInteractions, _combat.Camera);
             }
 
-            if (content.DoorMenu != null)
-            {
-                _view.ShowDoors(_combat.Camera);
-            }
             _view.UseClickSound(_audio.Sounds);
             _combat.SelectionController.UseUiPointerBlocker(_view);
             ShowFrameRate(context.Config.Performance);
         }
 
-        // Added at runtime so the counter needs no scene change.
+        private FirstHousePhase CreateFirstHousePhase()
+        {
+            return new FirstHousePhase(
+                () => _combat.LivePlayerUnits.All(soldier => _combat.IsIndoors(soldier.Position.ToUnity())),
+                () => _fortification.FortifyMenu.IsClaimed);
+        }
+
         private void ShowFrameRate(PerformanceSettings settings)
         {
             if (!settings.IsFrameRateShown)
@@ -119,7 +113,7 @@ namespace Stilargo.UI.Hud
                 return;
             }
 
-            gameObject.AddComponent<FrameRateOverlay>().Construct(new FrameRateMeter(settings));
+            _view.ShowFrameRate(new FrameRateMeter(settings));
         }
 
         private GameOptions CreateOptions(GameContext context)

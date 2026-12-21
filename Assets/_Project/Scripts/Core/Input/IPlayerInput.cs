@@ -51,6 +51,15 @@ namespace Stilargo.Core.Input
         /// <summary>True on the frame the player asks for the Hold stance.</summary>
         bool WasHoldStancePressedThisFrame { get; }
 
+        /// <summary>True on the frame the player toggles crouching.</summary>
+        bool WasCrouchTogglePressedThisFrame { get; }
+
+        /// <summary>True on the frame the player toggles going prone.</summary>
+        bool WasProneTogglePressedThisFrame { get; }
+
+        /// <summary>True on the frame the player starts or stops peeking past a door.</summary>
+        bool WasPeekPressedThisFrame { get; }
+
         /// <summary>True on the frame the player asks to open or close the pause menu.</summary>
         bool WasPauseMenuPressedThisFrame { get; }
     }

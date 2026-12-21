@@ -9,11 +9,16 @@ namespace Stilargo.Core.Capture
         public PackItem? Pocket { get; internal set; }
         public bool Knife { get; internal set; }
         public bool Pistol { get; internal set; }
-        public bool HasRemaining => Rounds > 0 || Pocket.HasValue || Knife || Pistol;
+
+        /// <summary>Planks lying loose, e.g. in a wood pile; each takes a pack slot, so a full pack leaves some behind.</summary>
+        public int Planks { get; internal set; }
+
+        public bool HasRemaining => Rounds > 0 || Pocket.HasValue || Knife || Pistol || Planks > 0;
         public bool WasRevisited { get; private set; }
         public bool TookKnife { get; private set; }
         public bool TookPistol { get; private set; }
         public int TookRounds { get; private set; }
+        public int TookPlanks { get; private set; }
         public PackItem? TookPocket { get; private set; }
         private bool _wasVisited;
 
@@ -42,6 +47,13 @@ namespace Stilargo.Core.Capture
 
             TookRounds = gear.StoreRounds(Rounds);
             Rounds -= TookRounds;
+            TookPlanks = 0;
+            while (Planks > 0 && gear.TryPack(PackItem.Plank))
+            {
+                Planks--;
+                TookPlanks++;
+            }
+
             TookPocket = null;
             if (Pocket.HasValue && gear.TryPack(Pocket.Value))
             {

@@ -9,8 +9,8 @@ namespace Stilargo.Core.Interiors.Doors
 {
     /// <summary>
     /// What a soldier can do with a door. Like a search container, a click out of reach only walks the soldier
-    /// there; the player commits to the noise with a second click. Barricading takes planks, is done from inside and
-    /// takes time, and any move order cancels it.
+    /// there; the player commits to the noise with a second click. Barricading takes planks and time, works from
+    /// either side like everything else, and any move order cancels it.
     /// </summary>
     public sealed class DoorActions
     {
@@ -45,9 +45,9 @@ namespace Stilargo.Core.Interiors.Doors
             return door.Spot.GroundDistanceTo(unit.Position) <= Settings.UseReachMetres;
         }
 
-        public bool IsInside(ISelectable unit, Door door)
+        public int PlanksCarriedBy(ISelectable unit)
         {
-            return door.Spot.SideOf(unit.Position) < 0f;
+            return unit != null && _combat.TryGetValue(unit, out UnitCombat combat) && combat.Gear != null ? combat.Gear.Planks : 0;
         }
 
         public DoorWork WorkOf(ISelectable unit)
@@ -62,12 +62,12 @@ namespace Stilargo.Core.Interiors.Doors
 
         public bool CanBarricade(ISelectable unit, Door door)
         {
-            return IsFree(unit) && door.CanBarricade && IsInside(unit, door) && _combat[unit].Gear.Planks >= Settings.PlanksPerBarricade;
+            return IsFree(unit) && door.CanBarricade && _combat[unit].Gear.Planks >= Settings.PlanksPerBarricade;
         }
 
         public bool CanTearDown(ISelectable unit, Door door)
         {
-            return IsFree(unit) && door.IsBarricaded && IsInside(unit, door);
+            return IsFree(unit) && door.IsBarricaded;
         }
 
         public void Use(ISelectable unit, Door door)
@@ -80,7 +80,7 @@ namespace Stilargo.Core.Interiors.Doors
             bool isChanged = door.IsShut ? door.TryOpen() : door.TryClose();
             if (isChanged)
             {
-                _combat[unit].UseHands(HandAction.Reach, door.Spot.Centre);
+                ReachFor(unit, door);
                 NoiseMade?.Invoke(door.Spot.Centre, Settings.DoorNoiseMetres);
             }
         }
@@ -122,13 +122,20 @@ namespace Stilargo.Core.Interiors.Doors
             }
         }
 
-        private bool IsFree(ISelectable unit)
+        /// <summary>Whether the soldier can use a door at all and isn't busy with a barricade.</summary>
+        public bool IsFree(ISelectable unit)
         {
             return unit != null && _combat.TryGetValue(unit, out UnitCombat combat) && combat.Gear != null && !_work.ContainsKey(unit);
         }
 
-        // Out of reach, the soldier walks to the door on the side it is on, and the click does nothing else.
-        private bool WalkedUp(ISelectable unit, Door door)
+        /// <summary>The gesture of a hand going to the door.</summary>
+        public void ReachFor(ISelectable unit, Door door)
+        {
+            _combat[unit].UseHands(HandAction.Reach, door.Spot.Centre);
+        }
+
+        /// <summary>Out of reach, the soldier walks to the door on the side it is on, and the click does nothing else.</summary>
+        public bool WalkedUp(ISelectable unit, Door door)
         {
             if (InReach(unit, door))
             {

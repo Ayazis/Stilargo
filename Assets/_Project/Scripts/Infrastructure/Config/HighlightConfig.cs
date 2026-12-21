@@ -15,6 +15,7 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private float brightness = HighlightSettings.DefaultBrightness;
         [SerializeField] private float flashSeconds = HighlightSettings.DefaultFlashSeconds;
         [SerializeField] private float flashPeakOpacity = HighlightSettings.DefaultFlashPeakOpacity;
+        [SerializeField] private float pointerPaddingMetres = HighlightSettings.DefaultPointerPaddingMetres;
 
         public static HighlightSettings Load()
         {
@@ -27,7 +28,8 @@ namespace Stilargo.Infrastructure.Config
             {
                 return new HighlightSettings()
                     .WithOutline(outlineWidthPixels, outlineOpacity, brightness)
-                    .WithFlash(flashSeconds, flashPeakOpacity);
+                    .WithFlash(flashSeconds, flashPeakOpacity)
+                    .WithPointerPadding(pointerPaddingMetres);
             }
             catch (ArgumentException exception)
             {

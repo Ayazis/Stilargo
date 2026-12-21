@@ -31,6 +31,9 @@ namespace Stilargo.Infrastructure.Input
         private const string AggressiveStanceActionName = "AggressiveStance";
         private const string DefensiveStanceActionName = "DefensiveStance";
         private const string HoldStanceActionName = "HoldStance";
+        private const string CrouchToggleActionName = "CrouchToggle";
+        private const string ProneToggleActionName = "ProneToggle";
+        private const string PeekActionName = "Peek";
         private const string PauseMenuActionName = "PauseMenu";
 
         private const string Vector2ControlType = "Vector2";
@@ -56,6 +59,9 @@ namespace Stilargo.Infrastructure.Input
         private readonly InputAction _aggressiveStance;
         private readonly InputAction _defensiveStance;
         private readonly InputAction _holdStance;
+        private readonly InputAction _crouchToggle;
+        private readonly InputAction _proneToggle;
+        private readonly InputAction _peek;
         private readonly InputAction _pauseMenu;
         private readonly float _scrollUnitsPerNotch;
         private readonly CameraControlChoice _controls;
@@ -78,9 +84,13 @@ namespace Stilargo.Infrastructure.Input
             _command = _actionMap.AddAction(CommandActionName, InputActionType.Button, InputBindingPaths.MouseRightButton);
             _queueModifier = CreateQueueModifierAction(_actionMap);
             _cycleFormation = _actionMap.AddAction(CycleFormationActionName, InputActionType.Button, InputBindingPaths.KeyF);
-            _aggressiveStance = _actionMap.AddAction(AggressiveStanceActionName, InputActionType.Button, InputBindingPaths.KeyZ);
-            _defensiveStance = _actionMap.AddAction(DefensiveStanceActionName, InputActionType.Button, InputBindingPaths.KeyX);
-            _holdStance = _actionMap.AddAction(HoldStanceActionName, InputActionType.Button, InputBindingPaths.KeyC);
+            _aggressiveStance = _actionMap.AddAction(AggressiveStanceActionName, InputActionType.Button, InputBindingPaths.Key1);
+            _defensiveStance = _actionMap.AddAction(DefensiveStanceActionName, InputActionType.Button, InputBindingPaths.Key2);
+            _holdStance = _actionMap.AddAction(HoldStanceActionName, InputActionType.Button, InputBindingPaths.Key3);
+            _crouchToggle = _actionMap.AddAction(CrouchToggleActionName, InputActionType.Button, InputBindingPaths.KeyLeftCtrl);
+            _crouchToggle.AddBinding(InputBindingPaths.KeyRightCtrl);
+            _proneToggle = _actionMap.AddAction(ProneToggleActionName, InputActionType.Button, InputBindingPaths.KeyZ);
+            _peek = _actionMap.AddAction(PeekActionName, InputActionType.Button, InputBindingPaths.KeyV);
             _pauseMenu = _actionMap.AddAction(PauseMenuActionName, InputActionType.Button, InputBindingPaths.KeyEscape);
             _scrollUnitsPerNotch = ResolveScrollUnitsPerNotch();
         }
@@ -119,6 +129,12 @@ namespace Stilargo.Infrastructure.Input
         public bool WasDefensiveStancePressedThisFrame => _defensiveStance.WasPressedThisFrame();
 
         public bool WasHoldStancePressedThisFrame => _holdStance.WasPressedThisFrame();
+
+        public bool WasCrouchTogglePressedThisFrame => _crouchToggle.WasPressedThisFrame();
+
+        public bool WasProneTogglePressedThisFrame => _proneToggle.WasPressedThisFrame();
+
+        public bool WasPeekPressedThisFrame => _peek.WasPressedThisFrame();
 
         public bool WasPauseMenuPressedThisFrame => _pauseMenu.WasPressedThisFrame();
 

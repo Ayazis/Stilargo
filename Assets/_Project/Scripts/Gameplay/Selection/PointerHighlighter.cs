@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Stilargo.Core.Selection;
+using Stilargo.Gameplay.Interiors;
 using Stilargo.Gameplay.Mutants;
 using UnityEngine;
 using UnityEngine.Rendering.HighDefinition;
@@ -8,7 +9,7 @@ using UnityEngine.Rendering.HighDefinition;
 namespace Stilargo.Gameplay.Selection
 {
     /// <summary>
-    /// Under the pointer, units, enemies and buildings get a white outline and the cursor changes shape; whatever the
+    /// Under the pointer, units, enemies, buildings and usable doors and containers get a white outline and the cursor changes shape; whatever the
     /// player newly selects flashes white for a moment. Nothing is hovered over the HUD or while dragging a box.
     /// </summary>
     public sealed class PointerHighlighter : MonoBehaviour
@@ -99,11 +100,25 @@ namespace Stilargo.Gameplay.Selection
             bool isBoxDragging = controller.Drag.IsActive && controller.Drag.IsBox;
             if (controller.IsPointerOverUi || isBoxDragging)
             {
+                _setup.Interactions?.ClearHover();
                 return HoverTarget.Nothing;
             }
 
             System.Numerics.Vector2 pointer = _setup.Input.PointerScreenPosition;
-            return _setup.Picker.Pick(new Vector2(pointer.X, pointer.Y));
+            var screenPoint = new Vector2(pointer.X, pointer.Y);
+            if (_setup.Interactions != null && _setup.Interactions.Hover(controller.ViewCamera.ScreenPointToRay(screenPoint)))
+            {
+                return TargetOf(_setup.Interactions.Hovered);
+            }
+
+            return _setup.Picker.Pick(screenPoint);
+        }
+
+        // Only what a click would work on lights up; the hint still says why the rest doesn't.
+        private static HoverTarget TargetOf(InteractionSpot spot)
+        {
+            bool isUsable = spot.Interaction.CanClick || spot.Interaction.CanRightClick;
+            return isUsable ? new HoverTarget(spot.Look, HoverKind.Interaction) : HoverTarget.Nothing;
         }
 
         private void CollectDraws(GameObject hovered)

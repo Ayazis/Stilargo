@@ -30,6 +30,9 @@ namespace Stilargo.Core.Capture
         public FurniturePiece Piece { get; }
         public Vector3 Approach { get; internal set; }
         public bool IsPack { get; }
+
+        /// <summary>Loose planks for barricading, lying on the floor instead of in furniture.</summary>
+        public bool IsWoodPile { get; internal set; }
         public bool IsCupboard { get; }
         public bool IsOpen { get; internal set; }
         public bool IsLocked { get; internal set; }

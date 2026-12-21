@@ -21,6 +21,12 @@ namespace Stilargo.Core.Combat
             Current = posture;
         }
 
+        /// <summary>Choosing the posture already held stands up again.</summary>
+        public void Toggle(Posture posture)
+        {
+            Current = Current == posture ? Posture.Standing : posture;
+        }
+
         public float VisibilityMultiplier => Current switch
         {
             Posture.Crouched => _settings.CrouchVisibility,

@@ -74,6 +74,14 @@ namespace Stilargo.Gameplay.Mutants
             }
         }
 
+        public void HearLoud(System.Numerics.Vector3 point, float radiusMetres)
+        {
+            if (_unit != null && _unit.IsAlive)
+            {
+                _mind.HearLoud(_unit.Position, point, radiusMetres);
+            }
+        }
+
         /// <summary>
         /// Makes the mutant shamble while it wanders and run while it chases; its agent must be at the chase speed.
         /// </summary>

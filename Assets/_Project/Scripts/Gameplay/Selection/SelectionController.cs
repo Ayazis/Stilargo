@@ -22,6 +22,7 @@ namespace Stilargo.Gameplay.Selection
         private IReadOnlyList<ISelectable> _units;
         private IScreenProjector _projector;
         private UnitSelection _selection;
+        private IWorldClickHandler _clickHandler;
         private IUiPointerBlocker _uiPointerBlocker = new NoUiPointerBlocker();
 
         public UnitSelection Selection
@@ -69,6 +70,12 @@ namespace Stilargo.Gameplay.Selection
             _uiPointerBlocker = uiPointerBlocker ?? throw new ArgumentNullException(nameof(uiPointerBlocker));
         }
 
+        /// <summary>Asks this first about every click on the world; a click it uses leaves the selection alone.</summary>
+        public void UseClickHandler(IWorldClickHandler clickHandler)
+        {
+            _clickHandler = clickHandler ?? throw new ArgumentNullException(nameof(clickHandler));
+        }
+
         private void Update()
         {
             if (_input == null)
@@ -98,8 +105,17 @@ namespace Stilargo.Gameplay.Selection
             if (_input.WasSelectReleasedThisFrame || !_input.IsSelectHeld)
             {
                 Drag.End();
-                ApplySelection(PickedUnits());
+                if (!IsClickUsed())
+                {
+                    ApplySelection(PickedUnits());
+                }
             }
+        }
+
+        private bool IsClickUsed()
+        {
+            return !Drag.IsBox && _clickHandler != null
+                && _clickHandler.TryHandleClick(_camera.ScreenPointToRay(Drag.CurrentPoint.ToScreenPoint()));
         }
 
         private IReadOnlyList<ISelectable> PickedUnits()

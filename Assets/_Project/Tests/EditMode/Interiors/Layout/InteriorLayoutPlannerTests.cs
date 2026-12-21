@@ -125,13 +125,26 @@ namespace Stilargo.Tests.EditMode.Interiors.Layout
         }
 
         [Test]
-        public void Plan_StartRoom_IsTheGroundRoomFurthestFromTheFrontDoor_WithSpaceToStand()
+        public void Plan_StartRoom_IsTheHallByTheFrontDoor_WithSpaceToStand()
         {
             foreach (InteriorLayout layout in ManyLayouts())
             {
-                Assert.AreSame(layout.Ground.Rooms.Last(), layout.StartRoom);
+                Assert.AreSame(layout.Ground.Rooms.First(), layout.StartRoom);
                 Assert.IsNotEmpty(layout.StartCells());
                 Assert.IsTrue(layout.StartCells().All(cell => layout.StartRoom.Area.Contains(cell) && !layout.Ground.IsBlocked(cell)));
+            }
+        }
+
+        [Test]
+        public void Plan_StartCells_RunNearestTheFrontDoorFirst()
+        {
+            foreach (InteriorLayout layout in ManyLayouts())
+            {
+                GridPosition first = layout.StartCells()[0];
+                double doorX = layout.Entrance.Line.Start.X + (layout.Entrance.Line.Length / 2.0);
+
+                Assert.LessOrEqual(System.Math.Abs(first.X + 0.5 - doorX), layout.Entrance.Line.Length);
+                Assert.LessOrEqual(first.Y, 3, "The first start cell is just inside the front door.");
             }
         }
 

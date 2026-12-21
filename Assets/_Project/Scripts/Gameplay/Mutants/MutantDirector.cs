@@ -4,6 +4,7 @@ using Stilargo.Core.Combat;
 using Stilargo.Core.Combat.Stances;
 using Stilargo.Core.Combat.Targeting;
 using Stilargo.Core.Injuries;
+using Stilargo.Core.Interiors.Layout;
 using Stilargo.Core.Mutants;
 using Stilargo.Gameplay.Animation;
 using Stilargo.Gameplay.City;
@@ -77,23 +78,41 @@ namespace Stilargo.Gameplay.Mutants
 
         public void HearGunshot(System.Numerics.Vector3 point)
         {
-            MakeNoise(point, Settings.GunshotRadiusMetres);
+            foreach (MutantWanderer listener in _listeners)
+            {
+                if (listener != null)
+                {
+                    listener.HearLoud(point, Settings.GunshotRadiusMetres);
+                }
+            }
         }
 
-        /// <summary>One-time sentries. Clearing the house never causes another group to spawn in it.</summary>
-        public void GuardHouse(StartHouse house)
+        /// <summary>
+        /// One-time sentry in a random ground-floor room away from the start room, plus one on every upper floor; returns
+        /// the ground-floor room's floor and index, or null when nobody guards. Clearing the house never causes another
+        /// group to spawn in it.
+        /// </summary>
+        public (int floor, int room)? GuardHouse(StartHouse house)
         {
             if (Settings.HousePatrolMetres <= 0f || Settings.StartGroupCount == 0)
             {
-                return;
+                return null;
             }
 
-            var posts = new HousePatrols(house, Settings.HousePatrolMetres);
-            foreach (var route in posts.Routes())
+            var posts = new HousePatrols(house, Settings.HousePatrolMetres, _random);
+            (int floor, int room)? guarded = null;
+            foreach (FloorLayout floor in house.Layout.Floors)
             {
-                var guard = new MutantWander(Settings, _random, route.home.ToNumerics()).PatrolTo(route.post.ToNumerics());
-                SpawnMutant(route.home, guard);
+                if (posts.TryChooseRoute(floor, out var route))
+                {
+                    var guard = new MutantWander(Settings, _random, route.home.ToNumerics()).PatrolTo(route.post.ToNumerics());
+                    CombatUnit sentry = SpawnMutant(route.home, guard);
+                    sentry.transform.rotation = posts.FacingAwayFromArrival(route.home);
+                    guarded = guarded ?? (route.floor, route.room);
+                }
             }
+
+            return guarded;
         }
 
         private void Update()

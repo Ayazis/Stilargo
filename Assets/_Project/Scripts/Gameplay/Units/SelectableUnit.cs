@@ -56,19 +56,11 @@ namespace Stilargo.Gameplay.Units
         public void Select()
         {
             IsSelected = true;
-            if (_pathView != null)
-            {
-                _pathView.Show();
-            }
         }
 
         public void Deselect()
         {
             IsSelected = false;
-            if (_pathView != null)
-            {
-                _pathView.Hide();
-            }
         }
 
         private void Update()

@@ -14,7 +14,7 @@ namespace Stilargo.Gameplay.Selection
 
         public static HoverTarget Nothing => new HoverTarget(null, HoverKind.None);
 
-        /// <summary>The object whose renderers get the outline; null when <see cref="Kind"/> is none.</summary>
+        /// <summary>The object whose renderers get the outline; null when <see cref="Kind"/> is none or it has no model.</summary>
         public GameObject Look { get; }
 
         public HoverKind Kind { get; }

@@ -1,0 +1,9 @@
+{
+    "warmupSeconds": 8,
+    "settleSeconds": 1,
+    "isFogLifted": false,
+    "isHudHidden": false,
+    "poses": [
+        { "name": "start", "focusEastMetres": 26.5, "focusNorthMetres": 194, "heightMetres": 26, "pitchDegrees": 60 }
+    ]
+}

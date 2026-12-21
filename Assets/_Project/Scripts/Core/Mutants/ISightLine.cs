@@ -6,5 +6,11 @@ namespace Stilargo.Core.Mutants
     public interface ISightLine
     {
         bool IsClear(Vector3 from, Vector3 to);
+
+        /// <summary>
+        /// Whether ordinary noise (footsteps, searching, a door) carries between the points: round shut doors and walls
+        /// like <see cref="IsClear"/>, but also between storeys, since sound follows an open way and not a straight line.
+        /// </summary>
+        bool IsAudible(Vector3 from, Vector3 to);
     }
 }

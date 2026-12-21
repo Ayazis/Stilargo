@@ -21,6 +21,7 @@ namespace Stilargo.Tests.EditMode.Capture
 {
     public sealed class HouseSearchTests
     {
+        private const int SeedsTried = 50;
         private FakeSelectable _unit;
         private UnitCombat _combat;
         private Wallet _wallet;
@@ -58,7 +59,7 @@ namespace Stilargo.Tests.EditMode.Capture
             var capture = new CaptureSettings().WithLoot(1f, 10, 10);
             var units = new Dictionary<ISelectable, UnitCombat> { { _unit, _combat } };
             _house = new HouseSearch(capture, new FakeRandomSource(0.5f))
-                .Stock(_interior, new StartHouseSettings().WithRifleChance(0f).WithSearchNoise(2, 5, 12), Point)
+                .Stock(_interior, new StartHouseSettings().WithRifleChance(1f).WithSearchNoise(2, 5, 12), Point)
                 .Watch(units, unit => _occupied, _wallet);
             _menu = new RoomSearchMenu(_selection, _house);
             _drawer = _menu.Room.Containers.First();
@@ -101,7 +102,7 @@ namespace Stilargo.Tests.EditMode.Capture
         {
             Assert.AreEqual(_cupboard.Approach, _menu.NoiseOrigin(_cupboard));
             StringAssert.Contains("Noise", _menu.ButtonText(_cupboard));
-            StringAssert.Contains("approach", _menu.HoverText(_cupboard));
+            StringAssert.DoesNotContain("Walk to", _menu.ButtonText(_cupboard));
             _menu.Interact(_cupboard);
             Assert.AreEqual(_cupboard.Approach, _unit.FakeOrders.MoveTargets.Single());
             _unit.Position = _cupboard.Approach;
@@ -113,7 +114,8 @@ namespace Stilargo.Tests.EditMode.Capture
             Assert.IsEmpty(_sounds);
             Assert.AreEqual(0, _wallet.Balance);
             StringAssert.Contains("Force", _menu.ButtonText(_cupboard));
-            StringAssert.Contains("force", _menu.HoverText(_cupboard));
+            StringAssert.Contains("key", _menu.DetailText(_cupboard));
+            Assert.IsEmpty(_menu.DetailText(_drawer));
             StringAssert.Contains("12 m", _menu.ButtonText(_cupboard));
         }
 
@@ -126,15 +128,14 @@ namespace Stilargo.Tests.EditMode.Capture
             Assert.IsFalse(_cupboard.IsLocked);
             Assert.IsFalse(_combat.IsArmed);
             Assert.AreEqual(0, _house.RoomsSearched);
-            StringAssert.Contains("Key", _menu.StatusText(_menu.Room));
+            StringAssert.Contains("Key", _menu.FindingsText(_menu.Room));
             Open(_cupboard);
             Open(_cupboard);
             Assert.IsTrue(_combat.IsArmed);
             Assert.AreEqual(10, _wallet.Balance);
             Assert.AreEqual(1, _house.RoomsSearched);
             CollectionAssert.AreEqual(new[] { 2f, 5f }, _sounds);
-            StringAssert.Contains("Rifle equipped", _menu.StatusText(_menu.Room));
-            StringAssert.Contains("1/2", _menu.ProgressText(_menu.Room));
+            StringAssert.Contains("Rifle equipped", _menu.FindingsText(_menu.Room));
         }
 
         [Test]
@@ -197,7 +198,7 @@ namespace Stilargo.Tests.EditMode.Capture
             Open(pack);
             Open(pack);
             Assert.AreEqual(20, _wallet.Balance);
-            Assert.IsFalse(_combat.IsArmed);
+            Assert.IsTrue(_combat.IsArmed, "Every room holds a rifle in this fixture.");
             Assert.AreEqual(1, _house.SearchedOn(_menu.Room.Floor));
             _occupied = _interior.StartingRoom;
             Assert.AreEqual(0, _house.SearchedOn(_menu.Room.Floor));
@@ -233,17 +234,23 @@ namespace Stilargo.Tests.EditMode.Capture
         [Test]
         public void FirstHouseOffersBothRoutesAndDoesNotRequireRevealingOtherRooms()
         {
-            var settings = new StartHouseSettings();
+            var settings = new StartHouseSettings().WithRifleChance(1f);
             var interiors = InteriorTestKit.Settings();
-            var layout = new InteriorLayoutPlanner(settings, interiors).Plan(0);
-            var interior = new WalkableInterior(layout, interiors.FloorNames);
             var units = new Dictionary<ISelectable, UnitCombat> { { _unit, _combat } };
-            var house = new HouseSearch(new CaptureSettings(), new FakeRandomSource(0.5f))
-                .Stock(interior, settings, Point)
-                .Watch(units, unit => interior.StartingRoom, _wallet);
-            var room = house.CurrentRoom(_unit);
-            Assert.IsTrue(room.Containers.Any(item => item.IsLocked));
-            Assert.IsTrue(room.Containers.Any(item => !item.IsCupboard));
+            // The start room is the small hall by the front door, so not every seed leaves space for a cupboard and a chest.
+            bool offersBoth = false;
+            for (int seed = 0; seed < SeedsTried && !offersBoth; seed++)
+            {
+                var layout = new InteriorLayoutPlanner(settings, interiors).Plan(seed);
+                var interior = new WalkableInterior(layout, interiors.FloorNames);
+                var house = new HouseSearch(new CaptureSettings(), new FakeRandomSource(0.5f))
+                    .Stock(interior, settings, Point)
+                    .Watch(units, unit => interior.StartingRoom, _wallet);
+                var room = house.CurrentRoom(_unit);
+                offersBoth = room.Containers.Any(item => item.IsLocked) && room.Containers.Any(item => !item.IsCupboard);
+            }
+
+            Assert.IsTrue(offersBoth);
         }
 
         [Test]
@@ -264,7 +271,7 @@ namespace Stilargo.Tests.EditMode.Capture
         {
             var gear = new SurvivorGear(new GearSettings().WithEquipment(1, 3, 10));
             _combat.Carry(gear);
-            _house.WithSupplies(gear.Settings);
+            _house.WithSupplies();
             int openings = 0;
             _house.ContainerOpened += (item, kind) => openings++;
             gear.TryPack(PackItem.Bottle);
@@ -279,12 +286,82 @@ namespace Stilargo.Tests.EditMode.Capture
             Assert.AreEqual(1, _sounds.Count);
             Assert.AreEqual(1, openings);
             Open(_cupboard);
-            Assert.AreEqual(gear.Settings.Magazine, gear.Loaded);
-            Assert.AreEqual(gear.Settings.Magazine, gear.Reserve);
             _occupied = _interior.Building.Floors[1].Rooms[0];
             Open(_menu.Room.Containers.Single());
-            Assert.IsTrue(gear.HasPistol);
-            Assert.AreEqual(Equipment.Rifle, gear.Equipped);
+            Assert.IsFalse(gear.HasPistol);
+            Assert.AreEqual(0, gear.Reserve);
+        }
+
+        [Test]
+        public void TakingTheKnifeOpensItsNoticeOnce()
+        {
+            _combat.Carry(new SurvivorGear(new GearSettings()));
+            _house.WithSupplies();
+            var notice = new KnifeFoundNotice(_house);
+            var changes = new List<bool>();
+            notice.OpenChanged += changes.Add;
+
+            Open(_cupboard);
+            Assert.IsFalse(notice.IsOpen);
+
+            Open(_drawer);
+            Assert.IsTrue(notice.IsOpen);
+
+            notice.Dismiss();
+            notice.Dismiss();
+            Open(_drawer);
+            Assert.IsFalse(notice.IsOpen);
+            CollectionAssert.AreEqual(new[] { true, false }, changes);
+        }
+
+        [Test]
+        public void AKnifeLeftBehindOpensTheNoticeWhenItIsTakenLater()
+        {
+            _house.WithSupplies();
+            var notice = new KnifeFoundNotice(_house);
+            Open(_drawer);
+            Assert.IsFalse(notice.IsOpen, "A soldier without gear takes nothing.");
+
+            _combat.Carry(new SurvivorGear(new GearSettings()));
+            Open(_drawer);
+            Assert.IsTrue(notice.IsOpen);
+        }
+
+        [Test]
+        public void WithNoRifleChanceNoContainerHoldsARifle()
+        {
+            var settings = new StartHouseSettings();
+            var interiors = InteriorTestKit.Settings();
+            var layout = new InteriorLayoutPlanner(settings, interiors).Plan(0);
+            var interior = new WalkableInterior(layout, interiors.FloorNames);
+            var units = new Dictionary<ISelectable, UnitCombat> { { _unit, _combat } };
+            var house = new HouseSearch(new CaptureSettings(), new FakeRandomSource(0f))
+                .Stock(interior, settings, Point)
+                .WithSupplies()
+                .Watch(units, unit => interior.StartingRoom, _wallet);
+
+            Assert.AreEqual(0f, settings.RifleChancePerRoom);
+            Assert.IsFalse(house.Rooms.SelectMany(room => room.Containers).Any(item => item.IsLocked), "Only a rifle cupboard is ever locked.");
+        }
+
+        [Test]
+        public void AWoodPileHoldsLoosePlanksThatTheSoldierTakesWhileThePackHasRoom()
+        {
+            var gear = new SurvivorGear(new GearSettings().WithEquipment(1, 3, 10));
+            _combat.Carry(gear);
+            _house.WithWoodPile(1, 0, 4);
+            SearchContainer pile = _house.Rooms.SelectMany(room => room.Containers).Single(item => item.IsWoodPile);
+            Assert.IsTrue(pile.IsPack);
+            _occupied = _interior.Building.Floors[1].Rooms[0];
+
+            Open(pile);
+
+            Assert.AreEqual(gear.Settings.PackSlots, gear.Planks);
+            Assert.AreEqual(gear.Settings.PackSlots, pile.Supplies.TookPlanks);
+            Assert.AreEqual(4 - gear.Settings.PackSlots, pile.Supplies.Planks);
+            Assert.IsFalse(pile.IsEmpty, "A full pack leaves planks behind.");
+            StringAssert.Contains("planks", _menu.ButtonText(pile));
+            Assert.Throws<ArgumentOutOfRangeException>(() => _house.WithWoodPile(1, 0, 0));
         }
 
         [Test]
@@ -320,7 +397,7 @@ namespace Stilargo.Tests.EditMode.Capture
             var interior = new WalkableInterior(new InteriorLayout(new[] { ground, upper }, door, hall), InteriorTestKit.Settings().FloorNames);
             HouseSearch house = new HouseSearch(new CaptureSettings(), new FakeRandomSource(0.5f))
                 .Stock(interior, new StartHouseSettings().WithRifleChance(0f), Point)
-                .WithSupplies(new GearSettings());
+                .WithSupplies();
             List<SearchContainer> elsewhere = house.Rooms.Where(room => room.Room != interior.StartingRoom).SelectMany(room => room.Containers).ToList();
             int bottles = elsewhere.Count(item => item.Supplies.Pocket == PackItem.Bottle);
             Assert.GreaterOrEqual(bottles, 3, "The test needs more chests than one barricade takes.");

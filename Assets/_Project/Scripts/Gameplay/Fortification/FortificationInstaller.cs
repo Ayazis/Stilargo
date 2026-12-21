@@ -236,6 +236,11 @@ namespace Stilargo.Gameplay.Fortification
             var picker = new HoverPicker(controller.ViewCamera, _garrisons.Garrisons, _world.City.BuildingModelsByPlot);
             var setup = new PointerHighlightSetup(context.PlayerInput, controller, BuildingSelection)
                 .WithLook(picker, context.Config.Highlight, shader);
+            if (_combat.HouseInteractions != null)
+            {
+                setup.WithInteractions(_combat.HouseInteractions);
+            }
+
             var highlighter = new GameObject(HighlighterName);
             highlighter.transform.SetParent(transform, false);
             highlighter.AddComponent<PointerHighlighter>().Construct(setup);

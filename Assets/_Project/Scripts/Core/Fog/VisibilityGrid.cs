@@ -187,11 +187,17 @@ namespace Stilargo.Core.Fog
         /// </summary>
         public bool HasLineOfSight(WorldPoint from, WorldPoint to, float eyeHeightMetres)
         {
-            if (Interior != null && !Interior.Sight.IsClear(from, to))
-            {
-                return false;
-            }
+            return (Interior == null || Interior.Sight.IsClear(from, to)) && IsClearOutdoors(from, to, eyeHeightMetres);
+        }
 
+        /// <summary>Like <see cref="HasLineOfSight"/>, except that inside the start house sound also passes between storeys.</summary>
+        public bool IsSoundClear(WorldPoint from, WorldPoint to, float eyeHeightMetres)
+        {
+            return (Interior == null || Interior.Sight.IsAudible(from, to)) && IsClearOutdoors(from, to, eyeHeightMetres);
+        }
+
+        private bool IsClearOutdoors(WorldPoint from, WorldPoint to, float eyeHeightMetres)
+        {
             if (_sightLines == null)
             {
                 return true;
@@ -240,7 +246,10 @@ namespace Stilargo.Core.Fog
                 memo.LookFrom(origin, _sightLines.EyeLevelOf(source.EyeHeightMetres), reach);
             }
 
-            Interior?.Reveal(center, radius, point => CanSee(memo, new FogCell(ToCell(point.X), ToCell(point.Z))));
+            // From inside the house only its own walls count; the city's obstacles don't.
+            bool isIndoors = Interior != null && Interior.Sight.Contains(center);
+            Interior?.Reveal(center, radius, point => source.Covers(point)
+                && (isIndoors || CanSee(memo, new FogCell(ToCell(point.X), ToCell(point.Z)))));
 
             for (int y = minY; y <= maxY; y++)
             {
@@ -252,10 +261,12 @@ namespace Stilargo.Core.Fog
                     // A cell another source already revealed this refresh needs no line of sight traced to it.
                     int index = rowStart + x;
                     float dx = ((x + HalfCell) * CellSize) - center.X;
+                    var target = new WorldPoint(center.X + dx, center.Z + dz);
                     if (_states[index] != VisibilityState.Visible
                         && (dx * dx) + dzSquared <= radiusSquared
+                        && source.Covers(target)
                         && CanSee(memo, new FogCell(x, y))
-                        && CanSeePastHouse(center, new WorldPoint(center.X + dx, center.Z + dz)))
+                        && CanSeePastHouse(center, target))
                     {
                         _states[index] = VisibilityState.Visible;
                     }

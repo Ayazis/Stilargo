@@ -59,8 +59,11 @@ namespace Stilargo.Core.Fog
             }
         }
 
-        /// <summary>Reveals the house cells this source sees. The city grid reveals the streets on its own.</summary>
-        public void Reveal(WorldPoint source, float range, Func<WorldPoint, bool> cityAllows)
+        /// <summary>
+        /// Reveals the house cells this source sees, out of those <paramref name="mayReveal"/> lets through. The city
+        /// grid reveals the streets on its own.
+        /// </summary>
+        public void Reveal(WorldPoint source, float range, Func<WorldPoint, bool> mayReveal)
         {
             WorldPoint corner = Sight.Origin;
             if (source.X + range < corner.X || source.X - range > corner.X + Sight.Width
@@ -94,7 +97,7 @@ namespace Stilargo.Core.Fog
                     float worldX = corner.X + (x + HalfCell) * SampleSize;
                     var target = new WorldPoint(worldX, height, worldZ);
                     if (DistanceSquared(source, target) <= rangeSquared
-                        && (inside || cityAllows(target)) && Sight.IsClear(source, target))
+                        && mayReveal(target) && Sight.IsClear(source, target))
                     {
                         states[index] = VisibilityState.Visible;
                     }

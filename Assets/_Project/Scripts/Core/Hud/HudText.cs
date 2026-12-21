@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using Stilargo.Core.Combat;
 using Stilargo.Core.Injuries;
 using Stilargo.Core.Soldiers;
 
@@ -18,6 +19,7 @@ namespace Stilargo.Core.Hud
         private const string InjuredFormat = "Injured ({0})";
         private const string DownFormat = "Down: {0} s";
         private const string DeadText = "Dead";
+        private const string SilentText = "silent";
         private const int SecondsPerMinute = 60;
         private const float PercentPerWhole = 100f;
 
@@ -47,6 +49,13 @@ namespace Stilargo.Core.Hud
                 default:
                     return DeadText;
             }
+        }
+
+        /// <summary>The posture with how far its footsteps carry, as "Standing · 12 m".</summary>
+        public static string Footsteps(Posture posture, float radiusMetres)
+        {
+            string reach = radiusMetres > 0f ? string.Format(CultureInfo.InvariantCulture, "{0:0.#} m", radiusMetres) : SilentText;
+            return $"{posture} · {reach}";
         }
 
         public static string LevelUp(string soldierName, Skill skill, int level)

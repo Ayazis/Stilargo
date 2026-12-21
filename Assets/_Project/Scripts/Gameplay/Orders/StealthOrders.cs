@@ -18,6 +18,7 @@ namespace Stilargo.Gameplay.Orders
     {
         private const float GroundTolerance = 0.75f;
         private const float FeedbackSeconds = 2f;
+        private const string NoMutantsText = "No mutants in sight";
 
         private readonly UnitSelection _selection;
         private readonly IReadOnlyDictionary<ISelectable, UnitCombat> _soldiers;
@@ -105,7 +106,7 @@ namespace Stilargo.Gameplay.Orders
 
                 if (mostAlert == null)
                 {
-                    return "No mutants in sight";
+                    return NoMutantsText;
                 }
 
                 return mostAlert.IsSearching ? $"Mutant investigating · {mostAlert.Suspicion:P0} suspicion"
@@ -114,6 +115,12 @@ namespace Stilargo.Gameplay.Orders
         }
 
         private ISelectable Single => _selection.Selected.Count == 1 ? _selection.Selected[0] : null;
+
+        /// <summary>True when <see cref="PatrolStatus"/> tells about a mutant.</summary>
+        public bool IsMutantInSight => PatrolStatus != NoMutantsText;
+
+        /// <summary>True when <see cref="Hint"/> is about what just happened or is being aimed, not general advice.</summary>
+        public bool IsHintNews => _messageTime > 0f || IsAiming;
 
         public string Hint
         {
@@ -168,6 +175,12 @@ namespace Stilargo.Gameplay.Orders
                     soldier.Movement.Choose(posture);
                 }
             }
+        }
+
+        /// <summary>Stands the selection up when every unit already holds the posture, otherwise puts them all in it.</summary>
+        public void Toggle(Posture posture)
+        {
+            Choose(IsActive(posture) ? Posture.Standing : posture);
         }
 
         public void AimDistraction()

@@ -6,7 +6,7 @@ namespace Stilargo.Tests.EditMode.Interiors.Doors
 {
     public sealed class DoorHappeningTests
     {
-        private static readonly DoorSettings Settings = new DoorSettings().WithStrength(40f, 100f).WithBarricading(2, 8f, 4f);
+        private static readonly DoorSettings Settings = new DoorSettings().WithStrength(40f, 100f).WithBarricading(2, 8f, 4f).WithBarricadesBreaking(true);
 
         [Test]
         public void EveryDoorReportsWhatHappenedToItThroughTheHouse()

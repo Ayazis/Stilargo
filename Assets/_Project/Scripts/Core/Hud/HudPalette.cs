@@ -6,11 +6,17 @@ namespace Stilargo.Core.Hud
     /// </summary>
     public sealed class HudPalette
     {
-        public static readonly HudColor DefaultPanel = new HudColor(0.08f, 0.09f, 0.10f, 0.8f);
-        public static readonly HudColor DefaultButton = new HudColor(0.22f, 0.24f, 0.27f, 1f);
-        public static readonly HudColor DefaultActiveButton = new HudColor(0.78f, 0.58f, 0.16f, 1f);
-        public static readonly HudColor DefaultText = new HudColor(0.92f, 0.92f, 0.90f, 1f);
-        public static readonly HudColor DefaultMutedText = new HudColor(0.65f, 0.66f, 0.66f, 1f);
+        public static readonly HudColor DefaultPanel = HudColor.Parse("#3E4433");
+        public static readonly HudColor DefaultButton = HudColor.Parse("#3A3E32");
+        public static readonly HudColor DefaultActiveButton = HudColor.Parse("#A07C44");
+        public static readonly HudColor DefaultAttackButton = HudColor.Parse("#852A1E");
+        public static readonly HudColor DefaultText = HudColor.Parse("#F5EFD8");
+        public static readonly HudColor DefaultMutedText = HudColor.Parse("#C9C4AF");
+        public static readonly HudColor DefaultFriendly = HudColor.Parse("#79BAFB");
+        public static readonly HudColor DefaultHostile = HudColor.Parse("#F06555");
+        public static readonly HudColor DefaultRim = HudColor.Parse("#838273");
+        public static readonly HudColor DefaultWell = HudColor.Parse("#10110FE0");
+        public static readonly HudColor DefaultValue = HudColor.Parse("#EBC576");
         public static readonly HudColor DefaultOwnRing = new HudColor(0.2f, 0.45f, 0.9f, 1f);
         public static readonly HudColor DefaultRivalRing = new HudColor(0.85f, 0.2f, 0.15f, 1f);
         public static readonly HudColor DefaultLastKnownRing = new HudColor(0.7f, 0.7f, 0.7f, 1f);
@@ -39,6 +45,45 @@ namespace Stilargo.Core.Hud
 
         /// <summary>The dimmed screen behind the Esc menu.</summary>
         public HudColor Backdrop { get; private set; } = DefaultBackdrop;
+
+        /// <summary>The command tray's weapon and strike buttons.</summary>
+        public HudColor AttackButton { get; private set; } = DefaultAttackButton;
+
+        /// <summary>Health, names and noise of the player's own soldiers.</summary>
+        public HudColor Friendly { get; private set; } = DefaultFriendly;
+
+        /// <summary>Health and alerts of anyone hostile.</summary>
+        public HudColor Hostile { get; private set; } = DefaultHostile;
+
+        /// <summary>The metal edge around plates and buttons.</summary>
+        public HudColor Rim { get; private set; } = DefaultRim;
+
+        /// <summary>The dark sunken face behind readouts, empty command slots and bars.</summary>
+        public HudColor Well { get; private set; } = DefaultWell;
+
+        /// <summary>Counts and icons in the readouts.</summary>
+        public HudColor Value { get; private set; } = DefaultValue;
+
+        public HudPalette WithAttackButtonColor(HudColor attackButton)
+        {
+            AttackButton = attackButton;
+            return this;
+        }
+
+        public HudPalette WithSideColors(HudColor friendly, HudColor hostile)
+        {
+            Friendly = friendly;
+            Hostile = hostile;
+            return this;
+        }
+
+        public HudPalette WithInstrumentColors(HudColor rim, HudColor well, HudColor value)
+        {
+            Rim = rim;
+            Well = well;
+            Value = value;
+            return this;
+        }
 
         public HudPalette WithPanelColors(HudColor panel, HudColor button, HudColor activeButton)
         {

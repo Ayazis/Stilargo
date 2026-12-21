@@ -3,8 +3,12 @@
     "layout": {
         "edgeMarginPixels": 10,
         "leftColumnWidthPixels": 320,
-        "rightColumnWidthPixels": 380,
-        "pauseMenuWidthPixels": 320
+        "rightColumnWidthPixels": 400,
+        "pauseMenuWidthPixels": 320,
+        "portraitSizePixels": 150,
+        "commandSlotHeightPixels": 80,
+        "weaponPopupWidthPixels": 520,
+        "weaponPopupPicturePixels": 180
     },
     "spacing": {
         "panelPaddingPixels": 8,
@@ -16,17 +20,21 @@
         "smallPixels": 14,
         "resultPixels": 28
     },
-    "worldLabels": {
-        "fullSizeDistanceMetres": 15,
-        "minScale": 0.35,
-        "maxScale": 1.5
-    },
+    "fontFamily": "Bahnschrift",
+    "findingsSeconds": 6,
+    "hidesTownInFirstHouse": false,
     "colors": {
-        "panel": "#14171ACC",
-        "button": "#383D45",
-        "activeButton": "#C79429",
-        "text": "#EBEBE6",
-        "mutedText": "#A6A8A8",
+        "panel": "#3E4433",
+        "button": "#3A3E32",
+        "activeButton": "#A07C44",
+        "attackButton": "#852A1E",
+        "text": "#F5EFD8",
+        "mutedText": "#C9C4AF",
+        "friendly": "#79BAFB",
+        "hostile": "#F06555",
+        "rim": "#838273",
+        "well": "#10110FE0",
+        "value": "#EBC576",
         "ownRing": "#3373E6",
         "rivalRing": "#D93326",
         "lastKnownRing": "#B3B3B3",

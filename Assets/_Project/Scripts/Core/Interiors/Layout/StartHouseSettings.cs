@@ -10,7 +10,7 @@ namespace Stilargo.Core.Interiors.Layout
     public sealed class StartHouseSettings
     {
         public const float DefaultCellMetres = 0.5f;
-        public const float DefaultRifleChancePerRoom = 0.25f;
+        public const float DefaultRifleChancePerRoom = 0f;
         public const float DefaultDrawerNoise = 2f;
         public const float DefaultCupboardNoise = 5f;
         public const float DefaultForcedNoise = 12f;

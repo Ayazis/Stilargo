@@ -53,6 +53,9 @@ namespace Stilargo.Core.Interiors.Doors
         /// <summary>Only a shut door stops people and sight; an open or broken one lets both through.</summary>
         public bool IsShut => State == DoorState.Closed;
 
+        /// <summary>A barricade that mutants can't break keeps the door and everything behind it safe.</summary>
+        public bool IsImpenetrable => IsBarricaded && !_settings.BarricadesCanBreak;
+
         public bool CanOpen => IsShut && !IsBarricaded;
 
         public bool CanClose => State == DoorState.Open;
@@ -104,7 +107,7 @@ namespace Stilargo.Core.Interiors.Doors
                 throw new ArgumentOutOfRangeException(nameof(damage), damage, "Must be zero or positive.");
             }
 
-            if (!IsShut || damage == 0f)
+            if (!IsShut || damage == 0f || IsImpenetrable)
             {
                 return;
             }

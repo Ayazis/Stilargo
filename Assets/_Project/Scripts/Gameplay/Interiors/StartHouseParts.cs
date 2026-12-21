@@ -62,6 +62,12 @@ namespace Stilargo.Gameplay.Interiors
             _doors.Add(doorway, door != null ? door : throw new ArgumentNullException(nameof(door)));
         }
 
+        /// <summary>The leaf hanging in a doorway.</summary>
+        public DoorView DoorIn(WallPiece doorway)
+        {
+            return _doors[doorway];
+        }
+
         /// <summary>Lets every door leaf show the door that hangs in its doorway.</summary>
         public void BindDoors(HouseDoors doors)
         {

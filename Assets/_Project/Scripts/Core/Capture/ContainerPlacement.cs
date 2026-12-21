@@ -18,6 +18,13 @@ namespace Stilargo.Core.Capture
             _point = point ?? throw new ArgumentNullException(nameof(point));
         }
 
+        /// <summary>A pile of loose planks on the walkable cell furthest from the room's middle, out of the way of the usual spot to stand.</summary>
+        public SearchContainer WoodPileIn(FloorLayout floor, int index)
+        {
+            Vector3 centre = _point(floor.FreeCells(floor.Rooms[index]).Last(), floor.Index);
+            return new SearchContainer(null, centre, _settings) { Approach = centre, IsWoodPile = true };
+        }
+
         public IReadOnlyList<SearchContainer> InRoom(FloorLayout floor, int index)
         {
             LayoutRoom room = floor.Rooms[index];

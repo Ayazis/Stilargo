@@ -20,6 +20,9 @@ namespace Stilargo.Core.Capture
         private readonly int _startingCash;
         private readonly IRandomSource _random;
         private Wallet _wallet;
+        private readonly List<List<RoomSearch>> _roomsByFloor = new List<List<RoomSearch>>();
+        private readonly List<FloorLayout> _layouts = new List<FloorLayout>();
+        private ContainerPlacement _placement;
         private RoomSearch _start;
         private Func<ISelectable, InteriorRoom> _occupiedRoom;
         private IReadOnlyDictionary<ISelectable, UnitCombat> _combat;
@@ -35,6 +38,9 @@ namespace Stilargo.Core.Capture
 
         public event Action<SearchContainer, OpeningKind> ContainerOpened;
 
+        /// <summary>A soldier took a knife from a container.</summary>
+        public event Action KnifeFound;
+
         public IEnumerable<RoomSearch> Rooms => _rooms.Values;
 
         public int RoomCount => _rooms.Count;
@@ -43,20 +49,25 @@ namespace Stilargo.Core.Capture
 
         public HouseSearch Stock(WalkableInterior interior, StartHouseSettings settings, Func<GridPosition, int, Vector3> point)
         {
-            var placement = new ContainerPlacement(settings, point);
+            _placement = new ContainerPlacement(settings, point);
             InteriorRoom startingRoom = interior.StartingRoom;
             foreach (InteriorFloor floor in interior.Building.Floors)
             {
+                FloorLayout layout = interior.LayoutOf(floor);
+                var floorRooms = new List<RoomSearch>();
+                _layouts.Add(layout);
+                _roomsByFloor.Add(floorRooms);
                 for (int index = 0; index < floor.Rooms.Count; index++)
                 {
-                    var room = new RoomSearch(floor, index, placement.InRoom(interior.LayoutOf(floor), index));
+                    var room = new RoomSearch(floor, index, _placement.InRoom(layout, index));
+                    floorRooms.Add(room);
                     bool isStart = room.Room == startingRoom;
                     if (isStart)
                     {
                         _start = room;
                     }
                     room.PlaceCash(isStart ? _startingCash : _money.Roll(room.Room.Kind));
-                    if (isStart || _random.NextFloat() < settings.RifleChancePerRoom)
+                    if (_random.NextFloat() < settings.RifleChancePerRoom)
                     {
                         room.PlaceRifle();
                     }
@@ -68,32 +79,22 @@ namespace Stilargo.Core.Capture
             return this;
         }
 
-        public HouseSearch WithSupplies(GearSettings settings)
+        public HouseSearch WithSupplies()
         {
             _start.Drawer.Supplies.Knife = true;
             _start.Drawer.Supplies.Pocket = PackItem.Bottle;
-            _start.GunCache.Supplies.Rounds = settings.Magazine;
             var otherRooms = _rooms.Values.Where(room => room != _start).ToList();
             if (otherRooms.Count == 0)
             {
                 return this;
             }
 
-            int pistolRoom = Math.Min(otherRooms.Count - 1, (int)(_random.NextFloat() * otherRooms.Count));
-            otherRooms[pistolRoom].Drawer.Supplies.Pistol = true;
             foreach (RoomSearch room in otherRooms)
             {
                 room.Drawer.Supplies.Pocket = PackItem.Bandage;
                 foreach (SearchContainer item in room.Containers.Where(item => item != room.Drawer))
                 {
-                    if (item.IsCupboard || item == room.GunCache)
-                    {
-                        item.Supplies.Rounds = settings.Magazine;
-                    }
-                    else
-                    {
-                        item.Supplies.Pocket = PackItem.Bottle;
-                    }
+                    item.Supplies.Pocket = PackItem.Bottle;
                 }
             }
 
@@ -127,6 +128,21 @@ namespace Stilargo.Core.Capture
                 chest.Supplies.Pocket = PackItem.Plank;
             }
 
+            return this;
+        }
+
+        /// <summary>Lays a pile of loose planks in one room: the first soldier's source of wood for fortifying the front door.</summary>
+        public HouseSearch WithWoodPile(int floorLevel, int roomIndex, int planks)
+        {
+            if (planks <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(planks), planks, "Must be positive.");
+            }
+
+            RoomSearch room = _roomsByFloor[floorLevel][roomIndex];
+            SearchContainer pile = _placement.WoodPileIn(_layouts[floorLevel], roomIndex);
+            pile.Supplies.Planks = planks;
+            room.Add(pile);
             return this;
         }
 
@@ -177,7 +193,7 @@ namespace Stilargo.Core.Capture
             if (item.IsOpen)
             {
                 room.Revisit(item);
-                item.Supplies.Collect(combat.Gear);
+                Collect(item.Supplies, combat.Gear);
                 combat.UseHands(HandAction.PickUp, item.Centre);
                 return;
             }
@@ -190,7 +206,7 @@ namespace Stilargo.Core.Capture
                 RoomsSearched++;
             }
 
-            if (!combat.HasRifle && (room.HoldsRifle(item) || RoomsSearched == RoomCount))
+            if (!combat.HasRifle && (room.HoldsRifle(item)))
             {
                 item.FoundRifle = true;
                 combat.Arm();
@@ -202,11 +218,20 @@ namespace Stilargo.Core.Capture
             }
 
             ContainerOpened?.Invoke(item, opening);
-            item.Supplies.Collect(combat.Gear);
+            Collect(item.Supplies, combat.Gear);
             HandAction action = opening == OpeningKind.Forced ? HandAction.Force
                 : item.IsCupboard ? HandAction.Reach : HandAction.PickUp;
             combat.UseHands(action, item.Centre);
             NoiseMade?.Invoke(unit.Position, noise);
+        }
+
+        private void Collect(ContainerSupplies supplies, SurvivorGear gear)
+        {
+            supplies.Collect(gear);
+            if (supplies.TookKnife)
+            {
+                KnifeFound?.Invoke();
+            }
         }
     }
 }

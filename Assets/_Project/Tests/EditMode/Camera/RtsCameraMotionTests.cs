@@ -63,6 +63,25 @@ namespace Stilargo.Tests.EditMode.Camera
         }
 
         [Test]
+        public void SecondsLongLoadingFrame_PansOnlyForTheLongestStep()
+        {
+            const float loadingSeconds = 6f;
+            _input.PointerScreenPosition = new Vector2(ScreenWidth - (EdgeMargin / 2f), ScreenCenter.Y);
+
+            CameraState next = _motion.Step(_start, _input, CameraFrame.Capped(_frame.Screen, loadingSeconds));
+
+            AssertFocus(new Vector2(StartHeight * SpeedPerHeight * CameraFrame.LongestStepSeconds, 0f), next);
+        }
+
+        [Test]
+        public void OrdinaryFrame_KeepsItsOwnTime()
+        {
+            const float ordinarySeconds = 0.016f;
+
+            Assert.AreEqual(ordinarySeconds, CameraFrame.Capped(_frame.Screen, ordinarySeconds).DeltaTime);
+        }
+
+        [Test]
         public void PointerAtLeftEdge_PansLeft()
         {
             _input.PointerScreenPosition = new Vector2(EdgeMargin / 2f, ScreenCenter.Y);
@@ -260,6 +279,17 @@ namespace Stilargo.Tests.EditMode.Camera
 
             AssertFocus(new Vector2(FullPanDistance, 0f), next);
             Assert.That(next.YawDegrees, Is.EqualTo(90f));
+        }
+
+        [Test]
+        public void WithTheKeyboardPanOff_OnlyTheScreenEdgesPan()
+        {
+            _motion.IsKeyboardPanOn = false;
+            _input.PanAxis = Vector2.UnitX;
+            AssertFocus(Vector2.Zero, _motion.Step(_start, _input, _frame));
+
+            _input.PointerScreenPosition = new Vector2(ScreenWidth - 1f, ScreenHeight / 2f);
+            Assert.That(_motion.Step(_start, _input, _frame).Focus.X, Is.GreaterThan(0f));
         }
 
         [Test]
