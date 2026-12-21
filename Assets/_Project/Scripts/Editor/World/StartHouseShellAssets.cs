@@ -32,18 +32,27 @@ namespace Stilargo.Editor.World
 
         public static void AssignTo(CitySpawner spawner)
         {
-            Assign("_window", "StartHouseWindow", "Brick", "Mortar", "Moss", "RotWood", "Stone", "StoneDark");
+            string[] masonry = { "Brick", "BrickBroken", "InsidePaint0", "Mortar" };
+            string[] dressedStone = { "Mortar", "Stone", "StoneDark" };
+            Assign("_groundWindow", "GroundWindow", "Brick", "Mortar", "RotWood", "Stone", "StoneDark");
+            Assign("_upperWindow", "UpperWindow", "Brick", "BrickBroken", "Mortar", "RotWood", "Stone", "StoneDark");
             Assign("_balcony", "Balcony", "RustedIron", "Stone");
             Assign("_roof", "StartHouseRoof", "Brick", "BrickBroken", "InsideSoot", "MossClump", "RoofTile",
                 "RoofTileC", "RoofTileChannel", "RoofUnder", "RotWood", "Stone");
-            string[] masonry = { "Brick", "BrickBroken", "InsidePaint0", "Mortar" };
-            Assign("_pier", "Pier", masonry);
-            Assign("_fracture", "Fracture", masonry);
-            Assign("_spall", "Spall", masonry);
-            Assign("_lintel", "Lintel", masonry);
+            Assign("_groundPanels._pier", "GroundPier", masonry);
+            Assign("_groundPanels._spall", "GroundSpall", masonry);
+            Assign("_groundPanels._sill", "GroundSill", masonry);
+            Assign("_groundPanels._shortHeader", "GroundLintel", masonry);
+            Assign("_groundPanels._tallHeader", "GroundDoorLintel", masonry);
+            Assign("_upperPanels._pier", "Pier", masonry);
+            Assign("_upperPanels._fracture", "Fracture", masonry);
+            Assign("_upperPanels._spall", "Spall", masonry);
+            Assign("_upperPanels._breach", "Breach", masonry);
+            Assign("_upperPanels._sill", "Sill", masonry);
+            Assign("_upperPanels._tallHeader", "Lintel", masonry);
+            Assign("_stringCourse", "StringCourse", dressedStone);
+            Assign("_plinth", "Plinth", dressedStone);
             Assign("_wornBoards", "WornBoards", "RotWood", "Wood");
-            Assign("_breach", "Breach", masonry);
-            Assign("_sill", "Sill", masonry);
             Assign("_cut", "Cut", masonry);
             Assign("_boards", "Floorboards", "RotWood", "Wood");
             Assign("_stairs", "Stairs", "RotWood", "Wood");

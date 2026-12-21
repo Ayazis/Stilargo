@@ -13,11 +13,13 @@ namespace Stilargo.Gameplay.Interiors
         private const float RoofWidthMetres = 18f;
         private const float RoofDepthMetres = 14f;
         private const float WindowWidthMetres = 1.5f;
-        private const float WindowHeightMetres = 1.3f;
+        private const float GroundWindowHeightMetres = 1.9f;
+        private const float UpperWindowHeightMetres = 1.4f;
+        private const float WindowHeightToleranceMetres = 0.02f;
         private const float PanelWidth = 2f;
         private const float PanelDepth = 0.2f;
-        private const float PierHeight = 3.5f;
-        private const float SillHeight = 1f;
+        private const float StairModelHeight = 3.5f;
+        private const float TallWallMetres = 2f;
         private const float CutHeight = 0.6f;
         private const float BoardRun = 3f;
         private const float BoardSpan = 2f;
@@ -25,15 +27,14 @@ namespace Stilargo.Gameplay.Interiors
         private const float StairWidth = 2f;
 
         [SerializeField] private GameObject _roof;
-        [SerializeField] private GameObject _window;
+        [SerializeField] private GameObject _groundWindow;
+        [SerializeField] private GameObject _upperWindow;
         [SerializeField] private GameObject _balcony;
-        [SerializeField] private GameObject _pier;
-        [SerializeField] private GameObject _fracture;
-        [SerializeField] private GameObject _spall;
-        [SerializeField] private GameObject _lintel;
+        [SerializeField] private WallPanelSet _groundPanels = new WallPanelSet();
+        [SerializeField] private WallPanelSet _upperPanels = new WallPanelSet();
+        [SerializeField] private GameObject _stringCourse;
+        [SerializeField] private GameObject _plinth;
         [SerializeField] private GameObject _wornBoards;
-        [SerializeField] private GameObject _breach;
-        [SerializeField] private GameObject _sill;
         [SerializeField] private GameObject _cut;
         [SerializeField] private GameObject _rubble;
         [SerializeField] private GameObject _ivy;
@@ -75,7 +76,7 @@ namespace Stilargo.Gameplay.Interiors
             // The imported flight rises westward. The walkable steps rise eastward.
             Quaternion rotation = Quaternion.LookRotation(Vector3.back);
             GameObject stairs = UnityEngine.Object.Instantiate(_stairs, position, rotation, parent);
-            ScaleModel(stairs, new Vector3(flight.size.x / StairRun, flight.size.y / PierHeight, flight.size.z / StairWidth));
+            ScaleModel(stairs, new Vector3(flight.size.x / StairRun, flight.size.y / StairModelHeight, flight.size.z / StairWidth));
             return PropFactory.IgnoredByNavigation(stairs);
         }
 
@@ -87,7 +88,7 @@ namespace Stilargo.Gameplay.Interiors
 
         public void DressWall(GameObject wall, Facing facing, (int Floor, float Bottom, CutawayWall Cutaway) span)
         {
-            if (_pier == null)
+            if (!_groundPanels.IsAssigned || !_upperPanels.IsAssigned)
             {
                 return;
             }
@@ -113,15 +114,31 @@ namespace Stilargo.Gameplay.Interiors
             (int Pattern, (int Floor, float Bottom, CutawayWall Cutaway) Wall) span)
         {
             var (foot, rotation, scale) = placement;
-            bool isTall = wall.localScale.y > SillHeight * 2f;
-            bool isBroken = span.Wall.Floor > 0 && span.Pattern % 3 == 0;
-            GameObject pier = isBroken ? _breach : PierFor(span.Pattern);
-            GameObject shortWall = span.Wall.Bottom > 0f && span.Pattern % 2 == 0 ? _lintel : _sill;
-            scale.y = 1f / (isTall ? PierHeight : SillHeight);
-            Transform full = Attach(isTall ? pier : shortWall, wall, (foot, rotation, scale)).transform;
-            if (span.Wall.Bottom > 0f)
+            float spanMetres = wall.localScale.y;
+            bool isTall = spanMetres > TallWallMetres;
+            bool isAboveOpening = span.Wall.Bottom > 0f;
+            bool isGround = span.Wall.Floor == 0;
+            bool isBroken = !isGround && span.Pattern % 3 == 0;
+            WallPanelSet panels = isGround ? _groundPanels : _upperPanels;
+            var (model, modelHeight) = isTall ? panels.Tall(span.Pattern, isBroken) : PanelOverOrUnderOpening(panels, isAboveOpening, spanMetres);
+            scale.y = 1f / modelHeight;
+            Transform full = Attach(model, wall, (foot, rotation, scale)).transform;
+            bool isOutside = span.Wall.Cutaway != null;
+            bool isGroundFacade = isGround && isOutside;
+            if (isGroundFacade && (isTall || isAboveOpening))
+            {
+                // The band closes the gap between the storeys; it hides with its panel when the wall is cut down.
+                Attach(_stringCourse, full, (Vector3.up * modelHeight, Quaternion.identity, new Vector3(1f, modelHeight / spanMetres, 1f)));
+            }
+
+            if (isAboveOpening)
             {
                 return;
+            }
+
+            if (isGroundFacade)
+            {
+                Attach(_plinth, full, (Vector3.zero, Quaternion.identity, new Vector3(1f, modelHeight / spanMetres, 1f)));
             }
 
             if (isTall && !isBroken && span.Pattern % 3 != 1)
@@ -131,29 +148,30 @@ namespace Stilargo.Gameplay.Interiors
 
             if (span.Pattern % 5 < 2)
             {
-                scale.y = 1f / wall.localScale.y;
+                scale.y = 1f / spanMetres;
                 Attach(_rubble, wall, (foot, rotation, scale));
             }
 
-            if (span.Wall.Cutaway == null)
+            if (!isOutside)
             {
                 return;
             }
 
             scale.y = 1f / CutHeight;
             GameObject cut = Attach(_cut, wall, (foot, rotation, scale));
+            if (isGroundFacade)
+            {
+                // The stub keeps the plinth; its own scale is already 1:1 once the wall is cut to the stub height.
+                Attach(_plinth, cut.transform, (Vector3.zero, Quaternion.identity, Vector3.one));
+            }
+
             cut.SetActive(false);
             span.Wall.Cutaway.AddSection(full.gameObject, cut);
         }
 
-        private GameObject PierFor(int pattern)
+        private static (GameObject Model, float HeightMetres) PanelOverOrUnderOpening(WallPanelSet panels, bool isAbove, float spanMetres)
         {
-            if (pattern % 3 == 0)
-            {
-                return _fracture;
-            }
-
-            return pattern % 3 == 1 ? _pier : _spall;
+            return isAbove ? panels.Header(spanMetres) : panels.Sill();
         }
 
         private static GameObject Attach(GameObject model, Transform parent, (Vector3 Position, Quaternion Rotation, Vector3 Scale) pose)
@@ -187,11 +205,22 @@ namespace Stilargo.Gameplay.Interiors
             return PropFactory.IgnoredByNavigation(roof);
         }
 
-        public GameObject FitWindow(Transform parent, Bounds opening, Facing facing)
+        /// <summary>Hangs the ground-floor or upper-floor window model in an opening; the model is built at the exact opening height.</summary>
+        public GameObject FitWindow(Transform parent, Bounds opening, (Facing Facing, int Floor) site)
         {
-            if (_window == null)
+            Facing facing = site.Facing;
+            bool isGround = site.Floor == 0;
+            GameObject model = isGround ? _groundWindow : _upperWindow;
+            if (model == null)
             {
                 return null;
+            }
+
+            float modelHeight = isGround ? GroundWindowHeightMetres : UpperWindowHeightMetres;
+            if (Mathf.Abs(opening.size.y - modelHeight) > WindowHeightToleranceMetres)
+            {
+                throw new InvalidOperationException(
+                    $"The floor {site.Floor} window model is {modelHeight} m tall but StartHouse.json opens {opening.size.y} m. Rebuild the model or fix the window heights.");
             }
 
             Vector3 outward = StartHouseFrame.DirectionOf(facing);
@@ -199,8 +228,8 @@ namespace Stilargo.Gameplay.Interiors
             float width = Vector3.Dot(opening.size, Vector3.one - Vector3.up - depthAxis);
             float wallDepth = Vector3.Dot(opening.extents, depthAxis);
             Vector3 position = opening.center + outward * wallDepth - Vector3.up * opening.extents.y;
-            GameObject window = UnityEngine.Object.Instantiate(_window, position, FacingRotation.Of(facing), parent);
-            ScaleModel(window, new Vector3(width / WindowWidthMetres, opening.size.y / WindowHeightMetres, 1f));
+            GameObject window = UnityEngine.Object.Instantiate(model, position, FacingRotation.Of(facing), parent);
+            ScaleModel(window, new Vector3(width / WindowWidthMetres, 1f, 1f));
             return PropFactory.IgnoredByNavigation(window);
         }
 

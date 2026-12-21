@@ -52,7 +52,23 @@ namespace Stilargo.Tests.EditMode.Interiors.Layout
         [Test]
         public void Look_OpeningsAboveTheCeiling_Fail()
         {
-            Assert.Throws<ArgumentException>(() => new StartHouseLook().WithOpenings(0.9f, 3.4f, 2.3f).ValidatedFor(new StartHouseSettings()));
+            Assert.Throws<ArgumentException>(() => new StartHouseLook().WithOpenings(0.9f, 2.3f).WithWindowTops(3.4f, 2.3f).ValidatedFor(new StartHouseSettings()));
+            Assert.Throws<ArgumentException>(() => new StartHouseLook().WithOpenings(0.9f, 2.3f).WithWindowTops(2.8f, 3.4f).ValidatedFor(new StartHouseSettings()));
+        }
+
+        [Test]
+        public void Look_WindowTopBelowItsSill_Fails()
+        {
+            Assert.Throws<ArgumentException>(() => new StartHouseLook().WithOpenings(0.9f, 2.3f).WithWindowTops(2.8f, 0.8f).ValidatedFor(new StartHouseSettings()));
+        }
+
+        [Test]
+        public void Look_GroundWindowsAreTallerThanUpperOnes()
+        {
+            StartHouseLook look = new StartHouseLook();
+
+            Assert.Greater(look.WindowTopMetres(0), look.WindowTopMetres(1));
+            Assert.AreEqual(look.UpperWindowTopMetres, look.WindowTopMetres(2));
         }
 
         [Test]

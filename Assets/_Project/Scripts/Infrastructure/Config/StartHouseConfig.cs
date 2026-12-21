@@ -43,7 +43,8 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private float wallThicknessMetres = StartHouseLook.DefaultWallThicknessMetres;
         [SerializeField] private float floorThicknessMetres = StartHouseLook.DefaultFloorThicknessMetres;
         [SerializeField] private float windowSillMetres = StartHouseLook.DefaultWindowSillMetres;
-        [SerializeField] private float windowTopMetres = StartHouseLook.DefaultWindowTopMetres;
+        [SerializeField] private float groundFloorWindowTopMetres = StartHouseLook.DefaultGroundWindowTopMetres;
+        [SerializeField] private float upperFloorWindowTopMetres = StartHouseLook.DefaultUpperWindowTopMetres;
         [SerializeField] private float doorTopMetres = StartHouseLook.DefaultDoorTopMetres;
         [SerializeField] private float lowFurnitureMetres = StartHouseLook.DefaultLowFurnitureMetres;
         [SerializeField] private float tallFurnitureMetres = StartHouseLook.DefaultTallFurnitureMetres;
@@ -93,7 +94,8 @@ namespace Stilargo.Infrastructure.Config
             {
                 return new StartHouseLook()
                     .WithThickness(wallThicknessMetres, floorThicknessMetres)
-                    .WithOpenings(windowSillMetres, windowTopMetres, doorTopMetres)
+                    .WithOpenings(windowSillMetres, doorTopMetres)
+                    .WithWindowTops(groundFloorWindowTopMetres, upperFloorWindowTopMetres)
                     .WithFurniture(lowFurnitureMetres, tallFurnitureMetres)
                     .WithCutaway(cutawayWallMetres, groundMarginMetres)
                     .WithShellColors(HudColor.Parse(wallColor), HudColor.Parse(floorColor), HudColor.Parse(roofColor))

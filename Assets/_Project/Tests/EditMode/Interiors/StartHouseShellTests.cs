@@ -51,10 +51,10 @@ namespace Stilargo.Tests.EditMode.Interiors
         {
             Vector3 outward = StartHouseFrame.DirectionOf(facing);
             bool isSideWall = facing == Facing.East || facing == Facing.West;
-            Vector3 size = isSideWall ? new Vector3(0.2f, 1.3f, 1.5f) : new Vector3(1.5f, 1.3f, 0.2f);
+            Vector3 size = isSideWall ? new Vector3(0.2f, 1.4f, 1.5f) : new Vector3(1.5f, 1.4f, 0.2f);
             var opening = new Bounds(new Vector3(1f, 2f, 3f), size);
 
-            GameObject window = _shell.FitWindow(_root.transform, opening, facing);
+            GameObject window = _shell.FitWindow(_root.transform, opening, (facing, 1));
 
             Assert.IsNotNull(window);
             Assert.That(Vector3.Dot(outward, window.transform.position - opening.center), Is.EqualTo(0.1f).Within(0.001f));
@@ -106,6 +106,70 @@ namespace Stilargo.Tests.EditMode.Interiors
             GameObject stairs = _shell.FitStairs(_root.transform, flight);
             Assert.IsEmpty(stairs.GetComponentsInChildren<Collider>());
             Assert.That(stairs.GetComponentInChildren<Renderer>().bounds.max.y, Is.EqualTo(flight.max.y).Within(0.02f));
+        }
+
+        [Test]
+        public void GroundFacadeGetsPlinthAndFloorBandThatUpperAndInnerWallsLack()
+        {
+            GameObject ground = DressedWall(0, 3.3f, isOutside: true);
+            GameObject upper = DressedWall(1, 3.3f, isOutside: true);
+            GameObject inner = DressedWall(0, 3.3f, isOutside: false);
+
+            Assert.IsNotNull(FindPart(ground, "Plinth"));
+            Assert.IsNotNull(FindPart(ground, "StringCourse"));
+            Assert.IsNull(FindPart(upper, "Plinth"));
+            Assert.IsNull(FindPart(upper, "StringCourse"));
+            Assert.IsNull(FindPart(inner, "Plinth"));
+            Assert.IsNull(FindPart(inner, "StringCourse"));
+        }
+
+        [Test]
+        public void FloorBandRidesOnTheTopOfTheGroundPanelAndHidesWithItWhenCut()
+        {
+            GameObject wall = DressedWall(0, 3.3f, isOutside: true);
+            Transform band = FindPart(wall, "StringCourse").transform;
+
+            Assert.That(band.position.y, Is.EqualTo(3.3f).Within(0.02f));
+            Assert.IsTrue(band.gameObject.activeInHierarchy);
+            band.parent.gameObject.SetActive(false);
+            Assert.IsFalse(band.gameObject.activeInHierarchy);
+        }
+
+        [Test]
+        public void HeaderHeightFollowsTheWallAboveTheOpening()
+        {
+            var panels = new WallPanelSet();
+
+            Assert.AreEqual(WallPanelSet.TallHeaderMetres, panels.Header(1f).HeightMetres);
+            Assert.Throws<System.InvalidOperationException>(() => panels.Header(0.5f));
+        }
+
+        [Test]
+        public void WindowModelsAreBuiltAtTheirOpeningHeights()
+        {
+            var ground = new Bounds(new Vector3(1f, 2f, 3f), new Vector3(1.5f, 1.9f, 0.2f));
+            var upper = new Bounds(new Vector3(1f, 2f, 3f), new Vector3(1.5f, 1.4f, 0.2f));
+
+            Assert.IsNotNull(_shell.FitWindow(_root.transform, ground, (Facing.North, 0)));
+            Assert.IsNotNull(_shell.FitWindow(_root.transform, upper, (Facing.North, 1)));
+            Assert.Throws<System.InvalidOperationException>(() => _shell.FitWindow(_root.transform, upper, (Facing.North, 0)));
+        }
+
+        private GameObject DressedWall(int floor, float height, bool isOutside)
+        {
+            GameObject wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            wall.transform.SetParent(_root.transform);
+            wall.transform.position = Vector3.up * (height * 0.5f);
+            wall.transform.localScale = new Vector3(2f, height, 0.2f);
+            CutawayWall cutaway = isOutside ? new CutawayWall(wall, floor, Facing.North) : null;
+            _shell.DressWall(wall, Facing.North, (floor, 0f, cutaway));
+            return wall;
+        }
+
+        private static GameObject FindPart(GameObject wall, string modelName)
+        {
+            Transform part = wall.GetComponentsInChildren<Transform>(true).FirstOrDefault(child => child.name.StartsWith(modelName));
+            return part == null ? null : part.gameObject;
         }
 
         [Test]

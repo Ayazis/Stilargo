@@ -27,6 +27,10 @@ namespace Stilargo.Core.Interiors.Doors
         public const float DefaultPeekViewAngleDegrees = 100f;
         public const float DefaultPeekMaxTurnDegrees = 40f;
         public const float DefaultPeekTurnDegreesPerSecond = 90f;
+        public const float DefaultPeekStandOffMetres = 0.7f;
+        public const float DefaultPeekCameraHeightMetres = 8f;
+        public const float DefaultPeekCameraPitchDegrees = 75f;
+        public const float DefaultPeekCameraMoveSeconds = 0.7f;
 
         private const float HalfTurnDegrees = 180f;
         private const float QuarterTurnDegrees = 90f;
@@ -95,6 +99,36 @@ namespace Stilargo.Core.Interiors.Doors
         public float PeekMaxTurnDegrees { get; private set; } = DefaultPeekMaxTurnDegrees;
 
         public float PeekTurnDegreesPerSecond { get; private set; } = DefaultPeekTurnDegreesPerSecond;
+
+        /// <summary>How far in front of the door the soldier kneels while peeking.</summary>
+        public float PeekStandOffMetres { get; private set; } = DefaultPeekStandOffMetres;
+
+        /// <summary>How high above the door's floor the camera hangs while peeking.</summary>
+        public float PeekCameraHeightMetres { get; private set; } = DefaultPeekCameraHeightMetres;
+
+        /// <summary>The camera's tilt while peeking, in degrees down from the horizon; 90 looks straight down.</summary>
+        public float PeekCameraPitchDegrees { get; private set; } = DefaultPeekCameraPitchDegrees;
+
+        /// <summary>How long the camera takes to fly to the peek view when it starts, and back to the player's view when it ends.</summary>
+        public float PeekCameraMoveSeconds { get; private set; } = DefaultPeekCameraMoveSeconds;
+
+        public DoorSettings WithPeekCameraMove(float seconds)
+        {
+            PeekCameraMoveSeconds = seconds >= 0f && !float.IsInfinity(seconds)
+                ? seconds
+                : throw new ArgumentOutOfRangeException(nameof(seconds), seconds, "Must be zero or positive.");
+            return this;
+        }
+
+        public DoorSettings WithPeekPose(float standOffMetres, float cameraHeightMetres, float cameraPitchDegrees)
+        {
+            PeekStandOffMetres = Positive(standOffMetres, nameof(standOffMetres));
+            PeekCameraHeightMetres = Positive(cameraHeightMetres, nameof(cameraHeightMetres));
+            PeekCameraPitchDegrees = cameraPitchDegrees > 0f && cameraPitchDegrees <= QuarterTurnDegrees
+                ? cameraPitchDegrees
+                : throw new ArgumentOutOfRangeException(nameof(cameraPitchDegrees), cameraPitchDegrees, "Must be above 0 and at most 90.");
+            return this;
+        }
 
         public DoorSettings WithPeek(float rangeMetres, float viewAngleDegrees)
         {

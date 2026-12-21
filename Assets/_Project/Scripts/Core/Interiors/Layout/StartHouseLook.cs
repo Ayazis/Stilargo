@@ -13,7 +13,8 @@ namespace Stilargo.Core.Interiors.Layout
         public const float DefaultWallThicknessMetres = 0.2f;
         public const float DefaultFloorThicknessMetres = 0.2f;
         public const float DefaultWindowSillMetres = 0.9f;
-        public const float DefaultWindowTopMetres = 2.2f;
+        public const float DefaultGroundWindowTopMetres = 2.8f;
+        public const float DefaultUpperWindowTopMetres = 2.3f;
         public const float DefaultDoorTopMetres = 2.3f;
         public const float DefaultLowFurnitureMetres = 0.9f;
         public const float DefaultTallFurnitureMetres = 2f;
@@ -32,7 +33,10 @@ namespace Stilargo.Core.Interiors.Layout
 
         public float WindowSillMetres { get; private set; } = DefaultWindowSillMetres;
 
-        public float WindowTopMetres { get; private set; } = DefaultWindowTopMetres;
+        /// <summary>Ground-floor windows are taller than the upper ones, so the two storeys read differently from outside.</summary>
+        public float GroundWindowTopMetres { get; private set; } = DefaultGroundWindowTopMetres;
+
+        public float UpperWindowTopMetres { get; private set; } = DefaultUpperWindowTopMetres;
 
         public float DoorTopMetres { get; private set; } = DefaultDoorTopMetres;
 
@@ -65,17 +69,24 @@ namespace Stilargo.Core.Interiors.Layout
             return this;
         }
 
-        public StartHouseLook WithOpenings(float windowSillMetres, float windowTopMetres, float doorTopMetres)
+        public StartHouseLook WithOpenings(float windowSillMetres, float doorTopMetres)
         {
             WindowSillMetres = RequirePositive(windowSillMetres, nameof(windowSillMetres));
-            WindowTopMetres = RequirePositive(windowTopMetres, nameof(windowTopMetres));
             DoorTopMetres = RequirePositive(doorTopMetres, nameof(doorTopMetres));
-            if (windowTopMetres <= windowSillMetres)
-            {
-                throw new ArgumentException("A window's top must be above its sill.", nameof(windowTopMetres));
-            }
-
             return this;
+        }
+
+        public StartHouseLook WithWindowTops(float groundMetres, float upperMetres)
+        {
+            GroundWindowTopMetres = RequirePositive(groundMetres, nameof(groundMetres));
+            UpperWindowTopMetres = RequirePositive(upperMetres, nameof(upperMetres));
+            return this;
+        }
+
+        /// <summary>Height above the floor of the top of a window on this floor (0 is the ground floor).</summary>
+        public float WindowTopMetres(int floor)
+        {
+            return floor == 0 ? GroundWindowTopMetres : UpperWindowTopMetres;
         }
 
         public StartHouseLook WithFurniture(float lowMetres, float tallMetres)
@@ -117,7 +128,13 @@ namespace Stilargo.Core.Interiors.Layout
             }
 
             float ceiling = layout.StoreyHeightMetres - FloorThicknessMetres;
-            if (WindowTopMetres >= ceiling || DoorTopMetres >= ceiling || TallFurnitureMetres >= ceiling || CutawayWallMetres >= ceiling)
+            if (Math.Min(GroundWindowTopMetres, UpperWindowTopMetres) <= WindowSillMetres)
+            {
+                throw new ArgumentException("A window's top must be above its sill.");
+            }
+
+            float highestWindow = Math.Max(GroundWindowTopMetres, UpperWindowTopMetres);
+            if (highestWindow >= ceiling || DoorTopMetres >= ceiling || TallFurnitureMetres >= ceiling || CutawayWallMetres >= ceiling)
             {
                 throw new ArgumentException($"Windows, doors, tall furniture and cutaway walls must stay below the {ceiling} m ceiling.");
             }

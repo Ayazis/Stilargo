@@ -55,6 +55,46 @@ namespace Stilargo.Tests.EditMode.Mutants
         }
 
         [Test]
+        public void LosingSightForLongEnough_EndsTheHuntEvenWhileStillSearching()
+        {
+            _mind.Tick(Here, 2f);
+            _line.IsBlocked = true;
+            Assert.IsTrue(_mind.IsHuntingPrey);
+            _mind.Tick(Here, 3f);
+            Assert.IsTrue(_mind.IsHuntingPrey);
+            _mind.Tick(Here, 4f);
+            Assert.IsTrue(_mind.IsSearching);
+            Assert.IsFalse(_mind.IsHuntingPrey, "Past the lose-track time it only investigates, which never breaks doors.");
+        }
+
+        [Test]
+        public void TheAlertShowsCalmThenInvestigatingThenChasingAndFadesOnceSightIsLost()
+        {
+            Assert.AreEqual(MutantAlert.Calm, _mind.Alert);
+            _mind.Tick(Here, 1f);
+            Assert.AreEqual(MutantAlert.Investigating, _mind.Alert);
+            _mind.Tick(Here, 1f);
+            Assert.AreEqual(MutantAlert.Chasing, _mind.Alert);
+            Assert.AreEqual(1f, _mind.InterestFraction);
+
+            _line.IsBlocked = true;
+            _mind.Tick(Here, 5f);
+            Assert.AreEqual(MutantAlert.Investigating, _mind.Alert);
+            Assert.AreEqual(0.5f, _mind.InterestFraction, 0.001f);
+            _mind.Tick(Here, 5f);
+            Assert.AreEqual(MutantAlert.Calm, _mind.Alert, "Interest is gone.");
+            Assert.AreEqual(0f, _mind.InterestFraction);
+        }
+
+        [Test]
+        public void HearingAloneNeverCountsAsHuntingPrey()
+        {
+            _mind.Hear(Here, _human.Position, 40f);
+            Assert.IsTrue(_mind.IsSearching);
+            Assert.IsFalse(_mind.IsHuntingPrey);
+        }
+
+        [Test]
         public void LowerExposure_ReducesRangeAndSlowsDetection()
         {
             _human.VisibilityMultiplier = 0.5f;

@@ -77,6 +77,7 @@ namespace Stilargo.UI.Hud
             if (_combat.HouseInteractions != null)
             {
                 content = content.WithRoomSearch(_combat.RoomSearchMenu)
+                    .WithFindNotices(new FindNotices(_combat.HouseSearch, context.Config.Hud))
                     .WithKnifeFoundNotice(new KnifeFoundNotice(_combat.HouseSearch));
                 if (context.Config.Hud.HidesTownInFirstHouse)
                 {
@@ -89,6 +90,7 @@ namespace Stilargo.UI.Hud
             _view.UseFormationLabel(_combat.FormationLabel);
             _view.Construct(content, context.PlayerInput, pauseMenu);
             _view.ShowHealthBars(_combat.HealthBars, _combat.Camera);
+            _view.ShowMutantAlerts(_combat.MutantAlerts, _combat.Camera);
             if (_combat.HouseInteractions != null)
             {
                 _view.ShowInteractions(_combat.HouseInteractions, _combat.Camera);

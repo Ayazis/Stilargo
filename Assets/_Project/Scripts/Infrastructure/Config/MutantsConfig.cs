@@ -39,6 +39,7 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private float noiseSuspicion = MutantSettings.DefaultNoiseSuspicion;
         [SerializeField] private float housePatrolMetres = MutantSettings.DefaultHousePatrolMetres;
         [SerializeField] private float knockOutSeconds = MutantSettings.DefaultKnockOutSeconds;
+        [SerializeField] private float loseTrackSeconds = MutantSettings.DefaultLoseTrackSeconds;
 
         [SerializeField] private float wanderSpeedMetresPerSecond = MutantSettings.DefaultWanderSpeedMetresPerSecond;
         [SerializeField] private float turnDegreesPerSecond = MutantSettings.DefaultTurnDegreesPerSecond;
@@ -70,6 +71,7 @@ namespace Stilargo.Infrastructure.Config
                     .WithHearing(gunshotRadiusMetres, obstructedNoiseFraction, noiseSuspicion)
                     .WithHousePatrol(housePatrolMetres)
                     .WithKnockOutDuration(knockOutSeconds)
+                    .WithLoseTrack(loseTrackSeconds)
                     .WithIdleMovement(wanderSpeedMetresPerSecond, turnDegreesPerSecond)
                     .WithFeedback(hitReactionCooldownSeconds, corpseSeconds);
             }

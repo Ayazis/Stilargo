@@ -14,6 +14,25 @@ Scratchpad for Ci and FL: heads-ups, shared-file changes, questions and handover
 
 ---
 
+### 2026-12-21 · FL via Claude (peek camera, find popups, branch `feature/improve_iter_1`)
+
+- **@both** Peek WASD now follows the held camera (`PeekView.GroundDirectionOf`); S straightens the view. The camera flies into and out of the peek over `Doors.json` `peekCameraMoveSeconds` (0.7); `RtsCameraRig.HoldMoveSeconds`, and `Release` now eases back instead of snapping.
+- Searches announce what they find: `HouseSearch.ItemsFound` (new `FoundKind`/`FoundItem`) feeds small icon popups in `RoomSearchPanel` (`FindNotices`, `Hud.json` `maxFindNotices`). The knife keeps its big popup. The old findings text line (`RoomSearchMenu.FindingsText`) is gone. No scene, prefab or settings changes.
+
+### 2026-12-21 · FL via Claude (start-house facade: ground vs upper storey, branch `feature/improve_iter_1`)
+
+**@Ci: `World.prefab` regenerated with `Stilargo → Rebuild Start House Shell` (regenerate, don't merge YAML).**
+- `StartHouse.json`: `windowTopMetres` is replaced by `groundFloorWindowTopMetres` (2.8) and `upperFloorWindowTopMetres` (2.3). `StartHouseLook.WithOpenings` lost its middle parameter; new `WithWindowTops` and `WindowTopMetres(floor)`.
+- `StartHouseShell` now holds a `WallPanelSet` per storey, `_groundWindow`/`_upperWindow`, `_stringCourse` and `_plinth`; `FitWindow` takes `(Facing, floor)`. New models in `Art/Models/StartHouse/` (`Ground*`, `StringCourse`, `Plinth`, `UpperWindow`); `StartHouseWindow.fbx` is obsolete. Storey heights, stairs and doors are unchanged.
+- New kit module `Tools/Art/kit/storey_trim.py`; existing kit files untouched. Four new poses in `Tools/PhotoTours/StartHouseShell.json`.
+
+### 2026-12-21 · FL via Claude (peek pose, fight back, mutant door giving up, branch `feature/improve_iter_1`)
+
+- **@both** Peeking now walks the soldier to a spot `peekStandOffMetres` in front of the door, kneels him and hangs the camera over the door (`RtsCameraRig.Hold`/`Release`, `Doors.json` keys `peekStandOffMetres`, `peekCameraHeightMetres`, `peekCameraPitchDegrees`). Standing up or lying down ends the peek.
+- Mutants bash a shut door only while they saw prey in the last `loseTrackSeconds` (new `Mutants.json` key, 6). `damagePerHit` is now 85: three hits down a 250 HP soldier.
+- An idle soldier who is hit stands up from a low posture and fights back (`UnitCombat.RespondToAttack`); one following a move order keeps going. A double right click makes the selection stand up and jog.
+- Move orders are refused on floors above the viewed one (`MoveOrderController.UseDestinationFilter`). No scene, prefab or settings changes.
+
 ### 2026-12-21 · FL via Claude (peeking past shut doors, branch `feature/improve_iter_1`)
 
 - **@both** V makes the selected soldier peek past a shut door in the start house (`Core/Interiors/Doors/DoorPeeking`, `PeekView`, `Gameplay/Interiors/PeekController`). WASD turns the view while the camera's keyboard pan is off (`RtsCameraRig.IsKeyboardPanOn`). New `Doors.json` keys: `peekRangeMetres`, `peekViewAngleDegrees`, `peekMaxTurnDegrees`, `peekTurnDegreesPerSecond`.

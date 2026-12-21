@@ -13,7 +13,7 @@ namespace Stilargo.Core.Interiors.Doors
         // Past the door's own line, which would otherwise block the view.
         private const float EyePastDoorMetres = 0.15f;
 
-        // Pointing back at the soldier means neither left nor right, so the view stays where it is.
+        // Pointing back at the soldier means neither left nor right, so the view comes back to straight ahead.
         private const float BackwardsDegrees = 135f;
 
         private const float DegreesToRadians = MathF.PI / 180f;
@@ -42,6 +42,9 @@ namespace Stilargo.Core.Interiors.Doors
 
         public WorldPoint Position { get; }
 
+        /// <summary>Straight through the door on the ground (world X and Z), the way the peeker looks before any turning.</summary>
+        public Vector2 Straight => _straight;
+
         public float VisionRadius => _settings.PeekRangeMetres;
 
         public float EyeHeightMetres { get; }
@@ -65,7 +68,19 @@ namespace Stilargo.Core.Interiors.Doors
             return Vector2.Dot(towards, Facing) >= _halfAngleCosine * towards.Length();
         }
 
-        /// <summary>Turns the view towards a direction on the ground (world X and Z), no further than the scope allows.</summary>
+        /// <summary>
+        /// Turns pan keys (X right, Y up) into a ground direction as the held camera shows them: up the screen is
+        /// through the door, right is to the peeker's right.
+        /// </summary>
+        public Vector2 GroundDirectionOf(Vector2 screenKeys)
+        {
+            return (_straight * screenKeys.Y) - (_side * screenKeys.X);
+        }
+
+        /// <summary>
+        /// Turns the view towards a direction on the ground (world X and Z), no further than the scope allows.
+        /// Pointing back at the soldier straightens the view out.
+        /// </summary>
         public void Steer(Vector2 groundDirection, float seconds)
         {
             if (groundDirection == Vector2.Zero)
@@ -74,12 +89,9 @@ namespace Stilargo.Core.Interiors.Doors
             }
 
             float wanted = MathF.Atan2(Vector2.Dot(groundDirection, _side), Vector2.Dot(groundDirection, _straight)) / DegreesToRadians;
-            if (MathF.Abs(wanted) > BackwardsDegrees)
-            {
-                return;
-            }
-
-            float target = Math.Clamp(wanted, -_settings.PeekMaxTurnDegrees, _settings.PeekMaxTurnDegrees);
+            float target = MathF.Abs(wanted) > BackwardsDegrees
+                ? 0f
+                : Math.Clamp(wanted, -_settings.PeekMaxTurnDegrees, _settings.PeekMaxTurnDegrees);
             float step = _settings.PeekTurnDegreesPerSecond * seconds;
             TurnDegrees += Math.Clamp(target - TurnDegrees, -step, step);
         }

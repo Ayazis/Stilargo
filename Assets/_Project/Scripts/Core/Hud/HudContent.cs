@@ -51,6 +51,9 @@ namespace Stilargo.Core.Hud
 
         public RoomSearchMenu RoomSearchMenu { get; private set; }
 
+        /// <summary>The small popups for what searches find; null until <see cref="WithFindNotices"/> is called.</summary>
+        public FindNotices FindNotices { get; private set; }
+
         /// <summary>The popup for a found knife; null until <see cref="WithKnifeFoundNotice"/> is called, and then not shown.</summary>
         public KnifeFoundNotice KnifeFoundNotice { get; private set; }
 
@@ -68,6 +71,13 @@ namespace Stilargo.Core.Hud
         {
             HudContent copy = (HudContent)MemberwiseClone();
             copy.RoomSearchMenu = menu ?? throw new ArgumentNullException(nameof(menu));
+            return copy;
+        }
+
+        public HudContent WithFindNotices(FindNotices notices)
+        {
+            HudContent copy = (HudContent)MemberwiseClone();
+            copy.FindNotices = notices ?? throw new ArgumentNullException(nameof(notices));
             return copy;
         }
 

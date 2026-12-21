@@ -126,7 +126,7 @@ namespace Stilargo.Gameplay.Interiors
                     }
                 }
 
-                foreach ((float bottom, float top) in Spans(piece.Kind))
+                foreach ((float bottom, float top) in Spans(piece.Kind, floor.Index))
                 {
                     GameObject box = Box(WallBounds(piece, floor.Index, (bottom, top)), _materials.Wall);
                     if (piece.IsExterior)
@@ -146,8 +146,8 @@ namespace Stilargo.Gameplay.Interiors
 
         private GameObject BuildWindow(WallPiece piece, int floor)
         {
-            Bounds opening = WallBounds(piece, floor, (_look.WindowSillMetres, _look.WindowTopMetres));
-            GameObject window = _shell.FitWindow(_root, opening, piece.Outward);
+            Bounds opening = WallBounds(piece, floor, (_look.WindowSillMetres, _look.WindowTopMetres(floor)));
+            GameObject window = _shell.FitWindow(_root, opening, (piece.Outward, floor));
             if (window != null)
             {
                 _parts.AddOuterWall(new CutawayWindow(window, floor, piece.Outward, opening.max.y));
@@ -169,7 +169,7 @@ namespace Stilargo.Gameplay.Interiors
         }
 
         // Heights above the floor that a piece fills with wall: all of it, above a doorway, or under and over a window.
-        private IEnumerable<(float Bottom, float Top)> Spans(WallPieceKind kind)
+        private IEnumerable<(float Bottom, float Top)> Spans(WallPieceKind kind, int floor)
         {
             switch (kind)
             {
@@ -178,7 +178,7 @@ namespace Stilargo.Gameplay.Interiors
                     break;
                 case WallPieceKind.Window:
                     yield return (0f, _look.WindowSillMetres);
-                    yield return (_look.WindowTopMetres, WallHeight);
+                    yield return (_look.WindowTopMetres(floor), WallHeight);
                     break;
                 default:
                     yield return (0f, WallHeight);

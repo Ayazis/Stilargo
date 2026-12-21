@@ -56,12 +56,46 @@ namespace Stilargo.Tests.EditMode.Interiors.Doors
         }
 
         [Test]
-        public void WithoutADirectionOrPointingBackTheViewStays()
+        public void WithoutADirectionTheViewStays()
         {
             _view.Steer(Vector2.UnitY, 5f);
             _view.Steer(Vector2.Zero, 5f);
-            _view.Steer(-Vector2.UnitX, 5f);
             Assert.AreEqual(40f, _view.TurnDegrees, Tolerance);
+        }
+
+        [Test]
+        public void PointingBackStraightensTheView()
+        {
+            _view.Steer(Vector2.UnitY, 5f);
+            _view.Steer(-Vector2.UnitX, 5f);
+            Assert.AreEqual(0f, _view.TurnDegrees, Tolerance);
+        }
+
+        [Test]
+        public void EveryPanKeyMapsToTheScreenOfTheHeldCamera()
+        {
+            // The view points east, so up the screen is +X and right is -Z (south).
+            Assert.AreEqual(Vector2.UnitX, _view.GroundDirectionOf(Vector2.UnitY));
+            Assert.AreEqual(-Vector2.UnitX, _view.GroundDirectionOf(-Vector2.UnitY));
+            Assert.AreEqual(-Vector2.UnitY, _view.GroundDirectionOf(Vector2.UnitX));
+            Assert.AreEqual(Vector2.UnitY, _view.GroundDirectionOf(-Vector2.UnitX));
+        }
+
+        [Test]
+        public void TheRightKeyTurnsTheViewRightAndTheLeftKeyLeft()
+        {
+            _view.Steer(_view.GroundDirectionOf(Vector2.UnitX), 5f);
+            Assert.Less(_view.Facing.Y, 0f, "Right of an east-facing view is south.");
+            _view.Steer(_view.GroundDirectionOf(-Vector2.UnitX), 5f);
+            Assert.Greater(_view.Facing.Y, 0f);
+        }
+
+        [Test]
+        public void TheBackKeyAloneStraightensTheView()
+        {
+            _view.Steer(_view.GroundDirectionOf(Vector2.UnitX), 5f);
+            _view.Steer(_view.GroundDirectionOf(-Vector2.UnitY), 5f);
+            Assert.AreEqual(0f, _view.TurnDegrees, Tolerance);
         }
 
         [Test]
@@ -71,6 +105,7 @@ namespace Stilargo.Tests.EditMode.Interiors.Doors
             Assert.Throws<ArgumentOutOfRangeException>(() => new DoorSettings().WithPeek(0f, 100f));
             Assert.Throws<ArgumentOutOfRangeException>(() => new DoorSettings().WithPeekTurning(91f, 90f));
             Assert.Throws<ArgumentOutOfRangeException>(() => new DoorSettings().WithPeekTurning(40f, 0f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new DoorSettings().WithPeekCameraMove(-1f));
         }
     }
 }

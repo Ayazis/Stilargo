@@ -43,6 +43,12 @@ namespace Stilargo.Core.Hud
 
         public bool IsPeeking => _peeking != null && _peeking.IsPeeking;
 
+        /// <summary>What the running peek shows; null while nobody peeks.</summary>
+        public PeekView PeekView => _peeking?.View;
+
+        /// <summary>The door being peeked past; null while nobody peeks.</summary>
+        public Door PeekedDoor => IsPeeking ? _peeking.Door : null;
+
         /// <summary>
         /// Peeks past the door pointed at (null for none), else stops the peek going on, else peeks past the nearest
         /// shut door in reach.

@@ -516,15 +516,28 @@ MonoBehaviour:
       _prefab: {fileID: 651520939064364503, guid: 88351888cf2889448b9fbf7518268f13, type: 3}
   _startHouseShell:
     _roof: {fileID: 919132149155446097, guid: 17d492cd21cfdf0468b426d54ea71b0b, type: 3}
-    _window: {fileID: 919132149155446097, guid: 65bd2f5a16bd97047ba2a2a74d011e0f, type: 3}
+    _groundWindow: {fileID: 919132149155446097, guid: 0aadd70e89a48ab4c816cc6679abefb7, type: 3}
+    _upperWindow: {fileID: 919132149155446097, guid: 2587bb29d4a0e0844afa195b2fe90c3e, type: 3}
     _balcony: {fileID: 919132149155446097, guid: 593a977e44020c84db563544227c9584, type: 3}
-    _pier: {fileID: 919132149155446097, guid: f1240d700d0a3174ba2a665c8d4ef62d, type: 3}
-    _fracture: {fileID: 919132149155446097, guid: 68b9c153b26481c4ca7cffca3d0019ff, type: 3}
-    _spall: {fileID: 919132149155446097, guid: 31221977bb30cdc4ebc92d8ea9cd5d57, type: 3}
-    _lintel: {fileID: 919132149155446097, guid: 0d49bb7ad3d3efd4b89798dc56b76043, type: 3}
+    _groundPanels:
+      _pier: {fileID: 919132149155446097, guid: 2251e0d6540a0134680579ff4565a80f, type: 3}
+      _fracture: {fileID: 0}
+      _spall: {fileID: 919132149155446097, guid: 7a2240fac0939154294920a7dbf8d510, type: 3}
+      _breach: {fileID: 0}
+      _sill: {fileID: 919132149155446097, guid: 40ecb80402404ce45a73cab2bf6069a8, type: 3}
+      _shortHeader: {fileID: 919132149155446097, guid: 12ebf78324837dc4e89c65705e6002d6, type: 3}
+      _tallHeader: {fileID: 919132149155446097, guid: 706ecd910d14a3a448556874a3a4c997, type: 3}
+    _upperPanels:
+      _pier: {fileID: 919132149155446097, guid: f1240d700d0a3174ba2a665c8d4ef62d, type: 3}
+      _fracture: {fileID: 919132149155446097, guid: 68b9c153b26481c4ca7cffca3d0019ff, type: 3}
+      _spall: {fileID: 919132149155446097, guid: 31221977bb30cdc4ebc92d8ea9cd5d57, type: 3}
+      _breach: {fileID: 919132149155446097, guid: 83204d1f96add5b4caedfdbf4c8550a6, type: 3}
+      _sill: {fileID: 919132149155446097, guid: 73b8c1192d0e5814fa01ed4d25b4698f, type: 3}
+      _shortHeader: {fileID: 0}
+      _tallHeader: {fileID: 919132149155446097, guid: 0d49bb7ad3d3efd4b89798dc56b76043, type: 3}
+    _stringCourse: {fileID: 919132149155446097, guid: a56df46827745ac4aaf261659436c71a, type: 3}
+    _plinth: {fileID: 919132149155446097, guid: 9663cbbda315efd4a8891125291ddb3c, type: 3}
     _wornBoards: {fileID: 919132149155446097, guid: c352074411119814ca864a45692fca75, type: 3}
-    _breach: {fileID: 919132149155446097, guid: 83204d1f96add5b4caedfdbf4c8550a6, type: 3}
-    _sill: {fileID: 919132149155446097, guid: 73b8c1192d0e5814fa01ed4d25b4698f, type: 3}
     _cut: {fileID: 919132149155446097, guid: a92f4c924ec412d4eb78d866f27cddca, type: 3}
     _rubble: {fileID: 919132149155446097, guid: b3a9bd93dcd279045bb3815b74c2a1f3, type: 3}
     _ivy: {fileID: 919132149155446097, guid: 7817434a821c3924bb1981d267d38566, type: 3}

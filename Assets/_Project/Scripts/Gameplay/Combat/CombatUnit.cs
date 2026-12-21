@@ -196,6 +196,7 @@ namespace Stilargo.Gameplay.Combat
             if (IsAlive)
             {
                 _combat.Reaction?.Receive(before - HealthFraction, _combat);
+                _combat.RespondToAttack(AreOrdersBusy);
             }
         }
 

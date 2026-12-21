@@ -35,6 +35,7 @@ namespace Stilargo.Gameplay.Orders
         private FormationCycle _cycle;
         private GroupMoveOrder _order;
         private readonly List<IPointerCommandHandler> _handlers = new List<IPointerCommandHandler>();
+        private Func<Vector3, bool> _isDestinationAllowed = destination => true;
         private readonly ScreenDoubleClick _doubleClick = new ScreenDoubleClick(DoubleClick.DefaultWindowSeconds, DoubleClickRadiusPixels);
 
         /// <summary>Raised with the destination each time a move order is given.</summary>
@@ -42,6 +43,9 @@ namespace Stilargo.Gameplay.Orders
 
         /// <summary>Raised with the ordered units just before a move order (new or queued) is given to them.</summary>
         public event Action<IReadOnlyList<ISelectable>> UnitsMoveOrdered;
+
+        /// <summary>Raised when a double right click asks the selected units to jog, before they do.</summary>
+        public event Action JogOrdered;
 
         /// <summary>Display name of the current formation, e.g. "Line".</summary>
         public string CurrentFormationName
@@ -79,6 +83,12 @@ namespace Stilargo.Gameplay.Orders
                 new BoxFormation(_formationSpacing),
             });
             _order = new GroupMoveOrder(_cycle.Current);
+        }
+
+        /// <summary>Move orders only go to ground the player can see, e.g. not to a floor the cutaway has hidden.</summary>
+        public void UseDestinationFilter(Func<Vector3, bool> isAllowed)
+        {
+            _isDestinationAllowed = isAllowed ?? throw new ArgumentNullException(nameof(isAllowed));
         }
 
         /// <summary>Handlers are asked in the order they were added; the first that handles a click wins.</summary>
@@ -144,6 +154,8 @@ namespace Stilargo.Gameplay.Orders
 
         private void JogSelected()
         {
+            // Raised first so the units are on their feet when the jog starts: a low posture would override it.
+            JogOrdered?.Invoke();
             foreach (ISelectable unit in _selection.Selected)
             {
                 unit.Orders.Jog();
@@ -184,7 +196,7 @@ namespace Stilargo.Gameplay.Orders
             }
 
             point = navHit.position;
-            return true;
+            return _isDestinationAllowed(point);
         }
     }
 }
