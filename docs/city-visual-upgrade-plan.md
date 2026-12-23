@@ -14,6 +14,8 @@ Written from code, configs and images only: no build, Blender run or photo tour.
 - **The ground may use HDRP's built-in `LayeredLit` shader**, created through `HdrpMaterials`. This is an exception to
   `CLAUDE.md`, for the ground only.
 - **Some typical Dutch canal houses** join the existing houses.
+- **Unexplored stays black.** No step changes how the fog of war hides unexplored areas, the sky or anything past the
+  map edge.
 - **The two new concept images are only an impression of the mood**, not targets: `Canal_church_square_100_years.webp`
   and `Street_corner_100_years.webp` in `ConceptArt/PostApocalyptic/`. Nothing has to match them.
 
@@ -58,8 +60,9 @@ Today's look: `docs/screenshots/2026-12-23-town-before/`.
 | Street decals | Code-made puddles, stains, moss | Blurry; real leak and moss scans already sit in `Tools/Art/Sources` | `make_atmosphere_textures.py` | Medium |
 | Row houses, corner house, street buildings | Shared kit with baked sheets | Good base, wrong century: glass, curtains, clean roofs | `build_row_houses.py`, `build_street_buildings.py` | Medium |
 
-**The distant hills wait.** In normal play the fog of war blacks out the sky and everything past the map edge. They
-show only with the fog of war off (see the question in section 7).
+**No work on the horizon or past the map edge.** The fog of war keeps the sky and everything beyond the map black in
+normal play. They show only when the fog of war is lifted, as in the two game shots: by the menu setting "Fog of war:
+off" or by a photo tour.
 
 ## 2. Target look
 
@@ -93,13 +96,26 @@ value and light; L2 is materials; L3 is detail. No L2 work while L1 fails.
 north 84-160: church square, main square, both quays and a Dutch row. Ground, quay, cover and ruined walls only look
 right together, so FL judges that area as a whole before the rest of the town follows.
 
+**Fog check, for every step from 1 on.** Unexplored areas must stay as black as in the Step 0 baseline.
+
+- Run `TownFog`, `TownFogEdge` and `StartHouseFogLow` at the end of the step (photo-tour)
+- Fully unexplored views: no pixel brighter than about 8 of 255 in any channel. The fog's own black is 5, 5, 6
+- Views on the border of explored ground: as soft as in the baseline, with nothing lit beyond it
+- No step edits `FogOverlay.cs`, `FogOfWar.shader` or `VisibilityGrid.cs`, and the `Tests/EditMode/Fog` tests pass
+  unchanged
+
 ### Step 0. Baseline and light trial (L1)
 
-Needs no new assets or C#.
+Needs no new assets, and one small C# setting for the fog check.
 
 - Add `Tools/PhotoTours/TownOvercast.json`: `ashenOvercast`, High, HUD hidden; the poses of `PhotoTour.json`, market
-  square, church and quay at 12, 26 and 45 m, and the two poses below. Add a second tour with a few poses and the fog
-  of war on, because that is how the town is seen in play (main session)
+  square, church and quay at 12, 26 and 45 m, and the two poses below (main session)
+- Add two tours with the fog of war on, in the same light: `TownFog.json`, where everything is unexplored, and
+  `TownFogEdge.json`, on the border of explored ground. No tour does this in town yet (main session)
+- `TownFogEdge` needs explored ground in town, where no soldier stands at the start. Add an optional `visionPoints` list
+  to the tour file that registers a `StaticVisionSource` per point, as turrets do: `PhotoTourSettings`,
+  `PhotoTourConfig`, `CombatInstaller` (main session)
+- Tests for that setting (unity-tests)
 - Build the exe and the Performance Player (unity-build)
 - Shoot today's light and three variants by editing only the exe's `Lighting.json`; restore it afterwards (photo-tour)
 
@@ -110,6 +126,7 @@ Needs no new assets or C#.
   | C | 15,000 lux | 0 | 400 m |
 
 - Shoot `StartHouseRooms` with the same variants (photo-tour)
+- Shoot the fog check's three tours in today's light, as the baseline (photo-tour)
 
 *Check:* today beside A, B and C. They may come out dark: this trial tests shape, not final brightness.
 
@@ -121,6 +138,16 @@ second may need a small nudge:
 { "name": "before_street_corner", "focusEastMetres": 93.5, "focusNorthMetres": 204.2, "heightMetres": 7, "pitchDegrees": 10, "yawDegrees": 147.3 }
 ```
 
+Poses for the fog check, also **untested**:
+
+| Tour | Pose | Focus east, north | Height | Pitch | Yaw | Expected |
+|---|---|---|---|---|---|---|
+| `TownFog` | `black_church` | 166.4, 143.5 | 7.7 | 10 | -34.5 | All black |
+| `TownFog` | `black_pilot` | 158, 130 | 26 | 60 | 0 | All black |
+| `TownFog` | `black_wide` | 158, 130 | 60 | 60 | 0 | All black |
+| `TownFogEdge` | `edge_church` | 164, 137 | 12 | 20 | -35 | Lit square, black beyond |
+| `TownFogEdge` | `edge_canal` | 150, 116 | 8 | 15 | 90 | Lit water, black beyond |
+
 ### Step 1. Real overcast light (L1)
 
 - Fetch one overcast sky; Poly Haven `kloofendal_overcast_puresky` or `overcast_soil_puresky` (asset-scout)
@@ -128,7 +155,10 @@ second may need a small nudge:
   `MatchLighting` and `Lighting.json`; the shared volume profile stays as it is (main session)
 - Starting values: sky 12,000 lux, sun 8,000 lux, softness 6, no fill, clouds off, saturation -8, neutral highlights,
   fog 300-400 m. Sunlit walls then get about 1.8 times the light of shaded ones (est.)
-- If FL says yes to the question in section 7: show the sky and fade the land past the map edge into haze (main session)
+- The sky image is there for its light, colour and reflections, not as a view, so a smaller one will do. Leave HDRP's
+  sky backplate off. Haze only has to work inside explored ground
+- Automatic exposure also measures the bright scene hidden under the black. If explored ground gets darker in
+  `StartHouseFogLow`, correct the preset's exposure, never the fog (main session)
 - Tests (unity-tests), exe (unity-build), `TownOvercast`, `StartHouseRooms`, `StartHouseClosed` (photo-tour)
 
 *Done when:* roofs and ground are clearly lighter than shaded walls, alleys are dark but readable, and the start house
@@ -164,7 +194,7 @@ The town looks emptier until Step 3, so FL judges Steps 2 and 3a together.
 - Fetch at 2K: Poly Haven `grassy_cobblestone`, `mossy_cobblestone`, `cobblestone_05`, `brown_mud_leaves_01`,
   `forrest_ground_01`, `grass_concrete_pavement`; search "worn stone paving", "wet mud", "gravel path" (asset-scout)
 - One `LayeredLit` ground material: broken cobbles, packed dirt, grass and moss, wet mud with leaves. Replaces the
-  plaster on squares and yards too (main session, through `HdrpMaterials`)
+  plaster on squares and yards too (main session, through `HdrpMaterials`). The mesh stays inside the map
 - Rebuild the street decals from the leak and moss scans, as `make_stain_decals.py` does for rooms (blender-builder)
 
 **3c. Grass and weeds (L1 mass, L2 look)**
@@ -335,14 +365,18 @@ run, because identical runs have drifted by several milliseconds before.
 ## 6. Risks
 
 - **The start house shares the town's light**, and FL likes how it looks. Every light change is shot there too.
+- **Things that could show in unexplored areas.** The fog finds each pixel's place from the depth of solid surfaces, so:
+  - Ground, grass, ivy and leaves stay solid or alpha-clipped, never blended. Particles hide outside visible ground.
+  - Water and puddles in view can mirror buildings in unexplored ground, because reflections are drawn before the fog.
+    The canal may do this today; `edge_canal` shows it. If so, use duller puddles.
+  - Whether the canal's surface writes the depth the fog reads is unknown. `edge_canal` shows that too.
+  - Towers and gables are safe: each point is hidden by the ground it stands above.
 - **Texture memory grows by about 80-90 %.** Measure after Step 4, before more ruined versions are baked.
 - **Grass can shimmer:** High renders at 58 % scale, so thin cards may flicker.
 - **Grey can turn dull.** Keep greens, brick reds and rust.
 - **Repeated damage will show** on 45 corner houses, even with two versions. Add a third only if the pilot looks copied.
 - **Readability:** units, cover and routes must stay clear on busier ground.
 
-## 7. Question for FL
+## 7. Questions for FL
 
-1. **Should the sky and a hazy horizon show in normal play?** On 13 December they were blacked out under the fog of war.
-   The new sky will light the town, but nobody will see it unless the fog of war is off. *Recommended: yes. Unexplored
-   ground inside the map stays black, so it gives nothing away.*
+None open. The last one, whether the sky and horizon should show in normal play, is answered: unexplored stays black.
