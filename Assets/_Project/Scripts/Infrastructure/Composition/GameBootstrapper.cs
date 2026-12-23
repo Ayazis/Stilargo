@@ -34,7 +34,8 @@ namespace Stilargo.Infrastructure.Composition
             var cameraControls = new CameraControlChoice();
             _playerInput = new InputSystemPlayerInput(cameraControls);
             GameContext context = new GameContext(_playerInput, config, cameraControls)
-                .WithGraphics(CreateGraphicsOptions(config));
+                .WithGraphics(CreateGraphicsOptions(config))
+                .WithLighting(CreateLightingOptions(config));
 
             foreach (Installer installer in _installers)
             {
@@ -54,6 +55,13 @@ namespace Stilargo.Infrastructure.Composition
 
             GraphicsChoices choices = GraphicsChoices.FromPreset(config.GraphicsPresets.Find(pinnedPreset), capabilities.StartingDisplay);
             return new GraphicsOptions(config.GraphicsPresets, capabilities, new PinnedGraphicsChoices(choices));
+        }
+
+        // A photo tour compares builds, so it ignores the look the player saved.
+        private static LightingOptions CreateLightingOptions(GameConfig config)
+        {
+            ILightingLookStore store = config.PhotoTour.IsRequested ? new NoSavedLightingLook() : (ILightingLookStore)new LightingLookFile();
+            return new LightingOptions(config.Lighting, store, new System.Random());
         }
 
         private void OnEnable()

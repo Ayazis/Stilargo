@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using Stilargo.Core.Hud;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -7,13 +6,14 @@ using UnityEngine.UIElements;
 namespace Stilargo.UI.Hud
 {
     /// <summary>
-    /// Full-screen Esc menu: a dimmed backdrop that swallows clicks, with the main page, the settings page and the
-    /// graphics page.
+    /// Full-screen Esc menu: a dimmed backdrop that swallows clicks, with the main page, the settings page, the
+    /// graphics page and the lighting page.
     /// While open it stops game time, so units and timers freeze.
     /// </summary>
     internal sealed class PauseMenuPanel : VisualElement
     {
         private const float GraphicsPageMaxHeightPercent = 80f;
+        private const float PanelMaxHeightPercent = 95f;
 
         private readonly HudStyle _style;
         private readonly PauseMenu _menu;
@@ -26,8 +26,9 @@ namespace Stilargo.UI.Hud
         private readonly VisualElement _mainPage = new VisualElement();
         private readonly VisualElement _settingsPage = new VisualElement();
         private readonly ScrollView _graphicsPage = new ScrollView(ScrollViewMode.Vertical);
-        private readonly List<(Button Button, GraphicsMenuItem Item)> _graphicsButtons = new List<(Button Button, GraphicsMenuItem Item)>();
-        private readonly List<(Slider Slider, GraphicsMenuSlider Item)> _graphicsSliders = new List<(Slider Slider, GraphicsMenuSlider Item)>();
+        private readonly ScrollView _lightingPage = new ScrollView(ScrollViewMode.Vertical);
+        private MenuSectionsView _graphicsSections;
+        private MenuSectionsView _lightingSections;
         private readonly TextField _moneyField = new TextField(PauseMenu.MoneyFieldLabel);
         private readonly Label _settingsMessage;
         private readonly TimeFreeze _freeze = new TimeFreeze();
@@ -41,12 +42,15 @@ namespace Stilargo.UI.Hud
             StyleBackdrop();
             _panel = _style.CreatePanel();
             _panel.style.width = _style.Settings.PauseMenuWidthPixels;
+            _panel.style.maxHeight = Length.Percent(PanelMaxHeightPercent);
             BuildMainPage();
             BuildSettingsPage();
             BuildGraphicsPage();
+            BuildLightingPage();
             _panel.Add(_mainPage);
             _panel.Add(_settingsPage);
             _panel.Add(_graphicsPage);
+            _panel.Add(_lightingPage);
             Add(_panel);
             _menu.OpenChanged += _freeze.SetFrozen;
             Refresh();
@@ -58,7 +62,8 @@ namespace Stilargo.UI.Hud
             SetVisible(_mainPage, _menu.Page == PauseMenuPage.Main);
             SetVisible(_settingsPage, _menu.Page == PauseMenuPage.Settings);
             SetVisible(_graphicsPage, _menu.Page == PauseMenuPage.Graphics);
-            ShowGameBehindGraphicsPage(_menu.Page == PauseMenuPage.Graphics);
+            SetVisible(_lightingPage, _menu.Page == PauseMenuPage.Lighting);
+            PlaceOverGame();
         }
 
         private void StyleBackdrop()
@@ -71,12 +76,14 @@ namespace Stilargo.UI.Hud
             style.justifyContent = Justify.Center;
         }
 
-        // Graphics changes apply at once, so on the graphics page the game shows undimmed: the player sees each change
-        // as they make it. The backdrop still swallows clicks.
-        private void ShowGameBehindGraphicsPage(bool isGraphicsPage)
+        // Graphics and lighting changes apply at once, so on those pages the game shows undimmed: the player sees each
+        // change as they make it. The backdrop still swallows clicks.
+        private void PlaceOverGame()
         {
-            style.backgroundColor = isGraphicsPage ? Color.clear : HudStyle.ToColor(_style.Settings.Palette.Backdrop);
-            style.alignItems = Align.Center;
+            bool isLighting = _menu.Page == PauseMenuPage.Lighting;
+            bool isGameShown = isLighting || _menu.Page == PauseMenuPage.Graphics;
+            style.backgroundColor = isGameShown ? Color.clear : HudStyle.ToColor(_style.Settings.Palette.Backdrop);
+            style.alignItems = isLighting ? Align.FlexEnd : Align.Center;
         }
 
         private void BuildMainPage()
@@ -87,6 +94,11 @@ namespace Stilargo.UI.Hud
             if (_options.HasGraphics)
             {
                 _mainPage.Add(_style.CreateButton(PauseMenu.GraphicsLabel, OpenGraphics));
+            }
+
+            if (_options.HasLighting)
+            {
+                _mainPage.Add(_style.CreateButton(PauseMenu.LightingLabel, OpenLighting));
             }
 
             _mainPage.Add(_style.CreateButton(PauseMenu.RestartLabel, _menu.Restart));
@@ -118,52 +130,32 @@ namespace Stilargo.UI.Hud
 
             _graphicsPage.style.maxHeight = Length.Percent(GraphicsPageMaxHeightPercent);
             _graphicsPage.Add(_style.CreateLabel(GraphicsMenu.Title));
-            foreach (GraphicsMenuSection section in _options.Graphics.Sections)
-            {
-                _graphicsPage.Add(_style.CreateSmallLabel(section.Title));
-                foreach (GraphicsMenuSlider slider in section.Sliders)
-                {
-                    AddGraphicsSlider(slider);
-                }
-
-                foreach (GraphicsMenuItem item in section.Items)
-                {
-                    AddGraphicsButton(item);
-                }
-            }
-
+            _graphicsSections = new MenuSectionsView(_style);
+            _graphicsSections.Show(_options.Graphics.Sections);
+            _graphicsPage.Add(_graphicsSections);
             _graphicsPage.Add(_style.CreateButton(PauseMenu.BackLabel, _menu.ShowMain));
         }
 
-        // Every graphics button is relabelled after a click: a preset changes several settings at once.
-        private void AddGraphicsButton(GraphicsMenuItem item)
+        // Docked at the side; it scrolls when it does not fit. The camera still moves, so the player can judge the light.
+        private void BuildLightingPage()
         {
-            Button button = _style.CreateButton(item.Label, () =>
+            if (!_options.HasLighting)
             {
-                item.Activate();
-                RefreshGraphicsLabels();
-            });
-            _graphicsButtons.Add((button, item));
-            _graphicsPage.Add(button);
+                return;
+            }
+
+            _lightingPage.Add(_style.CreateLabel(LightingMenu.Title));
+            _lightingSections = new MenuSectionsView(_style);
+            _lightingSections.ItemActivated += ShowLightingSections;
+            _lightingPage.Add(_lightingSections);
+            _lightingPage.Add(_style.CreateButton(PauseMenu.BackLabel, _menu.ShowMain));
+            ShowLightingSections();
         }
 
-        // The slider snaps to whole steps; the label follows it while dragging and the other labels follow the change.
-        private void AddGraphicsSlider(GraphicsMenuSlider item)
+        // Rebuilt instead of relabelled: saving or forgetting a look changes the list of presets.
+        private void ShowLightingSections()
         {
-            var slider = new Slider(item.Label, 0, item.StepCount - 1) { value = item.Step };
-            slider.RegisterValueChangedCallback(change =>
-            {
-                int step = Mathf.RoundToInt(change.newValue);
-                if (step != item.Step)
-                {
-                    item.SetStep(step);
-                }
-
-                RefreshGraphicsLabels();
-            });
-            _style.StyleField(slider);
-            _graphicsSliders.Add((slider, item));
-            _graphicsPage.Add(slider);
+            _lightingSections.Show(_options.Lighting.CreateSections());
         }
 
         private void AddCameraControls()
@@ -251,21 +243,13 @@ namespace Stilargo.UI.Hud
         private void OpenGraphics()
         {
             _menu.ShowGraphics();
-            RefreshGraphicsLabels();
+            _graphicsSections.RefreshLabels();
         }
 
-        private void RefreshGraphicsLabels()
+        private void OpenLighting()
         {
-            foreach ((Button button, GraphicsMenuItem item) in _graphicsButtons)
-            {
-                button.text = item.Label;
-            }
-
-            foreach ((Slider slider, GraphicsMenuSlider item) in _graphicsSliders)
-            {
-                slider.SetValueWithoutNotify(item.Step);
-                slider.label = item.Label;
-            }
+            _menu.ShowLighting();
+            ShowLightingSections();
         }
 
         private void ApplyMoney()

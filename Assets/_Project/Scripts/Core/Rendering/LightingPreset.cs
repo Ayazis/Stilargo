@@ -4,7 +4,7 @@ namespace Stilargo.Core.Rendering
 {
     /// <summary>
     /// One mood a match can be lit with (<c>Lighting.json</c> → <c>presets</c>): where the sun stands, its colour and
-    /// strength, an optional shadowless fill light and the exposure compensation.
+    /// strength, an optional shadowless fill light, the exposure compensation, the air and the colour grade.
     /// </summary>
     public sealed class LightingPreset
     {
@@ -45,6 +45,9 @@ namespace Stilargo.Core.Rendering
         /// <summary>Fog, light shafts and clouds; clear air until <see cref="WithAtmosphere"/> is called.</summary>
         public SkyAtmosphere Atmosphere { get; private set; } = SkyAtmosphere.Clear;
 
+        /// <summary>The colour grade; the scene's own until <see cref="WithGrade"/> is called.</summary>
+        public ColorGrade Grade { get; private set; } = ColorGrade.Default;
+
         /// <summary>Whether a match that draws a random preset may draw this one.</summary>
         public bool IsPickedAtRandom { get; private set; } = true;
 
@@ -58,6 +61,12 @@ namespace Stilargo.Core.Rendering
         public LightingPreset WithAtmosphere(SkyAtmosphere atmosphere)
         {
             Atmosphere = atmosphere ?? throw new ArgumentNullException(nameof(atmosphere));
+            return this;
+        }
+
+        public LightingPreset WithGrade(ColorGrade grade)
+        {
+            Grade = grade ?? throw new ArgumentNullException(nameof(grade));
             return this;
         }
 

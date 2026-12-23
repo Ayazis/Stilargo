@@ -5,6 +5,7 @@ namespace Stilargo.Core.Hud
     {
         Main,
         Settings,
-        Graphics
+        Graphics,
+        Lighting
     }
 }
