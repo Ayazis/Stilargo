@@ -30,9 +30,24 @@ namespace Stilargo.Core.Rendering
 
         public bool AreCloudsEnabled { get; private set; }
 
+        /// <summary>
+        /// Light of an evenly grey sky on open ground, in lux. It then replaces the computed blue sky, and lights
+        /// everything from above; 0 keeps the blue sky.
+        /// </summary>
+        public float OvercastSkyLux { get; private set; }
+
+        public bool IsOvercast => OvercastSkyLux > 0f;
+
         public SkyAtmosphere WithVolumetricFog()
         {
             IsVolumetricFogEnabled = true;
+            return this;
+        }
+
+        public SkyAtmosphere WithOvercastSky(float lux)
+        {
+            LightingPreset.RequireNonNegative(lux, nameof(lux));
+            OvercastSkyLux = lux;
             return this;
         }
 

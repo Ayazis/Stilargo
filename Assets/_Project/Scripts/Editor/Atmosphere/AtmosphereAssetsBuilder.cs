@@ -24,6 +24,13 @@ namespace Stilargo.Editor.Atmosphere
         private const float HillMetresPerTile = 30f;
         private static readonly Color HillTint = new Color(0.72f, 0.74f, 0.6f);
 
+        // CC0, Poly Haven overcast_soil_puresky: even grey, no sun disk. Only its light and reflections matter, so it is small.
+        private const string SkyPath = "Assets/_Project/Art/Skies/overcast_soil_puresky/overcast_soil_puresky.hdr";
+        private const int SkyFacePixels = 512;
+
+        // Measured in the file: the upper half's luminance, weighted by the cosine to straight up and summed over the sky.
+        private const float SkyLux = 4.67f;
+
         [MenuItem("Stilargo/Build Atmosphere Assets")]
         public static AtmosphereAssets Build()
         {
@@ -45,9 +52,48 @@ namespace Stilargo.Editor.Atmosphere
                 Save(HdrpMaterials.CreateParticle(LoadDecalTexture("SmokePuff")), "SmokePuff"),
                 Save(HdrpMaterials.CreateParticle(LoadDecalTexture("DustPuff")), "DustPuff"),
                 Save(HillMaterial(), "DistantHills"));
+            AssignSky(assets);
             EditorUtility.SetDirty(assets);
             AssetDatabase.SaveAssets();
             return assets;
+        }
+
+        /// <summary>
+        /// Imports the overcast sky and gives it to the existing assets, leaving their materials alone (batch:
+        /// <c>-executeMethod Stilargo.Editor.Atmosphere.AtmosphereAssetsBuilder.RebuildSky</c>).
+        /// </summary>
+        [MenuItem("Stilargo/Rebuild Overcast Sky")]
+        public static void RebuildSky()
+        {
+            AtmosphereAssets assets = AssetDatabase.LoadAssetAtPath<AtmosphereAssets>(AssetPath);
+            if (assets == null)
+            {
+                throw new InvalidOperationException($"{AssetPath} is missing. Run Stilargo → Build Atmosphere Assets.");
+            }
+
+            AssignSky(assets);
+            EditorUtility.SetDirty(assets);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"Rebuilt overcast sky, complete: {assets.IsComplete}");
+        }
+
+        private static void AssignSky(AtmosphereAssets assets)
+        {
+            var importer = AssetImporter.GetAtPath(SkyPath) as TextureImporter;
+            if (importer == null)
+            {
+                throw new InvalidOperationException($"{SkyPath} is missing. Download it from https://polyhaven.com/a/overcast_soil_puresky.");
+            }
+
+            if (importer.textureShape != TextureImporterShape.TextureCube || importer.maxTextureSize != SkyFacePixels)
+            {
+                importer.textureShape = TextureImporterShape.TextureCube;
+                importer.maxTextureSize = SkyFacePixels;
+                importer.textureCompression = TextureImporterCompression.CompressedHQ;
+                importer.SaveAndReimport();
+            }
+
+            assets.OvercastSky.Assign(AssetDatabase.LoadAssetAtPath<Cubemap>(SkyPath), SkyLux);
         }
 
         /// <summary>The asset if it exists, built otherwise.</summary>

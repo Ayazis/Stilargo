@@ -7,8 +7,9 @@ using UnityEngine.Rendering.HighDefinition;
 namespace Stilargo.Gameplay.Rendering
 {
     /// <summary>
-    /// Lights the match with one <see cref="LightingPreset"/>: turns and colours the scene's sun and fill light and
-    /// sets screen-space GI, exposure, fog (light shafts) and clouds through a global volume of its own that outranks the scene's.
+    /// Lights the match with the current look of <see cref="LightingOptions"/>, at start and whenever the lighting menu
+    /// changes it: turns and colours the scene's sun and fill light and sets screen-space GI, exposure, fog (light
+    /// shafts), clouds and the colour grade through a global volume of its own that outranks the scene's.
     /// </summary>
     public sealed class MatchLighting : MonoBehaviour
     {
@@ -17,26 +18,43 @@ namespace Stilargo.Gameplay.Rendering
         private const float HalfTurnDegrees = 180f;
         private const float FillUpwardTiltDegrees = 15f;
 
+        private LightingOptions _options;
+        private SceneLights _lights;
         private VolumeProfile _profile;
+        private Exposure _exposure;
+        private UnityEngine.Rendering.HighDefinition.Fog _fog;
+        private VolumetricClouds _clouds;
+        private ColorAdjustments _colors;
+        private WhiteBalance _whiteBalance;
+        private SplitToning _splitToning;
+        private OvercastSkyVolume _overcastSky;
 
-        public LightingPreset Preset { get; private set; }
-
-        public void Construct(LightingPreset preset, bool isScreenSpaceGlobalIlluminationEnabled, SceneLights lights)
+        public void Construct(LightingOptions options, bool isScreenSpaceGlobalIlluminationEnabled, SceneLights lights)
         {
-            if (Preset != null)
+            if (_options != null)
             {
                 throw new InvalidOperationException($"{nameof(MatchLighting)} is already constructed.");
             }
 
-            Preset = preset ?? throw new ArgumentNullException(nameof(preset));
-            if (lights == null)
-            {
-                throw new ArgumentNullException(nameof(lights));
-            }
+            _options = options ?? throw new ArgumentNullException(nameof(options));
+            _lights = lights ?? throw new ArgumentNullException(nameof(lights));
+            CreateOverrideVolume(isScreenSpaceGlobalIlluminationEnabled);
+            _overcastSky = new OvercastSkyVolume(_profile, _lights.OvercastSky);
+            Subscribe();
+            Apply();
+        }
 
-            ApplySun(lights.Sun, preset.Sun);
-            ApplyFill(lights.BounceFill, preset);
-            CreateOverrideVolume(isScreenSpaceGlobalIlluminationEnabled, preset.ExposureCompensationEv);
+        private void OnEnable()
+        {
+            Subscribe();
+        }
+
+        private void OnDisable()
+        {
+            if (_options != null)
+            {
+                _options.Changed -= Apply;
+            }
         }
 
         private void OnDestroy()
@@ -45,6 +63,35 @@ namespace Stilargo.Gameplay.Rendering
             {
                 Destroy(_profile);
             }
+        }
+
+        // Construct runs after OnEnable when the component is added at runtime, so both subscribe; the removal first
+        // keeps it to one subscription.
+        private void Subscribe()
+        {
+            if (_options == null)
+            {
+                return;
+            }
+
+            _options.Changed -= Apply;
+            _options.Changed += Apply;
+        }
+
+        private void Apply()
+        {
+            LightingPreset look = _options.Current;
+            ApplySun(_lights.Sun, look.Sun);
+            ApplyFill(_lights.BounceFill, look);
+            _exposure.compensation.Override(look.ExposureCompensationEv);
+            _fog.meanFreePath.Override(look.Atmosphere.FogMeanFreePathMetres);
+            _fog.enableVolumetricFog.Override(look.Atmosphere.IsVolumetricFogEnabled);
+            _clouds.enable.Override(look.Atmosphere.AreCloudsEnabled);
+            _overcastSky.Apply(look.Atmosphere.OvercastSkyLux);
+            _colors.saturation.Override(look.Grade.SaturationPercent);
+            _colors.contrast.Override(look.Grade.ContrastPercent);
+            _whiteBalance.temperature.Override(look.Grade.WarmthPercent);
+            GoldenTint.Apply(_splitToning, look.Grade.GoldenTintPercent / ColorGrade.MaxPercent);
         }
 
         private static void ApplySun(Light sun, SunLight settings)
@@ -79,15 +126,16 @@ namespace Stilargo.Gameplay.Rendering
             light.intensity = illuminanceLux;
         }
 
-        private void CreateOverrideVolume(bool isScreenSpaceGlobalIlluminationEnabled, float exposureCompensationEv)
+        private void CreateOverrideVolume(bool isScreenSpaceGlobalIlluminationEnabled)
         {
             _profile = ScriptableObject.CreateInstance<VolumeProfile>();
             _profile.Add<GlobalIllumination>().enable.Override(isScreenSpaceGlobalIlluminationEnabled);
-            _profile.Add<Exposure>().compensation.Override(exposureCompensationEv);
-            UnityEngine.Rendering.HighDefinition.Fog fog = _profile.Add<UnityEngine.Rendering.HighDefinition.Fog>();
-            fog.meanFreePath.Override(Preset.Atmosphere.FogMeanFreePathMetres);
-            fog.enableVolumetricFog.Override(Preset.Atmosphere.IsVolumetricFogEnabled);
-            _profile.Add<VolumetricClouds>().enable.Override(Preset.Atmosphere.AreCloudsEnabled);
+            _exposure = _profile.Add<Exposure>();
+            _fog = _profile.Add<UnityEngine.Rendering.HighDefinition.Fog>();
+            _clouds = _profile.Add<VolumetricClouds>();
+            _colors = _profile.Add<ColorAdjustments>();
+            _whiteBalance = _profile.Add<WhiteBalance>();
+            _splitToning = _profile.Add<SplitToning>();
             var volumeObject = new GameObject("Match lighting");
             volumeObject.transform.SetParent(transform, false);
             Volume volume = volumeObject.AddComponent<Volume>();

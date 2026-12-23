@@ -127,6 +127,11 @@ namespace Stilargo.UI.Hud
                 options.WithGraphics(new GraphicsMenu(context.Graphics));
             }
 
+            if (context.Lighting != null)
+            {
+                options.WithLighting(new LightingMenu(context.Lighting));
+            }
+
             if (_aiVsAi != null)
             {
                 options.WithAiVsAi(_aiVsAi);

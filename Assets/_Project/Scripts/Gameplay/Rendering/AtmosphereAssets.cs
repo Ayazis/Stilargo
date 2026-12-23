@@ -19,6 +19,7 @@ namespace Stilargo.Gameplay.Rendering
         [SerializeField] private Material _smoke;
         [SerializeField] private Material _dust;
         [SerializeField] private Material _hills;
+        [SerializeField] private OvercastSky _overcastSky = new OvercastSky();
 
         public Material WallGrime => _wallGrime;
 
@@ -39,7 +40,9 @@ namespace Stilargo.Gameplay.Rendering
 
         public Material Hills => _hills;
 
-        public bool IsComplete => _wallGrime != null && _puddle != null && _stain != null && _moss != null && _roofMoss != null && _wallFoot != null && _smoke != null && _dust != null && _hills != null;
+        public OvercastSky OvercastSky => _overcastSky;
+
+        public bool IsComplete => _wallGrime != null && _puddle != null && _stain != null && _moss != null && _roofMoss != null && _wallFoot != null && _smoke != null && _dust != null && _hills != null && _overcastSky.IsComplete;
 
         public void Assign(Material wallGrime, Material puddle, Material stain, Material moss)
         {

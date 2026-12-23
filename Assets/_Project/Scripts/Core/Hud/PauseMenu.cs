@@ -5,7 +5,7 @@ using Stilargo.Core.Economy;
 namespace Stilargo.Core.Hud
 {
     /// <summary>
-    /// The Esc menu: opens and closes, switches between the main page, settings and graphics, sets the player's money
+    /// The Esc menu: opens and closes, switches between the main page, settings, graphics and lighting, sets the player's money,
     /// restarts and quits. The view only shows this state and forwards clicks.
     /// </summary>
     public sealed class PauseMenu
@@ -15,6 +15,7 @@ namespace Stilargo.Core.Hud
         public const string ResumeLabel = "Resume";
         public const string SettingsLabel = "Settings";
         public const string GraphicsLabel = "Graphics";
+        public const string LightingLabel = "Lighting";
         public const string RestartLabel = "Restart";
         public const string QuitLabel = "Quit game";
         public const string BackLabel = "Back";
@@ -41,7 +42,7 @@ namespace Stilargo.Core.Hud
 
         public int CurrentMoney => _wallet.Balance;
 
-        /// <summary>Esc closes settings or graphics first, so the player backs out one level at a time.</summary>
+        /// <summary>Esc closes an open page first, so the player backs out one level at a time.</summary>
         public void HandleEscape()
         {
             if (IsOpen && Page != PauseMenuPage.Main)
@@ -68,6 +69,12 @@ namespace Stilargo.Core.Hud
         {
             RequireOpen();
             Page = PauseMenuPage.Graphics;
+        }
+
+        public void ShowLighting()
+        {
+            RequireOpen();
+            Page = PauseMenuPage.Lighting;
         }
 
         public void ShowMain()

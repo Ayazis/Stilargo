@@ -21,3 +21,6 @@ MonoBehaviour:
   _smoke: {fileID: 2100000, guid: 6724e3a13f57a4c4aaa629f26fdcc2e9, type: 2}
   _dust: {fileID: 2100000, guid: 88b33fca0fb40db4c89093deb9fec9f7, type: 2}
   _hills: {fileID: 2100000, guid: d826a51c00a8ca642a88dab4e9b25500, type: 2}
+  _overcastSky:
+    _image: {fileID: 8900000, guid: e8f2098e2c6b7924f8ce8594482716a6, type: 3}
+    _lux: 4.67

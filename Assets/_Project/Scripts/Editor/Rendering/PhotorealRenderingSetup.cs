@@ -1,4 +1,6 @@
 using System;
+using Stilargo.Core.Rendering;
+using Stilargo.Gameplay.Rendering;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -53,11 +55,9 @@ namespace Stilargo.Editor.Rendering
         // ACES toe does, so contrast and saturation are added back in the grade. Split toning pushes highlights
         // gently warm and shadows toward sky blue; neutral grey (0.5) is no tint. White balance stays neutral so
         // the warm sun reads golden instead of being corrected to white.
-        private const float ContrastPercent = 12f;
-        private const float SaturationPercent = 5f;
-        private const float WhiteBalanceTemperature = 0f;
-        private static readonly Color SplitToneShadows = new Color(0.46f, 0.49f, 0.54f);
-        private static readonly Color SplitToneHighlights = new Color(0.54f, 0.51f, 0.47f);
+        private const float ContrastPercent = ColorGrade.DefaultContrastPercent;
+        private const float SaturationPercent = ColorGrade.DefaultSaturationPercent;
+        private const float WhiteBalanceTemperature = ColorGrade.DefaultWarmthPercent;
 
         // Neutral tonemapping already lifts the midtones by about 0.4 EV over ACES, so only a small lift remains.
         // The limits (EV100) cover golden-hour daylight, so exposure neither pumps up in a shaded street nor dims
@@ -330,9 +330,7 @@ namespace Stilargo.Editor.Rendering
             colorAdjustments.saturation.Override(SaturationPercent);
             GetOrAdd<WhiteBalance>(profile).temperature.Override(WhiteBalanceTemperature);
 
-            SplitToning splitToning = GetOrAdd<SplitToning>(profile);
-            splitToning.shadows.Override(SplitToneShadows);
-            splitToning.highlights.Override(SplitToneHighlights);
+            GoldenTint.Apply(GetOrAdd<SplitToning>(profile), ColorGrade.DefaultGoldenTintPercent / ColorGrade.MaxPercent);
 
             FilmGrain filmGrain = GetOrAdd<FilmGrain>(profile);
             filmGrain.type.Override(FilmGrainLookup.Thin1);

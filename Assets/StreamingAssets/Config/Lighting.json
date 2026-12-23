@@ -4,6 +4,17 @@
     "areBlockReflectionProbesEnabled": false,
     "probeHeightMetres": 12,
     "probeBlendDistanceMetres": 4,
+    "timeOfDay": {
+        "sunriseHour": 6,
+        "sunsetHour": 20,
+        "noonHeightDegrees": 55,
+        "lowSunHeightDegrees": 15,
+        "horizonTemperatureKelvin": 2800,
+        "moonHeightDegrees": 40,
+        "moonTemperatureKelvin": 9000,
+        "moonIlluminanceLux": 800,
+        "nightSkyShare": 0.05
+    },
     "presets": [
         {
             "name": "goldenHour",

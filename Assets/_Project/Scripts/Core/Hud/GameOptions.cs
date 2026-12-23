@@ -37,6 +37,17 @@ namespace Stilargo.Core.Hud
             return this;
         }
 
+        /// <summary>The lighting page of the Esc menu; null when the match has none.</summary>
+        public LightingMenu Lighting { get; private set; }
+
+        public bool HasLighting => Lighting != null;
+
+        public GameOptions WithLighting(LightingMenu lighting)
+        {
+            Lighting = lighting ?? throw new ArgumentNullException(nameof(lighting));
+            return this;
+        }
+
         /// <summary>True when the match can hand the player's side to the AI.</summary>
         public bool HasAiVsAi => _aiVsAi != null;
 

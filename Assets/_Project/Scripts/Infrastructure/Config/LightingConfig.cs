@@ -17,6 +17,7 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private bool areBlockReflectionProbesEnabled = true;
         [SerializeField] private float probeHeightMetres = MatchLightingSettings.DefaultProbeHeightMetres;
         [SerializeField] private float probeBlendDistanceMetres = MatchLightingSettings.DefaultProbeBlendDistanceMetres;
+        [SerializeField] private TimeOfDayEntry timeOfDay = new TimeOfDayEntry();
         [SerializeField] private LightingPresetEntry[] presets = Array.Empty<LightingPresetEntry>();
 
         public static MatchLightingSettings Load()
@@ -30,7 +31,8 @@ namespace Stilargo.Infrastructure.Config
             {
                 return new MatchLightingSettings(presets.Select(preset => preset.ToPreset()), presetName)
                     .WithBounceLight(isScreenSpaceGlobalIlluminationEnabled, areBlockReflectionProbesEnabled)
-                    .WithProbes(probeHeightMetres, probeBlendDistanceMetres);
+                    .WithProbes(probeHeightMetres, probeBlendDistanceMetres)
+                    .WithTimeOfDay(timeOfDay.ToSettings());
             }
             catch (ArgumentException exception)
             {
