@@ -16,26 +16,20 @@ namespace Stilargo.Gameplay.Interiors
         private const float ShortHeaderLimitMetres = 0.75f;
 
         [SerializeField] private GameObject _groundSill;
-        [SerializeField] private GameObject _brokenGroundSill;
         [SerializeField] private GameObject _groundShortHeader;
         [SerializeField] private GameObject _groundTallHeader;
         [SerializeField] private GameObject _upperSill;
-        [SerializeField] private GameObject _brokenUpperSill;
         [SerializeField] private GameObject _upperTallHeader;
+        [SerializeField] private GameObject _ruinedTallHeader;
         [SerializeField] private GameObject _innerHeader;
-        [SerializeField] private GameObject _brokenInnerHeader;
+        [SerializeField] private GameObject _ruinedInnerHeader;
 
         public bool IsAssigned => _groundSill != null && _groundShortHeader != null && _groundTallHeader != null
             && _upperSill != null && _upperTallHeader != null && _innerHeader != null
-            && _brokenGroundSill != null && _brokenUpperSill != null && _brokenInnerHeader != null;
+            && _ruinedTallHeader != null && _ruinedInnerHeader != null;
 
-        public (GameObject Model, float HeightMetres) Sill(bool isGround, WallWearKind wear)
+        public (GameObject Model, float HeightMetres) Sill(bool isGround)
         {
-            if (wear == WallWearKind.Broken)
-            {
-                return (isGround ? _brokenGroundSill : _brokenUpperSill, SillMetres);
-            }
-
             return (isGround ? _groundSill : _upperSill, SillMetres);
         }
 
@@ -56,10 +50,16 @@ namespace Stilargo.Gameplay.Interiors
             return (_groundShortHeader, ShortHeaderMetres);
         }
 
+        /// <summary>The outer wall over an upper window whose roof has fallen in.</summary>
+        public (GameObject Model, float HeightMetres) RuinedHeader()
+        {
+            return (_ruinedTallHeader, TallHeaderMetres);
+        }
+
         /// <summary>The inner wall over a door.</summary>
         public (GameObject Model, float HeightMetres) InnerHeader(WallWearKind wear)
         {
-            return (wear == WallWearKind.Broken ? _brokenInnerHeader : _innerHeader, TallHeaderMetres);
+            return (wear == WallWearKind.Ruined ? _ruinedInnerHeader : _innerHeader, TallHeaderMetres);
         }
     }
 }

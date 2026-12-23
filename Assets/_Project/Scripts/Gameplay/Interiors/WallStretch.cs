@@ -29,8 +29,8 @@ namespace Stilargo.Gameplay.Interiors
 
         public bool IsGround => Floor.Index == 0;
 
-        /// <summary>The way the models' front looks: out of the house, or north or east for an inner wall.</summary>
-        public Facing Front => Piece.IsExterior ? Piece.Outward : Piece.Line.Axis == WallAxis.AlongX ? Facing.North : Facing.East;
+        /// <summary>The way the models' front looks.</summary>
+        public Facing Front => Piece.Front;
 
         public WallStretch From(float bottomMetres)
         {

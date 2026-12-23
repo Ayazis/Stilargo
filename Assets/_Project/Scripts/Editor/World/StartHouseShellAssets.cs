@@ -1,4 +1,5 @@
 using System.Linq;
+using Stilargo.Core.Interiors.Layout;
 using Stilargo.Gameplay.City;
 using UnityEditor;
 using UnityEngine;
@@ -23,38 +24,43 @@ namespace Stilargo.Editor.World
             Assign("_stairs", "Stairs");
             Assign("_ivy", "Ivy");
 
-            // Half a metre has no room for a large loss, so the narrowest broken wall is the calm one.
-            AssignModules("_groundWall._broken", new[] { "GroundSpall_200" }, new[] { "GroundSpall_150" }, new[] { "GroundSpall_100" }, new[] { "GroundPier_050" });
-            AssignModules("_upperWall._broken", new[] { "Spall_200", "Breach_200", "Fracture_200" }, new[] { "Spall_150" }, new[] { "Spall_100" }, new[] { "Pier_050" });
-            AssignModules("_innerWall._broken", new[] { "InnerSpall_200A", "InnerSpall_200B" }, new[] { "InnerSpall_150A", "InnerSpall_150B" },
-                new[] { "InnerSpall_100A", "InnerSpall_100B" }, new[] { "Inner_050A", "Inner_050B" });
-            AssignModules("_innerWall._calm", new[] { "Inner_200A", "Inner_200B", "Inner_200C", "Inner_200D" }, new[] { "Inner_150A", "Inner_150B" },
-                new[] { "Inner_100A", "Inner_100B" }, new[] { "Inner_050A", "Inner_050B" });
-            foreach ((string field, string model) in new[]
+            foreach ((string wall, string model) in new[] { ("_groundWall", "Ground"), ("_upperWall", "Upper"), ("_innerWall", "Inner") })
             {
-                ("_groundWall._calm", "GroundPier"), ("_groundWall._corner", "GroundCorner"), ("_upperWall._calm", "Pier"), ("_upperWall._corner", "Corner"),
-                ("_cut", "Cut"), ("_stringCourse", "StringCourse"), ("_plinth", "Plinth")
-            })
+                AssignWorn($"{wall}._held", $"{model}Held");
+                AssignWorn($"{wall}._edge", $"{model}Edge");
+                AssignWorn($"{wall}._island", $"{model}Island");
+                AssignWorn($"{wall}._bare", $"{model}Bare");
+            }
+
+            AssignHoled("_groundWall._holed", ("GroundHoled", "ABC"), "GroundBare_050A");
+            AssignHoled("_upperWall._holed", ("UpperHoled", "ABC"), "UpperBare_050A");
+            AssignHoled("_innerWall._holed", ("InnerHoled", "ABCDE"), "InnerBare_050A");
+            AssignHoled("_innerWall._heldHoled", ("InnerHeldHoled", "ABCD"), "InnerHeld_050A");
+            AssignHoled("_innerWall._edgeHoled", ("InnerEdgeHoled", "ABCD"), "InnerEdge_050A");
+            AssignWorn("_upperWall._ruined", "UpperRuin");
+            AssignWorn("_innerWall._ruined", "InnerRuin");
+            foreach ((string field, string model) in new[] { ("_cut", "Cut"), ("_stringCourse", "StringCourse"), ("_plinth", "Plinth") })
             {
                 AssignModules(field, new[] { $"{model}_200" }, new[] { $"{model}_150" }, new[] { $"{model}_100" }, new[] { $"{model}_050" });
             }
 
             Assign("_openings._groundSill", "GroundSill_150");
-            Assign("_openings._brokenGroundSill", "GroundSillSpall_150");
             Assign("_openings._groundShortHeader", "GroundLintel_150");
             Assign("_openings._groundTallHeader", "GroundDoorLintel_150");
             Assign("_openings._upperSill", "Sill_150");
-            Assign("_openings._brokenUpperSill", "SillSpall_150");
             Assign("_openings._upperTallHeader", "Lintel_150");
-            Assign("_openings._innerHeader", "InnerHeader_150A");
-            Assign("_openings._brokenInnerHeader", "InnerHeader_150B");
+            Assign("_openings._ruinedTallHeader", "RuinLintel_150");
+            Assign("_openings._innerHeader", "InnerHeader_150");
+            Assign("_openings._ruinedInnerHeader", "InnerRuinHeader_150");
             foreach ((string field, string model) in new[] { ("_start", "Start"), ("_middle", "Middle"), ("_finish", "Finish"), ("_single", "Single") })
             {
-                AssignAll($"_boards.{field}", $"Floor{model}A", $"Floor{model}B");
+                AssignAll($"_boards.{field}._whole", $"Floor{model}A", $"Floor{model}B", $"Floor{model}C", $"Floor{model}D");
+                AssignAll($"_boards.{field}._holed", FloorHoleShape.All.Select(shape => $"Floor{model}Hole{shape.Index + 1}").ToArray());
             }
 
             SerializedFields.AssignArray(spawner, Field + "_wallFoot", new Object[] { ImportGround("WallFootA_200"), ImportGround("WallFootB_200") });
             SerializedFields.Assign(spawner, Field + "_wallFootCorner", ImportGround("WallFootCorner"));
+            WallStainAssets.AssignTo(spawner, Field + "_stains.");
 
             void Assign(string field, string model)
             {
@@ -64,6 +70,19 @@ namespace Stilargo.Editor.World
             void AssignAll(string field, params string[] models)
             {
                 SerializedFields.AssignArray(spawner, Field + field, models.Select(model => (Object)Import(model)).ToArray());
+            }
+
+            void AssignWorn(string field, string model)
+            {
+                AssignModules(field, new[] { $"{model}_200A", $"{model}_200B", $"{model}_200C" }, new[] { $"{model}_150A", $"{model}_150B" },
+                    new[] { $"{model}_100A", $"{model}_100B" }, new[] { $"{model}_050A" });
+            }
+
+            // Half a metre has no room for a hole.
+            void AssignHoled(string field, (string Model, string Variants) longest, string shortest)
+            {
+                string[] four = longest.Variants.Select(variant => $"{longest.Model}_200{variant}").ToArray();
+                AssignModules(field, four, new[] { $"{longest.Model}_150A", $"{longest.Model}_150B" }, new[] { $"{longest.Model}_100A" }, new[] { shortest });
             }
 
             void AssignModules(string field, string[] four, string[] three, string[] two, string[] one)

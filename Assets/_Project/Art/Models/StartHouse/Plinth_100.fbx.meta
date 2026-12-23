@@ -12,8 +12,8 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: Moss
-    second: {fileID: 2100000, guid: 28da3ff8c0323fc469fc73867bd3337a, type: 2}
+      name: MossClump
+    second: {fileID: 2100000, guid: 206dad66bf11edd43b1b3b9454f98211, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule

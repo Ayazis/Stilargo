@@ -20,6 +20,7 @@ namespace Stilargo.Editor.World
         private const string PropScript = "Tools/Art/build_room_props.py";
         private const string LitterFolder = "Assets/_Project/Art/Models/StartHouseGround";
         private const string LitterScript = "Tools/Art/build_start_house_ground.py";
+        internal const string StainFolder = WorldFolder + "/" + PrefabFolder;
         private const string WorldFolder = "Assets/_Project/World";
         private const string PrefabFolder = "RoomProps";
         private const string Field = "_roomProps.";
@@ -53,8 +54,7 @@ namespace Stilargo.Editor.World
                 throw new ArgumentNullException(nameof(spawner));
             }
 
-            EnsureFolder();
-            var stains = new RoomStains($"{WorldFolder}/{PrefabFolder}");
+            var stains = new RoomStains(StainFolder);
             List<(string Id, GameObject Prefab)> entries = Props.Select(name => (name, PropPrefab(name, stains)))
                 .Concat(Litter.Select(name => (name, Prefab(name, root => Stand(root, LitterFolder, name, LitterScript)))))
                 .Concat(RoomStains.Ids.Select(id => (id, Prefab(id, root => stains.Lay(root, id)))))
@@ -109,13 +109,14 @@ namespace Stilargo.Editor.World
             PrefabUtility.InstantiatePrefab(StartHouseLooks.Import($"{folder}/{name}.fbx", script), root.transform);
         }
 
-        private static GameObject Prefab(string name, Action<GameObject> fill)
+        internal static GameObject Prefab(string name, Action<GameObject> fill)
         {
+            EnsureFolder();
             var root = new GameObject(name);
             try
             {
                 fill(root);
-                return PrefabUtility.SaveAsPrefabAsset(root, $"{WorldFolder}/{PrefabFolder}/{name}.prefab");
+                return PrefabUtility.SaveAsPrefabAsset(root, $"{StainFolder}/{name}.prefab");
             }
             finally
             {
@@ -125,7 +126,7 @@ namespace Stilargo.Editor.World
 
         private static void EnsureFolder()
         {
-            if (!AssetDatabase.IsValidFolder($"{WorldFolder}/{PrefabFolder}"))
+            if (!AssetDatabase.IsValidFolder(StainFolder))
             {
                 AssetDatabase.CreateFolder(WorldFolder, PrefabFolder);
             }

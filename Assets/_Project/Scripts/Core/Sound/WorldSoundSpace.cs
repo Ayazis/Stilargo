@@ -5,7 +5,7 @@ using Stilargo.Core.Fog;
 namespace Stilargo.Core.Sound
 {
     /// <summary>
-    /// The match's world as a sound meets it: the start house's walls, doors and stairs, and outdoors the buildings the
+    /// The match's world as a sound meets it: the start house's walls, doors, stairs and holes, and outdoors the buildings the
     /// fog of war knows. Other buildings are solid blocks. Upper storeys exist only inside the start house.
     /// </summary>
     public sealed class WorldSoundSpace : ISoundSpace
@@ -45,9 +45,9 @@ namespace Stilargo.Core.Sound
             return GridOrigin.Y + (_house == null ? 0f : storey * _house.StoreyHeight);
         }
 
-        public bool IsStairwell(Vector3 point, int otherStorey)
+        public bool IsOpenTo(Vector3 point, int otherStorey)
         {
-            return IsIndoors(point) && _house.IsStairwell(ToPoint(point), otherStorey);
+            return IsIndoors(point) && _house.IsOpenTo(ToPoint(point), otherStorey);
         }
 
         public SoundBarrier Between(Vector3 from, Vector3 to)

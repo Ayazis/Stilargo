@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using Stilargo.Core.Interiors.Layout;
 using UnityEngine;
 
 namespace Stilargo.Gameplay.Interiors
@@ -11,18 +12,29 @@ namespace Stilargo.Gameplay.Interiors
     [Serializable]
     public sealed class FloorBoards
     {
-        [SerializeField] private GameObject[] _start = Array.Empty<GameObject>();
-        [SerializeField] private GameObject[] _middle = Array.Empty<GameObject>();
-        [SerializeField] private GameObject[] _finish = Array.Empty<GameObject>();
-        [SerializeField] private GameObject[] _single = Array.Empty<GameObject>();
+        [SerializeField] private BoardModels _start = new BoardModels();
+        [SerializeField] private BoardModels _middle = new BoardModels();
+        [SerializeField] private BoardModels _finish = new BoardModels();
+        [SerializeField] private BoardModels _single = new BoardModels();
 
-        public bool IsAssigned => new[] { _start, _middle, _finish, _single }.All(models => models.Length > 0 && models.All(model => model != null));
+        public bool IsAssigned => new[] { _start, _middle, _finish, _single }.All(models => models.IsAssigned);
 
-        /// <summary>The model for one place in a strip of <paramref name="count"/>, counted from the west.</summary>
+        /// <summary>The whole model for one place in a strip of <paramref name="count"/>, counted from the west.</summary>
         public GameObject Pick(int index, int count, int pattern)
         {
-            GameObject[] models = count == 1 ? _single : index == 0 ? _start : index == count - 1 ? _finish : _middle;
+            GameObject[] models = At(index, count).Whole;
             return models[pattern % models.Length];
+        }
+
+        /// <summary>The model with a hole of this shape for one place in a strip.</summary>
+        public GameObject PickHoled(int index, int count, FloorHoleShape hole)
+        {
+            return At(index, count).Holed[hole.Index];
+        }
+
+        private BoardModels At(int index, int count)
+        {
+            return count == 1 ? _single : index == 0 ? _start : index == count - 1 ? _finish : _middle;
         }
     }
 }

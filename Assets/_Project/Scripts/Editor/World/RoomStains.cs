@@ -68,6 +68,12 @@ namespace Stilargo.Editor.World
             OnFloor(root, MaterialFor(RustTexture), (Vector3.zero, size));
         }
 
+        /// <summary>A stain on a wall alone; <paramref name="middleMetres"/> is its middle's height from the prefab's origin.</summary>
+        public void OnWall(GameObject root, string texture, (Vector2 Size, float MiddleMetres) spot)
+        {
+            Project(root, MaterialFor(texture), new Pose(Vector3.up * spot.MiddleMetres, Quaternion.LookRotation(Vector3.back)), spot.Size);
+        }
+
         private static void OnFloor(GameObject root, Material material, (Vector3 Middle, Vector2 Size) spot)
         {
             Project(root, material, new Pose(spot.Middle, Quaternion.LookRotation(Vector3.down, Vector3.forward)), spot.Size);

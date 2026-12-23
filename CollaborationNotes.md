@@ -14,6 +14,13 @@ Scratchpad for Ci and FL: heads-ups, shared-file changes, questions and handover
 
 ---
 
+### 2026-12-23 · FL via Claude (start house walls after a hundred years, branch `feature/improve_iter_2`)
+
+- **@Ci: `World.prefab` regenerated** (`Stilargo → Rebuild Start House Shell`; don't merge the YAML). All wall models of the start house are replaced; replaces the calm/broken/corner walls of 22 December below.
+- Outside is bare old brick, no plaster. Inside, sheets of grey plaster run on over several wall models; the rules are in `docs/start-house-model-contract.md`. Walls under the fallen roof have crumbled tops (`StartHouseShell.OpenRoof` must match `StartHouseRoof.fbx`).
+- New `StartHouseWear.json`: how much plaster is left, how long the sheets are, how many water stains hang on the facade. The room paints in `RoomDressing.json` are now greys.
+- Holes through walls and upper floors count (`HouseHoles`): sight, shots and sound go through, and units walk round holes upstairs. Nobody can pass a wall hole. Where a wall model is open is listed in `WallHoleShape`, which must match the Blender models. `wallHoleShare` and `floorHoleShare` set how many there are.
+
 ### 2026-12-22 · FL via Claude (start house wall damage, branch `feature/improve_iter_1`)
 
 - **@Ci: `World.prefab` regenerated again** (`Stilargo → Rebuild Start House Shell`; don't merge the YAML).
@@ -1225,3 +1232,11 @@ A soldier told to open or close a door out of reach now walks there and does it;
 Mutants and rival soldiers on a start-house floor that the cutaway hides are now hidden too, with their alert icons: units use `WorldInstaller.UnitFog` (`CutawayFog`) instead of `ShownFog`.
 Tree bark is projected in the tree's own space (`SurfaceMapping.ProjectedOnModel`), so it no longer slides when a tree sways; `Bark.mat` and `BarkDark.mat` regenerated with **Stilargo → Rebuild Trees**. No scene, Build Settings or ProjectSettings change.
 The start house's door materials (`DoorPaint`, `DoorLeaf`, `DoorRaw`, `DoorBoard`, `DoorIron`) are fixed to the model the same way, so the grain no longer slides when a door swings; regenerated with **Stilargo → Rebuild Trees**, which rewrites the whole shared material set.
+
+### 2026-12-23 · Claude for FL (inside doors start shut, branch `feature/improve_iter_2`)
+
+Most inside doors of the start house now start shut. `Doors.json` adds `insideDoorsStartClosedShare` (0.8; 0 is the old behaviour). `HouseDoors.ShutInsideDoors` picks them by the world seed, so the same ones are shut every match. No scene, prefab or ProjectSettings change.
+
+### 2026-12-23 · Claude for FL (walking between floor holes, branch `feature/improve_iter_2`)
+
+Upstairs in the start house people now walk closer along the holes in the floor, so a strip of boards about a metre wide between two holes is passable. `StartHouseWear.json` adds `floorHoleOverhangMetres` (0.25; 0 is the old behaviour). No scene, prefab or ProjectSettings change.

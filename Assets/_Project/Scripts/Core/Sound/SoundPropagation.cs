@@ -87,8 +87,8 @@ namespace Stilargo.Core.Sound
             }
 
             int storey = _wave.Grid.StoreyOf(cell);
-            TakeStairs(cell, storey - 1);
-            TakeStairs(cell, storey + 1);
+            ChangeStorey(cell, storey - 1);
+            ChangeStorey(cell, storey + 1);
         }
 
         private void Step(int cell, int next)
@@ -137,11 +137,11 @@ namespace Stilargo.Core.Sound
             }
         }
 
-        private void TakeStairs(int cell, int otherStorey)
+        private void ChangeStorey(int cell, int otherStorey)
         {
             int next = _wave.Grid.OnStorey(cell, otherStorey);
             Vector3 centre = _wave.Grid.CentreOf(cell);
-            if (next < 0 || !_space.IsStairwell(centre, otherStorey))
+            if (next < 0 || !_space.IsOpenTo(centre, otherStorey))
             {
                 return;
             }

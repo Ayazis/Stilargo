@@ -74,7 +74,11 @@ namespace Stilargo.Gameplay.Animation
 
         private bool IsAiming => _target != null && Time.time - _lastShotTime <= _aimHoldSeconds;
 
-        private bool IsStanding => !_agent.enabled || _agent.velocity.magnitude < _standingSpeedMetresPerSecond;
+        // A soldier about to walk off first turns that way; aiming must not turn it back.
+        private bool IsStanding => !_agent.enabled
+            || (_agent.velocity.magnitude < _standingSpeedMetresPerSecond && !IsSettingOff);
+
+        private bool IsSettingOff => _agent.hasPath && _agent.desiredVelocity.magnitude >= _standingSpeedMetresPerSecond;
 
         private void Awake()
         {

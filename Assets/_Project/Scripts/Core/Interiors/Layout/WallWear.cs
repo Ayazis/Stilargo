@@ -1,6 +1,6 @@
 namespace Stilargo.Core.Interiors.Layout
 {
-    /// <summary>How the plaster of one wall model has aged, and which of the models with that wear to use.</summary>
+    /// <summary>How one wall model has aged, and which of the models with that wear to use.</summary>
     public readonly struct WallWear
     {
         public WallWear(WallWearKind kind, int variant, bool isMirrored)
@@ -15,7 +15,7 @@ namespace Stilargo.Core.Interiors.Layout
         /// <summary>Never negative; the same for the same place.</summary>
         public int Variant { get; }
 
-        /// <summary>Corner models lose plaster at their left end, seen from outside; mirrored, at their right end.</summary>
+        /// <summary>Edge models are bare at their left end, seen from their front; mirrored, at their right end.</summary>
         public bool IsMirrored { get; }
     }
 }

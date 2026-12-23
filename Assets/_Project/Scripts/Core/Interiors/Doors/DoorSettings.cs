@@ -26,6 +26,7 @@ namespace Stilargo.Core.Interiors.Doors
         public const float DefaultPlankChancePerChest = 0.5f;
         public const float DefaultDamagedLookBelowHealthShare = 0.5f;
         public const int DefaultWoodPilePlanks = 3;
+        public const float DefaultInsideDoorsStartClosedShare = 0.8f;
         public const float DefaultEntranceCloseDelaySeconds = 1.5f;
         public const float DefaultPeekRangeMetres = 12f;
         public const float DefaultPeekViewAngleDegrees = 100f;
@@ -43,8 +44,11 @@ namespace Stilargo.Core.Interiors.Doors
         private const float HalfTurnDegrees = 180f;
         private const float QuarterTurnDegrees = 90f;
 
-        /// <summary>How outside doors stand when the match starts; inside doors always start open.</summary>
+        /// <summary>How outside doors stand when the match starts.</summary>
         public DoorState OutsideDoorsStart { get; private set; } = DoorState.Closed;
+
+        /// <summary>The share of the inside doors that is shut when the match starts, 0 to 1.</summary>
+        public float InsideDoorsStartClosedShare { get; private set; } = DefaultInsideDoorsStartClosedShare;
 
         /// <summary>
         /// Seconds after the match starts that the front door swings shut behind the arriving soldiers; 0 starts it shut.
@@ -248,6 +252,17 @@ namespace Stilargo.Core.Interiors.Doors
             }
 
             OutsideDoorsStart = state;
+            return this;
+        }
+
+        public DoorSettings WithInsideDoorsStartClosed(float share)
+        {
+            if (!(share >= 0f) || share > 1f)
+            {
+                throw new ArgumentOutOfRangeException(nameof(share), share, "Must be between 0 and 1.");
+            }
+
+            InsideDoorsStartClosedShare = share;
             return this;
         }
 

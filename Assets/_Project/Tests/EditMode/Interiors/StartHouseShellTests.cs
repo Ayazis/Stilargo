@@ -8,8 +8,10 @@ using Stilargo.Core.Interiors.Layout;
 using Stilargo.Editor.World;
 using Stilargo.Gameplay.City;
 using Stilargo.Gameplay.Interiors;
+using Stilargo.Infrastructure.Config;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Rendering.HighDefinition;
 
 namespace Stilargo.Tests.EditMode.Interiors
 {
@@ -105,7 +107,8 @@ namespace Stilargo.Tests.EditMode.Interiors
             GameObject slab = GameObject.CreatePrimitive(PrimitiveType.Cube);
             slab.transform.SetParent(_root.transform);
             slab.transform.localScale = new Vector3(6f, 0.2f, 4f);
-            _shell.DressFloor(slab);
+            InteriorLayout layout = PlannedHouse();
+            _shell.DressFloor(slab, (0, new GridRect(new GridPosition(0, 0), 12, 8)), new FloorHolePlan(layout, new DressingPiece[0], (0f, CellMetres)));
             Assert.IsTrue(slab.GetComponent<Renderer>().forceRenderingOff);
             Assert.AreEqual(4, slab.transform.childCount);
             Assert.AreEqual(1, slab.GetComponentsInChildren<Collider>().Length);
@@ -113,6 +116,159 @@ namespace Stilargo.Tests.EditMode.Interiors
             GameObject stairs = _shell.FitStairs(_root.transform, flight);
             Assert.IsEmpty(stairs.GetComponentsInChildren<Collider>());
             Assert.That(stairs.GetComponentInChildren<Renderer>().bounds.max.y, Is.EqualTo(flight.max.y).Within(0.02f));
+        }
+
+        // Blender's axes flip on import, so only the real models show whether the hole is where the plan keeps the floor clear.
+        [TestCase(0)]
+        [TestCase(1)]
+        public void FloorHoleLiesWhereThePlanKeepsTheFloorClear(int level)
+        {
+            const float step = 0.05f;
+
+            // Past the boards but not down to the joists, which cross every hole; and past the floor's whole thickness.
+            const float underBoards = 0.036f;
+            const float rightThrough = 0.25f;
+            InteriorLayout layout = PlannedHouse();
+
+            // A plan remembers its holes, so the expected and the laid hole each come from a fresh one.
+            FloorHolePlan FreshPlan() => new FloorHolePlan(layout, new DressingPiece[0], (1f, CellMetres));
+            var tried = new HashSet<FloorHoleShape>();
+            GridRect house = layout.Ground.Footprint;
+            for (int x = 0; x < house.Width; x += 6)
+            {
+                for (int y = 0; y < house.Height; y += 4)
+                {
+                    var cells = new GridRect(new GridPosition(x, y), 6, 4);
+                    var area = new FloorArea((x, y), (x + 6, y + 4));
+                    FloorHoleShape shape = FreshPlan().Dig(level, area);
+                    if (shape == null)
+                    {
+                        continue;
+                    }
+
+                    tried.Add(shape);
+                    FloorArea hole = shape.In(area);
+                    List<Vector2> open = DeepSpots(cells, (level, FreshPlan()), (step, underBoards));
+                    foreach (Vector2 deep in open)
+                    {
+                        Assert.That(deep.x, Is.InRange(hole.West - 0.1f, hole.East + 0.1f), $"Hole {shape.Index + 1} of {cells}, east");
+                        Assert.That(deep.y, Is.InRange(hole.South - 0.1f, hole.North + 0.1f), $"Hole {shape.Index + 1} of {cells}, north");
+                    }
+
+                    Assert.IsNotEmpty(DeepSpots(cells, (level, FreshPlan()), (step, rightThrough)), $"Nothing to look through in {cells}, hole {shape.Index + 1}");
+                    Assert.That(open.Count * step * step, Is.GreaterThan(0.03f), $"Square metres open in {cells}, hole {shape.Index + 1}");
+                }
+            }
+
+            Assert.That(tried.Count, Is.GreaterThan(FloorHoleShape.All.Count / 2), "Shapes tried on this floor");
+        }
+
+        // Spots of a dressed floor, in cells, where nothing holds a ball wider than the gaps between boards up to this depth.
+        private List<Vector2> DeepSpots(GridRect cells, (int Level, FloorHolePlan Plan) floor, (float Step, float Depth) probe)
+        {
+            GameObject slab = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            slab.transform.localScale = new Vector3(cells.Width * CellMetres, 0.2f, cells.Height * CellMetres);
+            _shell.DressFloor(slab, (floor.Level, cells), floor.Plan);
+            Object.DestroyImmediate(slab.GetComponent<Collider>());
+            foreach (MeshFilter filter in slab.GetComponentsInChildren<MeshFilter>().Where(filter => filter.gameObject != slab))
+            {
+                filter.gameObject.AddComponent<MeshCollider>().sharedMesh = filter.sharedMesh;
+            }
+
+            Physics.SyncTransforms();
+            var deep = new List<Vector2>();
+            const float edge = 0.1f;
+            const float ball = 0.02f;
+            for (float east = edge; east < cells.Width * CellMetres - edge; east += probe.Step)
+            {
+                for (float north = edge; north < cells.Height * CellMetres - edge; north += probe.Step)
+                {
+                    var origin = new Vector3(east - (cells.Width * CellMetres * 0.5f), 1f, north - (cells.Height * CellMetres * 0.5f));
+                    if (!Physics.SphereCast(origin, ball, Vector3.down, out RaycastHit _, 0.9f + probe.Depth - ball))
+                    {
+                        deep.Add(new Vector2(cells.Min.X + (east / CellMetres), cells.Min.Y + (north / CellMetres)));
+                    }
+                }
+            }
+
+            Object.DestroyImmediate(slab);
+            return deep;
+        }
+
+        // The holes sight and sound go through are only numbers in code; the models must be open in the same places.
+        [Test]
+        public void WallModelsAreOpenWhereSightGoesThroughThem()
+        {
+            const float besideHole = 0.2f;
+            var wrong = new List<string>();
+            var seen = new HashSet<string>();
+            InteriorLayout layout = PlannedHouse();
+            var settings = new WallWearSettings().WithHoles(1f, 1f, 0f);
+            var plan = new WallWearPlan(settings, StartHouseShell.OpenRoof);
+            foreach (FloorLayout floor in layout.Floors)
+            {
+                foreach (WallPiece piece in floor.Walls.Where(wall => wall.Kind == WallPieceKind.Solid))
+                {
+                    GameObject wall = Wall(piece.Line.Axis, piece.Line.Length);
+                    _shell.DressWall(new WallStretch(wall, piece, floor).From(0f), new WallFinish(new RoomPaints(RoomDressingSettings.Bare), settings));
+                    AddSurfaces(wall);
+                    foreach (WallHole hole in WallHoleShape.In(floor, piece, (plan, CellMetres)).Where(hole => hole.IsSeeThrough))
+                    {
+                        float beside = besideHole / CellMetres;
+                        float inside = OpenShare(wall, piece, (hole.From, hole.To));
+                        float before = OpenShare(wall, piece, (hole.From - beside, hole.From));
+                        float after = OpenShare(wall, piece, (hole.To, hole.To + beside));
+                        if (inside < 0.7f || before > 0.6f || after > 0.6f)
+                        {
+                            wrong.Add($"{hole.From:0.00} to {hole.To:0.00} of {piece.Line}, floor {floor.Index}, outside wall {piece.IsExterior}: open {inside:0.00}, before {before:0.00}, after {after:0.00}");
+                        }
+
+                        seen.Add($"{piece.IsExterior} {hole.To - hole.From:0.00}");
+                    }
+
+                    Object.DestroyImmediate(wall);
+                }
+            }
+
+            Assert.IsEmpty(wrong, string.Join("\n", wrong));
+            Assert.That(seen.Count, Is.GreaterThan(5), "Different holes tried");
+        }
+
+        // The share of the wall one can look through somewhere from the waist up to the eyes, between two places along it in
+        // cells from its start.
+        private static float OpenShare(GameObject wall, WallPiece piece, (float From, float To) stretch)
+        {
+            const int rays = 20;
+            float[] heights = { 1f, 1.15f, 1.3f, 1.5f, 1.7f };
+            bool isAlongX = piece.Line.Axis == WallAxis.AlongX;
+            Vector3 along = isAlongX ? Vector3.right : Vector3.forward;
+            Vector3 across = isAlongX ? Vector3.forward : Vector3.right;
+            Vector3 start = wall.transform.position - (along * (piece.Line.Length * CellMetres * 0.5f)) - (Vector3.up * WallHeight * 0.5f);
+            int open = 0;
+            for (int ray = 0; ray < rays; ray++)
+            {
+                float at = Mathf.Lerp(stretch.From, stretch.To, (ray + 0.5f) / rays) * CellMetres;
+                Vector3 foot = start + (along * at) - across;
+                open += heights.Any(height => !Physics.Raycast(foot + (Vector3.up * height), across, 2f)) ? 1 : 0;
+            }
+
+            return open / (float)rays;
+        }
+
+        private static void AddSurfaces(GameObject wall)
+        {
+            foreach (MeshFilter filter in wall.GetComponentsInChildren<MeshFilter>().Where(filter => filter.gameObject != wall))
+            {
+                filter.gameObject.AddComponent<MeshCollider>().sharedMesh = filter.sharedMesh;
+            }
+
+            Object.DestroyImmediate(wall.GetComponent<Collider>());
+            Physics.SyncTransforms();
+        }
+
+        private static InteriorLayout PlannedHouse()
+        {
+            return new InteriorLayoutPlanner(new StartHouseSettings().Validated(), InteriorsConfig.Load().ToSettings()).Plan(0);
         }
 
         [Test]
@@ -198,46 +354,126 @@ namespace Stilargo.Tests.EditMode.Interiors
             Assert.Throws<System.InvalidOperationException>(() => _shell.FitWindow(_root.transform, upper, (Facing.North, 0)));
         }
 
-        // Blender's axes flip on import, so only the real models show whether the loss lands on the corner or 2 m away.
-        [TestCase(Facing.North, 0, 5, WallAxis.AlongX)]
-        [TestCase(Facing.West, 0, 1, WallAxis.AlongY)]
-        [TestCase(Facing.South, 1, 0, WallAxis.AlongX)]
-        [TestCase(Facing.East, 5, 0, WallAxis.AlongY)]
-        public void BrokenHouseCornerShowsItsBrickAtTheCorner(Facing outward, int x, int y, WallAxis axis)
+        // Blender's axes flip on import, so only the real models show whether two neighbours agree about their joint.
+        [TestCase(WallAxis.AlongX, true)]
+        [TestCase(WallAxis.AlongY, true)]
+        [TestCase(WallAxis.AlongX, false)]
+        [TestCase(WallAxis.AlongY, false)]
+        public void PlasterRunsOnFromOneWallModelToTheNext(WallAxis axis, bool isInner)
         {
-            const int cells = 4;
-            var footprint = new GridRect(new GridPosition(0, 0), 5, 5);
-            var floor = new FloorLayout(0, footprint, new[] { new LayoutRoom(footprint, new RoomKind("Hall", "Hall")) });
-            var piece = new WallPiece(new WallLine(new GridPosition(x, y), cells, axis), WallPieceKind.Solid).Exterior(outward);
+            const int cells = 36;
+            const float besideJoint = 0.03f;
             bool isAlongX = axis == WallAxis.AlongX;
-            GameObject wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            wall.transform.SetParent(_root.transform);
-            wall.transform.localScale = isAlongX ? new Vector3(cells * CellMetres, WallHeight, 0.2f) : new Vector3(0.2f, WallHeight, cells * CellMetres);
+            GameObject wall = LongWall(axis, cells, isInner);
+            Vector3 along = isAlongX ? Vector3.right : Vector3.forward;
+            Vector3 intoRoom = isAlongX ? Vector3.back : Vector3.left;
+            int held = 0;
+            for (int joint = WallModules.LongestCells; joint < cells; joint += WallModules.LongestCells)
+            {
+                Vector3 at = along * ((joint - (cells * 0.5f)) * CellMetres);
+                bool isHeldBefore = HasPlaster(wall, at - (along * besideJoint), intoRoom);
+                Assert.AreEqual(isHeldBefore, HasPlaster(wall, at + (along * besideJoint), intoRoom), $"Joint {joint}");
+                held += isHeldBefore ? 1 : 0;
+            }
 
-            _shell.DressWall(new WallStretch(wall, piece, floor).From(0f), new RoomPaints(RoomDressingSettings.Bare));
-
-            // The corner is north-west for the north and west walls and south-east for the others.
-            Vector3 towardsCorner = isAlongX ? Vector3.right : Vector3.back;
-            towardsCorner *= outward == Facing.North || outward == Facing.West ? -1f : 1f;
-            Vector3 outside = StartHouseFrame.DirectionOf(outward);
-            GameObject model = wall.transform.GetChild(0).gameObject;
-            Assert.That(PlasterLossMetres(model, towardsCorner * 0.8f, outside), Is.GreaterThan(0.01f), "At the house corner");
-            Assert.That(PlasterLossMetres(model, towardsCorner * -0.8f, outside), Is.LessThan(0.005f), "At the other end");
+            Assert.That(held, Is.InRange(1, (cells / WallModules.LongestCells) - 2), "Both kinds of joint must be tried");
         }
 
-        // How deep the wall's surface lies behind whole plaster, seen from outside at half its height: about 2 cm for bare brick.
-        private static float PlasterLossMetres(GameObject wall, Vector3 point, Vector3 outside)
+        [Test]
+        public void OpenRoofIsWhereTheRoofModelHasFallenIn()
+        {
+            const float step = 0.1f;
+            const float half = step * 0.5f;
+            GameObject roof = _shell.FitRoof(_root.transform, new Bounds(Vector3.zero, new Vector3(18f, 0.2f, 14f)));
+            foreach (MeshFilter filter in roof.GetComponentsInChildren<MeshFilter>())
+            {
+                filter.gameObject.AddComponent<MeshCollider>().sharedMesh = filter.sharedMesh;
+            }
+
+            Physics.SyncTransforms();
+            var covered = new List<bool>();
+            var open = new List<bool>();
+            for (float east = half; east < 1f; east += step)
+            {
+                for (float north = half; north < 1f; north += step)
+                {
+                    var origin = new Vector3((east - 0.5f) * 18f, 20f, (north - 0.5f) * 14f);
+                    (StartHouseShell.OpenRoof.Contains(east, north) ? open : covered).Add(Physics.Raycast(origin, Vector3.down, 19.5f));
+                }
+            }
+
+            Assert.That(open.Count(isHit => isHit) / (float)open.Count, Is.LessThan(0.35f), "Roof over the open part");
+            Assert.That(covered.Count(isHit => isHit) / (float)covered.Count, Is.GreaterThan(0.8f), "Roof over the rest");
+        }
+
+        [Test]
+        public void StainsHangOnTheFacadeAndGoWhenTheWallIsCut()
+        {
+            var finish = new WallFinish(new RoomPaints(RoomDressingSettings.Bare), new WallWearSettings().WithStains(1f, 1f, 1f));
+            GameObject wall = Wall(WallAxis.AlongX, 4);
+            var floor = new FloorLayout(0, new GridRect(new GridPosition(0, 0), 4, 5), new[] { HallOf(new GridRect(new GridPosition(0, 0), 4, 5)) });
+            var piece = new WallPiece(new WallLine(new GridPosition(0, 5), 4, WallAxis.AlongX), WallPieceKind.Solid).Exterior(Facing.North);
+            var cutaway = new CutawayWall(wall, 0, Facing.North);
+            _shell.DressWall(new WallStretch(wall, piece, floor).From(0f).CutBy(cutaway), finish);
+
+            DecalProjector stain = wall.GetComponentInChildren<DecalProjector>();
+            Assert.IsNotNull(stain);
+            Assert.That(Vector3.Dot(stain.transform.forward, Vector3.back), Is.EqualTo(1f).Within(0.001f), "Looks at the wall from outside");
+            Assert.That(stain.transform.position.z, Is.EqualTo(0.1f).Within(0.01f), "On the facade");
+            cutaway.Cut(-1f);
+            Assert.IsFalse(stain.gameObject.activeInHierarchy);
+            cutaway.Restore();
+            Assert.IsTrue(stain.gameObject.activeInHierarchy);
+        }
+
+        // A straight wall over the whole width of a house, dressed as shipped.
+        private GameObject LongWall(WallAxis axis, int cells, bool isInner)
+        {
+            const int roomDepth = 5;
+            bool isAlongX = axis == WallAxis.AlongX;
+            GridRect Room(int across) => isAlongX
+                ? new GridRect(new GridPosition(0, across), cells, roomDepth)
+                : new GridRect(new GridPosition(across, 0), roomDepth, cells);
+            var rooms = new List<LayoutRoom> { HallOf(Room(0)) };
+            if (isInner)
+            {
+                rooms.Add(HallOf(Room(roomDepth)));
+            }
+
+            int depth = roomDepth * rooms.Count;
+            var footprint = new GridRect(new GridPosition(0, 0), isAlongX ? cells : depth, isAlongX ? depth : cells);
+            var start = isAlongX ? new GridPosition(0, roomDepth) : new GridPosition(roomDepth, 0);
+            var piece = new WallPiece(new WallLine(start, cells, axis), WallPieceKind.Solid);
+            piece = isInner ? piece : piece.Exterior(isAlongX ? Facing.North : Facing.East);
+            GameObject wall = Wall(axis, cells);
+            _shell.DressWall(new WallStretch(wall, piece, new FloorLayout(0, footprint, rooms).WithWalls(new[] { piece })).From(0f), WallFinish.Plain);
+            AddSurfaces(wall);
+            return wall;
+        }
+
+        private GameObject Wall(WallAxis axis, int cells)
+        {
+            GameObject wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            wall.transform.SetParent(_root.transform);
+            wall.transform.localScale = axis == WallAxis.AlongX
+                ? new Vector3(cells * CellMetres, WallHeight, 0.2f)
+                : new Vector3(0.2f, WallHeight, cells * CellMetres);
+            return wall;
+        }
+
+        private static LayoutRoom HallOf(GridRect area)
+        {
+            return new LayoutRoom(area, new RoomKind("Hall", "Hall"));
+        }
+
+        // Plaster stands about 2 cm proud of the brick. Looks at the wall from inside the room, at half its height.
+        private static bool HasPlaster(GameObject wall, Vector3 point, Vector3 intoRoom)
         {
             const float plasterMetres = 0.1f;
-            const float awayMetres = 1f;
-            MeshFilter filter = wall.GetComponentInChildren<MeshFilter>();
-            MeshCollider surface = filter.gameObject.AddComponent<MeshCollider>();
-            surface.sharedMesh = filter.sharedMesh;
-            Physics.SyncTransforms();
-            bool isHit = surface.Raycast(new Ray(point + (outside * awayMetres), -outside), out RaycastHit hit, awayMetres);
-            Object.DestroyImmediate(surface);
+            const float toleranceMetres = 0.01f;
+            bool isHit = Physics.Raycast(point + intoRoom, -intoRoom, out RaycastHit hit, 1f);
             Assert.IsTrue(isHit, $"No wall at {point}.");
-            return plasterMetres - Vector3.Dot(hit.point, outside);
+            return Vector3.Dot(hit.point, intoRoom) > plasterMetres - toleranceMetres;
         }
 
         // A wall between a room to its south and one to its north, or the north wall of a single room.
@@ -265,7 +501,10 @@ namespace Stilargo.Tests.EditMode.Interiors
             wall.transform.localScale = new Vector3(cells * CellMetres, WallHeight, 0.2f);
             cutaway = isOutside ? new CutawayWall(wall, floorIndex, Facing.North) : null;
             WallStretch stretch = new WallStretch(wall, piece, floor).From(0f).CutBy(cutaway);
-            return (wall, _shell.DressWall(stretch, new RoomPaints(RoomDressingSettings.Bare)));
+            
+            // Whole plaster, so every wall has paint on it.
+            var finish = new WallFinish(new RoomPaints(RoomDressingSettings.Bare), new WallWearSettings().WithPlaster(1f, 1f).WithHoles(0f, 0f, 0f));
+            return (wall, _shell.DressWall(stretch, finish));
         }
 
         private static GameObject FindPart(GameObject wall, string modelName)

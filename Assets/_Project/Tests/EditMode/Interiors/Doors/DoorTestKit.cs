@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Numerics;
 using Stilargo.Core.City;
 using Stilargo.Core.Interiors;
@@ -43,6 +44,19 @@ namespace Stilargo.Tests.EditMode.Interiors.Doors
         public static HouseDoors Doors(DoorSettings settings)
         {
             return new HouseDoors(Layout(), settings.WithEntranceCloseDelay(0f), Spot);
+        }
+
+        /// <summary>One 8×6 floor with the front door and <paramref name="count"/> inside doors side by side along z 3.</summary>
+        public static HouseDoors DoorsWithInsideDoors(int count, DoorSettings settings)
+        {
+            var area = new GridRect(new GridPosition(0, 0), 8, 6);
+            var room = new LayoutRoom(area, new RoomKind("Room", "Room"));
+            var doorways = Enumerable.Range(0, count)
+                .Select(x => new WallPiece(new WallLine(new GridPosition(x, 3), 1, WallAxis.AlongX), WallPieceKind.Door))
+                .Append(FrontDoorway)
+                .ToArray();
+            FloorLayout ground = new FloorLayout(0, area, new[] { room }).WithWalls(doorways);
+            return new HouseDoors(new InteriorLayout(new[] { ground }, FrontDoorway, room), settings, Spot);
         }
 
         public static HouseDoors DoorsWithEntranceOpenFor(float seconds)

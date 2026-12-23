@@ -1,86 +1,161 @@
 using System;
+using System.Linq;
 using Stilargo.Core.City;
 
 namespace Stilargo.Core.Interiors.Layout
 {
     /// <summary>
-    /// Decides where the first house lost its plaster: round two corners of the house, and at most once in every seven
-    /// metres of outer or five metres of inner wall. The rest stays calm, because even damage reads as camouflage.
+    /// Decides what a hundred years left of every wall of the start house. Plaster hangs in long sheets that run on over
+    /// several wall models, never beside an opening, at the end of a wall or under the open sky. Whether a sheet crosses the joint between two
+    /// models depends on the joint alone, so both models always agree.
     /// </summary>
-    public static class WallWearPlan
+    public sealed class WallWearPlan
     {
-        /// <summary>One loss for every stretch of this many cells along an outer wall.</summary>
-        public const int OuterCellsPerLoss = 14;
+        private const float CellMetres = 0.5f;
 
-        /// <summary>Closer together indoors: walls are shorter there, and an inner wall is broken on one side only.</summary>
-        public const int InnerCellsPerLoss = 10;
+        // A sheet reaches at least this far past a joint it crosses.
+        private const float OverlapCells = 0.5f;
+        private const float IslandShare = 0.5f;
 
-        /// <summary>A broken corner keeps the wall next to it calm up to this far from the corner.</summary>
-        public const int CornerCells = WallModules.LongestCells * 2;
+        // A hole needs a metre of wall.
+        private const int HoledCells = 2;
+        private const int HoleSalt = 7;
 
-        // The loss stays this far from both ends of its stretch, so the models holding two losses in a row never touch.
-        private const int StretchMarginCells = WallModules.LongestCells;
+        private readonly WallWearSettings _settings;
+        private readonly RoofOpening _roof;
+
+        public WallWearPlan(WallWearSettings settings, RoofOpening roof)
+        {
+            _settings = settings ?? throw new ArgumentNullException(nameof(settings));
+            _roof = roof ?? throw new ArgumentNullException(nameof(roof));
+        }
 
         /// <summary>The wear of a wall model that stands on <paramref name="module"/>, a part of <paramref name="piece"/>.</summary>
-        public static WallWear Of(FloorLayout floor, WallPiece piece, WallLine module)
+        public WallWear Of(FloorLayout floor, WallPiece piece, WallLine module)
         {
             if (floor == null || piece == null)
             {
                 throw new ArgumentNullException(floor == null ? nameof(floor) : nameof(piece));
             }
 
-            int cornerDistance = piece.IsExterior ? CellsToBrokenCorner(floor.Footprint, module) : int.MaxValue;
-            if (cornerDistance == 0)
-            {
-                bool isAtRightEnd = piece.Outward == Facing.North || piece.Outward == Facing.South;
-                return new WallWear(WallWearKind.Corner, 0, isAtRightEnd);
-            }
-
             int wall = WallNumber(floor.Index, module);
             int start = AlongOf(module.Start, module.Axis);
-            if (cornerDistance >= CornerCells && HoldsLoss(wall, (start, module.Length), piece.IsExterior ? OuterCellsPerLoss : InnerCellsPerLoss))
-            {
-                return new WallWear(WallWearKind.Broken, Scatter(wall, start), false);
-            }
 
             // Counting along the wall gives two long models side by side a different variant.
-            return new WallWear(WallWearKind.Calm, (start / WallModules.LongestCells) + Scatter(wall, 0), false);
-        }
-
-        private static bool HoldsLoss(int wall, (int Start, int Length) cells, int cellsPerLoss)
-        {
-            int last = cells.Start + cells.Length - 1;
-            int choices = cellsPerLoss - (StretchMarginCells * 2);
-            for (int stretch = cells.Start / cellsPerLoss; stretch <= last / cellsPerLoss; stretch++)
+            int variant = (start / WallModules.LongestCells) + PlaceScatter.Number(wall, 0);
+            bool isFlipped = PlaceScatter.Number(wall, start) % 2 == 0;
+            if (Enumerable.Range(0, module.Length).All(cell => IsUnderOpenSky(floor, module.Part(cell, 1))))
             {
-                int loss = (stretch * cellsPerLoss) + StretchMarginCells + (Scatter(wall, stretch) % choices);
-                if (loss >= cells.Start && loss <= last)
-                {
-                    return true;
-                }
+                return new WallWear(WallWearKind.Ruined, variant, isFlipped);
             }
 
-            return false;
-        }
-
-        // The south-east and north-west corners: opposite each other, so every side of the house shows one.
-        private static int CellsToBrokenCorner(GridRect house, WallLine module)
-        {
-            int toSouthEast = CellsBetween(module, new GridPosition(house.XMax, house.Min.Y));
-            int toNorthWest = CellsBetween(module, new GridPosition(house.Min.X, house.YMax));
-            return Math.Min(toSouthEast, toNorthWest);
-        }
-
-        // From the corner to the near end of the model; a corner of another wall is out of reach.
-        private static int CellsBetween(WallLine module, GridPosition corner)
-        {
-            if (AcrossOf(module.Start, module.Axis) != AcrossOf(corner, module.Axis))
+            if (piece.Kind != WallPieceKind.Solid)
             {
-                return int.MaxValue;
+                return new WallWear(WallWearKind.Bare, variant, isFlipped);
             }
 
-            int at = AlongOf(corner, module.Axis);
-            return Math.Min(Math.Abs(AlongOf(module.Start, module.Axis) - at), Math.Abs(AlongOf(module.End, module.Axis) - at));
+            bool isStartHeld = IsHeld(floor, module.Axis, module.Start);
+            bool isEndHeld = IsHeld(floor, module.Axis, module.End);
+            if (isStartHeld != isEndHeld)
+            {
+                WallWearKind edge = HasHole(floor, piece, module) ? WallWearKind.EdgeHoled : WallWearKind.Edge;
+                return new WallWear(edge, variant, isStartHeld == piece.IsStartAtLeft);
+            }
+
+            return new WallWear(isStartHeld ? HeldKind(floor, piece, module) : OpenKind(floor, piece, module), variant, isFlipped);
+        }
+
+        private WallWearKind HeldKind(FloorLayout floor, WallPiece piece, WallLine module)
+        {
+            return HasHole(floor, piece, module) ? WallWearKind.HeldHoled : WallWearKind.Held;
+        }
+
+        private WallWearKind OpenKind(FloorLayout floor, WallPiece piece, WallLine module)
+        {
+            if (HasHole(floor, piece, module))
+            {
+                return WallWearKind.Holed;
+            }
+
+            return HasOwnSheet(floor, module) ? WallWearKind.Island : WallWearKind.Bare;
+        }
+
+        // An outer wall only has holes where no plaster crosses its ends: there are no other models of it.
+        private bool HasHole(FloorLayout floor, WallPiece piece, WallLine module)
+        {
+            bool isPlasterAtAnEnd = IsHeld(floor, module.Axis, module.Start) || IsHeld(floor, module.Axis, module.End);
+            if (module.Length < HoledCells || (piece.IsExterior && isPlasterAtAnEnd))
+            {
+                return false;
+            }
+
+            float share = piece.IsExterior ? _settings.HoleShare : _settings.InnerHoleShare;
+            int place = PlaceScatter.Number(WallNumber(floor.Index, module), HoleSalt);
+            return PlaceScatter.Share(place, AlongOf(module.Start, module.Axis)) < share;
+        }
+
+        private bool IsHeld(FloorLayout floor, WallAxis axis, GridPosition joint)
+        {
+            float at = AlongOf(joint, axis);
+            return IsWallOnBothSides(floor, axis, joint)
+                && !IsUnderOpenSky(floor, new WallLine(joint, 1, axis))
+                && !IsUnderOpenSky(floor, new WallLine(Before(joint, axis), 1, axis))
+                && PlasterCells(floor, new WallLine(joint, 1, axis), (at - OverlapCells, at + OverlapCells)) >= OverlapCells * 2f;
+        }
+
+        // Beside an opening and where the wall ends, a sheet would show its sawn-off edge.
+        private static bool IsWallOnBothSides(FloorLayout floor, WallAxis axis, GridPosition joint)
+        {
+            return IsSolid(floor, axis, Before(joint, axis)) && IsSolid(floor, axis, joint);
+        }
+
+        private static bool IsSolid(FloorLayout floor, WallAxis axis, GridPosition cell)
+        {
+            int along = AlongOf(cell, axis);
+            return floor.Walls.Any(piece => piece.Kind == WallPieceKind.Solid && piece.Line.Axis == axis
+                && AcrossOf(piece.Line.Start, axis) == AcrossOf(cell, axis)
+                && along >= AlongOf(piece.Line.Start, axis) && along < AlongOf(piece.Line.End, axis));
+        }
+
+        // Only the top storey lies open to the sky, and the start house always has a storey above the ground.
+        private bool IsUnderOpenSky(FloorLayout floor, WallLine cell)
+        {
+            return floor.Index > 0 && floor.StairsUp == null && _roof.IsOver(floor.Footprint, cell);
+        }
+
+        private bool HasOwnSheet(FloorLayout floor, WallLine module)
+        {
+            float start = AlongOf(module.Start, module.Axis);
+            return PlasterCells(floor, module, (start, start + module.Length)) >= module.Length * IslandShare;
+        }
+
+        // Walks along the wall, sheet after gap after sheet, and adds up what covers the stretch. Every length is drawn
+        // from the wall and the sheet's number, so each part of the wall sees the same sheets.
+        private float PlasterCells(FloorLayout floor, WallLine wall, (float Start, float End) stretch)
+        {
+            float share = floor.Index == 0 ? _settings.GroundPlasterShare : _settings.UpperPlasterShare;
+            if (share <= 0f)
+            {
+                return 0f;
+            }
+
+            int number = WallNumber(floor.Index, wall);
+            float covered = 0f;
+            float start = AlongOf(floor.Footprint.Min, wall.Axis) - (PlaceScatter.Share(number, -1) * _settings.LongestSheetMetres / CellMetres);
+            for (int sheet = 0; start < stretch.End; sheet++)
+            {
+                float metres = _settings.ShortestSheetMetres + (PlaceScatter.Share(number, sheet) * (_settings.LongestSheetMetres - _settings.ShortestSheetMetres));
+                float end = start + (metres / CellMetres);
+                covered += Math.Max(0f, Math.Min(end, stretch.End) - Math.Max(start, stretch.Start));
+                start = end + ((end - start) * (1f - share) / share);
+            }
+
+            return covered;
+        }
+
+        private static GridPosition Before(GridPosition joint, WallAxis axis)
+        {
+            return axis == WallAxis.AlongX ? new GridPosition(joint.X - 1, joint.Y) : new GridPosition(joint.X, joint.Y - 1);
         }
 
         private static int AlongOf(GridPosition corner, WallAxis axis)
@@ -93,21 +168,9 @@ namespace Stilargo.Core.Interiors.Layout
             return axis == WallAxis.AlongX ? corner.Y : corner.X;
         }
 
-        private static int WallNumber(int floorIndex, WallLine module)
+        private static int WallNumber(int floorIndex, WallLine wall)
         {
-            return Scatter(Scatter(floorIndex, (int)module.Axis), AcrossOf(module.Start, module.Axis));
-        }
-
-        // System.HashCode differs from run to run; the house must look the same every time.
-        private static int Scatter(int first, int second)
-        {
-            unchecked
-            {
-                uint mixed = ((uint)first * 73856093u) ^ ((uint)second * 19349663u) ^ 0x9E3779B9u;
-                mixed = (mixed ^ (mixed >> 15)) * 2246822519u;
-                mixed = (mixed ^ (mixed >> 13)) * 3266489917u;
-                return (int)((mixed ^ (mixed >> 16)) & 0xFFFFFFu);
-            }
+            return PlaceScatter.Number(PlaceScatter.Number(floorIndex, (int)wall.Axis), AcrossOf(wall.Start, wall.Axis));
         }
     }
 }

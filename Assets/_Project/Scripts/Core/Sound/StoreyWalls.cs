@@ -13,14 +13,17 @@ namespace Stilargo.Core.Sound
         // A door's sound starts on the line of its own wall, which must not count as in the way.
         private const float TouchCells = 0.01f;
 
+        // Sound bends round the edges of a hole. Without this the smallest ones slip between the cells it spreads over.
+        private const float HoleMarginCells = 0.3f;
+
         private readonly Wall[] _walls;
 
-        public StoreyWalls(IReadOnlyList<WallPiece> walls)
+        public StoreyWalls(IReadOnlyList<WallPiece> walls, HouseHoles holes)
         {
             _walls = new Wall[walls.Count];
             for (int i = 0; i < _walls.Length; i++)
             {
-                _walls[i] = new Wall(walls[i]);
+                _walls[i] = new Wall(walls[i], holes.In(walls[i]));
             }
         }
 
@@ -31,7 +34,7 @@ namespace Stilargo.Core.Sound
             for (int i = 0; i < _walls.Length; i++)
             {
                 ref readonly Wall wall = ref _walls[i];
-                if (!wall.IsCrossedBy(start, end))
+                if (!wall.IsCrossedBy(start, end, out float along) || wall.IsOpenAt(along))
                 {
                     continue;
                 }
@@ -58,9 +61,12 @@ namespace Stilargo.Core.Sound
             private readonly float _from;
             private readonly float _to;
 
-            public Wall(WallPiece piece)
+            private readonly IReadOnlyList<WallHole> _holes;
+
+            public Wall(WallPiece piece, IReadOnlyList<WallHole> holes)
             {
                 Piece = piece;
+                _holes = holes;
                 WallLine line = piece.Line;
                 _isAlongX = line.Axis == WallAxis.AlongX;
                 _line = _isAlongX ? line.Start.Y : line.Start.X;
@@ -70,8 +76,22 @@ namespace Stilargo.Core.Sound
 
             public WallPiece Piece { get; }
 
-            public bool IsCrossedBy(Vector2 start, Vector2 end)
+            public bool IsOpenAt(float along)
             {
+                for (int i = 0; i < _holes.Count; i++)
+                {
+                    if (_holes[i].Holds(along - _from, HoleMarginCells))
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+
+            public bool IsCrossedBy(Vector2 start, Vector2 end, out float along)
+            {
+                along = 0f;
                 float before = (_isAlongX ? start.Y : start.X) - _line;
                 float after = (_isAlongX ? end.Y : end.X) - _line;
                 bool isOnOneSide = before * after >= 0f || Math.Abs(before) < TouchCells || Math.Abs(after) < TouchCells;
@@ -81,7 +101,7 @@ namespace Stilargo.Core.Sound
                 }
 
                 float share = before / (before - after);
-                float along = _isAlongX ? start.X + ((end.X - start.X) * share) : start.Y + ((end.Y - start.Y) * share);
+                along = _isAlongX ? start.X + ((end.X - start.X) * share) : start.Y + ((end.Y - start.Y) * share);
                 return along >= _from && along <= _to;
             }
         }

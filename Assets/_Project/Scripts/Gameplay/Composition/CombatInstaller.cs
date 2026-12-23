@@ -581,6 +581,7 @@ namespace Stilargo.Gameplay.Composition
             view.Construct(unit.Combat);
             unit.gameObject.AddComponent<FootstepNoise>().Construct(unit, _sounds, _soundTravel);
             TuneMovement(ComponentOf<NavMeshAgent>(unit));
+            unit.gameObject.AddComponent<TurnBeforeWalking>();
             ArmWithRifle(unit, view);
             DownedPose.Attach(unit, view);
             unit.Downed += () => LeaveGarrison(unit);

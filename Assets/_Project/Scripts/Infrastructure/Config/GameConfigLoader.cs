@@ -40,6 +40,7 @@ namespace Stilargo.Infrastructure.Config
                 .WithInteriors(interiors.ToSettings(), interiors.ToRoomSearchText())
                 .WithStartHouse(startHouseLayout, startHouse.ToLook(startHouseLayout))
                 .WithRoomDressing(RoomDressingConfig.Load())
+                .WithStartHouseWear(StartHouseWearConfig.Load())
                 .WithCameraLimits(CameraConfig.Load())
                 .WithIntel(OwnershipConfig.Load())
                 .WithPerformance(PerformanceConfig.Load())

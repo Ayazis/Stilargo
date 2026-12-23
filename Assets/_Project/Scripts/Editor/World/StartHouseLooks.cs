@@ -16,6 +16,8 @@ namespace Stilargo.Editor.World
 
         private const string PaintTextures = "room_paint";
         private const string PlasterTextures = "worn_plaster_wall";
+        private const string ClayTextures = "weathered_grime";
+        private const string StoneTextures = "rock_pitted_mossy";
         private const string BoardTextures = "grey_boards";
         private const string RustTextures = "rusty_metal_04";
         private const string EnamelTextures = "PaintedMetal012";
@@ -24,6 +26,8 @@ namespace Stilargo.Editor.World
         private const string ScanPrefix = "Scan";
         private const string BakedSuffix = "Baked";
         private const float PaintMetresPerTile = 3f;
+        private const float ClayMetresPerTile = 0.5f;
+        private const float StoneMetresPerTile = 1.2f;
         private const float BoardMetresPerTile = 1.5f;
         private const float MetalMetresPerTile = 1f;
 
@@ -35,15 +39,18 @@ namespace Stilargo.Editor.World
             { "RoomPaintFront", HouseMaterialLook.Scanned(Color.white, PaintTextures, PaintMetresPerTile) },
             { "RoomPaintBack", HouseMaterialLook.Scanned(Color.white, PaintTextures, PaintMetresPerTile) },
 
-            // Whole plaster only: a scan with its own broken patches would show them again under the modelled ones.
-            { "PlasterCream", HouseMaterialLook.Scanned(new Color(0.77f, 0.73f, 0.63f), "painted_plaster_wall", PaintMetresPerTile).Worn() },
+            // Every brick is modelled, so its surface is plain dirty clay: a brick scan would draw a second set of joints.
+            { "OldBrick", HouseMaterialLook.Scanned(new Color(0.5f, 0.42f, 0.38f), ClayTextures, ClayMetresPerTile).Worn() },
+            { "OldBrickDark", HouseMaterialLook.Scanned(new Color(0.34f, 0.3f, 0.3f), ClayTextures, ClayMetresPerTile).Worn() },
+            { "OldBrickPale", HouseMaterialLook.Scanned(new Color(0.57f, 0.53f, 0.51f), ClayTextures, ClayMetresPerTile).Worn() },
             { "PlasterEdge", HouseMaterialLook.Scanned(new Color(0.68f, 0.69f, 0.7f), "plastered_wall", 1.5f) },
             { "WallCut", HouseMaterialLook.Weathered(new Color(0.2f, 0.18f, 0.16f), 0.08f) },
             { "Brick", HouseMaterialLook.Scanned(new Color(0.62f, 0.64f, 0.66f), "red_brick", 1.4f).Worn() },
             { "BrickBroken", HouseMaterialLook.Scanned(new Color(0.62f, 0.63f, 0.63f), "brick_4", 1.05f).Worn() },
             { "Mortar", HouseMaterialLook.Plastered(new Color(0.42f, 0.4f, 0.37f), 0.1f) },
-            { "Stone", HouseMaterialLook.Scanned(new Color(0.6f, 0.59f, 0.56f), "beige_wall_001", 2f).Worn() },
-            { "StoneDark", HouseMaterialLook.Scanned(new Color(0.48f, 0.47f, 0.45f), "beige_wall_001", 2f).Worn() },
+            // The scan is brown; the tint takes it to a dark, dirty grey.
+            { "Stone", HouseMaterialLook.Scanned(new Color(0.46f, 0.53f, 0.6f), StoneTextures, StoneMetresPerTile).Worn() },
+            { "StoneDark", HouseMaterialLook.Scanned(new Color(0.37f, 0.43f, 0.49f), StoneTextures, StoneMetresPerTile).Worn() },
             { "RotWood", HouseMaterialLook.ScannedMetric(new Color(0.72f, 0.7f, 0.67f), BoardTextures, BoardMetresPerTile) },
             { "RustedIron", HouseMaterialLook.Weathered(new Color(0.32f, 0.21f, 0.15f), 0.22f) },
             { "InsideSoot", HouseMaterialLook.Painted(new Color(0.12f, 0.1f, 0.09f), 0.1f) },

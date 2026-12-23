@@ -15,7 +15,7 @@ namespace Stilargo.Gameplay.Interiors
         private readonly float _boxDepthMetres;
         private readonly int _wallCells;
 
-        public WallModule(WallStretch stretch, int offsetCells, int cells)
+        public WallModule(WallStretch stretch, WallWearPlan wear, (int Offset, int Length) cells)
         {
             Transform box = stretch.Box.transform;
             Vector3 size = box.localScale;
@@ -23,12 +23,12 @@ namespace Stilargo.Gameplay.Interiors
             Vector3 along = isAlongX ? Vector3.right : Vector3.forward;
             _wallCells = stretch.Piece.Line.Length;
             _boxDepthMetres = isAlongX ? size.z : size.x;
-            Cells = cells;
+            Cells = cells.Length;
             Rotation = FacingRotation.Of(stretch.Front);
-            Foot = (along * (((offsetCells + (cells * Half)) / _wallCells) - Half)) - (Vector3.up * Half);
+            Foot = (along * (((cells.Offset + (cells.Length * Half)) / _wallCells) - Half)) - (Vector3.up * Half);
             Stretch = (isAlongX ? size.x : size.z) / (_wallCells * CellMetres);
             Pattern = PatternAt(box.TransformPoint(Foot));
-            Wear = WallWearPlan.Of(stretch.Floor, stretch.Piece, stretch.Piece.Line.Part(offsetCells, cells));
+            Wear = wear.Of(stretch.Floor, stretch.Piece, stretch.Piece.Line.Part(cells.Offset, cells.Length));
         }
 
         public int Cells { get; }

@@ -308,7 +308,8 @@ namespace Stilargo.Gameplay.City
                 .WithFurniture(_furnitureModels)
                 .WithDoors(_doorModels)
                 .WithShell(_startHouseShell)
-                .WithPaints(new RoomPaints(blueprint.Dressing));
+                .WithFinish(new WallFinish(new RoomPaints(blueprint.Dressing), blueprint.Wear))
+                .WithProps(blueprint.Props);
             StartHouse = new StartHouse(blueprint.Layout, frame, builder.Build(blueprint.Layout, frame, root));
             var dresser = new RoomDresser(_roomProps, frame, StartHouse.Parts);
             dresser.Stand(blueprint.Props);

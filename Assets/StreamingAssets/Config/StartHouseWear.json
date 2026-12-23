@@ -1,0 +1,13 @@
+{
+    "groundPlasterShare": 0.9,
+    "upperPlasterShare": 0.8,
+    "shortestSheetMetres": 1.5,
+    "longestSheetMetres": 5.0,
+    "wallHoleShare": 0.35,
+    "innerWallHoleShare": 0.4,
+    "floorHoleShare": 0.9,
+    "floorHoleOverhangMetres": 0.25,
+    "roofRunoffShare": 0.85,
+    "sillRunoffShare": 0.9,
+    "footDampShare": 0.8
+}

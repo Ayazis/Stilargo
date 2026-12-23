@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Stilargo.Core.City;
+using Stilargo.Core.Interiors.Dressing;
 using Stilargo.Core.Interiors.Layout;
 using Stilargo.Gameplay.City;
 using UnityEngine;
@@ -30,6 +31,12 @@ namespace Stilargo.Gameplay.Interiors
         private const float WallFootMetres = 2f;
         private const int IvyOneIn = 4;
 
+        // Where the roof model has fallen in; the walls below it have stood in the rain. Goes with StartHouseRoof.fbx.
+        private static readonly RoofOpening FallenRoof = new RoofOpening(new[]
+        {
+            (1.022f, 1.029f), (0.325f, 1.029f), (0.396f, 0.395f), (1.022f, -0.029f)
+        });
+
         [SerializeField] private GameObject _roof;
         [SerializeField] private GameObject _groundWindow;
         [SerializeField] private GameObject _upperWindow;
@@ -42,19 +49,26 @@ namespace Stilargo.Gameplay.Interiors
         [SerializeField] private ModuleSet _plinth = new ModuleSet();
         [SerializeField] private OpeningPanels _openings = new OpeningPanels();
         [SerializeField] private FloorBoards _boards = new FloorBoards();
+        [SerializeField] private WallStains _stains = new WallStains();
         [SerializeField] private GameObject _ivy;
         [SerializeField] private GameObject _stairs;
         [SerializeField] private GameObject[] _wallFoot = Array.Empty<GameObject>();
         [SerializeField] private GameObject _wallFootCorner;
 
-        private bool HasWalls => _groundWall.IsAssigned && _upperWall.IsAssigned && _innerWall.IsAssigned
-            && _groundWall.HasCorners && _upperWall.HasCorners && _cut.IsAssigned && _openings.IsAssigned;
+        /// <summary>The part of the house that lies open to the sky.</summary>
+        public static RoofOpening OpenRoof => FallenRoof;
 
-        public void DressFloor(GameObject slab)
+        /// <summary>Whether the walls are shown as models, which have the holes, instead of plain boxes.</summary>
+        public bool HasWalls => _groundWall.IsAssigned && _upperWall.IsAssigned && _innerWall.IsAssigned
+            && _upperWall.HasRuins && _innerWall.HasRuins && _innerWall.HasHolesInPlaster && _cut.IsAssigned && _openings.IsAssigned;
+
+        /// <summary>Lays boards on a box of floor that covers <paramref name="cells"/> of a storey. Returns the holes in it, in layout cells.</summary>
+        public IReadOnlyList<FloorArea> DressFloor(GameObject slab, (int Floor, GridRect Cells) place, FloorHolePlan holes)
         {
+            var dug = new List<FloorArea>();
             if (!_boards.IsAssigned)
             {
-                return;
+                return dug;
             }
 
             KeepForNavigation(slab);
@@ -70,9 +84,29 @@ namespace Stilargo.Gameplay.Interiors
                 for (int z = 0; z < spans; z++)
                 {
                     var position = new Vector3(Middle(x, runs), Half, Middle(z, spans));
-                    Attach(_boards.Pick(x, runs, x + z + z), slab.transform, (position, rotation, scale));
+                    FloorArea part = PartOf(place.Cells, (x, runs), (z, spans));
+                    FloorHoleShape hole = holes.Dig(place.Floor, part);
+                    if (hole != null)
+                    {
+                        dug.Add(hole.In(part));
+                    }
+
+                    int pattern = WallModule.PatternAt(slab.transform.TransformPoint(position));
+                    GameObject model = hole == null ? _boards.Pick(x, runs, pattern) : _boards.PickHoled(x, runs, hole);
+                    Attach(model, slab.transform, (position, rotation, scale));
                 }
             }
+
+            return dug;
+        }
+
+        private static FloorArea PartOf(GridRect cells, (int Index, int Count) east, (int Index, int Count) north)
+        {
+            float width = cells.Width / (float)east.Count;
+            float depth = cells.Height / (float)north.Count;
+            float west = cells.Min.X + (east.Index * width);
+            float south = cells.Min.Y + (north.Index * depth);
+            return new FloorArea((west, south), (west + width, south + depth));
         }
 
         public GameObject FitStairs(Transform parent, Bounds flight)
@@ -100,7 +134,7 @@ namespace Stilargo.Gameplay.Interiors
         /// Hangs wall models of true length on a box of wall, painted for the rooms they face. Returns the stone bands
         /// over a ground-floor outer wall, which the cutaway treats as part of the storey above.
         /// </summary>
-        public IReadOnlyList<GameObject> DressWall(WallStretch stretch, RoomPaints paints)
+        public IReadOnlyList<GameObject> DressWall(WallStretch stretch, WallFinish finish)
         {
             var bands = new List<GameObject>();
             if (!HasWalls)
@@ -109,16 +143,23 @@ namespace Stilargo.Gameplay.Interiors
             }
 
             KeepForNavigation(stretch.Box);
+            var wear = new WallWearPlan(finish.Wear, OpenRoof);
             int offset = 0;
             foreach (WallRun run in RoomSides.Of(stretch.Floor, stretch.Piece))
             {
                 (LayoutRoom front, LayoutRoom back) = stretch.RoomsOf(run);
                 foreach (int cells in WallModules.Fill(run.Line.Length))
                 {
-                    var module = new WallModule(stretch, offset, cells);
+                    var module = new WallModule(stretch, wear, (offset, cells));
                     foreach (GameObject part in DressModule(stretch, module, bands))
                     {
-                        paints.Paint(part, front, back);
+                        finish.Paints.Paint(part, front, back);
+                    }
+
+                    GameObject stain = _stains.Lay(stretch, module, finish.Wear);
+                    if (stain != null)
+                    {
+                        stretch.Cutaway?.AddOnFullHeight(stain);
                     }
 
                     offset += cells;
@@ -176,12 +217,17 @@ namespace Stilargo.Gameplay.Interiors
             bool isExterior = stretch.Piece.IsExterior;
             if (stretch.BottomMetres > 0f)
             {
-                return isExterior ? _openings.Header(stretch.IsGround, spanMetres) : _openings.InnerHeader(module.Wear.Kind);
+                if (!isExterior)
+                {
+                    return _openings.InnerHeader(module.Wear.Kind);
+                }
+
+                return module.Wear.Kind == WallWearKind.Ruined ? _openings.RuinedHeader() : _openings.Header(stretch.IsGround, spanMetres);
             }
 
             if (spanMetres <= TallWallMetres)
             {
-                return _openings.Sill(stretch.IsGround, module.Wear.Kind);
+                return _openings.Sill(stretch.IsGround);
             }
 
             WornWalls outer = stretch.IsGround ? _groundWall : _upperWall;

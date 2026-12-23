@@ -34,6 +34,15 @@ namespace Stilargo.Gameplay.Interiors
             return this;
         }
 
+        /// <summary>What the years did to its walls.</summary>
+        public WallWearSettings Wear { get; private set; } = new WallWearSettings();
+
+        public StartHouseBlueprint WithWear(WallWearSettings wear)
+        {
+            Wear = wear ?? throw new ArgumentNullException(nameof(wear));
+            return this;
+        }
+
         /// <summary>A placement that fits the house plus its open margin, in city cells of <paramref name="cityCellMetres"/>.</summary>
         public StartHousePlacement Placement(float cityCellMetres)
         {

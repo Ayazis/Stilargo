@@ -1,6 +1,7 @@
 """Finds the faces of an exported mesh that Unity's FBX import would drop ("A polygon ... is self-intersecting and has
 been discarded"), so a build can report them before Unity does: faces that cover no area, polygons whose outline
-crosses itself, and polygons bent so far out of their plane that a triangulation of them folds."""
+crosses itself, and polygons bent so far out of their plane that a triangulation of them folds. clean_for_export
+triangulates a mesh so that none of them is left."""
 from collections import Counter
 from dataclasses import dataclass, field
 
@@ -54,6 +55,22 @@ def audit_mesh(obj):
             result.add(kind, material, obj.matrix_world @ face.calc_center_median())
     mesh.free()
     return result
+
+
+def clean_for_export(obj):
+    """Cuts every face into triangles and drops those that cover nothing, so Unity has no polygon to discard; fails if
+    any faulty face is left."""
+    mesh = bmesh.new()
+    mesh.from_mesh(obj.data)
+    bmesh.ops.triangulate(mesh, faces=mesh.faces[:], quad_method="BEAUTY", ngon_method="BEAUTY")
+    empty = [face for face in mesh.faces if fault_of(face) == DEGENERATE]
+    bmesh.ops.delete(mesh, geom=empty, context="FACES")
+    mesh.to_mesh(obj.data)
+    mesh.free()
+    result = audit_mesh(obj)
+    if result.total:
+        result.report(obj.name)
+        raise ValueError(f"{obj.name} still has {result.total} faces Unity would drop")
 
 
 def fault_of(face):

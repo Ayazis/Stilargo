@@ -27,11 +27,6 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: RoofTileC
-    second: {fileID: 2100000, guid: c2f81ac69e224914d82426071147bb06, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
       name: RoofUnder
     second: {fileID: 2100000, guid: 038c0a9df6e1d0c4ea41c077cd4672cb, type: 2}
   - first:

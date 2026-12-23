@@ -36,6 +36,9 @@ namespace Stilargo.Gameplay.Interiors
         private readonly Dictionary<FurniturePiece, FurnitureRig> _furniture = new Dictionary<FurniturePiece, FurnitureRig>();
         private readonly Dictionary<WallPiece, DoorView> _doors = new Dictionary<WallPiece, DoorView>();
 
+        /// <summary>Where the walls and upper floors are broken open.</summary>
+        public HouseHoles Holes { get; } = new HouseHoles();
+
         /// <summary>The object every part of the house hangs under.</summary>
         public Transform Root { get; }
 

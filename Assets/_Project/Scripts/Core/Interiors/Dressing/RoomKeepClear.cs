@@ -33,6 +33,26 @@ namespace Stilargo.Core.Interiors.Dressing
             return areas;
         }
 
+        /// <summary>Where a find may lie on the floor of each room.</summary>
+        public static IReadOnlyList<GridRect> LooseFinds(FloorLayout floor)
+        {
+            if (floor == null)
+            {
+                throw new ArgumentNullException(nameof(floor));
+            }
+
+            var areas = new List<GridRect>();
+            foreach (LayoutRoom room in floor.Rooms)
+            {
+                // A bare room keeps its find in the middle; a pile of planks lies on the cell furthest from it.
+                List<GridPosition> free = floor.FreeCells(room).ToList();
+                areas.Add(Around(free.First(), StandingRoomCells));
+                areas.Add(Around(free.Last(), LooseFindRoomCells));
+            }
+
+            return areas;
+        }
+
         /// <summary>Spots people walk to; litter may lie here, solid props may not.</summary>
         public static IReadOnlyList<GridRect> StandingSpots(InteriorLayout layout, FloorLayout floor)
         {
@@ -49,11 +69,9 @@ namespace Stilargo.Core.Interiors.Dressing
                     areas.Add(Around(FurnitureAccess.Approach(floor, room, piece.Area), StandingRoomCells));
                 }
 
-                // A bare room keeps its find in the middle; a pile of planks lies on the cell furthest from it.
-                List<GridPosition> free = floor.FreeCells(room).ToList();
-                areas.Add(Around(free.First(), StandingRoomCells));
-                areas.Add(Around(free.Last(), LooseFindRoomCells));
             }
+
+            areas.AddRange(LooseFinds(floor));
 
             if (floor == layout.Ground)
             {

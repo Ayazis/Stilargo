@@ -301,6 +301,15 @@ namespace Stilargo.Gameplay.Composition
             return this;
         }
 
+        /// <summary>What the years did to the start house's walls, from <c>StartHouseWear.json</c>.</summary>
+        public WallWearSettings StartHouseWear { get; private set; } = new WallWearSettings();
+
+        public GameConfig WithStartHouseWear(WallWearSettings startHouseWear)
+        {
+            StartHouseWear = startHouseWear ?? throw new ArgumentNullException(nameof(startHouseWear));
+            return this;
+        }
+
         /// <summary>From <c>Training.json</c>; defaults until <see cref="WithTraining"/> is called. Both sides use it.</summary>
         public TrainingSettings Training { get; private set; } = new TrainingSettings();
 

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Stilargo.Core.Capture;
 using Stilargo.Core.City;
+using Stilargo.Core.Combat;
 using Stilargo.Core.City.CanalTown;
 using Stilargo.Core.Economy;
 using Stilargo.Core.Fog;
@@ -116,6 +117,7 @@ namespace Stilargo.Gameplay.World
                 .WithVegetation(config.Vegetation)
                 .WithIvy(config.Ivy)
                 .WithStartHouse(new StartHouseBlueprint(startHouse, config.StartHouse, config.StartHouseLook)
+                    .WithWear(config.StartHouseWear)
                     .WithDressing(config.RoomDressing, new RoomDressingPlanner(config.RoomDressing, config.StartHouse, config.StartHouseLook).Plan(startHouse, _seed)));
             _citySpawner.Construct(plan, config.Water, config.BuildingVariation);
         }
@@ -141,13 +143,14 @@ namespace Stilargo.Gameplay.World
                 StartHouseFrame frame = StartHouse.Frame;
                 var origin = new WorldPoint(frame.Origin.x, frame.LevelHeight(0), frame.Origin.z);
                 Doors = new HouseDoors(StartHouse.Layout, config.Doors, frame.SpotOf);
+                Doors.ShutInsideDoors(new SystemRandomSource(_seed));
                 StartHouse.Parts.BindDoors(Doors);
                 if (config.PhotoTour.IsDoorShowcase)
                 {
                     ShowcaseDoors();
                 }
 
-                var sight = new InteriorSight(StartHouse.Layout, config.StartHouse, origin).WithDoors(Doors);
+                var sight = new InteriorSight(StartHouse.Layout, config.StartHouse, origin).WithDoors(Doors).WithHoles(StartHouse.Parts.Holes);
                 VisibilityGrid.UseInterior(sight);
                 RivalVisibilityGrid.UseInterior(sight);
                 _fogOverlay.ShowInterior(VisibilityGrid.Interior, StartHouse);

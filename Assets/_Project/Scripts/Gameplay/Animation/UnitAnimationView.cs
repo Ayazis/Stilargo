@@ -27,8 +27,13 @@ namespace Stilargo.Gameplay.Animation
         // Only the soldiers have a masked layer for weapons and gestures.
         private const int UpperBodyLayer = 1;
         private const float GestureFadeSeconds = 0.09f;
-        private const float CrouchSpeedMetresPerSecond = 1f;
-        private const float SneakThreshold = 0.08f;
+
+        // Soldiers step along at any speed that shows: hurt, carrying or staggering ones move slower than a slow walk.
+        private const float StepThresholdMetresPerSecond = 0.08f;
+        private const float MinStepPlaybackRate = 0.08f;
+
+        /// <summary>How fast the crouched walk clip covers the ground; a test measures it from the clip.</summary>
+        public const float CrouchClipMetresPerSecond = 0.74f;
         private const int LocomotionLayer = 0;
 
         // Outside this range a sped-up or slowed-down run looks wrong, so the feet slip a little instead.
@@ -142,8 +147,9 @@ namespace Stilargo.Gameplay.Animation
 
             Actions?.Tick(Time.deltaTime);
             float speed = CurrentSpeed();
-            bool sneaking = HasUpperBodyLayer && _combat.Movement.IsSneaking && speed > SneakThreshold;
-            UnitPose pose = sneaking ? UnitPose.Run : _picker.Pick(CurrentInput(speed));
+            bool stepping = HasUpperBodyLayer && speed > StepThresholdMetresPerSecond;
+            bool sneaking = stepping && _combat.Movement.IsSneaking;
+            UnitPose pose = stepping ? UnitPose.Run : _picker.Pick(CurrentInput(speed));
             MatchRunToSpeed(speed);
             FadeUpperBody(pose);
             TraceTakedown();
@@ -231,15 +237,17 @@ namespace Stilargo.Gameplay.Animation
         private void MatchRunToSpeed(float speedMetresPerSecond)
         {
             float rate = speedMetresPerSecond / _runClipMetresPerSecond;
+            float slowest = MinRunPlaybackRate;
             if (HasUpperBodyLayer)
             {
                 _stride ??= CreateStrideBlend();
                 _animator.SetFloat(JogWeightParameter, _stride.JogWeight(speedMetresPerSecond));
-                rate = _combat.Movement.IsSneaking ? speedMetresPerSecond / CrouchSpeedMetresPerSecond
+                rate = _combat.Movement.IsSneaking ? speedMetresPerSecond / CrouchClipMetresPerSecond
                     : _stride.PlaybackRate(speedMetresPerSecond);
+                slowest = MinStepPlaybackRate;
             }
 
-            _animator.SetFloat(RunSpeedParameter, Mathf.Clamp(rate, MinRunPlaybackRate, MaxRunPlaybackRate));
+            _animator.SetFloat(RunSpeedParameter, Mathf.Clamp(rate, slowest, MaxRunPlaybackRate));
         }
 
         private StrideBlend CreateStrideBlend()

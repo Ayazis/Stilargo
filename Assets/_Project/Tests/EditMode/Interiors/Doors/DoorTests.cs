@@ -1,6 +1,8 @@
 using System;
+using System.Linq;
 using NUnit.Framework;
 using Stilargo.Core.City;
+using Stilargo.Core.Combat;
 using Stilargo.Core.Fog;
 using Stilargo.Core.Interiors;
 using Stilargo.Core.Interiors.Doors;
@@ -13,7 +15,7 @@ namespace Stilargo.Tests.EditMode.Interiors.Doors
         private static readonly DoorSettings Settings = new DoorSettings().WithStrength(40f, 100f).WithBarricading(2, 8f, 4f).WithBarricadesBreaking(true);
 
         [Test]
-        public void OutsideDoorsStartAsConfiguredAndInsideDoorsStartOpen()
+        public void OutsideDoorsStartAsConfiguredAndInsideDoorsStandOpenUntilShut()
         {
             HouseDoors doors = DoorTestKit.Doors();
             Assert.AreEqual(DoorState.Closed, DoorTestKit.Front(doors).State);
@@ -23,6 +25,30 @@ namespace Stilargo.Tests.EditMode.Interiors.Doors
             HouseDoors open = DoorTestKit.Doors(new DoorSettings().WithOutsideDoorsStart(DoorState.Open));
             Assert.AreEqual(DoorState.Open, DoorTestKit.Front(open).State);
             Assert.Throws<ArgumentOutOfRangeException>(() => new DoorSettings().WithOutsideDoorsStart(DoorState.Broken));
+        }
+
+        [TestCase(0f, 0)]
+        [TestCase(0.8f, 4)]
+        [TestCase(1f, 5)]
+        public void TheConfiguredShareOfTheInsideDoorsIsShut(float share, int expectedShut)
+        {
+            HouseDoors doors = DoorTestKit.DoorsWithInsideDoors(5, new DoorSettings().WithInsideDoorsStartClosed(share));
+
+            doors.ShutInsideDoors(new SystemRandomSource(1));
+
+            Assert.AreEqual(expectedShut, doors.All.Count(door => !door.IsOutside && door.IsShut));
+        }
+
+        [Test]
+        public void ShuttingInsideDoorsLeavesOutsideDoorsAlone()
+        {
+            HouseDoors doors = DoorTestKit.Doors(new DoorSettings().WithOutsideDoorsStart(DoorState.Open).WithInsideDoorsStartClosed(1f));
+
+            doors.ShutInsideDoors(new SystemRandomSource(1));
+
+            Assert.AreEqual(DoorState.Open, DoorTestKit.Front(doors).State);
+            Assert.AreEqual(DoorState.Closed, DoorTestKit.Inside(doors).State);
+            Assert.Throws<ArgumentNullException>(() => doors.ShutInsideDoors(null));
         }
 
         [Test]
@@ -117,6 +143,8 @@ namespace Stilargo.Tests.EditMode.Interiors.Doors
             Assert.Throws<ArgumentOutOfRangeException>(() => new DoorSettings().WithStrength(0f, 10f));
             Assert.Throws<ArgumentOutOfRangeException>(() => new DoorSettings().WithBarricading(0, 1f, 1f));
             Assert.Throws<ArgumentOutOfRangeException>(() => new DoorSettings().WithPlankChance(1.5f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new DoorSettings().WithInsideDoorsStartClosed(-0.1f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new DoorSettings().WithInsideDoorsStartClosed(1.1f));
             Assert.Throws<ArgumentOutOfRangeException>(() => new DoorSettings().WithBashNoise(10f, float.PositiveInfinity));
         }
     }

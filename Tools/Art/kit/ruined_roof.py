@@ -169,7 +169,7 @@ class SurfaceKeeps:
         return run < RIDGE_RUN_ABOVE
 
 
-def build_ruined_roof(roof, timber, plan, decay):
+def build_ruined_roof(roof, timber, plan, decay, lay_ridge=build_ridge_tiles):
     """The roof's tiles and deck into `roof`, its rafters and battens into `timber`; returns where weeds grow on it
     (kit.weeds)."""
     fallen = FallenRoof(plan)
@@ -182,9 +182,9 @@ def build_ruined_roof(roof, timber, plan, decay):
         spots += roof_weed_spots(face, lift, keeps, index)
         if moss is not None:
             build_moss_cushions(timber, (face, lift), keeps, (index, moss))
-        build_ridge_tiles(roof, face.at(0, 0), face.at(face_plan.run, face_plan.run), keeps.ridge)
-        build_ridge_tiles(roof, face.at(face_plan.length, 0),
-                          face.at(face_plan.length - face_plan.run, face_plan.run), keeps.ridge)
+        lay_ridge(roof, face.at(0, 0), face.at(face_plan.run, face_plan.run), keeps.ridge)
+        lay_ridge(roof, face.at(face_plan.length, 0), face.at(face_plan.length - face_plan.run, face_plan.run),
+                  keeps.ridge)
         build_rafters(timber, face, lift, fallen, index)
         build_battens(timber, face, lift, fallen, index)
     layout = state.layout
@@ -192,7 +192,7 @@ def build_ruined_roof(roof, timber, plan, decay):
     half = abs(w - d)
     ridge = Vector((0, half, 0)) if d >= w else Vector((half, 0, 0))
     ridge_h = Vector((0, 0, eave_height() + shape.ridge_run() * math.tan(layout.roof_pitch)))
-    build_ridge_tiles(roof, ridge_h - ridge, ridge_h + ridge, keeps.ridge)
+    lay_ridge(roof, ridge_h - ridge, ridge_h + ridge, keeps.ridge)
     if moss is not None:
         moss.paint(roof)
     return spots

@@ -12,6 +12,7 @@ namespace Stilargo.Infrastructure.Config
 
         // JsonUtility maps field names to JSON keys, so these fields are named like the keys instead of _camelCase.
         [SerializeField] private bool outsideDoorsStartClosed = true;
+        [SerializeField] private float insideDoorsStartClosedShare = DoorSettings.DefaultInsideDoorsStartClosedShare;
         [SerializeField] private float doorHitPoints = DoorSettings.DefaultDoorHitPoints;
         [SerializeField] private float barricadeHitPoints = DoorSettings.DefaultBarricadeHitPoints;
         [SerializeField] private bool barricadesCanBreak;
@@ -60,6 +61,7 @@ namespace Stilargo.Infrastructure.Config
             {
                 return new DoorSettings()
                     .WithOutsideDoorsStart(outsideDoorsStartClosed ? DoorState.Closed : DoorState.Open)
+                    .WithInsideDoorsStartClosed(insideDoorsStartClosedShare)
                     .WithStrength(doorHitPoints, barricadeHitPoints)
                     .WithBarricadesBreaking(barricadesCanBreak)
                     .WithBashing(mutantBashDamagePerSecond, mutantBashReachMetres)

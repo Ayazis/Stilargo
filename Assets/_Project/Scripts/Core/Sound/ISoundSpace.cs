@@ -20,7 +20,7 @@ namespace Stilargo.Core.Sound
         /// <summary>What stands between two points on the same storey.</summary>
         SoundBarrier Between(Vector3 from, Vector3 to);
 
-        /// <summary>Whether the stairwell at <paramref name="point"/> is open to the storey right above or below.</summary>
-        bool IsStairwell(Vector3 point, int otherStorey);
+        /// <summary>Whether stairs or a hole in the floor open <paramref name="point"/> to the storey right above or below.</summary>
+        bool IsOpenTo(Vector3 point, int otherStorey);
     }
 }

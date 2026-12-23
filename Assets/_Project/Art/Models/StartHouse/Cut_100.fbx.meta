@@ -12,28 +12,18 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: PlasterCream
-    second: {fileID: 2100000, guid: c04a8ba11ab73034a8d739a72833dbb2, type: 2}
+      name: MossClump
+    second: {fileID: 2100000, guid: 206dad66bf11edd43b1b3b9454f98211, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: PlasterEdge
-    second: {fileID: 2100000, guid: b3f9acd35311b4c4b856ba54d8c4efa1, type: 2}
+      name: OldBrick
+    second: {fileID: 2100000, guid: c71213952191f09459ef4c25bbf46d3d, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: RoofTile
-    second: {fileID: 2100000, guid: f2355317ab9765e46856e26208d642e3, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: RoofTileChannel
-    second: {fileID: 2100000, guid: 03589485131ea0c4ea403f02d4728849, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: RoomPaintBack
-    second: {fileID: 2100000, guid: 4fee4db1bab03cb4f9c3bdc229b0dd45, type: 2}
+      name: OldBrickDark
+    second: {fileID: 2100000, guid: e0572dbea20d8704ba0c81e69bae7683, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule

@@ -32,6 +32,10 @@ INTERIOR_COLOURS = {
     "ScanTable": (0.18, 0.15, 0.12),
     "ScanBed": (0.12, 0.09, 0.07),
     "ScanNightstand": (0.15, 0.11, 0.08),
+    # The start house's modelled bricks: dull clay, sooty or damp, and washed with lime.
+    "OldBrick": (0.36, 0.235, 0.18),
+    "OldBrickDark": (0.17, 0.125, 0.105),
+    "OldBrickPale": (0.46, 0.385, 0.31),
 }
 # Slot: (texture set under Assets/_Project/Art/Textures, metres one tile covers).
 INTERIOR_TEXTURES = {
@@ -51,6 +55,9 @@ INTERIOR_TEXTURES = {
     "KitchenTile": ("Tiles133D", 1.2),
     "GardenSoil": ("farm_soil", 1.0),
     "LitterPlaster": ("weathered_grime", 0.6),
+    "OldBrick": ("weathered_grime", 0.5),
+    "OldBrickDark": ("weathered_grime", 0.5),
+    "OldBrickPale": ("weathered_grime", 0.5),
 }
 INTERIOR_CARD_ATLASES = {"LitterLeaf": "ivy_cards"}
 # Mapped through the mesh UVs in metres instead of box projection, so the grain follows each board.
