@@ -20,6 +20,7 @@ namespace Stilargo.Gameplay.Interiors
         private readonly FurnitureModels _models;
         private readonly StartHouseSettings _settings;
         private readonly StartHouseLook _look;
+        private RoomPropModels _roomProps = new RoomPropModels();
         private readonly Dictionary<SearchContainer, SearchView> _views = new Dictionary<SearchContainer, SearchView>();
 
         public SearchViews(StartHouse house, FurnitureModels models, StartHouseSettings settings, StartHouseLook look)
@@ -28,6 +29,13 @@ namespace Stilargo.Gameplay.Interiors
             _models = models ?? throw new ArgumentNullException(nameof(models));
             _settings = settings ?? throw new ArgumentNullException(nameof(settings));
             _look = look ?? throw new ArgumentNullException(nameof(look));
+        }
+
+        /// <summary>Shows loose finds as these models: planks as planks, the rest as a toolbox.</summary>
+        public SearchViews WithFinds(RoomPropModels roomProps)
+        {
+            _roomProps = roomProps ?? throw new ArgumentNullException(nameof(roomProps));
+            return this;
         }
 
         public SearchViews Watch(HouseSearch search)
@@ -80,12 +88,14 @@ namespace Stilargo.Gameplay.Interiors
 
         private void AddPack(SearchContainer item)
         {
-            if (_models.Pack == null)
+            GameObject find = item.IsWoodPile ? _roomProps.LoosePlanks : _roomProps.Toolbox;
+            GameObject model = find != null ? find : _models.Pack;
+            if (model == null)
             {
                 return;
             }
 
-            GameObject pack = UnityEngine.Object.Instantiate(_models.Pack, item.Centre.ToUnity(), Quaternion.identity, _house.Parts.Root);
+            GameObject pack = UnityEngine.Object.Instantiate(model, item.Centre.ToUnity(), Quaternion.identity, _house.Parts.Root);
             _house.Parts.Add(_house.Frame.FloorOf(item.Centre.ToUnity()), pack);
             AddView(item, pack, new LootDisplay(_models, pack.transform, null, PackHeightMetres));
         }
@@ -105,8 +115,8 @@ namespace Stilargo.Gameplay.Interiors
                 return;
             }
 
-            bool hasLock = opening == OpeningKind.KeyUnlock || opening == OpeningKind.Forced;
-            var motion = new OpeningMotion(hasLock ? _settings.UnlockSeconds : 0f, _settings.OpenSeconds, _settings.LootShowSeconds);
+            float partsStartSeconds = new OpeningTiming(_settings).PartsStartSeconds(opening);
+            var motion = new OpeningMotion(partsStartSeconds, _settings.OpenSeconds, _settings.LootShowSeconds);
             view.Open(new Findings(item.MoneyFound > 0, item.FoundKey, item.FoundRifle), opening, motion);
         }
     }

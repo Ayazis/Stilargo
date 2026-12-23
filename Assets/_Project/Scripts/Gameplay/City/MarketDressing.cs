@@ -23,11 +23,13 @@ namespace Stilargo.Gameplay.City
 
         private readonly LandmarkMaterials _materials;
         private readonly PropModels _models;
+        private readonly TreePlanter _trees;
 
-        public MarketDressing(LandmarkMaterials materials, PropModels models)
+        public MarketDressing(LandmarkMaterials materials, PropModels models, TreePlanter trees)
         {
             _materials = materials ?? throw new ArgumentNullException(nameof(materials));
             _models = models ?? throw new ArgumentNullException(nameof(models));
+            _trees = trees ?? throw new ArgumentNullException(nameof(trees));
         }
 
         public void Dress(PlotFrame frame, PropFactory props)
@@ -64,7 +66,7 @@ namespace Stilargo.Gameplay.City
             float north = frame.South + frame.Depth - TreeInsetMetres;
             foreach (Vector3 corner in new[] { new Vector3(west, 0f, south), new Vector3(east, 0f, south), new Vector3(west, 0f, north), new Vector3(east, 0f, north) })
             {
-                props.Model(_models[PropKind.PlaneTree], corner, Quaternion.identity);
+                _trees.Plant(props, PropKind.PlaneTree, corner);
             }
         }
     }

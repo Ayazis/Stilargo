@@ -1,4 +1,6 @@
 {
     "parkTreeSpacingMetres": 14,
-    "gardenSquareMetresPerTree": 120
+    "gardenSquareMetresPerTree": 120,
+    "treeSizeVariation": 0.12,
+    "doFieldsCastShadows": false
 }

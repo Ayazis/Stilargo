@@ -54,6 +54,12 @@ namespace Stilargo.Core.Fog
             return level;
         }
 
+        /// <summary>Whether the obstacle on a cell blocks the view at an eye level.</summary>
+        public bool IsBlocking(FogCell cell, int eyeLevel)
+        {
+            return IsBlocking(cell.X, cell.Y, eyeLevel);
+        }
+
         // Steps cell by cell from the source to the target, skipping both ends: the source may stand on a roof and
         // the target may be a facade, and neither should hide itself. Once the line enters an obstacle it may only go
         // on through that same obstacle: seeing a building's facade shows its whole roof, as the camera looks down on

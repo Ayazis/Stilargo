@@ -39,7 +39,9 @@ namespace Stilargo.Editor.World
         private const string PlaneBarkTextures = "bark_platanus";
         private const string PineBarkTextures = "pine_bark";
         private const float BarkMetresPerTile = 1.2f;
+        private const string TreeScript = "Tools/Art/build_trees.py";
         private const string LeafCardTextures = "leaf_cards";
+        private const string PlaneLeafCardTextures = "plane_leaf_cards";
         private const string WheatCardTextures = "wheat_cards";
         private const string GrassTextures = "Grass004";
         private const float GrassMetresPerTile = 2.5f;
@@ -112,13 +114,13 @@ namespace Stilargo.Editor.World
             ("CafeTerrace", "Tools/Art/build_square_props.py"),
             ("MarketStall", "Tools/Art/build_market.py"),
             ("MarketHall", "Tools/Art/build_market.py"),
-            ("PlaneTree", "Tools/Art/build_trees.py"),
-            ("UmbrellaPine", "Tools/Art/build_trees.py"),
-            ("Willow", "Tools/Art/build_trees.py"),
-            ("FruitTreeA", "Tools/Art/build_trees.py"),
-            ("FruitTreeB", "Tools/Art/build_trees.py"),
-            ("FruitTreeC", "Tools/Art/build_trees.py"),
-            ("Shrub", "Tools/Art/build_trees.py"),
+            ("PlaneTree", TreeScript),
+            ("UmbrellaPine", TreeScript),
+            ("Willow", TreeScript),
+            ("FruitTreeA", TreeScript),
+            ("FruitTreeB", TreeScript),
+            ("FruitTreeC", TreeScript),
+            ("Shrub", TreeScript),
             ("Gazebo", "Tools/Art/build_garden_props.py"),
             ("Monument", "Tools/Art/build_garden_props.py"),
             ("HedgeSegment", "Tools/Art/build_garden_props.py"),
@@ -178,11 +180,12 @@ namespace Stilargo.Editor.World
             { "Timber", HouseMaterialLook.Scanned(new Color(0.84f, 0.75f, 0.58f), TimberTextures, WoodMetresPerTile) },
             { "Iron", HouseMaterialLook.Scanned(new Color(0.2f, 0.2f, 0.2f), IronTextures, IronMetresPerTile) },
             // The start house's doors (Tools/Art/kit/doors.py): lighter tints than Wood and Iron keep the scans above ~0.03 albedo.
-            { "DoorPaint", HouseMaterialLook.Scanned(new Color(0.62f, 0.68f, 0.6f), PaintedWoodTextures, WoodMetresPerTile) },
-            { "DoorLeaf", HouseMaterialLook.Scanned(new Color(0.95f, 0.95f, 0.94f), DoorWoodTextures, DoorLeafMetresPerTile) },
-            { "DoorRaw", HouseMaterialLook.Scanned(new Color(1f, 0.9f, 0.74f), PaintedWoodTextures, WoodMetresPerTile) },
-            { "DoorBoard", HouseMaterialLook.Scanned(new Color(0.7f, 0.78f, 0.68f), BoardTextures, BoardMetresPerTile) },
-            { "DoorIron", HouseMaterialLook.Scanned(new Color(0.75f, 0.7f, 0.68f), IronTextures, IronMetresPerTile) },
+            // Fixed to the model, because a door swings; the world-mapped frame uses Timber.
+            { "DoorPaint", HouseMaterialLook.ScannedOnModel(new Color(0.62f, 0.68f, 0.6f), PaintedWoodTextures, WoodMetresPerTile) },
+            { "DoorLeaf", HouseMaterialLook.ScannedOnModel(new Color(0.95f, 0.95f, 0.94f), DoorWoodTextures, DoorLeafMetresPerTile) },
+            { "DoorRaw", HouseMaterialLook.ScannedOnModel(new Color(1f, 0.9f, 0.74f), PaintedWoodTextures, WoodMetresPerTile) },
+            { "DoorBoard", HouseMaterialLook.ScannedOnModel(new Color(0.7f, 0.78f, 0.68f), BoardTextures, BoardMetresPerTile) },
+            { "DoorIron", HouseMaterialLook.ScannedOnModel(new Color(0.75f, 0.7f, 0.68f), IronTextures, IronMetresPerTile) },
             { "Bronze", HouseMaterialLook.Weathered(new Color(0.36f, 0.26f, 0.12f), 0.5f) },
             { "Terracotta", HouseMaterialLook.Weathered(new Color(0.55f, 0.32f, 0.18f), 0.2f) },
             { "CanvasA", HouseMaterialLook.Painted(new Color(0.7f, 0.66f, 0.56f), 0.1f) },
@@ -206,10 +209,12 @@ namespace Stilargo.Editor.World
             { "Apple", HouseMaterialLook.Painted(new Color(0.6f, 0.08f, 0.05f), 0.5f) },
             { "Orange", HouseMaterialLook.Painted(new Color(0.8f, 0.4f, 0.05f), 0.4f) },
             { "Greens", HouseMaterialLook.Painted(new Color(0.2f, 0.4f, 0.1f), 0.3f) },
-            { "Bark", HouseMaterialLook.Scanned(new Color(0.9f, 0.88f, 0.82f), PlaneBarkTextures, BarkMetresPerTile) },
-            { "BarkDark", HouseMaterialLook.Scanned(new Color(0.85f, 0.8f, 0.75f), PineBarkTextures, BarkMetresPerTile) },
+            { "Bark", HouseMaterialLook.ScannedOnModel(new Color(0.9f, 0.88f, 0.82f), PlaneBarkTextures, BarkMetresPerTile) },
+            { "BarkDark", HouseMaterialLook.ScannedOnModel(new Color(0.85f, 0.8f, 0.75f), PineBarkTextures, BarkMetresPerTile) },
             { FoliageCards.LeafSlot, HouseMaterialLook.LeafCards(new Color(0.62f, 0.7f, 0.46f), LeafCardTextures) },
             { FoliageCards.LightLeafSlot, HouseMaterialLook.LeafCards(new Color(0.74f, 0.74f, 0.46f), LeafCardTextures) },
+            // The atlas is rendered in the leaves' final colours, so it needs no tint.
+            { TreeCards.PlaneSlot, HouseMaterialLook.FlutteringLeafCards(Color.white, PlaneLeafCardTextures) },
             { FoliageCards.PineSlot, HouseMaterialLook.LeafCards(new Color(0.58f, 0.64f, 0.52f), LeafCardTextures) },
             { FoliageCards.WheatSlot, HouseMaterialLook.LeafCards(new Color(0.95f, 0.92f, 0.86f), WheatCardTextures) },
             { "Foliage", HouseMaterialLook.Painted(new Color(0.18f, 0.3f, 0.08f), 0.25f) },
@@ -251,6 +256,22 @@ namespace Stilargo.Editor.World
             {
                 GameObject prefab = BakeBuilding(Prefab(name));
                 Debug.Log($"Rebuilt kit building {AssetDatabase.GetAssetPath(prefab)}");
+            }
+
+            AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>
+        /// Rebuilds the trees' prefabs and materials after their models change, without regenerating the shared
+        /// <c>World.prefab</c> (batch: <c>-executeMethod Stilargo.Editor.World.CanalTownModelAssets.RebuildTrees</c>).
+        /// </summary>
+        [MenuItem("Stilargo/Rebuild Trees")]
+        public static void RebuildTrees()
+        {
+            foreach ((string name, string script) in Models.Where(model => model.Script == TreeScript))
+            {
+                GameObject prefab = AssetsFor(name, script).LoadOrCreatePrefab();
+                Debug.Log($"Rebuilt tree {AssetDatabase.GetAssetPath(prefab)}");
             }
 
             AssetDatabase.SaveAssets();

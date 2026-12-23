@@ -24,11 +24,13 @@ namespace Stilargo.Gameplay.City
 
         private readonly LandmarkMaterials _materials;
         private readonly PropModels _models;
+        private readonly TreePlanter _trees;
 
-        public PlazaDressing(LandmarkMaterials materials, PropModels models)
+        public PlazaDressing(LandmarkMaterials materials, PropModels models, TreePlanter trees)
         {
             _materials = materials ?? throw new ArgumentNullException(nameof(materials));
             _models = models ?? throw new ArgumentNullException(nameof(models));
+            _trees = trees ?? throw new ArgumentNullException(nameof(trees));
         }
 
         public void Dress(PlotFrame frame, PropFactory props)
@@ -56,9 +58,20 @@ namespace Stilargo.Gameplay.City
                     continue;
                 }
 
-                props.Model(_models[Furniture[index % Furniture.Length]], spot, PropScatter.SquareHeading(random));
+                Furnish(props, Furniture[index % Furniture.Length], spot, random);
                 index++;
             }
+        }
+
+        private void Furnish(PropFactory props, PropKind kind, Vector3 spot, System.Random random)
+        {
+            if (kind == PropKind.PlaneTree)
+            {
+                _trees.Plant(props, kind, spot);
+                return;
+            }
+
+            props.Model(_models[kind], spot, PropScatter.SquareHeading(random));
         }
     }
 }

@@ -45,7 +45,20 @@ namespace Stilargo.Tests.EditMode.Interiors.Doors
         }
 
         [Test]
-        public void AClickOutOfReachOnlyWalksToTheDoorOnTheSoldiersOwnSide()
+        public void AnOpenDoorIsClosedFromWhereTheSoldierStandsAtAnyAngle()
+        {
+            _front.TryOpen();
+            Vector3 beside = _front.Spot.Centre + new Vector3(2f, 0f, 1f);
+            _unit.Position = beside;
+
+            _actions.Use(_unit, _front);
+
+            Assert.AreEqual(DoorState.Closed, _front.State);
+            Assert.IsEmpty(_unit.FakeOrders.MoveTargets);
+        }
+
+        [Test]
+        public void ASoldierOutOfReachWalksToTheDoorOnItsOwnSideFirst()
         {
             _unit.Position = new Vector3(1.5f, 0f, 5f);
             _actions.Use(_unit, _front);
@@ -54,6 +67,67 @@ namespace Stilargo.Tests.EditMode.Interiors.Doors
             Assert.Greater(_unit.FakeOrders.MoveTargets[0].Z, 0f, "The soldier stays inside the house.");
             Assert.LessOrEqual(_front.Spot.GroundDistanceTo(_unit.FakeOrders.MoveTargets[0]), 1.5f);
             Assert.IsEmpty(_noises);
+        }
+
+        [Test]
+        public void ASoldierSentToCloseADoorClosesItOnArrival()
+        {
+            _front.TryOpen();
+            _unit.Position = new Vector3(1.5f, 0f, 5f);
+            _actions.Use(_unit, _front);
+            _actions.Tick(1f);
+            Assert.AreEqual(DoorState.Open, _front.State, "Still on the way.");
+
+            ArriveAtTheDoor();
+
+            Assert.AreEqual(DoorState.Closed, _front.State);
+            CollectionAssert.AreEqual(new[] { 3f }, _noises);
+        }
+
+        [Test]
+        public void ASoldierSentToOpenADoorOpensItOnArrival()
+        {
+            _unit.Position = new Vector3(1.5f, 0f, 5f);
+            _actions.Use(_unit, _front);
+
+            ArriveAtTheDoor();
+
+            Assert.AreEqual(DoorState.Open, _front.State);
+        }
+
+        [Test]
+        public void AnotherOrderOnTheWayForgetsTheDoor()
+        {
+            _unit.Position = new Vector3(1.5f, 0f, 5f);
+            _actions.Use(_unit, _front);
+            _unit.Orders.MoveTo(new Vector3(3f, 0f, 3f));
+
+            ArriveAtTheDoor();
+
+            Assert.AreEqual(DoorState.Closed, _front.State);
+        }
+
+        [Test]
+        public void ASoldierWaitsForTheDoorwayToClearBeforeClosing()
+        {
+            _front.TryOpen();
+            _unit.Position = new Vector3(1.5f, 0f, 5f);
+            _actions.Use(_unit, _front);
+            _isDoorwayOccupied = true;
+            ArriveAtTheDoor();
+            Assert.AreEqual(DoorState.Open, _front.State);
+
+            _isDoorwayOccupied = false;
+            _actions.Tick(1f);
+
+            Assert.AreEqual(DoorState.Closed, _front.State);
+        }
+
+        private void ArriveAtTheDoor()
+        {
+            _unit.Position = DoorTestKit.Hall;
+            _unit.FakeOrders.Arrive();
+            _actions.Tick(0.1f);
         }
 
         [Test]

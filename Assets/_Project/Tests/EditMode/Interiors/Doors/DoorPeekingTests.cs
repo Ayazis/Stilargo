@@ -111,7 +111,7 @@ namespace Stilargo.Tests.EditMode.Interiors.Doors
         {
             _menu.TogglePeek(_inside);
             Assert.IsFalse(Sees(EastRoomCorner));
-            _menu.TickPeek(Vector2.UnitY, 1f);
+            _menu.TickPeek(new PeekLook(-40f, 0f, 0f));
             Assert.IsTrue(Sees(EastRoomCorner));
         }
 
@@ -133,12 +133,12 @@ namespace Stilargo.Tests.EditMode.Interiors.Doors
             Assert.AreEqual(1, _unit.FakeOrders.MoveTargets.Count);
             Assert.AreEqual(3.3f, _unit.FakeOrders.MoveTargets[0].X, 0.001f);
 
-            _menu.TickPeek(Vector2.Zero, 0.1f);
+            _menu.TickPeek(default);
             Assert.IsFalse(_menu.IsPeeking, "Still walking.");
 
             _unit.Position = _unit.FakeOrders.MoveTargets[0];
             _unit.FakeOrders.MoveTargets.Clear();
-            _menu.TickPeek(Vector2.Zero, 0.1f);
+            _menu.TickPeek(default);
             Assert.IsTrue(_menu.IsPeeking);
         }
 
@@ -199,12 +199,12 @@ namespace Stilargo.Tests.EditMode.Interiors.Doors
             var interaction = new DoorInteraction(_menu, _inside);
             StringAssert.Contains("V · Peek", interaction.ClickText);
             _menu.TogglePeek(_inside);
-            StringAssert.Contains("WASD", interaction.ClickText);
+            StringAssert.Contains("A/D", interaction.ClickText);
         }
 
         private void AssertEnded()
         {
-            _menu.TickPeek(Vector2.Zero, 0.1f);
+            _menu.TickPeek(default);
             Assert.IsFalse(_menu.IsPeeking);
         }
     }

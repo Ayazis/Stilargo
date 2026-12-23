@@ -18,6 +18,9 @@ import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
+from kit.interior_slots import (DEFAULT_FINISH, INTERIOR_CARD_ATLASES, INTERIOR_COLOURS, INTERIOR_FINISHES,
+                                INTERIOR_TEXTURES, UV_MAPPED_SLOTS)
+
 MODEL_ROOT = Path("Assets/_Project/Art/Models")
 BLEND_ROOT = Path("Tools/Art/Blend")
 TEXTURE_ROOT = Path("Assets/_Project/Art/Textures")
@@ -84,6 +87,7 @@ MATERIALS = {
     "LeafCard": (0.78, 0.92, 0.66),
     "LeafCardLight": (0.92, 0.95, 0.66),
     "PineCard": (0.8, 0.88, 0.78),
+    "PlaneLeafCard": (1.0, 1.0, 1.0),  # its atlas is already the leaves' colour
     "Hedge": (0.1, 0.22, 0.06),
     "Wheat": (0.72, 0.6, 0.3),
     "WheatCard": (1.0, 1.0, 1.0),
@@ -100,6 +104,8 @@ MATERIALS = {
     "DoorRaw": (1.0, 0.79, 0.5),
     "DoorBoard": (0.45, 0.58, 0.42),
     "DoorIron": (0.52, 0.45, 0.42),
+    # The start house's rooms, props and ground.
+    **INTERIOR_COLOURS,
 }
 # Scanned CC0 textures (Poly Haven) under Assets/_Project/Art/Textures, with the metres one tile covers.
 # Unity applies the same sets; here they only make the .blend and the previews honest.
@@ -116,11 +122,12 @@ TEXTURES = {
     "DoorRaw": ("distressed_painted_planks", 2.0),
     "DoorBoard": ("green_rough_planks", 1.1),
     "DoorIron": ("rusty_painted_metal", 1.0),
+    **INTERIOR_TEXTURES,
 }
 # Alpha cards are UV-mapped onto an atlas, the colours above tint it: leaf cards (build_trees.py) onto the one
 # make_leaf_cards.py renders, wheat cards (build_countryside.py) onto make_wheat_cards.py's.
 CARD_ATLASES = {"LeafCard": "leaf_cards", "LeafCardLight": "leaf_cards", "PineCard": "leaf_cards",
-                "WheatCard": "wheat_cards"}
+                "PlaneLeafCard": "plane_leaf_cards", "WheatCard": "wheat_cards", **INTERIOR_CARD_ATLASES}
 # Sunlight shining through thin leaves; without it a crown seen against the light reads as a black cut-out.
 LEAF_TRANSLUCENCY = 0.3
 LEAF_ROUGHNESS = 0.62
@@ -172,6 +179,15 @@ class Mesh:
         for loop in face.loops:
             loop[layer].uv = uv_of[loop.vert]
         return face
+
+    def strip_uv(self, rows, uv_rows, material, facing):
+        """A bent card: quads between successive (left, right) corner pairs, sharing vertices within the card only."""
+        layer = self.bm.loops.layers.uv.get(UV_LAYER) or self.bm.loops.layers.uv.new(UV_LAYER)
+        verts = [[self.bm.verts.new(corner) for corner in row] for row in rows]
+        uv_of = {vert: uv for row, uvs in zip(verts, uv_rows) for vert, uv in zip(row, uvs)}
+        for (a, b), (c, d) in zip(verts, verts[1:]):
+            for loop in self._face([a, b, d, c], material, facing).loops:
+                loop[layer].uv = uv_of[loop.vert]
 
     def _face(self, verts, material, facing):
         face = self.bm.faces.new(verts)
@@ -1403,6 +1419,9 @@ def make_materials():
         material.use_nodes = True
         bsdf = material.node_tree.nodes.get("Principled BSDF")
         bsdf.inputs["Base Color"].default_value = (*colour, 1.0)
+        if name in INTERIOR_COLOURS:
+            add_interior_surface(material, name)
+            continue
         bsdf.inputs["Roughness"].default_value = 0.1 if name in ("Glass", "Water") else (0.45 if name in ("Zinc", "Iron", "Bronze") else 0.85)
         if name in ("Zinc", "Bronze"):
             bsdf.inputs["Metallic"].default_value = 0.8
@@ -1413,6 +1432,33 @@ def make_materials():
             add_box_projected_texture(material, *TEXTURES[name])
         if name in CARD_ATLASES:
             add_card_texture(material, CARD_ATLASES[name])
+
+
+def add_interior_surface(material, name):
+    """The preview look of one of the start house's slots (kit.interior_slots), without the town's grime."""
+    bsdf = material.node_tree.nodes.get("Principled BSDF")
+    roughness, metallic = INTERIOR_FINISHES.get(name, DEFAULT_FINISH)
+    bsdf.inputs["Roughness"].default_value = roughness
+    bsdf.inputs["Metallic"].default_value = metallic
+    if name in INTERIOR_CARD_ATLASES:
+        add_card_texture(material, INTERIOR_CARD_ATLASES[name])
+    elif name in UV_MAPPED_SLOTS:
+        add_uv_texture(material, *INTERIOR_TEXTURES[name])
+    elif name in INTERIOR_TEXTURES:
+        add_box_projected_texture(material, *INTERIOR_TEXTURES[name])
+
+
+def add_uv_texture(material, texture_set, metres_per_tile):
+    """A scan through the mesh UVs, which are in metres: U across the grain, V along it."""
+    add_box_projected_texture(material, texture_set, metres_per_tile)
+    nodes, links = material.node_tree.nodes, material.node_tree.links
+    uv = nodes.new("ShaderNodeUVMap")
+    uv.uv_map = UV_LAYER
+    for node in nodes:
+        if node.type == "MAPPING":
+            links.new(uv.outputs["UV"], node.inputs["Vector"])
+        elif node.type == "TEX_IMAGE":
+            node.projection = "FLAT"
 
 
 def add_card_texture(material, atlas):
@@ -1570,11 +1616,11 @@ class PreviewStaging:
 
     `stretch` scales the piece the way the game does (the FBX stays as built). With `tiles` above 1 the gameplay view
     shows a tiles x tiles grid of the piece, `tile_metres` apart before the stretch, for pieces the game lays side by
-    side (field patches).
+    side (field patches). `prepare(building)` changes the exported model for the pictures only.
     """
 
     def __init__(self, ground=0.0, water=None, ground_material=None, gameplay_view=False, stretch=(1.0, 1.0, 1.0),
-                 tiles=1, tile_metres=0.0):
+                 tiles=1, tile_metres=0.0, prepare=None):
         self.ground = ground
         self.water = water
         self.ground_material = ground_material
@@ -1582,6 +1628,7 @@ class PreviewStaging:
         self.stretch = stretch
         self.tiles = tiles
         self.tile_metres = tile_metres
+        self.prepare = prepare
 
 
 # The RTS camera: about 40 m from what it looks at, pitched 50 degrees down.
@@ -1622,6 +1669,8 @@ def render_previews(building, folder, name, staging):
     bpy.ops.object.camera_add()
     camera = bpy.context.active_object
     scene.camera = camera
+    if staging.prepare is not None:
+        staging.prepare(building)
     building.scale = staging.stretch
     bpy.context.view_layer.update()
     corners = [building.matrix_world @ Vector(c) for c in building.bound_box]

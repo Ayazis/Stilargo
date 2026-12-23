@@ -1,6 +1,5 @@
 using System;
 using System.Linq;
-using System.Numerics;
 using Stilargo.Core.Interiors.Doors;
 using Stilargo.Core.Selection;
 
@@ -14,6 +13,8 @@ namespace Stilargo.Core.Hud
         private readonly DoorActions _actions;
         private Func<Door, bool> _isVisible = door => true;
         private DoorPeeking _peeking;
+        private DoorSlamming _slamming;
+        private Func<bool> _isHunted = () => false;
 
         public DoorMenu(UnitSelection selection, HouseDoors doors, DoorActions actions)
         {
@@ -39,6 +40,28 @@ namespace Stilargo.Core.Hud
         {
             _peeking = peeking ?? throw new ArgumentNullException(nameof(peeking));
             return this;
+        }
+
+        /// <summary>Lets a running or hunted soldier run through an open door and slam it.</summary>
+        public DoorMenu WithSlamming(DoorSlamming slamming, Func<bool> isHunted)
+        {
+            _slamming = slamming ?? throw new ArgumentNullException(nameof(slamming));
+            _isHunted = isHunted ?? throw new ArgumentNullException(nameof(isHunted));
+            return this;
+        }
+
+        public bool CanRunThrough(Door door)
+        {
+            ISelectable unit = Selected;
+            return _slamming != null && unit != null && (unit.Orders.IsJogging || _isHunted()) && _actions.CanSlam(unit, door);
+        }
+
+        public void RunThrough(Door door)
+        {
+            if (CanRunThrough(door))
+            {
+                _slamming.RunThrough(Selected, door);
+            }
         }
 
         public bool IsPeeking => _peeking != null && _peeking.IsPeeking;
@@ -67,8 +90,8 @@ namespace Stilargo.Core.Hud
             }
         }
 
-        /// <summary>Turns a running peek towards a ground direction (world X and Z), and ends it when it can't go on.</summary>
-        public void TickPeek(Vector2 groundDirection, float seconds)
+        /// <summary>Moves a running peek's view and camera, and ends it when it can't go on.</summary>
+        public void TickPeek(PeekLook look)
         {
             if (_peeking == null)
             {
@@ -76,7 +99,7 @@ namespace Stilargo.Core.Hud
             }
 
             _peeking.Review(Selected);
-            _peeking.Steer(groundDirection, seconds);
+            _peeking.Look(look);
         }
 
         /// <summary>What the peek key does at this door; empty when it does nothing.</summary>
@@ -87,7 +110,7 @@ namespace Stilargo.Core.Hud
                 return string.Empty;
             }
 
-            return _peeking.Door == door ? "Peeking · WASD turns the view\nV · Stop peeking" : "V · Peek past the door";
+            return _peeking.Door == door ? "Peeking · A/D moves · W/S tilts · Q/E turns\nV · Stop peeking" : "V · Peek past the door";
         }
 
         public bool IsShown(Door door)

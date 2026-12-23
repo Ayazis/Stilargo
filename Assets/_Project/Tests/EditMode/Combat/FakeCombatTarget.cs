@@ -32,8 +32,6 @@ namespace Stilargo.Tests.EditMode.Combat
 
         public float VisibilityMultiplier { get; set; } = 1f;
 
-        public float NoiseRadiusMetres { get; set; }
-
         public float HealthFraction => _health.Fraction;
 
         public bool IsAlive => _health.IsAlive;

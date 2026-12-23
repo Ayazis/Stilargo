@@ -10,6 +10,7 @@ using Stilargo.Gameplay.Combat;
 using Stilargo.Gameplay.Composition;
 using Stilargo.Gameplay.Fortification;
 using Stilargo.Gameplay.Hill;
+using Stilargo.Gameplay.Sound;
 using Stilargo.Gameplay.Units;
 using UnityEngine;
 using GameAudioSettings = Stilargo.Core.Audio.AudioSettings;
@@ -27,7 +28,7 @@ namespace Stilargo.Gameplay.Audio
     {
         private const string ListenerName = "Focus Listener";
 
-        private float _unlockSeconds;
+        private OpeningTiming _openingTiming;
 
         [SerializeField] private CombatInstaller _combat;
         [SerializeField] private FortificationInstaller _fortification;
@@ -52,6 +53,7 @@ namespace Stilargo.Gameplay.Audio
             var bank = new SoundBank(new SoundLibrary(), UnityEngine.AudioSettings.outputSampleRate, () => new VariationPicker(random, settings.PitchVariation));
             _player = gameObject.AddComponent<SoundPlayer>();
             _player.Construct(bank, settings, new VariationPicker(random, settings.PitchVariation));
+            FollowSoundsThroughTheWorld(context.Config);
             gameObject.AddComponent<RecordingLoader>().Load(settings.Recordings, bank);
 
             VoiceSoldiers(context, settings.Soundscape);
@@ -59,7 +61,7 @@ namespace Stilargo.Gameplay.Audio
             ListenToStealth();
             gameObject.AddComponent<AmbiencePlayer>().Construct(_player, settings.Soundscape);
             ListenToFortifications();
-            ListenToSearching(context.Config.StartHouse.UnlockSeconds);
+            ListenToSearching(new OpeningTiming(context.Config.StartHouse));
             ListenToDoors();
             _hill.Referee.Decided += OnMatchDecided;
         }
@@ -79,7 +81,18 @@ namespace Stilargo.Gameplay.Audio
             var listener = new GameObject(ListenerName);
             listener.transform.SetParent(transform, false);
             listener.AddComponent<AudioListener>();
-            listener.AddComponent<FocusListener>().Construct(_combat.CameraRig);
+            listener.AddComponent<FocusListener>().Construct(_combat.CameraRig, _combat.EarPoint);
+        }
+
+        // Sounds come from the doorway they reach the player through, and the waves on the floor last as long as they do.
+        private void FollowSoundsThroughTheWorld(GameConfig config)
+        {
+            _player.HearThrough(_combat.CreateEars(config.Audio.SilentDistanceMetres), config.SoundTravel);
+            _player.Played += _combat.SoundWaves.Follow;
+            if (config.PhotoTour.IsSoundShowcase)
+            {
+                gameObject.AddComponent<SoundShowcase>().Construct(_combat.Sounds, _player, _combat.PlayerUnits[0]);
+            }
         }
 
         private void VoiceSoldiers(GameContext context, SoundscapeSettings soundscape)
@@ -134,9 +147,9 @@ namespace Stilargo.Gameplay.Audio
             _fortification.Ledger.HouseCreated += house => house.FortificationBuilt += slot => _player.PlayAt(SoundCue.Build, slot.Position);
         }
 
-        private void ListenToSearching(float unlockSeconds)
+        private void ListenToSearching(OpeningTiming timing)
         {
-            _unlockSeconds = unlockSeconds;
+            _openingTiming = timing;
             if (_combat.HouseSearch != null)
             {
                 _combat.HouseSearch.ContainerOpened += OnContainerOpened;
@@ -168,6 +181,8 @@ namespace Stilargo.Gameplay.Audio
                     return SoundCue.DoorOpen;
                 case DoorHappening.Closed:
                     return SoundCue.DoorClose;
+                case DoorHappening.Slammed:
+                    return SoundCue.DoorSlam;
                 case DoorHappening.Barricaded:
                     return SoundCue.Build;
                 case DoorHappening.BarricadeTornDown:
@@ -181,31 +196,37 @@ namespace Stilargo.Gameplay.Audio
             }
         }
 
-        // A lock is heard first, then the doors creak open. A pack makes no sound of its own.
         private void OnContainerOpened(SearchContainer item, OpeningKind opening)
         {
+            StartCoroutine(PlayOpening(item.Centre, opening));
+        }
+
+        // Silent until the hand arrives, so the sound goes with what is seen. A lock is heard first, then the doors
+        // creak open. A pack makes no sound of its own.
+        private IEnumerator PlayOpening(System.Numerics.Vector3 position, OpeningKind opening)
+        {
+            yield return new WaitForSeconds(_openingTiming.HandReachSeconds);
             switch (opening)
             {
                 case OpeningKind.Drawer:
-                    _player.PlayAt(SoundCue.DrawerSlide, item.Centre);
+                    _player.PlayAt(SoundCue.DrawerSlide, position);
                     break;
                 case OpeningKind.Cupboard:
-                    _player.PlayAt(SoundCue.CupboardCreak, item.Centre);
+                    _player.PlayAt(SoundCue.CupboardCreak, position);
                     break;
                 case OpeningKind.KeyUnlock:
-                    StartCoroutine(PlayLockThenCreak(SoundCue.KeyTurn, item.Centre));
+                    _player.PlayAt(SoundCue.KeyTurn, position);
                     break;
                 case OpeningKind.Forced:
-                    StartCoroutine(PlayLockThenCreak(SoundCue.LatchForced, item.Centre));
+                    _player.PlayAt(SoundCue.LatchForced, position);
                     break;
             }
-        }
 
-        private IEnumerator PlayLockThenCreak(SoundCue lockSound, System.Numerics.Vector3 position)
-        {
-            _player.PlayAt(lockSound, position);
-            yield return new WaitForSeconds(_unlockSeconds);
-            _player.PlayAt(SoundCue.CupboardCreak, position);
+            if (opening == OpeningKind.KeyUnlock || opening == OpeningKind.Forced)
+            {
+                yield return new WaitForSeconds(_openingTiming.PartsStartSeconds(opening) - _openingTiming.HandReachSeconds);
+                _player.PlayAt(SoundCue.CupboardCreak, position);
+            }
         }
 
         private void OnMatchDecided(MatchOutcome outcome)

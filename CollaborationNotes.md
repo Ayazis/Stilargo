@@ -14,6 +14,45 @@ Scratchpad for Ci and FL: heads-ups, shared-file changes, questions and handover
 
 ---
 
+### 2026-12-22 · FL via Claude (start house wall damage, branch `feature/improve_iter_1`)
+
+- **@Ci: `World.prefab` regenerated again** (`Stilargo → Rebuild Start House Shell`; don't merge the YAML).
+- Walls are now calm or broken instead of patched everywhere. `WallWearPlan` (Core) picks the spots: two house corners, at most one loss per 7 m of outer or 5 m of inner wall. 33 wall models rebuilt, 20 new; the rules are in `docs/start-house-model-contract.md`.
+- `StartHouseShell` holds its walls in `WornWalls` (calm, broken, corner); `_upperBreach` and the `_innerHeaders` array are gone.
+
+### 2026-12-22 · FL via Claude (fog of war with DLSS on, branch `feature/improve_iter_1`)
+
+- Fixed black shapes in the wrong place whenever an upscaler was on. `FogOfWar.shader` now finds depth with HDRP's `CustomPassLoadCameraDepth`; `_DepthScale` is gone from the fog. Don't read `DynamicResolutionHandler.instance.GetCurrentScale()` in `Update`: outside rendering it always returns 1.
+- New photo tour `StartHouseFogLow` keeps the fog on. The other house tours lift it, so they can't show fog faults.
+
+### 2026-12-22 · FL via Claude (first house dressed and rebuilt, branch `feature/improve_iter_1`)
+
+**@Ci: `World.prefab` regenerated (`Stilargo → Rebuild First House` does only the house; don't merge the YAML).**
+- Walls of the start house are built from true-length models (`ModuleSet`, `WallModules`) instead of one stretched panel; `WallPanelSet` is gone. Layout, NavMesh boxes, doors, furniture and search spots are unchanged.
+- **Large props block walking.** New `RoomDressing.json` sets each room kind's paint, props, litter and window light. Props never stand in doorways, by stairs or where people search.
+- **Every match is now overcast:** `Lighting.json` `presetName` is `ashenOvercast` (was `random`), with new values. Set it back to `random` for the old behaviour.
+- The paving round the house is now meadow. Street trees within `StartHouse.json` `treeClearanceMetres` (9) of the house are left out.
+- Photo tours: new `startHouseView` (`asPlayed`, `closed`, `ground`, `upper`) and tours `StartHouseClosed`, `StartHouseRooms`, `StartHouseUpper`.
+- `SurfaceTextures` imports every set at up to 4096 px (was 2048 except for baked sheets). Only the new 4K wood and plaster sets are larger than 2048.
+- The EditMode test assembly references the HDRP and render-pipeline core runtimes.
+- Town materials are unchanged: the house has its own set in `World/StartHouseMaterials` (`StartHouseLooks`).
+
+### 2026-12-22 · FL via Claude (GPU optimization for 60 fps at 4K, branch `feature/improve_iter_1`)
+
+**@Ci: `PhotorealVolumeProfile.asset` changed (rerun `Stilargo → Apply Photoreal Rendering Settings`, don't merge the YAML). No scene or prefab changes.**
+- Measured per render pass at 4K on an RTX 4070. Screen-space GI at full resolution took 20-36 ms a frame at 100 % render scale. It now traces at half resolution with the same 128 steps and both denoiser passes.
+- Volume profile: SSGI half resolution, SSAO quality Medium (half resolution), HDRP's default motion blur off.
+- `Graphics.json`: new `meshDetailErrorPixels` (4; `Core/Rendering/MeshDetail`, drives `QualitySettings.meshLodThreshold`, relative to the render scale). The High preset now renders at 58 % (was 67 %) with 2048 px sun shadow maps (was 4096); Ultra keeps 100 % and 4096.
+- Result with the High preset at 4K: 12-15 ms (65-85 fps) in the usual views, 19 ms (52 fps) at a low tilt over the town. Ultra: 27-38 ms.
+- `Vegetation.json`: new `doFieldsCastShadows` (false). The wheat's shadows cost up to 2.7 ms a frame. `FieldDressing` takes the `VegetationSettings`.
+- **Measuring:** `Stilargo → Build Performance Player` builds a development player to `Builds/Performance`; its photo tours log GPU milliseconds per render pass. Tour files have a new `graphicsPresetName`, so times don't depend on the player's own graphics choices. Tours: `Tools/PhotoTours/PerformanceHigh.json` and `PerformanceUltra.json`.
+
+### 2026-12-22 · FL via Claude (plane tree with separate leaves that flutter, branch `feature/improve_iter_1`)
+
+- **@both** New shader `Art/Shaders/LeafFlutter.shader`: a trimmed copy of HDRP 17.7.0's Lit with the leaf movement in `LeafFlutter.hlsl`. After an HDRP upgrade, take the same passes from the new `Lit.shader` again. Materials only through `HdrpMaterials.MakeFluttering`. `Wind.json` has new `leafFlutterCentimetres` and `leafFlutterPeriodSeconds`.
+- Pilot: only `PlaneTree` has the new leaves (slot `PlaneLeafCard`, atlas `plane_leaf_cards`). Its mesh holds twig cards for close by and bough cards for a distance; `TreeCards` shows one set per Mesh LOD. `MeshLodImportRule` is version 15, so Unity re-imports the models once.
+- Street, park, market and plaza trees get their own heading and size from `TreePlanter`/`TreeVariation` (`Vegetation.json` `treeSizeVariation`). New tour `Tools/PhotoTours/Trees.json`.
+
 ### 2026-12-21 · FL via Claude (zombies walk, faster crouch, branch `feature/improve_iter_1`)
 
 - **@both** Mutants no longer run: `MutantPose.Run` is removed and `Mutants.json` `moveSpeedMetresPerSecond` is 1.2 (was 3.2). `Combat.json` `crouchSpeedMultiplier` is 0.75 (was 0.65). The unused `Run` state left in `MutantAnimator.controller` is harmless. No scene, prefab or settings changes.
@@ -1160,3 +1199,29 @@ Knife takedowns play a full-body Mixamo stab and a fall from behind. `Combat.jso
 ### 2026-12-21 · Claude for FL (action button look, branch `feature/improve_iter_1`)
 
 The stair buttons use a warmer brass look with a deep bottom edge. The floating Takedown button is gone: left-click the mutant, like a door; the pointer hint is plain text. `SelectionController.UseClickHandler` is now `AddClickHandler`. `Hud.json` `colors` has a new `actionButton`. No scene, prefab or ProjectSettings change.
+
+### 2026-12-22 · Claude for FL (escaping through doors, branch `feature/improve_iter_1`)
+
+A running or hunted soldier right-clicks an open door to run through and slam it (`DoorSlamming`). Mutants wait at a shut door before the first blow. `Doors.json` adds `slamSwingSeconds`, `slamNoiseMetres` and `mutantBashDelaySeconds`; `DoorHappening` gains `Slammed`. No scene, prefab or ProjectSettings change.
+
+### 2026-12-22 · Claude for FL (sound waves, branch `feature/improve_iter_1`)
+
+Every noise now spreads as a wave (`Core/Sound/SoundPropagation`): full range in the open, less round corners, less again through shut doors and windows; walls stop it and stairs carry it between storeys. Mutants hear exactly what the wave reaches, so **a shut door now muffles noise instead of blocking it**, and footsteps count per step. Report a new noise with `SoundField.Make(point, metres)`; gunshots use `MakeLoud`, which keeps the old bleed through walls.
+Each sound the player notices shows as a ring on the floor, also over the fog of war (`SoundWaveView`, `Art/Shaders/Resources/SoundWave.shader`, `FogOverlay.DrawOver`). The blue footstep circle under selected soldiers is gone. New `SoundWaves.json`; `PhotoTour.json` has `isSoundShowcase` (`Tools/PhotoTours/SoundWaves.json`).
+**Contracts:** `ISightLine.IsAudible` and `IStealthTarget.NoiseRadiusMetres` are removed; `MutantDirector.MakeNoise`/`HearGunshot` became `Hear(SoundWave)`. No scene, prefab or ProjectSettings change.
+Later the same week: the waves are now faint arcs that last as long as the recording does (`SoundPlayer.Played` -> `SoundWaveView.Follow`, paired by place and frame), with echoes off the nearest walls (`SoundEchoes`, drawing only). The player hears a sound from the doorway it comes through, softer and duller when blocked (`PlayerEars`, low-pass on the voices), and the listener sits on the storey in view. **Mutants go to the corner or door a noise came past, not straight to its source** (`SoundWave.SeemsToComeFrom`). New keys in `SoundWaves.json`. No scene, prefab or ProjectSettings change.
+
+### 2026-12-22 · Claude for FL (peek camera, branch `feature/improve_iter_1`)
+
+While peeking, A/D turns the view and slides the camera that way, W/S tilts it, and Q/E and the camera drag swivel it round the door (`PeekSteering`). `Doors.json` adds `peekCameraSlideMetres`, `peekCameraMinPitchDegrees`, `peekCameraMaxPitchDegrees` and `peekCameraTiltDegreesPerSecond`. W/S no longer straighten the view. **Contract:** `DoorMenu.TickPeek` now takes look degrees; `PeekView.Steer`/`GroundDirectionOf` became `Look(PeekLook)`. No scene, prefab or ProjectSettings change.
+
+### 2026-12-22 · Claude for FL (door orders and walking through doors, branch `feature/improve_iter_1`)
+
+A soldier told to open or close a door out of reach now walks there and does it; any other order cancels (barricading still needs the second click). Move orders now lead through shut, unbarricaded doors: `DoorRoute` finds the first one on the shortest way, and the soldier stops there, opens it and walks on. Mutants are unchanged.
+**Contract:** `IWayOpener.TryOpenWay` became `FirstShutOnTheWay` returning the new `IShutWay`; `DoorsOnTheWay` also takes a walk-distance function (`NavMeshWalkDistance`). No scene, prefab or ProjectSettings change.
+
+### 2026-12-22 · Claude for FL (hovering mutants and sliding bark, branch `feature/improve_iter_1`)
+
+Mutants and rival soldiers on a start-house floor that the cutaway hides are now hidden too, with their alert icons: units use `WorldInstaller.UnitFog` (`CutawayFog`) instead of `ShownFog`.
+Tree bark is projected in the tree's own space (`SurfaceMapping.ProjectedOnModel`), so it no longer slides when a tree sways; `Bark.mat` and `BarkDark.mat` regenerated with **Stilargo → Rebuild Trees**. No scene, Build Settings or ProjectSettings change.
+The start house's door materials (`DoorPaint`, `DoorLeaf`, `DoorRaw`, `DoorBoard`, `DoorIron`) are fixed to the model the same way, so the grain no longer slides when a door swings; regenerated with **Stilargo → Rebuild Trees**, which rewrites the whole shared material set.

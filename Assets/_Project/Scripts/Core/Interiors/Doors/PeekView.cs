@@ -7,20 +7,19 @@ namespace Stilargo.Core.Interiors.Doors
     /// <summary>
     /// What a soldier sees past a shut door, as if through a scope pushed under it: a wide cone from just behind the
     /// door that can be turned to either side. Only the peeking side gains sight; the door still blocks everyone else.
+    /// The camera over the door leans to the side the view is turned to, and can be tilted and swivelled around it.
     /// </summary>
     public sealed class PeekView : IVisionSource
     {
         // Past the door's own line, which would otherwise block the view.
         private const float EyePastDoorMetres = 0.15f;
 
-        // Pointing back at the soldier means neither left nor right, so the view comes back to straight ahead.
-        private const float BackwardsDegrees = 135f;
-
+        private const float FullTurnDegrees = 360f;
         private const float DegreesToRadians = MathF.PI / 180f;
 
         private readonly DoorSettings _settings;
         private readonly Vector2 _straight;
-        private readonly Vector2 _side;
+        private readonly Vector2 _right;
         private readonly float _halfAngleCosine;
 
         public PeekView(Door door, Vector3 peekerPosition, DoorSettings settings)
@@ -33,7 +32,8 @@ namespace Stilargo.Core.Interiors.Doors
             _settings = settings ?? throw new ArgumentNullException(nameof(settings));
             Vector3 ahead = door.Spot.Across * -door.Spot.SideOf(peekerPosition);
             _straight = new Vector2(ahead.X, ahead.Z);
-            _side = new Vector2(-_straight.Y, _straight.X);
+            _right = new Vector2(_straight.Y, -_straight.X);
+            CameraPitchDegrees = settings.PeekCameraPitchDegrees;
             _halfAngleCosine = MathF.Cos(settings.PeekViewAngleDegrees / 2f * DegreesToRadians);
             Vector3 eye = door.Spot.Centre + (ahead * EyePastDoorMetres);
             EyeHeightMetres = eye.Y + VisionSettings.DefaultEyeHeightMetres;
@@ -49,7 +49,7 @@ namespace Stilargo.Core.Interiors.Doors
 
         public float EyeHeightMetres { get; }
 
-        /// <summary>How far the view is turned away from straight through the door, to either side.</summary>
+        /// <summary>How far the view is turned from straight through the door: positive to the peeker's right, negative to the left.</summary>
         public float TurnDegrees { get; private set; }
 
         /// <summary>Where the middle of the view points on the ground (world X and Z).</summary>
@@ -58,7 +58,23 @@ namespace Stilargo.Core.Interiors.Doors
             get
             {
                 float turn = TurnDegrees * DegreesToRadians;
-                return (_straight * MathF.Cos(turn)) + (_side * MathF.Sin(turn));
+                return (_straight * MathF.Cos(turn)) + (_right * MathF.Sin(turn));
+            }
+        }
+
+        /// <summary>The camera's tilt, in degrees down from the horizon.</summary>
+        public float CameraPitchDegrees { get; private set; }
+
+        /// <summary>How far the camera has been turned around the door from looking straight through it, clockwise seen from above.</summary>
+        public float CameraSwivelDegrees { get; private set; }
+
+        /// <summary>How far the camera has moved sideways from over the door, on the ground (world X and Z).</summary>
+        public Vector2 CameraOffset
+        {
+            get
+            {
+                float max = _settings.PeekMaxTurnDegrees;
+                return max > 0f ? _right * (TurnDegrees / max * _settings.PeekCameraSlideMetres) : Vector2.Zero;
             }
         }
 
@@ -69,31 +85,17 @@ namespace Stilargo.Core.Interiors.Doors
         }
 
         /// <summary>
-        /// Turns pan keys (X right, Y up) into a ground direction as the held camera shows them: up the screen is
-        /// through the door, right is to the peeker's right.
+        /// Moves the view and camera, the view and tilt no further than the scope and the camera allow. The camera
+        /// swivels all the way round; once it looks back at the peeker, left and right swap to stay as on screen.
         /// </summary>
-        public Vector2 GroundDirectionOf(Vector2 screenKeys)
+        public void Look(PeekLook look)
         {
-            return (_straight * screenKeys.Y) - (_side * screenKeys.X);
-        }
-
-        /// <summary>
-        /// Turns the view towards a direction on the ground (world X and Z), no further than the scope allows.
-        /// Pointing back at the soldier straightens the view out.
-        /// </summary>
-        public void Steer(Vector2 groundDirection, float seconds)
-        {
-            if (groundDirection == Vector2.Zero)
-            {
-                return;
-            }
-
-            float wanted = MathF.Atan2(Vector2.Dot(groundDirection, _side), Vector2.Dot(groundDirection, _straight)) / DegreesToRadians;
-            float target = MathF.Abs(wanted) > BackwardsDegrees
-                ? 0f
-                : Math.Clamp(wanted, -_settings.PeekMaxTurnDegrees, _settings.PeekMaxTurnDegrees);
-            float step = _settings.PeekTurnDegreesPerSecond * seconds;
-            TurnDegrees += Math.Clamp(target - TurnDegrees, -step, step);
+            CameraSwivelDegrees = (CameraSwivelDegrees + look.SwivelDegrees) % FullTurnDegrees;
+            float screenSide = MathF.Cos(CameraSwivelDegrees * DegreesToRadians) < 0f ? -1f : 1f;
+            float maxTurn = _settings.PeekMaxTurnDegrees;
+            TurnDegrees = Math.Clamp(TurnDegrees + (look.TurnDegrees * screenSide), -maxTurn, maxTurn);
+            CameraPitchDegrees = Math.Clamp(
+                CameraPitchDegrees - look.TiltUpDegrees, _settings.PeekCameraMinPitchDegrees, _settings.PeekCameraMaxPitchDegrees);
         }
     }
 }

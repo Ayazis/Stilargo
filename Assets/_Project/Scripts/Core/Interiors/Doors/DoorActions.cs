@@ -8,9 +8,9 @@ using Stilargo.Core.Selection;
 namespace Stilargo.Core.Interiors.Doors
 {
     /// <summary>
-    /// What a soldier can do with a door. Like a search container, a click out of reach only walks the soldier
-    /// there; the player commits to the noise with a second click. Barricading takes planks and time, works from
-    /// either side like everything else, and any move order cancels it.
+    /// What a soldier can do with a door. Told to open or close one out of reach, the soldier walks there and does
+    /// it; any other order cancels that. Barricading takes planks and time, works from either side like everything
+    /// else, only walks the soldier there on a click out of reach, and any move order cancels it.
     /// </summary>
     public sealed class DoorActions
     {
@@ -20,6 +20,7 @@ namespace Stilargo.Core.Interiors.Doors
         private readonly HouseDoors _doors;
         private readonly IReadOnlyDictionary<ISelectable, UnitCombat> _combat;
         private readonly Dictionary<ISelectable, DoorWork> _work = new Dictionary<ISelectable, DoorWork>();
+        private readonly Dictionary<ISelectable, PendingDoorUse> _pendingUses = new Dictionary<ISelectable, PendingDoorUse>();
         private Func<Door, bool> _isDoorwayOccupied = door => false;
 
         public DoorActions(HouseDoors doors, IReadOnlyDictionary<ISelectable, UnitCombat> combat)
@@ -60,6 +61,24 @@ namespace Stilargo.Core.Interiors.Doors
             return IsFree(unit) && (door.CanOpen || door.CanClose && !_isDoorwayOccupied(door));
         }
 
+        public bool CanSlam(ISelectable unit, Door door)
+        {
+            return IsFree(unit) && door.CanClose;
+        }
+
+        /// <summary>Shuts the door hard behind a soldier who is through it; false while it can't swing yet.</summary>
+        public bool TrySlam(ISelectable unit, Door door)
+        {
+            if (!CanSlam(unit, door) || !InReach(unit, door) || _isDoorwayOccupied(door) || !door.TrySlam())
+            {
+                return false;
+            }
+
+            ReachFor(unit, door);
+            NoiseMade?.Invoke(door.Spot.Centre, Settings.SlamNoiseMetres);
+            return true;
+        }
+
         public bool CanBarricade(ISelectable unit, Door door)
         {
             return IsFree(unit) && door.CanBarricade && _combat[unit].Gear.Planks >= Settings.PlanksPerBarricade;
@@ -72,17 +91,19 @@ namespace Stilargo.Core.Interiors.Doors
 
         public void Use(ISelectable unit, Door door)
         {
-            if (!CanUse(unit, door) || WalkedUp(unit, door))
+            if (!CanUse(unit, door))
             {
                 return;
             }
 
-            bool isChanged = door.IsShut ? door.TryOpen() : door.TryClose();
-            if (isChanged)
+            _pendingUses.Remove(unit);
+            if (!CanCloseFromHere(unit, door) && WalkedUp(unit, door))
             {
-                ReachFor(unit, door);
-                NoiseMade?.Invoke(door.Spot.Centre, Settings.DoorNoiseMetres);
+                _pendingUses[unit] = new PendingDoorUse(door, door.IsShut, unit.Orders.OrdersGiven);
+                return;
             }
+
+            OpenOrClose(unit, door);
         }
 
         public void Barricade(ISelectable unit, Door door)
@@ -103,6 +124,7 @@ namespace Stilargo.Core.Interiors.Doors
 
         public void Tick(float seconds)
         {
+            FinishWalksToDoors();
             foreach (KeyValuePair<ISelectable, DoorWork> pair in _work.ToList())
             {
                 ISelectable unit = pair.Key;
@@ -156,8 +178,45 @@ namespace Stilargo.Core.Interiors.Doors
             return true;
         }
 
+        private void OpenOrClose(ISelectable unit, Door door)
+        {
+            bool isChanged = door.IsShut ? door.TryOpen() : door.TryClose();
+            if (isChanged)
+            {
+                ReachFor(unit, door);
+                NoiseMade?.Invoke(door.Spot.Centre, Settings.DoorNoiseMetres);
+            }
+        }
+
+        // A soldier who arrives while someone stands in the doorway waits there and shuts it once it is clear.
+        private void FinishWalksToDoors()
+        {
+            foreach (KeyValuePair<ISelectable, PendingDoorUse> pair in _pendingUses.ToList())
+            {
+                ISelectable unit = pair.Key;
+                PendingDoorUse use = pair.Value;
+                bool isCancelled = unit.Orders.OrdersGiven != use.OrdersGiven || use.Door.IsShut != use.IsOpening;
+                if (isCancelled || unit.Orders.IsIdle && !InReach(unit, use.Door))
+                {
+                    _pendingUses.Remove(unit);
+                }
+                else if (unit.Orders.IsIdle && CanUse(unit, use.Door))
+                {
+                    _pendingUses.Remove(unit);
+                    OpenOrClose(unit, use.Door);
+                }
+            }
+        }
+
+        // Closing never makes a soldier shift position to line up with the doorway.
+        private bool CanCloseFromHere(ISelectable unit, Door door)
+        {
+            return door.CanClose && door.Spot.GroundDistanceTo(unit.Position) <= Settings.CloseReachMetres;
+        }
+
         private void Start(ISelectable unit, DoorWork work)
         {
+            _pendingUses.Remove(unit);
             _work.Add(unit, work);
             _combat[unit].UseHands(HandAction.Force, work.Door.Spot.Centre);
             NoiseMade?.Invoke(work.Door.Spot.Centre, Settings.BarricadeNoiseMetres);

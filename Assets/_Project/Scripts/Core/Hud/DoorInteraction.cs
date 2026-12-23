@@ -4,7 +4,7 @@ using Stilargo.Core.Interiors.Doors;
 
 namespace Stilargo.Core.Hud
 {
-    /// <summary>Pointing at a door: a left click opens or closes it, a right click works on an outside door's barricade.</summary>
+    /// <summary>Pointing at a door: a left click opens or closes it, a right click works on an outside door's barricade, or, when running or hunted, runs through an open door and slams it.</summary>
     public sealed class DoorInteraction : IHouseInteraction
     {
         private readonly DoorMenu _menu;
@@ -31,9 +31,20 @@ namespace Stilargo.Core.Hud
             }
         }
 
-        public bool CanRightClick => _menu.HasBarricade(_door) && _menu.CanWorkOnBarricade(_door);
+        public bool CanRightClick => _menu.CanRunThrough(_door) || _menu.HasBarricade(_door) && _menu.CanWorkOnBarricade(_door);
 
-        public string DetailText => _menu.HasBarricade(_door) ? _menu.BarricadeText(_door) : string.Empty;
+        public string DetailText
+        {
+            get
+            {
+                if (_menu.CanRunThrough(_door))
+                {
+                    return "Run through and slam it";
+                }
+
+                return _menu.HasBarricade(_door) ? _menu.BarricadeText(_door) : string.Empty;
+            }
+        }
 
         public Vector3 NoiseOrigin => _door.Spot.Centre;
 
@@ -55,6 +66,12 @@ namespace Stilargo.Core.Hud
             if (!CanRightClick)
             {
                 return false;
+            }
+
+            if (_menu.CanRunThrough(_door))
+            {
+                _menu.RunThrough(_door);
+                return true;
             }
 
             _menu.WorkOnBarricade(_door);

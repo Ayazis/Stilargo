@@ -8,7 +8,12 @@ ModelImporter:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: IvyLeaf
-    second: {fileID: 2100000, guid: 3d994834ff39253428a03cf99613e120, type: 2}
+    second: {fileID: 2100000, guid: 3d93e39c43ee3e74e8c580488c434438, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: RotWood
+    second: {fileID: 2100000, guid: 43a713fcee4ac734a9325b17684545bf, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

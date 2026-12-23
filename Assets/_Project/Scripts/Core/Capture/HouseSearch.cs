@@ -19,6 +19,8 @@ namespace Stilargo.Core.Capture
         private readonly RoomLoot _money;
         private readonly int _startingCash;
         private readonly IRandomSource _random;
+        private readonly DelayedReports _reports = new DelayedReports();
+        private OpeningTiming _timing;
         private Wallet _wallet;
         private readonly List<List<RoomSearch>> _roomsByFloor = new List<List<RoomSearch>>();
         private readonly List<FloorLayout> _layouts = new List<FloorLayout>();
@@ -157,6 +159,22 @@ namespace Stilargo.Core.Capture
             return this;
         }
 
+        /// <summary>
+        /// From now on finds are reported once the hand has arrived and the drawer or doors are open, instead of at
+        /// once. What the soldier takes is theirs straight away; only <see cref="ItemsFound"/> and
+        /// <see cref="KnifeFound"/> wait, and need <see cref="Tick"/>.
+        /// </summary>
+        public HouseSearch RevealingAfter(OpeningTiming timing)
+        {
+            _timing = timing ?? throw new ArgumentNullException(nameof(timing));
+            return this;
+        }
+
+        public void Tick(float deltaSeconds)
+        {
+            _reports.Tick(deltaSeconds);
+        }
+
         public int SearchedOn(InteriorFloor floor)
         {
             return floor.Rooms.Count(room => _rooms[room].IsComplete);
@@ -210,8 +228,9 @@ namespace Stilargo.Core.Capture
             if (item.IsOpen)
             {
                 room.Revisit(item);
-                Collect(item.Supplies, combat.Gear);
-                Announce(item, false);
+                // Nothing has to open any more, so it takes the same time as picking up a pack.
+                Collect(item.Supplies, combat.Gear, OpeningKind.Pack);
+                Announce(item, false, OpeningKind.Pack);
                 combat.UseHands(HandAction.PickUp, item.Centre);
                 return;
             }
@@ -236,30 +255,35 @@ namespace Stilargo.Core.Capture
             }
 
             ContainerOpened?.Invoke(item, opening);
-            Collect(item.Supplies, combat.Gear);
-            Announce(item, true);
+            Collect(item.Supplies, combat.Gear, opening);
+            Announce(item, true, opening);
             HandAction action = opening == OpeningKind.Forced ? HandAction.Force
                 : item.IsCupboard ? HandAction.Reach : HandAction.PickUp;
             combat.UseHands(action, item.Centre);
             NoiseMade?.Invoke(unit.Position, noise);
         }
 
-        private void Announce(SearchContainer item, bool isFirstOpening)
+        private void Announce(SearchContainer item, bool isFirstOpening, OpeningKind opening)
         {
             List<FoundItem> finds = ContainerFinds.Of(item, isFirstOpening);
             if (finds.Count > 0)
             {
-                ItemsFound?.Invoke(finds);
+                Report(opening, () => ItemsFound?.Invoke(finds));
             }
         }
 
-        private void Collect(ContainerSupplies supplies, SurvivorGear gear)
+        private void Collect(ContainerSupplies supplies, SurvivorGear gear, OpeningKind opening)
         {
             supplies.Collect(gear);
             if (supplies.TookKnife)
             {
-                KnifeFound?.Invoke();
+                Report(opening, () => KnifeFound?.Invoke());
             }
+        }
+
+        private void Report(OpeningKind opening, Action report)
+        {
+            _reports.After(_timing == null ? 0f : _timing.RevealSeconds(opening), report);
         }
     }
 }

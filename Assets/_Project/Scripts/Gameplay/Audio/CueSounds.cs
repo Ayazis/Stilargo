@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Stilargo.Core.Audio;
+using Stilargo.Core.Sound;
 using UnityEngine;
 
 namespace Stilargo.Gameplay.Audio
@@ -11,6 +12,7 @@ namespace Stilargo.Gameplay.Audio
     {
         private readonly IReadOnlyList<AudioClip> _close;
         private readonly IReadOnlyList<AudioClip> _distant;
+        private readonly Dictionary<AudioClip, LoudnessTrack> _loudness = new Dictionary<AudioClip, LoudnessTrack>();
         private readonly VariationPicker _closePicker;
         private readonly VariationPicker _distantPicker;
 
@@ -30,6 +32,11 @@ namespace Stilargo.Gameplay.Audio
             Volume = volume;
             _close = close.ToList();
             _distant = (distant ?? Array.Empty<AudioClip>()).ToList();
+            foreach (AudioClip clip in _close)
+            {
+                _loudness[clip] = Measure(clip);
+            }
+
             _closePicker = createPicker();
             _distantPicker = createPicker();
         }
@@ -58,6 +65,12 @@ namespace Stilargo.Gameplay.Audio
             return _close[_closePicker.PickIndex(_close.Count)];
         }
 
+        /// <summary>How loud one of the close takes is from moment to moment.</summary>
+        public LoudnessTrack LoudnessOf(AudioClip closeClip)
+        {
+            return _loudness[closeClip];
+        }
+
         public AudioClip PickDistant()
         {
             if (!HasDistantTakes)
@@ -66,6 +79,17 @@ namespace Stilargo.Gameplay.Audio
             }
 
             return _distant[_distantPicker.PickIndex(_distant.Count)];
+        }
+
+        private static LoudnessTrack Measure(AudioClip clip)
+        {
+            var samples = new float[clip.samples * clip.channels];
+            if (!clip.GetData(samples, 0))
+            {
+                throw new InvalidOperationException($"The samples of sound '{clip.name}' can't be read.");
+            }
+
+            return LoudnessTrack.Measure(samples, clip.frequency * clip.channels);
         }
     }
 }

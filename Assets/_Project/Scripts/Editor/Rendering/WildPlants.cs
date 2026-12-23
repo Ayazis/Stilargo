@@ -37,7 +37,6 @@ namespace Stilargo.Editor.Rendering
         private static readonly float[] WeedsKeptPerLevel = { 0.6f, 0.35f, 0.2f, 0.1f };
         private static readonly float[] TrunksKeptPerLevel = { 1f, 0f };
 
-        private const int TrianglesIndexCount = 3;
         private const int ShareDigits = 3;
         private const uint CardOrderHash = 2654435761u;
         private const MeshUpdateFlags KeepBounds = MeshUpdateFlags.DontRecalculateBounds;
@@ -112,10 +111,10 @@ namespace Stilargo.Editor.Rendering
             int[] indices = mesh.GetIndices(submesh: submesh, applyBaseVertex: false, meshLod: FullDetailLevel);
             Color32 KeepOf(List<int> card)
             {
-                return keeps.Length == 0 ? default : keeps[indices[card[0] * TrianglesIndexCount] + baseVertex];
+                return keeps.Length == 0 ? default : keeps[indices[card[0] * CardIslands.CornersPerTriangle] + baseVertex];
             }
 
-            List<List<int>> cards = Cards(indices)
+            List<List<int>> cards = CardIslands.In(indices)
                 .OrderByDescending(card => KeepOf(card).r)
                 .ThenBy(card => KeepOf(card).g)
                 .ThenBy(card => KeepOf(card).b)
@@ -127,7 +126,7 @@ namespace Stilargo.Editor.Rendering
             {
                 foreach (int triangle in card)
                 {
-                    reordered.AddRange(new ArraySegment<int>(indices, triangle * TrianglesIndexCount, TrianglesIndexCount));
+                    reordered.AddRange(new ArraySegment<int>(indices, triangle * CardIslands.CornersPerTriangle, CardIslands.CornersPerTriangle));
                 }
 
                 ends.Add((uint)reordered.Count);
@@ -136,42 +135,6 @@ namespace Stilargo.Editor.Rendering
             mesh.SetIndices(reordered.ToArray(), MeshTopology.Triangles, submesh, calculateBounds: false, baseVertex: baseVertex,
                 meshLod: FullDetailLevel);
             return ends;
-        }
-
-        // The triangles of each card: those joined through shared corners.
-        private static IEnumerable<List<int>> Cards(int[] indices)
-        {
-            int triangles = indices.Length / TrianglesIndexCount;
-            var parent = Enumerable.Range(0, triangles).ToArray();
-            var firstTriangleOf = new Dictionary<int, int>();
-            for (int triangle = 0; triangle < triangles; triangle++)
-            {
-                for (int corner = 0; corner < TrianglesIndexCount; corner++)
-                {
-                    int vertex = indices[(triangle * TrianglesIndexCount) + corner];
-                    if (firstTriangleOf.TryGetValue(vertex, out int other))
-                    {
-                        parent[Root(parent, triangle)] = Root(parent, other);
-                    }
-                    else
-                    {
-                        firstTriangleOf[vertex] = triangle;
-                    }
-                }
-            }
-
-            return Enumerable.Range(0, triangles).GroupBy(triangle => Root(parent, triangle)).Select(group => group.ToList());
-        }
-
-        private static int Root(int[] parent, int triangle)
-        {
-            while (parent[triangle] != triangle)
-            {
-                parent[triangle] = parent[parent[triangle]];
-                triangle = parent[triangle];
-            }
-
-            return triangle;
         }
 
         // How many indices a level keeps: its share of the cards, none for a share of 0. The share is a float (0.4f * 10

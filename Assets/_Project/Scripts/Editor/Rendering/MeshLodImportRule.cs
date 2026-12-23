@@ -13,6 +13,7 @@ namespace Stilargo.Editor.Rendering
     /// mortar in one plane flickered). Then each mesh gets Mesh LODs: the buildings carry hundreds of thousands of
     /// triangles and were drawn at full detail into every shadow cascade, however far away. Models whose faces all
     /// meet at hard edges get their levels from <see cref="GeometryOnlyMeshLods"/>, as Unity's generator stops there.
+    /// Trees with twig and bough cards show one set per level (<see cref="TreeCards"/>).
     /// Characters (skinned) are left alone; meshes with leaf cards (<see cref="FoliageCards"/>) get no LODs, the
     /// plants on houses (<see cref="HousePlants"/>) are drawn at full detail only, and a ruin's weeds and ivy
     /// (<see cref="WildPlants"/>) keep a smaller share of their cards at each level, the outline first. A ruin's ivy is
@@ -24,7 +25,7 @@ namespace Stilargo.Editor.Rendering
         private const string CharactersFolder = "Assets/_Project/Art/Models/Units/";
 
         // Raise when the rule changes, so Unity re-imports the models it covers.
-        private const uint RuleVersion = 14;
+        private const uint RuleVersion = 15;
 
         public override uint GetVersion()
         {
@@ -79,6 +80,7 @@ namespace Stilargo.Editor.Rendering
                     GenerateLods(mesh, earlierGeometry, importer);
                     DropHousePlants(filter);
                     KeepWildPlants(filter);
+                    TreeCards.ShowOneSetPerLevel(mesh, SlotNamesOf(filter));
                     house = mesh;
                 }
                 finally
@@ -94,7 +96,7 @@ namespace Stilargo.Editor.Rendering
         }
 
         // The simplifier collapses alpha-cut leaf cards first (each is a lone quad), leaving bare branches at a distance.
-        // Trees are light enough to draw whole.
+        // The trees that only have those are light enough to draw whole.
         private static bool HasLeafCards(MeshFilter filter)
         {
             Renderer renderer = filter.GetComponent<Renderer>();
@@ -118,23 +120,20 @@ namespace Stilargo.Editor.Rendering
 
         private void KeepWildPlants(MeshFilter filter)
         {
-            Renderer renderer = filter.GetComponent<Renderer>();
-            if (renderer == null)
-            {
-                return;
-            }
-
-            var slotNames = new List<string>();
-            foreach (Material slot in renderer.sharedMaterials)
-            {
-                slotNames.Add(slot == null ? null : slot.name);
-            }
-
-            int thinned = WildPlants.ThinWithDistance(filter.sharedMesh, slotNames);
+            int thinned = WildPlants.ThinWithDistance(filter.sharedMesh, SlotNamesOf(filter));
             if (thinned > 0)
             {
                 Debug.Log($"{assetPath}: {thinned} wild-plant sub-meshes thinned level by level.");
             }
+        }
+
+        // The material names, one per sub-mesh; empty for a mesh that is not drawn.
+        private static IReadOnlyList<string> SlotNamesOf(MeshFilter filter)
+        {
+            Renderer renderer = filter.GetComponent<Renderer>();
+            return renderer == null
+                ? new List<string>()
+                : renderer.sharedMaterials.Select(slot => slot == null ? null : slot.name).ToList();
         }
 
         private void FixFaces(Mesh mesh)

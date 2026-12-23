@@ -15,6 +15,7 @@ using Stilargo.Core.Rendering;
 using Stilargo.Core.City;
 using Stilargo.Core.Selection;
 using Stilargo.Core.Soldiers;
+using Stilargo.Core.Sound;
 using Stilargo.Gameplay.Animation;
 using Stilargo.Gameplay.CameraControl;
 using Stilargo.Gameplay.Combat;
@@ -87,8 +88,14 @@ namespace Stilargo.Gameplay.Composition
         private TeamShelters _playerShelters;
         private TeamShelters _enemyShelters;
         private GunfireHearing _hearing;
+        private SoundField _sounds;
+        private WorldSoundSpace _soundSpace;
+        private SoundWaveView _soundWaves;
+        private SoundTravelSettings _soundTravel;
+        private MutantSettings _mutantHearing;
         private DoorsOnTheWay _doorsOnTheWay;
         private DoorMenu _doorMenu;
+        private DoorSlamming _doorSlamming;
         private readonly List<MutantAlertSource> _mutantAlerts = new List<MutantAlertSource>();
         private (int floor, int room)? _guardedRoom;
         private readonly Dictionary<ISelectable, ICasualtyCarrier> _carrierByUnit = new Dictionary<ISelectable, ICasualtyCarrier>();
@@ -120,6 +127,31 @@ namespace Stilargo.Gameplay.Composition
         public bool IsIndoors(Vector3 point) => _world.StartHouse != null && _world.StartHouse.Frame.Contains(point);
 
         public RtsCameraRig CameraRig => _cameraRig;
+
+        /// <summary>Every noise that matters to the game; null until <see cref="Install"/> has run.</summary>
+        public SoundField Sounds => _sounds;
+
+        /// <summary>The waves on the floor, which last as long as the recordings they are told about.</summary>
+        public SoundWaveView SoundWaves => _soundWaves;
+
+        /// <summary>Where the player listens from: the middle of the view, on the storey being looked at.</summary>
+        public Vector3 EarPoint()
+        {
+            Vector3 focus = _cameraRig.FocusPoint;
+            if (IsIndoors(focus))
+            {
+                focus.y = _soundSpace.HeightOf(Math.Max(0, _world.StartHouse.ViewedFloor));
+            }
+
+            return focus;
+        }
+
+        /// <summary>How the player hears sounds up to <paramref name="rangeMetres"/> away. Call after <see cref="Install"/>.</summary>
+        public PlayerEars CreateEars(float rangeMetres)
+        {
+            RequireInstalled();
+            return new PlayerEars(new SoundPropagation(_soundSpace, _soundTravel), () => WorldVectorConversion.ToNumerics(EarPoint()), () => Time.time, rangeMetres);
+        }
 
         /// <summary>The player's soldiers as placed at the start, including ones that have since died.</summary>
         public IReadOnlyList<CombatUnit> PlayerUnits => _playerUnits;
@@ -267,6 +299,7 @@ namespace Stilargo.Gameplay.Composition
             _stealth = combat.Stealth;
             _gear = context.Config.AiVsAi.IsEnabled ? null : combat.Gear;
             _lineOfFire = new LineOfFireFilter(new FogSightLine(_world.VisibilityGrid, VisionSettings.DefaultEyeHeightMetres));
+            CreateSoundField(context.Config);
             OpenDoorsOnTheWay();
             foreach (SelectableUnit unit in _units)
             {
@@ -285,6 +318,7 @@ namespace Stilargo.Gameplay.Composition
             }
 
             HearRivalGunfire(context.Config, roster, playerVisibility);
+            ShowSoundWaves(new SoundAudience(playerVisibility, roster.PlayerUnits));
 
             foreach (CombatUnit enemy in _enemies)
             {
@@ -307,7 +341,8 @@ namespace Stilargo.Gameplay.Composition
             ReleaseMutants(context);
             InstallRoomSearch(context.Config);
             StealthOrders = new StealthOrders(_selectionController.Selection, roster.CombatByUnit, _stealth);
-            StealthOrders.Watch(Mutants, LiveMutants, _world.VisibilityGrid);
+            StealthOrders.Watch(LiveMutants, _world.VisibilityGrid);
+            StealthOrders.NoiseMade += _sounds.Make;
             _stanceController.UsePostures(StealthOrders);
             GearMenu = new GearMenu(_selectionController.Selection, roster.CombatByUnit, roster.VitalsByUnit)
                 .WithTeam(roster.SoldierByUnit, (from, to) => _world.VisibilityGrid.HasLineOfSight(from, to, VisionSettings.DefaultEyeHeightMetres))
@@ -330,7 +365,7 @@ namespace Stilargo.Gameplay.Composition
         {
             RequireInstalled();
             CombatUnit body = Instantiate(_mutantTemplate, position, Quaternion.identity);
-            ComponentOf<FogHideable>(body).Construct(_world.ShownFog);
+            ComponentOf<FogHideable>(body).Construct(_world.UnitFog);
             return body;
         }
 
@@ -349,6 +384,7 @@ namespace Stilargo.Gameplay.Composition
                 .WithSight(new FogSightLine(_world.VisibilityGrid, mutants.EyeHeightMetres), new GarrisonShelters());
             Mutants = gameObject.AddComponent<MutantDirector>();
             Mutants.Construct(new MutantSpawnSetup(mutants, _injuries, humans), world);
+            _sounds.SoundMade += Mutants.Hear;
             Mutants.Spawned += ShowAlertOver;
             if (_world.Doors != null)
             {
@@ -361,7 +397,34 @@ namespace Stilargo.Gameplay.Composition
             }
         }
 
-        // Player soldiers, recruits included, open shut doors in their way. Mutants exist later, so the noise looks them up then.
+        // Everything that makes a noise reports it here; the mutants and the wave view listen.
+        private void CreateSoundField(GameConfig config)
+        {
+            _soundTravel = config.SoundTravel;
+            _mutantHearing = config.Mutants;
+            _soundSpace = new WorldSoundSpace(_world.VisibilityGrid, config.Mutants.EyeHeightMetres);
+            _sounds = new SoundField(new SoundPropagation(_soundSpace, _soundTravel));
+        }
+
+        private void ShowSoundWaves(SoundAudience audience)
+        {
+            _soundWaves = gameObject.AddComponent<SoundWaveView>();
+            var echoes = new SoundEchoes(_soundSpace, _soundTravel.EchoKeptFraction);
+            _soundWaves.Construct(_sounds, audience, echoes, _soundTravel);
+            _world.FogOverlay.DrawOver(_soundWaves.Pass);
+            if (_world.StartHouse != null)
+            {
+                _soundWaves.UseViewedStorey(() => _world.StartHouse.ViewedFloor);
+            }
+        }
+
+        private void MakeGunshot(System.Numerics.Vector3 point)
+        {
+            float radius = _mutantHearing.GunshotRadiusMetres;
+            _sounds.MakeLoud(point, radius, radius * _mutantHearing.ObstructedNoiseFraction);
+        }
+
+        // Player soldiers, recruits included, walk through shut doors by opening them.
         private void OpenDoorsOnTheWay()
         {
             if (_world.Doors == null)
@@ -370,13 +433,16 @@ namespace Stilargo.Gameplay.Composition
             }
 
             StartHouseFrame frame = _world.StartHouse.Frame;
-            _doorsOnTheWay = new DoorsOnTheWay(_world.Doors, point => frame.FloorOf(WorldVectorConversion.ToUnity(point)));
-            _doorsOnTheWay.NoiseMade += (point, radius) => Mutants.MakeNoise(point, radius);
+            _doorsOnTheWay = new DoorsOnTheWay(
+                _world.Doors,
+                point => frame.FloorOf(WorldVectorConversion.ToUnity(point)),
+                new NavMeshWalkDistance().Between);
+            _doorsOnTheWay.NoiseMade += _sounds.Make;
         }
 
         private void ShowAlertOver(CombatUnit mutant)
         {
-            var alert = new MutantAlertSource(mutant, mutant.GetComponent<MutantWanderer>(), new VisibilityGridQuery(_world.VisibilityGrid));
+            var alert = new MutantAlertSource(mutant, mutant.GetComponent<MutantWanderer>(), _world.UnitFog);
             _mutantAlerts.Add(alert);
             mutant.Died += () => _mutantAlerts.Remove(alert);
         }
@@ -388,7 +454,7 @@ namespace Stilargo.Gameplay.Composition
 
         private void OnDoorBashed(System.Numerics.Vector3 point, float noiseMetres)
         {
-            Mutants.MakeNoise(point, noiseMetres);
+            _sounds.Make(point, noiseMetres);
             DoorBashed?.Invoke(point);
         }
 
@@ -454,7 +520,7 @@ namespace Stilargo.Gameplay.Composition
             if (_gear != null)
             {
                 combatUnit.Combat.Carry(new SurvivorGear(_gear));
-                combatUnit.Combat.StrikeNoiseMade += (point, radius) => Mutants.MakeNoise(point, radius);
+                combatUnit.Combat.StrikeNoiseMade += _sounds.Make;
                 unit.gameObject.AddComponent<StrikeView>();
             }
             else
@@ -477,7 +543,9 @@ namespace Stilargo.Gameplay.Composition
                 _roster.TickFirstAid();
                 StealthOrders.Tick(Time.deltaTime);
                 DoorActions?.Tick(Time.deltaTime);
+                _doorSlamming?.Tick();
                 _world.Doors?.Tick(Time.deltaTime);
+                HouseSearch?.Tick(Time.deltaTime);
             }
         }
 
@@ -507,10 +575,11 @@ namespace Stilargo.Gameplay.Composition
         // The avatar outlives the unit for a few seconds as a fallen body.
         private void Animate(CombatUnit unit)
         {
-            unit.gameObject.AddComponent<GunshotNoise>().Construct(unit, position => Mutants.HearGunshot(position));
+            unit.gameObject.AddComponent<GunshotNoise>().Construct(unit, MakeGunshot);
             UnitAnimationView view = ComponentOf<UnitAnimationView>(unit);
             unit.Combat.Movement.Configure(_stealth);
             view.Construct(unit.Combat);
+            unit.gameObject.AddComponent<FootstepNoise>().Construct(unit, _sounds, _soundTravel);
             TuneMovement(ComponentOf<NavMeshAgent>(unit));
             ArmWithRifle(unit, view);
             DownedPose.Attach(unit, view);
@@ -597,6 +666,7 @@ namespace Stilargo.Gameplay.Composition
             var opening = new StartHouseOpening(house);
             _cameraRig.FocusOn(opening.PlaceCharacters(characters), config.CameraLimits.StartHeightMetres);
             _startHouseCutaway = opening.OpenUp(config.StartHouseLook, _camera.transform);
+            _startHouseCutaway.Pin(config.PhotoTour.StartHouseView);
         }
 
         // Every player soldier, recruits included, opens the start house up when inside it.
@@ -622,13 +692,15 @@ namespace Stilargo.Gameplay.Composition
             HouseSearch = new HouseSearch(config.Capture, new SystemRandomSource())
                 .Stock(OpeningInterior, config.StartHouse, (cell, level) => WorldVectorConversion.ToNumerics(_world.StartHouse.Frame.CellCentre(cell, level)))
                 .WithSupplies()
-                .WithPlanks(config.Doors);
+                .WithPlanks(config.Doors)
+                .RevealingAfter(new OpeningTiming(config.StartHouse));
             PlaceWoodPile(config);
             HouseSearch.Watch(_roster.CombatByUnit, OccupiedRoom, _world.Wallet);
-            HouseSearch.NoiseMade += Mutants.MakeNoise;
+            HouseSearch.NoiseMade += _sounds.Make;
             var doorways = new DoorwayOccupancy(new[] { _roster.PlayerUnits, _roster.EnemyUnits, LiveMutants });
             DoorActions = new DoorActions(_world.Doors, _roster.CombatByUnit).WithDoorwayCheck(doorways.IsOccupied);
-            DoorActions.NoiseMade += Mutants.MakeNoise;
+            DoorActions.NoiseMade += _sounds.Make;
+            _doorSlamming = new DoorSlamming(DoorActions, config.Doors);
             InstallHouseInteractions(config, ShowSearching(config));
             _selectionController.Selection.Replace(new[] { _units[0] });
         }
@@ -660,7 +732,8 @@ namespace Stilargo.Gameplay.Composition
             _startHouseCutaway.WatchPeeking(peeking);
             _doorMenu = new DoorMenu(selection, _world.Doors, DoorActions)
                 .WithSight(door => door.Floor == Math.Max(0, house.ViewedFloor) && door.Spot.IsSeen(IsInSight))
-                .WithPeeking(peeking);
+                .WithPeeking(peeking)
+                .WithSlamming(_doorSlamming, () => Mutants.IsAnyHunting);
             IReadOnlyList<InteractionSpot> spots = new InteractionSpots(house, config.StartHouseLook)
                 .AddDoors(_doorMenu)
                 .AddContainers(RoomSearchMenu, HouseSearch, views)
@@ -683,6 +756,7 @@ namespace Stilargo.Gameplay.Composition
         private SearchViews ShowSearching(GameConfig config)
         {
             SearchViews views = new SearchViews(_world.StartHouse, _world.City.Furniture, config.StartHouse, config.StartHouseLook)
+                .WithFinds(_world.City.RoomProps)
                 .Watch(HouseSearch);
             if (config.PhotoTour.IsRequested)
             {

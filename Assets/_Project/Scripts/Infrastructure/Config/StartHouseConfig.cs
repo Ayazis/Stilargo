@@ -38,6 +38,7 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private float openSeconds = StartHouseSettings.DefaultOpenSeconds;
         [SerializeField] private float lootShowSeconds = StartHouseSettings.DefaultLootShowSeconds;
         [SerializeField] private float unlockSeconds = StartHouseSettings.DefaultUnlockSeconds;
+        [SerializeField] private float handReachSeconds = StartHouseSettings.DefaultHandReachSeconds;
         [SerializeField] private float tallFurnitureShare = StartHouseSettings.DefaultTallFurnitureShare;
         [SerializeField] private string interiorTemplate = StartHouseSettings.DefaultTemplateKey;
         [SerializeField] private float wallThicknessMetres = StartHouseLook.DefaultWallThicknessMetres;
@@ -50,6 +51,7 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private float tallFurnitureMetres = StartHouseLook.DefaultTallFurnitureMetres;
         [SerializeField] private float cutawayWallMetres = StartHouseLook.DefaultCutawayWallMetres;
         [SerializeField] private float groundMarginMetres = StartHouseLook.DefaultGroundMarginMetres;
+        [SerializeField] private float treeClearanceMetres = StartHouseLook.DefaultTreeClearanceMetres;
         [SerializeField] private string wallColor = StartHouseLook.DefaultWallColor;
         [SerializeField] private string floorColor = StartHouseLook.DefaultFloorColor;
         [SerializeField] private string roofColor = StartHouseLook.DefaultRoofColor;
@@ -79,6 +81,7 @@ namespace Stilargo.Infrastructure.Config
                     .WithFurnitureSize(minFurnitureCells, maxFurnitureCells, tallFurnitureShare)
                     .WithFurnitureDepth(minFurnitureDepthCells, maxFurnitureDepthCells)
                     .WithOpeningMotion(openSeconds, lootShowSeconds, unlockSeconds)
+                    .WithHandReach(handReachSeconds)
                     .WithTemplate(interiorTemplate)
                     .Validated();
             }
@@ -98,6 +101,7 @@ namespace Stilargo.Infrastructure.Config
                     .WithWindowTops(groundFloorWindowTopMetres, upperFloorWindowTopMetres)
                     .WithFurniture(lowFurnitureMetres, tallFurnitureMetres)
                     .WithCutaway(cutawayWallMetres, groundMarginMetres)
+                    .WithTreeClearance(treeClearanceMetres)
                     .WithShellColors(HudColor.Parse(wallColor), HudColor.Parse(floorColor), HudColor.Parse(roofColor))
                     .WithFittingColors(HudColor.Parse(stairColor), HudColor.Parse(lowFurnitureColor), HudColor.Parse(tallFurnitureColor))
                     .ValidatedFor(layout);

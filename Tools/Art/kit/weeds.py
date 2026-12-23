@@ -75,6 +75,10 @@ SHAPES = {GRASS: ClumpShape(cards=(11, 17), length=(0.25, 0.65), lean_degrees=(5
 TUFT = "tuft"
 SHAPES[TUFT] = ClumpShape(cards=(4, 6), length=(0.05, 0.15), lean_degrees=(10.0, 50.0), droop=0.3, width_gain=2.2,
                           spread=0.04)
+# Unmown meadow grass (also in the GRASS slot): many fine blades fanning and bending, for where grass is seen close.
+MEADOW = "meadow"
+SHAPES[MEADOW] = ClumpShape(cards=(26, 38), length=(0.25, 0.7), lean_degrees=(5.0, 60.0), droop=0.45, width_gain=0.9,
+                            spread=0.09)
 TUFTS_PER_METRE = 1.8
 TUFT_REACH = 3.0
 KEEP_TUFT = 0.25

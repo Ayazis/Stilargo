@@ -16,6 +16,8 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private float swayPeriodSeconds = WindSettings.DefaultPeriodSeconds;
         [SerializeField] private float gustShare = WindSettings.DefaultGustShare;
         [SerializeField] private float gustPeriodSeconds = WindSettings.DefaultGustPeriodSeconds;
+        [SerializeField] private float leafFlutterCentimetres = WindSettings.DefaultLeafFlutterCentimetres;
+        [SerializeField] private float leafFlutterPeriodSeconds = WindSettings.DefaultLeafFlutterPeriodSeconds;
 
         public static WindSettings Load()
         {
@@ -26,7 +28,10 @@ namespace Stilargo.Infrastructure.Config
         {
             try
             {
-                var settings = new WindSettings().WithSway(swayDegrees, swayPeriodSeconds).WithGusts(gustShare, gustPeriodSeconds);
+                var settings = new WindSettings()
+                    .WithSway(swayDegrees, swayPeriodSeconds)
+                    .WithGusts(gustShare, gustPeriodSeconds)
+                    .WithLeafFlutter(leafFlutterCentimetres, leafFlutterPeriodSeconds);
                 return isEnabled ? settings : settings.Disabled();
             }
             catch (ArgumentException exception)

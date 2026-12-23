@@ -6,6 +6,7 @@ transparent texels), <name>_normal.png (tangent space) and <name>_mask.png (HDRP
 smoothness).
 """
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 
 import bpy
@@ -16,6 +17,22 @@ SCRATCH_ROOT = Path("Builds")
 COVERED = 0.5  # texels with more coverage than this count as part of a card's shape when dilating
 NO_COVERAGE = 1e-4
 FLAT_NORMAL = (0.5, 0.5, 1.0)
+
+
+@dataclass(frozen=True)
+class CardGrid:
+    """A card atlas of equal cells, shared by the script that renders it and the one that maps cards onto it.
+
+    Cells are (column, row) from the bottom left. Every card grows from the middle of its cell's foot.
+    """
+    columns: int
+    rows: int
+    twig_cells: tuple  # near cards: a twig with separate leaves
+    bough_cells: tuple  # far cards: a whole bough
+
+
+PLANE_LEAF_GRID = CardGrid(columns=3, rows=2, twig_cells=((0, 0), (1, 0), (2, 0), (0, 1)),
+                           bough_cells=((1, 1), (2, 1)))
 
 
 def script_argument(flag):

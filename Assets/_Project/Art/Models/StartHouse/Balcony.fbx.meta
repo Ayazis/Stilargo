@@ -8,12 +8,12 @@ ModelImporter:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: RustedIron
-    second: {fileID: 2100000, guid: 5560364719eb7674db0cc2a7ddd7f540, type: 2}
+    second: {fileID: 2100000, guid: 4db20b167cfc2dc4093ce9d9461ec3ae, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: Stone
-    second: {fileID: 2100000, guid: 948174e2968bfd64ab9929efce4368db, type: 2}
+    second: {fileID: 2100000, guid: 2800f9db39a056145a57dac3a4414fe7, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

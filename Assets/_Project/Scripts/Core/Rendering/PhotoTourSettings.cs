@@ -30,9 +30,12 @@ namespace Stilargo.Core.Rendering
             Shots = basis.Shots;
             IsFogLifted = basis.IsFogLifted;
             LightingPresetName = basis.LightingPresetName;
+            GraphicsPresetName = basis.GraphicsPresetName;
             IsHudHidden = basis.IsHudHidden;
             IsStartHouseOpened = basis.IsStartHouseOpened;
             IsDoorShowcase = basis.IsDoorShowcase;
+            StartHouseView = basis.StartHouseView;
+            IsSoundShowcase = basis.IsSoundShowcase;
             ShowcaseCopies = basis.ShowcaseCopies;
         }
 
@@ -115,6 +118,22 @@ namespace Stilargo.Core.Rendering
             return new PhotoTourSettings(this) { IsDoorShowcase = isShowcase };
         }
 
+        /// <summary>Lets the first soldier keep making noise, so the shots show sound waves.</summary>
+        public bool IsSoundShowcase { get; private set; }
+
+        public PhotoTourSettings WithSoundShowcase(bool isShowcase)
+        {
+            return new PhotoTourSettings(this) { IsSoundShowcase = isShowcase };
+        }
+
+        /// <summary>How the start house is shown: as in a match, or pinned closed or open on one floor.</summary>
+        public StartHouseView StartHouseView { get; private set; }
+
+        public PhotoTourSettings WithStartHouseView(StartHouseView view)
+        {
+            return new PhotoTourSettings(this) { StartHouseView = view };
+        }
+
         public PhotoTourSettings WithStartHouseOpened(bool isOpened)
         {
             return new PhotoTourSettings(this) { IsStartHouseOpened = isOpened };
@@ -130,6 +149,18 @@ namespace Stilargo.Core.Rendering
         public PhotoTourSettings WithLightingPreset(string presetName)
         {
             return new PhotoTourSettings(this) { LightingPresetName = string.IsNullOrWhiteSpace(presetName) ? null : presetName };
+        }
+
+        /// <summary>
+        /// The graphics preset the tour renders with, so frame times compare whatever the player picked; null uses the
+        /// player's own graphics choices.
+        /// </summary>
+        public string GraphicsPresetName { get; private set; }
+
+        /// <summary>The same tour under the named graphics preset, or the player's own choices for null or empty.</summary>
+        public PhotoTourSettings WithGraphicsPreset(string presetName)
+        {
+            return new PhotoTourSettings(this) { GraphicsPresetName = string.IsNullOrWhiteSpace(presetName) ? null : presetName };
         }
 
         /// <summary>Buildings that show the showcase house's model for this tour (<see cref="Rendering.ShowcaseCopies"/>).</summary>

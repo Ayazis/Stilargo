@@ -1,0 +1,14 @@
+{
+    "warmupSeconds": 10,
+    "settleSeconds": 1.3,
+    "isFogLifted": false,
+    "isHudHidden": true,
+    "isSoundShowcase": true,
+    "poses": [
+        { "name": "w1", "focusEastMetres": 25, "focusNorthMetres": 186, "heightMetres": 14, "pitchDegrees": 65 },
+        { "name": "w2", "focusEastMetres": 25, "focusNorthMetres": 186, "heightMetres": 14, "pitchDegrees": 65, "yawDegrees": 90 },
+        { "name": "w3", "focusEastMetres": 25, "focusNorthMetres": 187, "heightMetres": 26, "pitchDegrees": 60 },
+        { "name": "w4", "focusEastMetres": 25, "focusNorthMetres": 186, "heightMetres": 14, "pitchDegrees": 65 },
+        { "name": "w5", "focusEastMetres": 25, "focusNorthMetres": 187, "heightMetres": 26, "pitchDegrees": 60 }
+    ]
+}

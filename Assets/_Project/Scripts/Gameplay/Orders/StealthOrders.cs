@@ -25,7 +25,6 @@ namespace Stilargo.Gameplay.Orders
         private readonly StealthSettings _settings;
         private readonly StealthActions _actions;
         private readonly Dictionary<ISelectable, TakedownPursuit> _pursuits = new Dictionary<ISelectable, TakedownPursuit>();
-        private MutantDirector _director;
         private IReadOnlyList<ICombatTarget> _mutants;
         private VisibilityGrid _visibility;
         private ISelectable _thrower;
@@ -46,9 +45,11 @@ namespace Stilargo.Gameplay.Orders
 
         public event Action<System.Numerics.Vector3> KnockedOut;
 
-        public void Watch(MutantDirector director, IReadOnlyList<ICombatTarget> mutants, VisibilityGrid visibility)
+        /// <summary>A thrown lure landed: where, and how far it carries.</summary>
+        public event Action<System.Numerics.Vector3, float> NoiseMade;
+
+        public void Watch(IReadOnlyList<ICombatTarget> mutants, VisibilityGrid visibility)
         {
-            _director = director != null ? director : throw new ArgumentNullException(nameof(director));
             _mutants = mutants ?? throw new ArgumentNullException(nameof(mutants));
             _visibility = visibility ?? throw new ArgumentNullException(nameof(visibility));
         }
@@ -244,7 +245,7 @@ namespace Stilargo.Gameplay.Orders
         {
             flight.Landed -= OnLanded;
             float radius = flight.NoiseRadius(_settings);
-            _director.MakeNoise(flight.Position, radius);
+            NoiseMade?.Invoke(flight.Position, radius);
             Thrown?.Invoke(flight.Position, flight.IsBottle);
             Report(flight.IsBottle ? $"Bottle shattered. Noise carries {radius:0.#} m." : $"Pebble landed. Noise carries {radius:0.#} m.");
         }

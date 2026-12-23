@@ -14,6 +14,7 @@ namespace Stilargo.Gameplay.Interiors
         private LootDisplay _loot;
         private OpeningMotion _motion;
         private float _elapsed;
+        private bool _isForced;
 
         public void Construct(FurnitureRig rig, LootDisplay loot)
         {
@@ -33,11 +34,7 @@ namespace Stilargo.Gameplay.Interiors
 
         public void Open(Findings findings, OpeningKind opening, OpeningMotion motion)
         {
-            if (_rig != null)
-            {
-                _rig.ShowLock(false, opening == OpeningKind.Forced);
-            }
-
+            _isForced = opening == OpeningKind.Forced;
             _motion = motion;
             _elapsed = 0f;
             _loot.Show(findings);
@@ -49,6 +46,12 @@ namespace Stilargo.Gameplay.Interiors
             _elapsed += Time.deltaTime;
             if (_rig != null)
             {
+                // The lock stays on until the hand has arrived and dealt with it.
+                if (_elapsed >= _motion.DelaySeconds)
+                {
+                    _rig.ShowLock(false, _isForced);
+                }
+
                 _rig.SetOpen(PartMotion.Progress(_elapsed, _motion.DelaySeconds, _motion.OpenSeconds));
             }
 

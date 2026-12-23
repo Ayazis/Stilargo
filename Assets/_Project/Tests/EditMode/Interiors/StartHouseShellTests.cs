@@ -1,6 +1,10 @@
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using Stilargo.Core.City;
+using Stilargo.Core.Interiors;
+using Stilargo.Core.Interiors.Dressing;
+using Stilargo.Core.Interiors.Layout;
 using Stilargo.Editor.World;
 using Stilargo.Gameplay.City;
 using Stilargo.Gameplay.Interiors;
@@ -11,6 +15,9 @@ namespace Stilargo.Tests.EditMode.Interiors
 {
     public sealed class StartHouseShellTests
     {
+        private const float WallHeight = 3.3f;
+        private const float CellMetres = 0.5f;
+
         private GameObject _root;
         private StartHouseShell _shell;
 
@@ -111,37 +118,73 @@ namespace Stilargo.Tests.EditMode.Interiors
         [Test]
         public void GroundFacadeGetsPlinthAndFloorBandThatUpperAndInnerWallsLack()
         {
-            GameObject ground = DressedWall(0, 3.3f, isOutside: true);
-            GameObject upper = DressedWall(1, 3.3f, isOutside: true);
-            GameObject inner = DressedWall(0, 3.3f, isOutside: false);
+            (GameObject ground, IReadOnlyList<GameObject> groundBands) = DressedWall(0, isOutside: true);
+            (GameObject upper, IReadOnlyList<GameObject> upperBands) = DressedWall(1, isOutside: true);
+            (GameObject inner, IReadOnlyList<GameObject> innerBands) = DressedWall(0, isOutside: false);
 
             Assert.IsNotNull(FindPart(ground, "Plinth"));
-            Assert.IsNotNull(FindPart(ground, "StringCourse"));
+            Assert.IsNotEmpty(groundBands);
             Assert.IsNull(FindPart(upper, "Plinth"));
-            Assert.IsNull(FindPart(upper, "StringCourse"));
+            Assert.IsEmpty(upperBands);
             Assert.IsNull(FindPart(inner, "Plinth"));
-            Assert.IsNull(FindPart(inner, "StringCourse"));
+            Assert.IsEmpty(innerBands);
         }
 
         [Test]
-        public void FloorBandRidesOnTheTopOfTheGroundPanelAndHidesWithItWhenCut()
+        public void FloorBandRidesOnTheTopOfTheGroundWall()
         {
-            GameObject wall = DressedWall(0, 3.3f, isOutside: true);
-            Transform band = FindPart(wall, "StringCourse").transform;
+            (GameObject _, IReadOnlyList<GameObject> bands) = DressedWall(0, isOutside: true);
 
-            Assert.That(band.position.y, Is.EqualTo(3.3f).Within(0.02f));
-            Assert.IsTrue(band.gameObject.activeInHierarchy);
-            band.parent.gameObject.SetActive(false);
-            Assert.IsFalse(band.gameObject.activeInHierarchy);
+            Assert.IsTrue(bands.All(band => Mathf.Abs(band.transform.position.y - WallHeight) < 0.02f));
+        }
+
+        [Test]
+        public void FloorBandBelongsToTheStoreyAboveSoAnOpenGroundFloorHasNoFrame()
+        {
+            var bandObject = new GameObject("Band");
+            bandObject.transform.SetParent(_root.transform);
+            var band = new CutawayBand(bandObject, 1, Facing.North);
+
+            band.Hide();
+            Assert.IsFalse(bandObject.activeSelf);
+            band.Cut(0.6f);
+            Assert.IsTrue(bandObject.activeSelf);
+            Assert.AreEqual(1, band.Floor);
         }
 
         [Test]
         public void HeaderHeightFollowsTheWallAboveTheOpening()
         {
-            var panels = new WallPanelSet();
+            var panels = new OpeningPanels();
 
-            Assert.AreEqual(WallPanelSet.TallHeaderMetres, panels.Header(1f).HeightMetres);
-            Assert.Throws<System.InvalidOperationException>(() => panels.Header(0.5f));
+            Assert.AreEqual(OpeningPanels.TallHeaderMetres, panels.Header(false, 1f).HeightMetres);
+            Assert.AreEqual(OpeningPanels.ShortHeaderMetres, panels.Header(true, 0.5f).HeightMetres);
+            Assert.Throws<System.InvalidOperationException>(() => panels.Header(false, 0.5f));
+        }
+
+        [TestCase(1)]
+        [TestCase(3)]
+        [TestCase(5)]
+        [TestCase(8)]
+        public void WallModelsFillAnInnerWallAtTheirTrueLength(int cells)
+        {
+            (GameObject wall, _) = DressedWall(0, isOutside: false, cells);
+            List<Bounds> parts = wall.transform.Cast<Transform>().Select(part => part.GetComponentInChildren<Renderer>().bounds).ToList();
+
+            Assert.AreEqual(WallModules.Fill(cells).Count, parts.Count);
+            Assert.That(parts.Sum(part => part.size.x), Is.EqualTo(cells * CellMetres).Within(0.1f));
+        }
+
+        [Test]
+        public void EachSideOfAnInnerWallGetsItsRoomsPaint()
+        {
+            (GameObject wall, _) = DressedWall(0, isOutside: false);
+
+            string[] slots = wall.GetComponentsInChildren<Renderer>().SelectMany(renderer => renderer.sharedMaterials).Select(material => material.name).ToArray();
+
+            Assert.AreEqual(2, slots.Count(slot => slot == $"{RoomPaints.FrontSlot} (room)" || slot == $"{RoomPaints.BackSlot} (room)"));
+            CollectionAssert.DoesNotContain(slots, RoomPaints.FrontSlot);
+            CollectionAssert.DoesNotContain(slots, RoomPaints.BackSlot);
         }
 
         [Test]
@@ -155,15 +198,74 @@ namespace Stilargo.Tests.EditMode.Interiors
             Assert.Throws<System.InvalidOperationException>(() => _shell.FitWindow(_root.transform, upper, (Facing.North, 0)));
         }
 
-        private GameObject DressedWall(int floor, float height, bool isOutside)
+        // Blender's axes flip on import, so only the real models show whether the loss lands on the corner or 2 m away.
+        [TestCase(Facing.North, 0, 5, WallAxis.AlongX)]
+        [TestCase(Facing.West, 0, 1, WallAxis.AlongY)]
+        [TestCase(Facing.South, 1, 0, WallAxis.AlongX)]
+        [TestCase(Facing.East, 5, 0, WallAxis.AlongY)]
+        public void BrokenHouseCornerShowsItsBrickAtTheCorner(Facing outward, int x, int y, WallAxis axis)
         {
+            const int cells = 4;
+            var footprint = new GridRect(new GridPosition(0, 0), 5, 5);
+            var floor = new FloorLayout(0, footprint, new[] { new LayoutRoom(footprint, new RoomKind("Hall", "Hall")) });
+            var piece = new WallPiece(new WallLine(new GridPosition(x, y), cells, axis), WallPieceKind.Solid).Exterior(outward);
+            bool isAlongX = axis == WallAxis.AlongX;
             GameObject wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
             wall.transform.SetParent(_root.transform);
-            wall.transform.position = Vector3.up * (height * 0.5f);
-            wall.transform.localScale = new Vector3(2f, height, 0.2f);
-            CutawayWall cutaway = isOutside ? new CutawayWall(wall, floor, Facing.North) : null;
-            _shell.DressWall(wall, Facing.North, (floor, 0f, cutaway));
-            return wall;
+            wall.transform.localScale = isAlongX ? new Vector3(cells * CellMetres, WallHeight, 0.2f) : new Vector3(0.2f, WallHeight, cells * CellMetres);
+
+            _shell.DressWall(new WallStretch(wall, piece, floor).From(0f), new RoomPaints(RoomDressingSettings.Bare));
+
+            // The corner is north-west for the north and west walls and south-east for the others.
+            Vector3 towardsCorner = isAlongX ? Vector3.right : Vector3.back;
+            towardsCorner *= outward == Facing.North || outward == Facing.West ? -1f : 1f;
+            Vector3 outside = StartHouseFrame.DirectionOf(outward);
+            GameObject model = wall.transform.GetChild(0).gameObject;
+            Assert.That(PlasterLossMetres(model, towardsCorner * 0.8f, outside), Is.GreaterThan(0.01f), "At the house corner");
+            Assert.That(PlasterLossMetres(model, towardsCorner * -0.8f, outside), Is.LessThan(0.005f), "At the other end");
+        }
+
+        // How deep the wall's surface lies behind whole plaster, seen from outside at half its height: about 2 cm for bare brick.
+        private static float PlasterLossMetres(GameObject wall, Vector3 point, Vector3 outside)
+        {
+            const float plasterMetres = 0.1f;
+            const float awayMetres = 1f;
+            MeshFilter filter = wall.GetComponentInChildren<MeshFilter>();
+            MeshCollider surface = filter.gameObject.AddComponent<MeshCollider>();
+            surface.sharedMesh = filter.sharedMesh;
+            Physics.SyncTransforms();
+            bool isHit = surface.Raycast(new Ray(point + (outside * awayMetres), -outside), out RaycastHit hit, awayMetres);
+            Object.DestroyImmediate(surface);
+            Assert.IsTrue(isHit, $"No wall at {point}.");
+            return plasterMetres - Vector3.Dot(hit.point, outside);
+        }
+
+        // A wall between a room to its south and one to its north, or the north wall of a single room.
+        private (GameObject Wall, IReadOnlyList<GameObject> Bands) DressedWall(int floorIndex, bool isOutside, int cells = 4)
+        {
+            return DressedWall(floorIndex, isOutside, cells, out _);
+        }
+
+        private (GameObject Wall, IReadOnlyList<GameObject> Bands) DressedWall(int floorIndex, bool isOutside, int cells, out CutawayWall cutaway)
+        {
+            const int roomDepth = 5;
+            var kind = new RoomKind("Hall", "Hall");
+            var rooms = new List<LayoutRoom> { new LayoutRoom(new GridRect(new GridPosition(0, 0), cells, roomDepth), kind) };
+            if (!isOutside)
+            {
+                rooms.Add(new LayoutRoom(new GridRect(new GridPosition(0, roomDepth), cells, roomDepth), kind));
+            }
+
+            var floor = new FloorLayout(floorIndex, new GridRect(new GridPosition(0, 0), cells, roomDepth * rooms.Count), rooms);
+            var piece = new WallPiece(new WallLine(new GridPosition(0, roomDepth), cells, WallAxis.AlongX), WallPieceKind.Solid);
+            piece = isOutside ? piece.Exterior(Facing.North) : piece;
+            GameObject wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            wall.transform.SetParent(_root.transform);
+            wall.transform.position = Vector3.up * (WallHeight * 0.5f);
+            wall.transform.localScale = new Vector3(cells * CellMetres, WallHeight, 0.2f);
+            cutaway = isOutside ? new CutawayWall(wall, floorIndex, Facing.North) : null;
+            WallStretch stretch = new WallStretch(wall, piece, floor).From(0f).CutBy(cutaway);
+            return (wall, _shell.DressWall(stretch, new RoomPaints(RoomDressingSettings.Bare)));
         }
 
         private static GameObject FindPart(GameObject wall, string modelName)
@@ -173,14 +275,9 @@ namespace Stilargo.Tests.EditMode.Interiors
         }
 
         [Test]
-        public void CutawayReplacesTallPierWithSeparateBrickCourses()
+        public void CutawayReplacesTheWallWithItsStub()
         {
-            GameObject wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            wall.transform.SetParent(_root.transform);
-            wall.transform.position = Vector3.up;
-            wall.transform.localScale = new Vector3(1.5f, 2f, 0.2f);
-            var cutaway = new CutawayWall(wall, 0, Facing.North);
-            _shell.DressWall(wall, Facing.North, (0, 0f, cutaway));
+            (GameObject wall, _) = DressedWall(0, isOutside: true, 3, out CutawayWall cutaway);
             Renderer[] renderers = wall.GetComponentsInChildren<Renderer>(true);
             GameObject pier = wall.transform.GetChild(0).gameObject;
             GameObject cut = wall.transform.GetChild(wall.transform.childCount - 1).gameObject;
@@ -198,7 +295,7 @@ namespace Stilargo.Tests.EditMode.Interiors
             cutaway.Restore();
             Assert.IsTrue(pier.activeSelf);
             Assert.IsFalse(cut.activeSelf);
-            Assert.AreEqual(2f, wall.transform.localScale.y);
+            Assert.That(wall.transform.localScale.y, Is.EqualTo(WallHeight).Within(0.001f));
             Assert.IsTrue(renderers.All(renderer => renderer.enabled));
         }
     }

@@ -59,6 +59,16 @@ namespace Stilargo.Tests.EditMode.Rendering
         }
 
         [Test]
+        public void TourFile_ReadsTheGraphicsPreset()
+        {
+            var pinned = JsonUtility.FromJson<PhotoTourConfig>("{ \"graphicsPresetName\": \"Ultra\", \"poses\": [ { \"name\": \"a\" } ] }");
+            var unpinned = JsonUtility.FromJson<PhotoTourConfig>("{ \"poses\": [ { \"name\": \"a\" } ] }");
+
+            Assert.AreEqual("Ultra", pinned.ToSettings("Shots").WithHudHidden(true).GraphicsPresetName);
+            Assert.IsNull(unpinned.ToSettings("Shots").GraphicsPresetName);
+        }
+
+        [Test]
         public void DuplicatePoseNames_AreRejected()
         {
             Assert.Throws<ArgumentException>(() => new PhotoTourSettings("Shots", 5f, 1f, new[] { Pose("a"), Pose("A") }));
@@ -121,6 +131,25 @@ namespace Stilargo.Tests.EditMode.Rendering
             Assert.AreEqual(8, settings.ShowcaseCopies.AroundBuildingIndex);
             Assert.AreEqual("ashenOvercast", settings.LightingPresetName);
             Assert.IsTrue(settings.IsHudHidden);
+        }
+
+        [TestCase("closed", StartHouseView.Closed)]
+        [TestCase("ground", StartHouseView.Ground)]
+        [TestCase("Upper", StartHouseView.Upper)]
+        [TestCase("asPlayed", StartHouseView.AsPlayed)]
+        public void TourFile_ReadsHowTheStartHouseIsShown(string written, StartHouseView expected)
+        {
+            var config = JsonUtility.FromJson<PhotoTourConfig>($"{{ \"startHouseView\": \"{written}\", \"poses\": [ {{ \"name\": \"a\" }} ] }}");
+
+            Assert.AreEqual(expected, config.ToSettings("Shots").WithHudHidden(true).StartHouseView);
+        }
+
+        [Test]
+        public void TourFile_UnknownStartHouseView_Fails()
+        {
+            var config = JsonUtility.FromJson<PhotoTourConfig>("{ \"startHouseView\": \"attic\", \"poses\": [ { \"name\": \"a\" } ] }");
+
+            Assert.Throws<InvalidOperationException>(() => config.ToSettings("Shots"));
         }
 
         [Test]

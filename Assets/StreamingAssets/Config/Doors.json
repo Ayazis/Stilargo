@@ -5,11 +5,15 @@
     "barricadesCanBreak": false,
     "mutantBashDamagePerSecond": 12,
     "mutantBashReachMetres": 1.6,
+    "mutantBashDelaySeconds": 1.5,
     "bashNoiseMetres": 20,
     "bashNoiseIntervalSeconds": 1.5,
     "useReachMetres": 1.5,
+    "closeReachMetres": 2.5,
     "doorNoiseMetres": 3,
     "swingSeconds": 0.6,
+    "slamSwingSeconds": 0.2,
+    "slamNoiseMetres": 8,
     "entranceCloseDelaySeconds": 1.5,
     "buttonRangeMetres": 8,
     "planksPerBarricade": 2,
@@ -26,5 +30,9 @@
     "peekStandOffMetres": 0.7,
     "peekCameraHeightMetres": 8,
     "peekCameraPitchDegrees": 75,
-    "peekCameraMoveSeconds": 0.7
+    "peekCameraMoveSeconds": 0.7,
+    "peekCameraSlideMetres": 1.5,
+    "peekCameraMinPitchDegrees": 55,
+    "peekCameraMaxPitchDegrees": 85,
+    "peekCameraTiltDegreesPerSecond": 40
 }

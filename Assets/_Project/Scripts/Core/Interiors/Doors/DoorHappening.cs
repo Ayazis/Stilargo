@@ -5,6 +5,7 @@ namespace Stilargo.Core.Interiors.Doors
     {
         Opened,
         Closed,
+        Slammed,
         Barricaded,
         BarricadeTornDown,
         BarricadeBattered,

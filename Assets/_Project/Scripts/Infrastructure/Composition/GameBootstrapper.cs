@@ -34,12 +34,26 @@ namespace Stilargo.Infrastructure.Composition
             var cameraControls = new CameraControlChoice();
             _playerInput = new InputSystemPlayerInput(cameraControls);
             GameContext context = new GameContext(_playerInput, config, cameraControls)
-                .WithGraphics(new GraphicsOptions(config.GraphicsPresets, GraphicsHardware.Detect(), new GraphicsChoicesFile()));
+                .WithGraphics(CreateGraphicsOptions(config));
 
             foreach (Installer installer in _installers)
             {
                 installer.Install(context);
             }
+        }
+
+        // A photo tour can pin a graphics preset, so its frame times don't depend on what the player picked.
+        private static GraphicsOptions CreateGraphicsOptions(GameConfig config)
+        {
+            GraphicsCapabilities capabilities = GraphicsHardware.Detect();
+            string pinnedPreset = config.PhotoTour.GraphicsPresetName;
+            if (pinnedPreset == null)
+            {
+                return new GraphicsOptions(config.GraphicsPresets, capabilities, new GraphicsChoicesFile());
+            }
+
+            GraphicsChoices choices = GraphicsChoices.FromPreset(config.GraphicsPresets.Find(pinnedPreset), capabilities.StartingDisplay);
+            return new GraphicsOptions(config.GraphicsPresets, capabilities, new PinnedGraphicsChoices(choices));
         }
 
         private void OnEnable()

@@ -5,6 +5,7 @@ using Stilargo.Gameplay.City;
 using Stilargo.Core.Capture;
 using Stilargo.Gameplay.Units;
 using Stilargo.Core.City;
+using Stilargo.Core.Interiors.Dressing;
 using Stilargo.Core.Interiors.Layout;
 using Stilargo.Gameplay.Composition;
 using Stilargo.Gameplay.Interiors;
@@ -65,10 +66,12 @@ namespace Stilargo.Editor.Interiors
             var surface = new GameObject("NavMeshCheck").AddComponent<NavMeshSurface>();
             surface.collectObjects = CollectObjects.Children;
             CitySpawner spawner = ShippedCitySpawner();
-            new StartHouseBuilder(config.StartHouseLook, new StartHouseMaterials(config.StartHouseLook))
+            StartHouseParts parts = new StartHouseBuilder(config.StartHouseLook, new StartHouseMaterials(config.StartHouseLook))
                 .WithFurniture(spawner.Furniture)
                 .WithShell(spawner.StartHouseShell)
                 .Build(layout, frame, surface.transform);
+            new RoomDresser(spawner.RoomProps, frame, parts)
+                .Stand(new RoomDressingPlanner(config.RoomDressing, config.StartHouse, config.StartHouseLook).Plan(layout, seed));
             Physics.SyncTransforms();
             surface.BuildNavMesh();
             Vector3 start = frame.CellCentre(layout.StartCells()[0], 0);

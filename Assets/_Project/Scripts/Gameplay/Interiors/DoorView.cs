@@ -84,9 +84,11 @@ namespace Stilargo.Gameplay.Interiors
                 return;
             }
 
-            _openness = Mathf.MoveTowards(_openness, _targetOpenness, Time.deltaTime / _settings.SwingSeconds);
+            _openness = Mathf.MoveTowards(_openness, _targetOpenness, Time.deltaTime / SwingSeconds);
             _look.SetOpen(_openness);
         }
+
+        private float SwingSeconds => _door.WasSlammed ? _settings.SlamSwingSeconds : _settings.SwingSeconds;
 
         private void Show()
         {

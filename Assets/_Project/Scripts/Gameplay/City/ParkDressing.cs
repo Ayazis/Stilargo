@@ -32,12 +32,14 @@ namespace Stilargo.Gameplay.City
 
         private readonly LandmarkMaterials _materials;
         private readonly PropModels _models;
+        private readonly TreePlanter _trees;
         private readonly float _treeSpacingMetres;
 
-        public ParkDressing(LandmarkMaterials materials, PropModels models, VegetationSettings vegetation)
+        public ParkDressing(LandmarkMaterials materials, PropModels models, TreePlanter trees, VegetationSettings vegetation)
         {
             _materials = materials ?? throw new ArgumentNullException(nameof(materials));
             _models = models ?? throw new ArgumentNullException(nameof(models));
+            _trees = trees ?? throw new ArgumentNullException(nameof(trees));
             _treeSpacingMetres = (vegetation ?? throw new ArgumentNullException(nameof(vegetation))).ParkTreeSpacingMetres;
         }
 
@@ -79,7 +81,7 @@ namespace Stilargo.Gameplay.City
                 }
 
                 PropKind tree = index % PineEvery == PineEvery - 1 ? PropKind.UmbrellaPine : PropKind.PlaneTree;
-                props.Model(_models[tree], spot, PropScatter.AnyHeading(random));
+                _trees.Plant(props, tree, spot);
                 index++;
             }
         }

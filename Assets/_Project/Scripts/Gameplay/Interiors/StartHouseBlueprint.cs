@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using Stilargo.Core.City;
+using Stilargo.Core.Interiors.Dressing;
 using Stilargo.Core.Interiors.Layout;
 
 namespace Stilargo.Gameplay.Interiors
@@ -19,6 +21,18 @@ namespace Stilargo.Gameplay.Interiors
         public StartHouseSettings Settings { get; }
 
         public StartHouseLook Look { get; }
+
+        public RoomDressingSettings Dressing { get; private set; } = RoomDressingSettings.Bare;
+
+        /// <summary>The props standing in the rooms.</summary>
+        public IReadOnlyList<DressingPiece> Props { get; private set; } = Array.Empty<DressingPiece>();
+
+        public StartHouseBlueprint WithDressing(RoomDressingSettings dressing, IReadOnlyList<DressingPiece> props)
+        {
+            Dressing = dressing ?? throw new ArgumentNullException(nameof(dressing));
+            Props = props ?? throw new ArgumentNullException(nameof(props));
+            return this;
+        }
 
         /// <summary>A placement that fits the house plus its open margin, in city cells of <paramref name="cityCellMetres"/>.</summary>
         public StartHousePlacement Placement(float cityCellMetres)

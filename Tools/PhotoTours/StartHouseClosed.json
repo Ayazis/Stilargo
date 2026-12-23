@@ -1,0 +1,16 @@
+{
+    "warmupSeconds": 25,
+    "settleSeconds": 2.5,
+    "isFogLifted": true,
+    "isHudHidden": true,
+    "lightingPresetName": "ashenOvercast",
+    "startHouseView": "closed",
+    "poses": [
+        { "name": "se", "focusEastMetres": 19, "focusNorthMetres": 189, "heightMetres": 22, "pitchDegrees": 43, "yawDegrees": -54 },
+        { "name": "east", "focusEastMetres": 22, "focusNorthMetres": 188.6, "heightMetres": 17, "pitchDegrees": 49, "yawDegrees": -90 },
+        { "name": "west", "focusEastMetres": 19, "focusNorthMetres": 189, "heightMetres": 15, "pitchDegrees": 40, "yawDegrees": 90 },
+        { "name": "south_near", "focusEastMetres": 24.5, "focusNorthMetres": 182, "heightMetres": 7, "pitchDegrees": 40, "yawDegrees": 0 },
+        { "name": "north_near", "focusEastMetres": 18, "focusNorthMetres": 196, "heightMetres": 7, "pitchDegrees": 40, "yawDegrees": 180 },
+        { "name": "rts_45", "focusEastMetres": 19, "focusNorthMetres": 189, "heightMetres": 45, "pitchDegrees": 60, "yawDegrees": 20 }
+    ]
+}

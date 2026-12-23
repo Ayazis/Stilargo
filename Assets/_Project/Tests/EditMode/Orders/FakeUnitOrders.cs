@@ -14,7 +14,9 @@ namespace Stilargo.Tests.EditMode.Orders
             remove { }
         }
 
-        public bool IsIdle => MoveTargets.Count == 0 && QueuedTargets.Count == 0;
+        private bool _hasArrived;
+
+        public bool IsIdle => _hasArrived || MoveTargets.Count == 0 && QueuedTargets.Count == 0;
 
         public List<Vector3> MoveTargets { get; } = new List<Vector3>();
 
@@ -26,6 +28,12 @@ namespace Stilargo.Tests.EditMode.Orders
 
         public int OrdersGiven => MoveTargets.Count + QueuedTargets.Count + StopCount;
 
+        /// <summary>The walk ended: idle again, without a new order.</summary>
+        public void Arrive()
+        {
+            _hasArrived = true;
+        }
+
         public void Jog()
         {
             IsJogging = true;
@@ -33,11 +41,13 @@ namespace Stilargo.Tests.EditMode.Orders
 
         public void MoveTo(Vector3 destination)
         {
+            _hasArrived = false;
             MoveTargets.Add(destination);
         }
 
         public void QueueMoveTo(Vector3 destination)
         {
+            _hasArrived = false;
             QueuedTargets.Add(destination);
         }
 

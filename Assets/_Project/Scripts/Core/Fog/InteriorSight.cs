@@ -1,7 +1,9 @@
 using System;
+using System.Linq;
 using System.Numerics;
 using Stilargo.Core.City;
 using Stilargo.Core.Interiors.Layout;
+using Stilargo.Core.Sound;
 
 namespace Stilargo.Core.Fog
 {
@@ -9,6 +11,7 @@ namespace Stilargo.Core.Fog
     public sealed class InteriorSight
     {
         private readonly StartHouseSettings _settings;
+        private readonly StoreyWalls[] _soundWalls;
         private IDoorways _doorways = new OpenDoorways();
 
         public InteriorSight(InteriorLayout layout, StartHouseSettings settings, WorldPoint origin)
@@ -16,9 +19,10 @@ namespace Stilargo.Core.Fog
             Layout = layout ?? throw new ArgumentNullException(nameof(layout));
             _settings = settings ?? throw new ArgumentNullException(nameof(settings));
             Origin = origin;
+            _soundWalls = layout.Floors.Select(floor => new StoreyWalls(floor.Walls)).ToArray();
         }
 
-        /// <summary>Shut doors block sight like walls. Mutant hearing traces the same line, so they muffle noise too.</summary>
+        /// <summary>Shut doors block sight like walls, and muffle sound.</summary>
         public InteriorSight WithDoors(IDoorways doorways)
         {
             _doorways = doorways ?? throw new ArgumentNullException(nameof(doorways));
@@ -28,6 +32,7 @@ namespace Stilargo.Core.Fog
         public WorldPoint Origin { get; }
         public InteriorLayout Layout { get; }
         public float CellSize => _settings.CellMetres;
+        public float StoreyHeight => _settings.StoreyHeightMetres;
         public float Width => Layout.WidthCells * CellSize;
         public float Depth => Layout.DepthCells * CellSize;
 
@@ -68,18 +73,20 @@ namespace Stilargo.Core.Fog
         }
 
         /// <summary>
-        /// Whether ordinary noise gets from one point to the other. On one storey that is the sight line. Between two
-        /// storeys the noise has to clear the walls and shut doors of both, so it passes only through open doors.
+        /// What a sound meets between two points on the storey of the one that is inside: walls stop it, shut doors and
+        /// windows muffle it. It passes over furniture.
         /// </summary>
-        public bool IsAudible(WorldPoint from, WorldPoint to)
+        public SoundBarrier SoundBarrierBetween(WorldPoint from, WorldPoint to)
         {
-            if (!Contains(from) || !Contains(to) || FloorAt(from) == FloorAt(to))
-            {
-                return IsClear(from, to);
-            }
+            StoreyWalls walls = _soundWalls[Contains(from) ? FloorAt(from) : FloorAt(to)];
+            return walls.Between(Local(from), Local(to), _doorways);
+        }
 
-            return IsClearOn(Layout.Floors[FloorAt(from)], Local(from), Local(to))
-                && IsClearOn(Layout.Floors[FloorAt(to)], Local(from), Local(to));
+        /// <summary>Whether a flight of stairs opens the floor or ceiling at <paramref name="point"/> to the storey next to it.</summary>
+        public bool IsStairwell(WorldPoint point, int otherStorey)
+        {
+            StairFlight stairs = Layout.Floors[Math.Min(FloorAt(point), otherStorey)].StairsUp;
+            return stairs != null && stairs.Area.Contains(CellAt(point));
         }
 
         private Vector2 Local(WorldPoint point)

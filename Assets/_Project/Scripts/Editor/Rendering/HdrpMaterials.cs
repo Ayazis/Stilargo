@@ -15,6 +15,9 @@ namespace Stilargo.Editor.Rendering
         public const string UnlitColorMapProperty = "_UnlitColorMap";
         public const string FogOfWarShaderName = "Stilargo/FogOfWar";
 
+        public const string LeafFlutterShaderName = "Stilargo/HDRP/LeafFlutter";
+
+        private const string MotionVectorsPass = "MotionVectors";
         private const string LitColorProperty = "_BaseColor";
         private const string UnlitColorProperty = "_UnlitColor";
         private const string SmoothnessProperty = "_Smoothness";
@@ -23,6 +26,9 @@ namespace Stilargo.Editor.Rendering
         private const string MaskMapProperty = "_MaskMap";
         private const string UvBaseProperty = "_UVBase";
         private const string TexWorldScaleProperty = "_TexWorldScale";
+        private const string MappingSpaceProperty = "_ObjectSpaceUVMapping";
+        private const float MappingInWorldSpace = 0f;
+        private const float MappingInObjectSpace = 1f;
         private const float UvBaseUv0 = 0f;
         private const float UvBaseTriplanar = 5f;
         private const string HeightMapProperty = "_HeightMap";
@@ -150,8 +156,23 @@ namespace Stilargo.Editor.Rendering
         {
             ApplyTextures(material, textures, metresPerTile);
             material.SetFloat(UvBaseProperty, UvBaseTriplanar);
+            material.SetFloat(MappingSpaceProperty, MappingInWorldSpace);
             material.SetFloat(TexWorldScaleProperty, 1f / metresPerTile);
             material.SetTextureScale(BaseColorMapProperty, Vector2.one);
+            HDMaterial.ValidateMaterial(material);
+        }
+
+        /// <summary>
+        /// Projects the textures in the model's own space, for models without UVs that move: a world projection would
+        /// slide over them.
+        /// </summary>
+        public static void ApplyObjectTriplanarTextures(Material material, SurfaceTextures textures, float metresPerTile)
+        {
+            ApplyTextures(material, textures, metresPerTile);
+            material.SetFloat(UvBaseProperty, UvBaseTriplanar);
+            material.SetFloat(MappingSpaceProperty, MappingInObjectSpace);
+            // HDRP leaves its world scale out in object space, so the texture scale sets the tile size.
+            material.SetTextureScale(BaseColorMapProperty, Vector2.one / metresPerTile);
             HDMaterial.ValidateMaterial(material);
         }
 
@@ -250,6 +271,30 @@ namespace Stilargo.Editor.Rendering
             HDMaterial.SetDiffusionProfile(material, RequireFoliageProfile());
             material.SetFloat(ThicknessProperty, LeafThickness);
             HDMaterial.ValidateMaterial(material);
+        }
+
+        /// <summary>
+        /// Swaps a finished leaf-card material to <see cref="LeafFlutterShaderName"/>, HDRP/Lit with leaves that move in the
+        /// wind. Do this last: HDRP only validates materials on its own shaders, and the settings carry over.
+        /// </summary>
+        public static void MakeFluttering(Material leafCards)
+        {
+            SwapShader(leafCards, LeafFlutterShaderName);
+            leafCards.SetShaderPassEnabled(MotionVectorsPass, true);
+        }
+
+        /// <summary>Puts a fluttering material back on HDRP/Lit, so its settings can be changed and validated again.</summary>
+        public static void MakeStill(Material leafCards)
+        {
+            SwapShader(leafCards, LitShaderName);
+        }
+
+        // Unity may reset the render queue to the new shader's own.
+        private static void SwapShader(Material material, string shaderName)
+        {
+            int renderQueue = material.renderQueue;
+            material.shader = RequireShader(shaderName);
+            material.renderQueue = renderQueue;
         }
 
         private static DiffusionProfileSettings RequireFoliageProfile()

@@ -2,14 +2,17 @@ using System;
 
 namespace Stilargo.Core.Rendering
 {
-    /// <summary>How trees, shrubs and reeds sway, loaded from <c>Wind.json</c>.</summary>
+    /// <summary>How trees, shrubs and reeds sway and leaves flutter, loaded from <c>Wind.json</c>.</summary>
     public sealed class WindSettings
     {
         public const float DefaultSwayDegrees = 0.8f;
         public const float DefaultPeriodSeconds = 3.5f;
         public const float DefaultGustShare = 0.5f;
         public const float DefaultGustPeriodSeconds = 11f;
+        public const float DefaultLeafFlutterCentimetres = 4f;
+        public const float DefaultLeafFlutterPeriodSeconds = 0.9f;
         private const float MaxSwayDegrees = 10f;
+        private const float MaxLeafFlutterCentimetres = 50f;
         private const float MaxShare = 1f;
 
         public bool IsEnabled { get; private set; } = true;
@@ -24,6 +27,12 @@ namespace Stilargo.Core.Rendering
         public float GustShare { get; private set; } = DefaultGustShare;
 
         public float GustPeriodSeconds { get; private set; } = DefaultGustPeriodSeconds;
+
+        /// <summary>How far the tip of a leafy twig moves from rest, in centimetres; 0 keeps the leaves still.</summary>
+        public float LeafFlutterCentimetres { get; private set; } = DefaultLeafFlutterCentimetres;
+
+        /// <summary>Time of one flutter of a twig.</summary>
+        public float LeafFlutterPeriodSeconds { get; private set; } = DefaultLeafFlutterPeriodSeconds;
 
         public WindSettings Disabled()
         {
@@ -52,6 +61,18 @@ namespace Stilargo.Core.Rendering
 
             GustShare = share;
             GustPeriodSeconds = RequirePositive(periodSeconds, nameof(periodSeconds));
+            return this;
+        }
+
+        public WindSettings WithLeafFlutter(float centimetres, float periodSeconds)
+        {
+            if (!(centimetres >= 0f) || centimetres > MaxLeafFlutterCentimetres)
+            {
+                throw new ArgumentOutOfRangeException(nameof(centimetres), centimetres, $"Must be between 0 and {MaxLeafFlutterCentimetres}.");
+            }
+
+            LeafFlutterCentimetres = centimetres;
+            LeafFlutterPeriodSeconds = RequirePositive(periodSeconds, nameof(periodSeconds));
             return this;
         }
 

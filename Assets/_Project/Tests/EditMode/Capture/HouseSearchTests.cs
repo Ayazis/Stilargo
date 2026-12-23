@@ -366,6 +366,26 @@ namespace Stilargo.Tests.EditMode.Capture
         }
 
         [Test]
+        public void FindsAndTheKnifeNoticeWaitForTheDrawerToOpen()
+        {
+            _combat.Carry(new SurvivorGear(new GearSettings()));
+            _house.WithSupplies().RevealingAfter(new OpeningTiming(new StartHouseSettings()));
+            var notice = new KnifeFoundNotice(_house);
+            var reports = 0;
+            _house.ItemsFound += _ => reports++;
+            float openSeconds = new OpeningTiming(new StartHouseSettings()).RevealSeconds(OpeningKind.Drawer);
+
+            Open(_drawer);
+            _house.Tick(openSeconds / 2f);
+            Assert.IsFalse(notice.IsOpen);
+            Assert.AreEqual(0, reports);
+
+            _house.Tick(openSeconds);
+            Assert.IsTrue(notice.IsOpen);
+            Assert.AreEqual(1, reports);
+        }
+
+        [Test]
         public void WithNoRifleChanceNoContainerHoldsARifle()
         {
             var settings = new StartHouseSettings();

@@ -1,3 +1,4 @@
+using Stilargo.Core.City;
 using UnityEngine;
 
 namespace Stilargo.Gameplay.City
@@ -12,8 +13,14 @@ namespace Stilargo.Gameplay.City
 
         public static GameObject Lay(PropFactory props, PlotFrame frame, float height, Material material)
         {
-            var size = new Vector3(frame.Width, height, frame.Depth);
-            return PropFactory.IgnoredByNavigation(props.Box(frame.GroundCentre + (Vector3.up * (height * Half)), size, material));
+            var ground = new GroundRect(frame.West, frame.South, frame.West + frame.Width, frame.South + frame.Depth);
+            return Lay(props, ground, height, material);
+        }
+
+        public static GameObject Lay(PropFactory props, GroundRect ground, float height, Material material)
+        {
+            var centre = new Vector3(ground.CentreX, height * Half, ground.CentreZ);
+            return PropFactory.IgnoredByNavigation(props.Box(centre, new Vector3(ground.Width, height, ground.Depth), material));
         }
     }
 }

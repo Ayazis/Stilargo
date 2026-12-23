@@ -1,0 +1,45 @@
+{
+    "passageMetres": 1.5,
+    "litterPerWallMetre": 0.45,
+    "plainPaintColor": "#9A978C",
+    "windowGlowNits": 4000,
+    "windowGlowRangeMetres": 4,
+    "windowGlowTemperatureKelvin": 7000,
+    "props": [
+        { "id": "Television", "widthMetres": 0.6, "depthMetres": 0.47, "heightMetres": 0.46, "place": "Wall", "isSolid": true },
+        { "id": "Armchair", "widthMetres": 0.7, "depthMetres": 0.75, "heightMetres": 0.85, "place": "Wall", "isSolid": true },
+        { "id": "Stove", "widthMetres": 0.55, "depthMetres": 0.5, "heightMetres": 2.4, "place": "Wall", "isSolid": true },
+        { "id": "KitchenCounter", "widthMetres": 1.5, "depthMetres": 0.55, "heightMetres": 1.05, "place": "Wall", "isSolid": true },
+        { "id": "Cooker", "widthMetres": 0.5, "depthMetres": 0.65, "heightMetres": 0.86, "place": "Wall", "isSolid": true },
+        { "id": "Fridge", "widthMetres": 0.6, "depthMetres": 0.62, "heightMetres": 1.55, "place": "Wall", "isSolid": true },
+        { "id": "TableSet", "widthMetres": 1.4, "depthMetres": 1.3, "heightMetres": 0.96, "place": "Wall", "isSolid": true },
+        { "id": "ChairFallen", "widthMetres": 0.95, "depthMetres": 0.5, "heightMetres": 0.45, "place": "Wall", "isSolid": true },
+        { "id": "BedSingle", "widthMetres": 0.9, "depthMetres": 2.0, "heightMetres": 1.0, "place": "Wall", "isSolid": true },
+        { "id": "BedDouble", "widthMetres": 1.4, "depthMetres": 2.0, "heightMetres": 1.0, "place": "Wall", "isSolid": true },
+        { "id": "BedsideTable", "widthMetres": 0.45, "depthMetres": 0.4, "heightMetres": 0.55, "place": "Wall", "isSolid": true },
+        { "id": "Radiator", "widthMetres": 1.0, "depthMetres": 0.15, "heightMetres": 0.65, "place": "UnderWindow" },
+        { "id": "LitterPlasterA", "widthMetres": 1.2, "depthMetres": 0.4, "heightMetres": 0.2, "place": "Wall" },
+        { "id": "LitterPlasterB", "widthMetres": 1.2, "depthMetres": 0.4, "heightMetres": 0.2, "place": "Wall" },
+        { "id": "LitterBrickA", "widthMetres": 1.2, "depthMetres": 0.4, "heightMetres": 0.2, "place": "Wall" },
+        { "id": "LitterBrickB", "widthMetres": 1.2, "depthMetres": 0.4, "heightMetres": 0.2, "place": "Wall" },
+        { "id": "LitterLeavesA", "widthMetres": 1.2, "depthMetres": 0.4, "heightMetres": 0.1, "place": "Wall" },
+        { "id": "LitterLeavesB", "widthMetres": 1.2, "depthMetres": 0.4, "heightMetres": 0.1, "place": "Wall" },
+        { "id": "LitterLeavesC", "widthMetres": 1.2, "depthMetres": 0.4, "heightMetres": 0.1, "place": "Wall" },
+        { "id": "LitterLeavesCorner", "widthMetres": 0.5, "depthMetres": 0.4, "heightMetres": 0.15, "place": "Corner" },
+        { "id": "StainDampA", "widthMetres": 2.0, "depthMetres": 0.5, "heightMetres": 0.9, "place": "Wall", "isStain": true },
+        { "id": "StainDampB", "widthMetres": 2.0, "depthMetres": 0.5, "heightMetres": 0.9, "place": "Wall", "isStain": true },
+        { "id": "StainCorner", "widthMetres": 0.5, "depthMetres": 0.5, "heightMetres": 0.1, "place": "Corner", "isStain": true }
+    ],
+    "litter": [
+        "LitterPlasterA", "LitterPlasterB", "LitterBrickA", "LitterBrickB",
+        "LitterLeavesA", "LitterLeavesB", "LitterLeavesC", "LitterLeavesCorner", "LitterLeavesCorner",
+        "StainDampA", "StainDampB", "StainDampA", "StainDampB"
+    ],
+    "rooms": [
+        { "kind": "Hall", "paintColor": "#A8997A", "props": ["ChairFallen", "Radiator", "StainCorner", "StainCorner", "StainCorner", "StainCorner"] },
+        { "kind": "Stairwell", "paintColor": "#A8997A", "props": ["Radiator", "ChairFallen", "StainCorner", "StainCorner", "StainCorner", "StainCorner"] },
+        { "kind": "LivingRoom", "paintColor": "#8B9583", "props": ["Stove", "Television", "Armchair", "TableSet", "Radiator", "Radiator", "StainCorner", "StainCorner", "StainCorner", "StainCorner"] },
+        { "kind": "Kitchen", "paintColor": "#B4B0A2", "props": ["KitchenCounter", "Cooker", "Fridge", "TableSet", "Radiator", "StainCorner", "StainCorner", "StainCorner", "StainCorner"] },
+        { "kind": "Bedroom", "paintColor": "#85909A", "props": ["BedDouble", "BedSingle", "BedsideTable", "ChairFallen", "Radiator", "StainCorner", "StainCorner", "StainCorner", "StainCorner"] }
+    ]
+}

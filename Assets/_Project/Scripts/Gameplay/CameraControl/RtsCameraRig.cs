@@ -17,6 +17,7 @@ namespace Stilargo.Gameplay.CameraControl
         private IPlayerInput _input;
         private RtsCameraMotion _motion;
         private CameraOrbit _orbit;
+        private OrbitSettings _orbitSettings;
         private CameraState _state;
         private CameraAngles _angles;
         private CameraHold? _hold;
@@ -64,6 +65,11 @@ namespace Stilargo.Gameplay.CameraControl
             }
         }
 
+        /// <summary>The player's turn and tilt speeds, so that other camera controls feel the same.</summary>
+        public OrbitSettings OrbitSettings => IsConstructed
+            ? _orbitSettings
+            : throw new InvalidOperationException($"{nameof(RtsCameraRig)} must be constructed before its turn speeds can be read.");
+
         /// <summary>How long the camera takes to fly into a held pose and back out of it; 0 jumps.</summary>
         public float HoldMoveSeconds { get; set; }
 
@@ -81,7 +87,8 @@ namespace Stilargo.Gameplay.CameraControl
 
             _input = input;
             _motion = new RtsCameraMotion(settings.ToMotionSettings(limits));
-            _orbit = new CameraOrbit(settings.ToOrbitSettings(limits));
+            _orbitSettings = settings.ToOrbitSettings(limits);
+            _orbit = new CameraOrbit(_orbitSettings);
             _angles = _orbit.Constrain(new CameraAngles(transform.eulerAngles.y, settings.PitchDegrees));
 
             // Start from wherever the camera was placed in the scene, pulled inside the map.

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Stilargo.Core.Interiors.Doors;
 using Stilargo.Core.Interiors.Layout;
 using UnityEngine;
+using UnityEngine.Rendering.HighDefinition;
 
 namespace Stilargo.Gameplay.Interiors
 {
@@ -15,6 +16,7 @@ namespace Stilargo.Gameplay.Interiors
     {
         private readonly List<GameObject>[] _levels;
         private readonly List<ICutawayPart> _outerWalls = new List<ICutawayPart>();
+        private readonly List<(int Floor, Light Light)> _lights = new List<(int, Light)>();
 
         public StartHouseParts(int floorCount, Transform root)
         {
@@ -82,9 +84,21 @@ namespace Stilargo.Gameplay.Interiors
             _outerWalls.Add(wall ?? throw new ArgumentNullException(nameof(wall)));
         }
 
-        /// <summary>Shows levels up to <paramref name="highestShown"/> and hides the rest (renderers and colliders, so clicks reach the floor below).</summary>
+        /// <summary>A light that only shines while its floor is the viewed one; it casts no shadows, so it would shine through floors.</summary>
+        public void AddLight(int floor, Light light)
+        {
+            _lights.Add((floor, light != null ? light : throw new ArgumentNullException(nameof(light))));
+            light.enabled = false;
+        }
+
+        /// <summary>Shows levels up to <paramref name="highestShown"/> and hides the rest (what is drawn, and colliders, so clicks reach the floor below).</summary>
         public void ShowUpTo(int highestShown)
         {
+            foreach ((int floor, Light light) in _lights)
+            {
+                light.enabled = floor == highestShown;
+            }
+
             for (int level = 0; level < _levels.Length; level++)
             {
                 bool isShown = level <= highestShown;
@@ -93,6 +107,11 @@ namespace Stilargo.Gameplay.Interiors
                     foreach (Renderer renderer in part.GetComponentsInChildren<Renderer>(true))
                     {
                         renderer.enabled = isShown;
+                    }
+
+                    foreach (DecalProjector stain in part.GetComponentsInChildren<DecalProjector>(true))
+                    {
+                        stain.enabled = isShown;
                     }
 
                     foreach (Collider collider in part.GetComponentsInChildren<Collider>(true))

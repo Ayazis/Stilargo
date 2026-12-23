@@ -110,6 +110,7 @@ namespace Stilargo.Gameplay.Composition
 
         private void InstallWind(WindSettings settings)
         {
+            LeafFlutter.Apply(settings);
             gameObject.AddComponent<WindSwayView>().Construct(settings, _world.City.SwayingPlants());
         }
 

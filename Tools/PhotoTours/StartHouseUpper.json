@@ -1,0 +1,15 @@
+{
+    "warmupSeconds": 25,
+    "settleSeconds": 2.5,
+    "isFogLifted": true,
+    "isHudHidden": true,
+    "lightingPresetName": "ashenOvercast",
+    "startHouseView": "upper",
+    "poses": [
+        { "name": "bedroom_ne", "focusEastMetres": 25, "focusNorthMetres": 192, "heightMetres": 9, "pitchDegrees": 55, "yawDegrees": 0 },
+        { "name": "bedroom_s", "focusEastMetres": 19, "focusNorthMetres": 185, "heightMetres": 9, "pitchDegrees": 55, "yawDegrees": 0 },
+        { "name": "bedroom_se", "focusEastMetres": 25, "focusNorthMetres": 185, "heightMetres": 9, "pitchDegrees": 55, "yawDegrees": 0 },
+        { "name": "bedroom_sw", "focusEastMetres": 13, "focusNorthMetres": 185, "heightMetres": 9, "pitchDegrees": 55, "yawDegrees": 0 },
+        { "name": "whole_floor", "focusEastMetres": 19, "focusNorthMetres": 189, "heightMetres": 26, "pitchDegrees": 60, "yawDegrees": 20 }
+    ]
+}

@@ -13,6 +13,8 @@ namespace Stilargo.Infrastructure.Config
         // JsonUtility maps field names to JSON keys, so these fields are named like the keys instead of _camelCase.
         [SerializeField] private float parkTreeSpacingMetres = VegetationSettings.DefaultParkTreeSpacingMetres;
         [SerializeField] private float gardenSquareMetresPerTree = VegetationSettings.DefaultGardenSquareMetresPerTree;
+        [SerializeField] private float treeSizeVariation = VegetationSettings.DefaultTreeSizeVariation;
+        [SerializeField] private bool doFieldsCastShadows = VegetationSettings.DefaultDoFieldsCastShadows;
 
         public static VegetationSettings Load()
         {
@@ -25,7 +27,9 @@ namespace Stilargo.Infrastructure.Config
             {
                 return new VegetationSettings()
                     .WithParkTreeSpacing(parkTreeSpacingMetres)
-                    .WithGardenTreeArea(gardenSquareMetresPerTree);
+                    .WithGardenTreeArea(gardenSquareMetresPerTree)
+                    .WithTreeSizeVariation(treeSizeVariation)
+                    .WithFieldShadows(doFieldsCastShadows);
             }
             catch (ArgumentException exception)
             {

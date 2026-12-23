@@ -1,0 +1,41 @@
+{
+    "warmupSeconds": 15,
+    "settleSeconds": 2.5,
+    "isFogLifted": false,
+    "isHudHidden": true,
+    "graphicsPresetName": "High",
+    "poses": [
+        {
+            "name": "low",
+            "focusEastMetres": 26,
+            "focusNorthMetres": 186,
+            "heightMetres": 5,
+            "pitchDegrees": 15,
+            "yawDegrees": 0
+        },
+        {
+            "name": "low_yaw90",
+            "focusEastMetres": 26,
+            "focusNorthMetres": 186,
+            "heightMetres": 5,
+            "pitchDegrees": 20,
+            "yawDegrees": 90
+        },
+        {
+            "name": "middle",
+            "focusEastMetres": 26,
+            "focusNorthMetres": 186,
+            "heightMetres": 14,
+            "pitchDegrees": 40,
+            "yawDegrees": 0
+        },
+        {
+            "name": "normal",
+            "focusEastMetres": 26,
+            "focusNorthMetres": 186,
+            "heightMetres": 26,
+            "pitchDegrees": 60,
+            "yawDegrees": 0
+        }
+    ]
+}

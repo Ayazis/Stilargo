@@ -16,6 +16,7 @@ namespace Stilargo.Infrastructure.Config
 
         // JsonUtility maps field names to JSON keys, so these fields are named like the keys instead of _camelCase.
         [SerializeField] private string defaultPresetName = string.Empty;
+        [SerializeField] private float meshDetailErrorPixels = MeshDetail.DefaultErrorPixels;
         [SerializeField] private List<GraphicsPresetConfig> presets = new List<GraphicsPresetConfig>();
 
         public static GraphicsPresets Load()
@@ -27,7 +28,7 @@ namespace Stilargo.Infrastructure.Config
         {
             try
             {
-                return new GraphicsPresets(presets.ConvertAll(preset => preset.ToPreset()), defaultPresetName);
+                return new GraphicsPresets(presets.ConvertAll(preset => preset.ToPreset()), defaultPresetName, new MeshDetail(meshDetailErrorPixels));
             }
             catch (ArgumentException exception)
             {

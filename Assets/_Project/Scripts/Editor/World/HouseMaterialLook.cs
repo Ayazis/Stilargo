@@ -84,6 +84,12 @@ namespace Stilargo.Editor.World
             return new HouseMaterialLook(tint, ScannedSmoothness, textureSet, metresPerTile);
         }
 
+        /// <summary>A scanned set fixed to the model instead of the world, for models without UVs that move, like swaying trees and swinging doors.</summary>
+        public static HouseMaterialLook ScannedOnModel(Color tint, string textureSet, float metresPerTile)
+        {
+            return new HouseMaterialLook(Scanned(tint, textureSet, metresPerTile), SurfaceMapping.ProjectedOnModel, 0f);
+        }
+
         /// <summary>
         /// A scanned set mapped through the mesh's UVs (in metres) with parallax depth, for surfaces whose pattern must
         /// follow the face, like roof tiles running down every slope.
@@ -91,6 +97,12 @@ namespace Stilargo.Editor.World
         public static HouseMaterialLook ScannedRelief(Color tint, string textureSet, float metresPerTile, float parallaxCentimetres)
         {
             return new HouseMaterialLook(Scanned(tint, textureSet, metresPerTile), SurfaceMapping.MetricUvRelief, parallaxCentimetres);
+        }
+
+        /// <summary>A scanned set mapped through the mesh's UVs in metres, for boards whose grain must follow them and parts that move.</summary>
+        public static HouseMaterialLook ScannedMetric(Color tint, string textureSet, float metresPerTile)
+        {
+            return new HouseMaterialLook(Scanned(tint, textureSet, metresPerTile), SurfaceMapping.MetricUv, 0f);
         }
 
         /// <summary>A photo-scanned plant: its own texture set on its own UVs, lit from both sides.</summary>
@@ -112,6 +124,12 @@ namespace Stilargo.Editor.World
         public static HouseMaterialLook LeafCards(Color tint, string textureSet)
         {
             return new HouseMaterialLook(Scanned(tint, textureSet, GenericMetresPerTile), SurfaceMapping.LeafCards, 0f);
+        }
+
+        /// <summary>A tree's leaf-card atlas whose cards carry flutter weights (<see cref="Rendering.TreeCards"/>), so the leaves move in the wind.</summary>
+        public static HouseMaterialLook FlutteringLeafCards(Color tint, string textureSet)
+        {
+            return new HouseMaterialLook(Scanned(tint, textureSet, GenericMetresPerTile), SurfaceMapping.FlutteringLeafCards, 0f);
         }
 
         public Color Color { get; }

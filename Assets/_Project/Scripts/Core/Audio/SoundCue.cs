@@ -43,6 +43,7 @@ namespace Stilargo.Core.Audio
         DoorBash,
         DoorBreak,
         BoardPry,
-        BoardDrop
+        BoardDrop,
+        DoorSlam
     }
 }

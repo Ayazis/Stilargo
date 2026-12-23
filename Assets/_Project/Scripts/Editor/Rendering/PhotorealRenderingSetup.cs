@@ -21,6 +21,7 @@ namespace Stilargo.Editor.Rendering
 
         private const float BloomIntensity = 0f;
         private const float VignetteIntensity = 0.2f;
+        private const float NoMotionBlur = 0f;
 
         // Shadows: the RTS camera sees far, so cascades reach the whole city at a sharp resolution.
         private const int DirectionalShadowResolutionLow = 1024;
@@ -30,7 +31,8 @@ namespace Stilargo.Editor.Rendering
         private const int ShadowCascadeCount = 4;
 
         // Ambient occlusion at building scale: a wide radius gives wall bases and street corners a soft gradient,
-        // a moderate intensity keeps sky-lit shadow sides readable, and the golden sun itself is never occluded.
+        // a moderate intensity keeps sky-lit shadow sides readable, and the golden sun itself is never occluded. Medium
+        // traces at half resolution: that wide radius fills the screen when zoomed into a room, where High took 2-3 ms at 4K.
         private const float AmbientOcclusionIntensity = 0.6f;
         private const float AmbientOcclusionRadiusMeters = 2.5f;
         private const float AmbientOcclusionDirectLightingStrength = 0f;
@@ -41,8 +43,11 @@ namespace Stilargo.Editor.Rendering
 
         // SSGI stays off: from the high RTS camera most bounce sources (sunlit facades facing away from the camera)
         // are not on screen, so it adds little for 2-4 ms at 4K, and at Medium it flickered and crushed alleys to black.
-        // Switching this on uses the stable High tier (128 ray steps, full resolution, two denoiser passes).
+        // MatchLighting switches it on per match. It then uses the stable High tier (128 ray steps, two denoiser passes)
+        // at half resolution: at full resolution it took 20-36 ms of a 4K frame on an RTX 4070, more than everything
+        // else together, and bounced light is too soft for the difference to show.
         private const bool IsScreenSpaceGlobalIlluminationEnabled = false;
+        private const bool IsScreenSpaceGlobalIlluminationFullResolution = false;
 
         // Grading: Neutral tonemapping keeps the warm oranges natural and does not crush the shadows the way the
         // ACES toe does, so contrast and saturation are added back in the grade. Split toning pushes highlights
@@ -270,7 +275,7 @@ namespace Stilargo.Editor.Rendering
             ambientOcclusion.intensity.Override(AmbientOcclusionIntensity);
             ambientOcclusion.radius.Override(AmbientOcclusionRadiusMeters);
             ambientOcclusion.directLightingStrength.Override(AmbientOcclusionDirectLightingStrength);
-            ambientOcclusion.quality.Override((int)ScalableSettingLevelParameter.Level.High);
+            ambientOcclusion.quality.Override((int)ScalableSettingLevelParameter.Level.Medium);
         }
 
         private static void ApplyGlobalIllumination(VolumeProfile profile)
@@ -278,7 +283,7 @@ namespace Stilargo.Editor.Rendering
             GlobalIllumination globalIllumination = GetOrAdd<GlobalIllumination>(profile);
             globalIllumination.enable.Override(IsScreenSpaceGlobalIlluminationEnabled);
             globalIllumination.quality.Override((int)ScalableSettingLevelParameter.Level.High);
-            globalIllumination.fullResolutionSS.Override(true);
+            globalIllumination.fullResolutionSS.Override(IsScreenSpaceGlobalIlluminationFullResolution);
         }
 
         private static void ApplyScreenSpaceEffects(VolumeProfile profile)
@@ -310,6 +315,9 @@ namespace Stilargo.Editor.Rendering
             GetOrAdd<Tonemapping>(profile).mode.Override(TonemappingMode.Neutral);
             GetOrAdd<Bloom>(profile).intensity.Override(BloomIntensity);
             GetOrAdd<Vignette>(profile).intensity.Override(VignetteIntensity);
+
+            // Off: HDRP's default profile blurs the whole town whenever the camera pans, and it costs 0.7 ms at 4K.
+            GetOrAdd<MotionBlur>(profile).intensity.Override(NoMotionBlur);
 
             // Off: from the RTS camera any focal blur reads as a smeared screen when zooming, not as depth.
             GetOrAdd<DepthOfField>(profile).focusMode.Override(DepthOfFieldMode.Off);

@@ -13,7 +13,7 @@ Approved by FL on 2026-12-19, with every recommendation below. Branch `feature/d
 ## Decisions
 
 1. Each 1.5 m doorway gets a double door: two leaves of about 0.72 m, matching the facade kit's double door.
-2. Inside doors are the original four-panel doors, grey with most of the paint gone. The front door is a survivor-made plank door: ledged and braced.
+2. Inside doors are the original four-panel doors, grey with most of the paint gone. The front door is an old plank door, original to the house: ledged and braced (changed by FL on 2026-12-22; it was survivor-made).
 3. A broken door hangs from its top hinge, swung fully open and twisted, with 1–2 loose boards on the floor along the wall, clear of the 1.5 m passage.
 4. A damaged leaf shows below 50 % door health (`Doors.json` `damagedLookBelowHealthShare`). Barricade boards come off one by one as the barricade wears down.
 5. An outside door in a wall the cutaway lowers is scaled down to the stub height with the wall, so the barricade stays visible.

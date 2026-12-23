@@ -1,6 +1,7 @@
 """Builds the canal-town trees (docs/CanalTownArtList.md #20, #24 and #30), concept: park-and-courtyards.png.
 
-- `PlaneTree`: an 11 m London plane with a broad, lumpy crown, for parks and streets.
+- `PlaneTree`: an 11 m London plane of separate bough masses with big lobed leaves, for parks and streets. Its cards
+  (slot PlaneLeafCard, atlas plane_leaf_cards) hold a near and a far set and wind data; see kit/foliage_cards.py.
 - `UmbrellaPine`: a stone pine, a tall leaning bare trunk under a flat, layered canopy.
 - `Willow`: a weeping willow for pond sides, arching limbs hung with curtains of leaves.
 - `FruitTreeA`, `FruitTreeB`, `FruitTreeC`: 3.5 m orchard and garden trees (apple, orange, pear).
@@ -24,6 +25,8 @@ from mathutils import Matrix, Vector
 
 sys.path.append(str(Path(__file__).resolve().parent))
 import canal_kit as kit  # noqa: E402
+import card_atlas  # noqa: E402
+from kit import foliage_cards  # noqa: E402
 
 rng = kit.rng
 
@@ -455,25 +458,208 @@ def finish_tree(parts, skeleton, bark, foliage):
 
 # ---------------------------------------------------------------- plane tree
 
-PLANE_LEAVES = Leafing(size=(0.9, 1.3), clump_cards=6, clump_radius=0.75, sprig_share=0.35, crossed_share=0.2,
-                       light_share=0.4, fill_cards=2)
+# A London plane reads as separate masses of big leaves with sky and limbs between them, so it is not grown into one
+# crown volume like the other trees: each bough mass is placed, gets its own limb and is leafed only on its outside.
+
+@dataclass(frozen=True)
+class BoughRing:
+    count: int
+    reach: float  # metres from the trunk's axis
+    height: float
+    radius: float  # of a bough in the ring
+    turn: float  # degrees round the trunk
+
+
+PLANE_SCAFFOLD_RING = BoughRing(count=5, reach=3.9, height=6.6, radius=1.65, turn=0.0)
+PLANE_UPPER_RING = BoughRing(count=5, reach=2.6, height=8.6, radius=1.55, turn=36.0)
+PLANE_LOWER_RING = BoughRing(count=3, reach=3.0, height=4.9, radius=1.3, turn=40.0)
+PLANE_CREST = BoughRing(count=1, reach=0.3, height=9.7, radius=1.55, turn=0.0)
+PLANE_PLACE_JITTER = 0.3  # metres
+PLANE_SIZE_JITTER = 0.12
+BOUGH_FLATNESS = 0.6  # height of a bough against its width
+BOUGH_SKY_LEAN = 0.5  # tips the bough's normals up, so its underside is not lit as if it faced the ground
+BOUGH_NORMAL_SHARE = 0.72
+
+PLANE_TRUNK_TOP = (0.15, 0.1, 5.8)
+PLANE_TRUNK_RADIUS = 0.36
+SCAFFOLD_FORKS = (0.56, 0.62, 0.68, 0.74, 0.8)  # where on the trunk the scaffold limbs leave it
+UPPER_FORK = 0.42  # where on a scaffold limb the upper bough's limb leaves it
+LOWER_FORK = 0.28
+LIMB_RADIUS = 0.17
+LIMB_TIP_RADIUS = 0.055
+LIMB_SEGMENT = 0.65
+LIMB_RISE = 0.9  # metres a limb arches above the straight line to its bough
+LIMB_CROOK = 0.07  # metres of random bend; more shows as sharp kinks up close
+TWIG_CROOK = 0.05
+
+BOUGH_SPOKES = 9  # branches from a bough's limb to its outside
+SPOKE_REACH = 0.72  # depth in the bough where they end; the cards reach the rest of the way
+SPOKE_LOWEST = -0.3  # z of the lowest spoke's direction; none hang straight down
+SPOKE_RADIUS = 0.035
+SPOKE_FORKS = (0.7, 1.0)  # stretch of the limb they leave it from, so they don't all meet in one hub
+TWIGS_PER_SPOKE = 2
+TWIG_FORK = 0.55
+TWIG_SPREAD = 0.75  # how far a twig's end wanders from its spoke's direction
+TWIG_RADIUS = 0.016
+CARDS_PER_TIP = 4
+CARD_STEM_SPAN = (0.6, 1.0)  # stretch of the outer branch the cards grow from
+NEAR_CARD_HEIGHT = (0.98, 1.2)  # metres; the atlas's leaf blades come out about a fifth of this
+NEAR_CARD_BEND = 0.16
+NEAR_ROWS = (0.0, 0.34, 0.7, 1.0)
+FAR_ROWS = (0.0, 0.5, 1.0)
+TURNED_TWIG = 3  # the twig cell with most yellowed leaves
+TURNED_TWIG_SHARE = 0.18
+FAR_CROWN_CARDS = 2
+FAR_RIM_CARDS = 6
+FAR_SIDE_CARDS = 4
+FAR_BEND = 0.28
+PLANE_ATLAS = "plane_leaf_cards"
+PLANE_CARD_MATERIAL = "PlaneLeafCard"
+
+
+@dataclass
+class Bough:
+    volume: foliage_cards.BoughVolume
+    radius: float
+    limb: Branch = None
+
+
+def place_boughs(ring):
+    boughs = []
+    for k in range(ring.count):
+        azimuth = math.radians(ring.turn) + 2 * math.pi * k / ring.count
+        centre = Vector((math.cos(azimuth) * ring.reach, math.sin(azimuth) * ring.reach, ring.height))
+        centre += random_direction() * PLANE_PLACE_JITTER
+        radius = ring.radius * rng.uniform(1 - PLANE_SIZE_JITTER, 1 + PLANE_SIZE_JITTER)
+        radii = (radius, radius, radius * BOUGH_FLATNESS)
+        boughs.append(Bough(foliage_cards.BoughVolume(centre, radii, BOUGH_SKY_LEAN, BOUGH_NORMAL_SHARE), radius))
+    return boughs
+
+
+def arched_branch(start, end, radii, segment, rise, crook=LIMB_CROOK):
+    """A branch from start to end along an arch bent at random by `crook`, tapering from radii[0] to radii[1]."""
+    control = start.lerp(end, 0.5) + UP * rise
+    steps = max(1, math.ceil((end - start).length / segment))
+    points = []
+    for k in range(steps + 1):
+        t = k / steps
+        point = start.lerp(control, t).lerp(control.lerp(end, t), t)
+        if 0 < k < steps:
+            point += random_direction() * crook
+        points.append(point)
+    return Branch(points, [radii[0] + (radii[1] - radii[0]) * k / steps for k in range(steps + 1)], 0)
+
+
+def limb_to(mesh, parent, t, bough, sides):
+    start, radius, _ = parent.at(t)
+    hub = bough.volume.centre - UP * bough.volume.radii.z * 0.35
+    bough.limb = arched_branch(start, hub, (min(radius * 0.8, LIMB_RADIUS), LIMB_TIP_RADIUS), LIMB_SEGMENT, LIMB_RISE)
+    build_tube(mesh, bough.limb, sides, "Bark")
+    return bough.limb
+
+
+def grow_limbs(mesh):
+    """The trunk and one limb into every bough; returns the boughs."""
+    trunk = arched_branch(Vector((0.0, 0.0, -TRUNK_SINK)), Vector(PLANE_TRUNK_TOP),
+                          (PLANE_TRUNK_RADIUS, PLANE_TRUNK_RADIUS * 0.5), 0.3, 0.0,
+                          crook=TWIG_CROOK)
+    build_tube(mesh, trunk, 10, "Bark", has_flare=True)
+    scaffold_boughs = place_boughs(PLANE_SCAFFOLD_RING)
+    upper_boughs = place_boughs(PLANE_UPPER_RING)
+    lower_boughs = place_boughs(PLANE_LOWER_RING)
+    crest = place_boughs(PLANE_CREST)
+    limbs = [limb_to(mesh, trunk, t, bough, 7) for t, bough in zip(SCAFFOLD_FORKS, scaffold_boughs)]
+    for boughs, fork in ((upper_boughs, UPPER_FORK), (lower_boughs, LOWER_FORK)):
+        for bough in boughs:
+            nearest = min(limbs, key=lambda limb: (limb.tip.xy - bough.volume.centre.xy).length)
+            limb_to(mesh, nearest, fork, bough, 6)
+    limb_to(mesh, trunk, 1.0, crest[0], 7)
+    return scaffold_boughs + upper_boughs + lower_boughs + crest
+
+
+def shell_directions(count, lowest):
+    """Directions spread evenly (golden spiral) over a sphere above z = lowest."""
+    turn = rng.uniform(0, 2 * math.pi)
+    for k in range(count):
+        z = lowest + (1 - lowest) * (k + 0.5) / count
+        ring = math.sqrt(max(0.0, 1 - z * z))
+        azimuth = turn + k * GOLDEN_ANGLE
+        yield Vector((math.cos(azimuth) * ring, math.sin(azimuth) * ring, z))
+
+
+def grow_bough(mesh, bough):
+    """Spokes and twigs inside one bough; returns the branches leaves grow on."""
+    volume = bough.volume
+    outer = []
+    for direction in shell_directions(BOUGH_SPOKES, SPOKE_LOWEST):
+        end = volume.surface(direction, SPOKE_REACH * rng.uniform(0.88, 1.08))
+        fork, _, _ = bough.limb.at(rng.uniform(*SPOKE_FORKS))
+        spoke = arched_branch(fork, end, (SPOKE_RADIUS, TWIG_RADIUS), 0.6, 0.25)
+        build_tube(mesh, spoke, 3, "Bark")
+        outer.append(spoke)
+        for _ in range(TWIGS_PER_SPOKE):
+            start, _, _ = spoke.at(TWIG_FORK)
+            wander = direction + random_direction() * TWIG_SPREAD
+            twig = arched_branch(start, volume.surface(wander, SPOKE_REACH), (TWIG_RADIUS, TWIG_RADIUS * 0.5), 2.0, 0.0,
+                                 crook=TWIG_CROOK)
+            build_tube(mesh, twig, 3, "Bark")
+            outer.append(twig)
+    return outer
+
+
+def pick_twig(cells):
+    if rng.random() < TURNED_TWIG_SHARE:
+        return cells[TURNED_TWIG]
+    return rng.choice(cells[:TURNED_TWIG])
+
+
+def leaf_bough(foliage, bough, branches, cells):
+    """Twig cards round the end of every outer branch, pointing out of the bough and drooping a little."""
+    for branch in branches:
+        for _ in range(CARDS_PER_TIP):
+            stem = branch.at(rng.uniform(*CARD_STEM_SPAN))[0]
+            outward = bough.volume(stem)
+            axis = horizontal(outward) * 0.6 + random_direction() * 0.8 - UP * 0.2
+            facing = UP * 0.8 + outward * 0.6 + random_direction() * 0.3
+            foliage.add(foliage_cards.Card(pick_twig(cells), stem, axis, facing, rng.uniform(*NEAR_CARD_HEIGHT),
+                                           NEAR_CARD_BEND, bough.volume, foliage_cards.NEAR))
+
+
+def leaf_bough_far(foliage, bough, cells):
+    """The same mass in a few bough cards: two domed over the top, petals round the rim and upright ones at its sides."""
+    volume, radius, rise = bough.volume, bough.radius, bough.volume.radii.z
+    turn = rng.uniform(0, 2 * math.pi)
+    spoke = lambda angle: Vector((math.cos(angle), math.sin(angle), 0.0))
+    add = lambda stem, axis, facing, height: foliage.add(foliage_cards.Card(
+        rng.choice(cells), stem, axis, facing, height, FAR_BEND, volume, foliage_cards.FAR))
+    for k in range(FAR_CROWN_CARDS):
+        axis = spoke(turn + math.pi * k / FAR_CROWN_CARDS)
+        add(volume.centre - axis * radius + UP * rise * (0.55 + 0.1 * k), axis, UP, radius * 2.05)
+    for k in range(FAR_RIM_CARDS):
+        out = spoke(turn + 2 * math.pi * (k + rng.uniform(-0.2, 0.2)) / FAR_RIM_CARDS)
+        add(volume.centre + UP * rise * rng.uniform(-0.1, 0.45), out - UP * rng.uniform(0.2, 0.6), UP + out * 0.6,
+            radius * 1.45)
+    for k in range(FAR_SIDE_CARDS):
+        side = spoke(turn + 2 * math.pi * (k + 0.5) / FAR_SIDE_CARDS)
+        lean = random_direction() * 0.35 + side * 0.55
+        add(volume.centre + side * radius * 0.3 - UP * rise * 0.8, UP + lean, side + UP * 0.6, rise * 2.3)
+
+
+def plane_card_cells():
+    grid = card_atlas.PLANE_LEAF_GRID
+    alpha = foliage_cards.read_alpha((kit.TEXTURE_ROOT / PLANE_ATLAS / f"{PLANE_ATLAS}_albedo.png").resolve())
+    near = [foliage_cards.CardCell(grid, cell, alpha, NEAR_ROWS) for cell in grid.twig_cells]
+    far = [foliage_cards.CardCell(grid, cell, alpha, FAR_ROWS) for cell in grid.bough_cells]
+    return near, far
 
 
 def build_plane_tree(parts):
-    crown = Crown(centre=(0.0, 0.0, 7.0), radii=(6.0, 5.6, 3.8), lobes=12, lumpiness=0.45)
-    skeleton = Skeleton([
-        Level(sides=10, segment=0.25, tip=0.45, wobble=0.05),
-        Level(sides=8, count=5, span=(0.4, 0.95), spread=(45, 70), length=(0.85, 1.0), thickness=0.7, tip=0.3,
-              segment=0.45, gravity=0.04, wobble=0.15),
-        Level(sides=6, count=7, span=(0.2, 0.95), spread=(35, 65), length=(0.5, 0.65), thickness=0.55, tip=0.3,
-              segment=0.4, gravity=0.1, wobble=0.25, upturn=0.25),
-        Level(sides=4, count=6, span=(0.35, 1.0), spread=(30, 65), length=(0.45, 0.6), thickness=0.6, tip=0.3,
-              segment=0.35, gravity=0.15, wobble=0.35, upturn=0.35),
-    ], crown)
-    skeleton.grow((0.0, 0.0, -TRUNK_SINK), (0.04, 0.02, 1.0), 7.0, 0.36)
-    foliage = Foliage(crown)
-    dress_broadleaf(foliage, skeleton, PLANE_LEAVES)
-    finish_tree(parts, skeleton, "Bark", foliage)
+    near_cells, far_cells = plane_card_cells()
+    foliage = foliage_cards.CardFoliage(kit.Mesh(), PLANE_CARD_MATERIAL, rng)
+    for bough in grow_limbs(parts.roof):
+        leaf_bough(foliage, bough, grow_bough(parts.roof, bough), near_cells)
+        leaf_bough_far(foliage, bough, far_cells)
+    parts.extra.append(foliage.to_object())
 
 
 # ---------------------------------------------------------------- umbrella pine
@@ -659,8 +845,11 @@ def build_shrub(parts):
 
 
 TREE_STAGING = kit.PreviewStaging(ground_material="Grass", gameplay_view=True)
+NEAR_CARD_STAGING = kit.PreviewStaging(ground_material="Grass", gameplay_view=True,
+                                       prepare=lambda tree: foliage_cards.keep_only(tree, PLANE_CARD_MATERIAL,
+                                                                                    foliage_cards.NEAR))
 PIECES = {
-    "PlaneTree": kit.Piece(build_plane_tree, staging=TREE_STAGING),
+    "PlaneTree": kit.Piece(build_plane_tree, staging=NEAR_CARD_STAGING),
     "UmbrellaPine": kit.Piece(build_umbrella_pine, staging=TREE_STAGING),
     "Willow": kit.Piece(build_willow, staging=TREE_STAGING),
     "FruitTreeA": kit.Piece(fruit_tree("Apple", FRUIT_LEAVES, 31), staging=TREE_STAGING),
