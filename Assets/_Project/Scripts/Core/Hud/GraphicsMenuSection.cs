@@ -20,8 +20,17 @@ namespace Stilargo.Core.Hud
 
         public string Title { get; }
 
+        /// <summary>True when the buttons are as wide as their text and fill rows, instead of one below the other.</summary>
+        public bool AreItemsSideBySide { get; private set; }
+
         public IReadOnlyList<GraphicsMenuSlider> Sliders { get; }
 
         public IReadOnlyList<GraphicsMenuItem> Items { get; }
+
+        public GraphicsMenuSection WithItemsSideBySide()
+        {
+            AreItemsSideBySide = true;
+            return this;
+        }
     }
 }

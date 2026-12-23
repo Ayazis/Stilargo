@@ -71,6 +71,15 @@ namespace Stilargo.Core.Rendering
         /// <summary>How far past its block a probe fades into its neighbours.</summary>
         public float ProbeBlendDistanceMetres { get; private set; } = DefaultProbeBlendDistanceMetres;
 
+        /// <summary>How the lighting menu's time of day moves the light.</summary>
+        public TimeOfDaySettings TimeOfDay { get; private set; } = TimeOfDaySettings.Default;
+
+        public MatchLightingSettings WithTimeOfDay(TimeOfDaySettings timeOfDay)
+        {
+            TimeOfDay = timeOfDay ?? throw new ArgumentNullException(nameof(timeOfDay));
+            return this;
+        }
+
         public MatchLightingSettings WithBounceLight(bool isScreenSpaceGlobalIlluminationEnabled, bool areBlockReflectionProbesEnabled)
         {
             IsScreenSpaceGlobalIlluminationEnabled = isScreenSpaceGlobalIlluminationEnabled;
@@ -107,7 +116,8 @@ namespace Stilargo.Core.Rendering
         {
             return new MatchLightingSettings(_presets, presetName)
                 .WithBounceLight(IsScreenSpaceGlobalIlluminationEnabled, AreBlockReflectionProbesEnabled)
-                .WithProbes(ProbeHeightMetres, ProbeBlendDistanceMetres);
+                .WithProbes(ProbeHeightMetres, ProbeBlendDistanceMetres)
+                .WithTimeOfDay(TimeOfDay);
         }
 
         private static LightingPreset GoldenHour()

@@ -26,12 +26,21 @@ namespace Stilargo.Gameplay.Composition
         /// <summary>The player's graphics choices; null until <see cref="WithGraphics"/> is called by the bootstrapper.</summary>
         public GraphicsOptions Graphics { get; private set; }
 
+        /// <summary>The match's lighting, which the lighting menu tunes; null until <see cref="WithLighting"/> is called by the bootstrapper.</summary>
+        public LightingOptions Lighting { get; private set; }
+
         /// <summary>Soldiers recruited during the match; installers that set up units subscribe to finish recruits too.</summary>
         public RecruitedUnits Recruits { get; } = new RecruitedUnits();
 
         public GameContext WithGraphics(GraphicsOptions graphics)
         {
             Graphics = graphics ?? throw new ArgumentNullException(nameof(graphics));
+            return this;
+        }
+
+        public GameContext WithLighting(LightingOptions lighting)
+        {
+            Lighting = lighting ?? throw new ArgumentNullException(nameof(lighting));
             return this;
         }
     }

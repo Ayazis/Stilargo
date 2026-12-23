@@ -33,7 +33,7 @@ namespace Stilargo.Gameplay.Composition
 
             RequireReferences();
             GameConfig config = context.Config;
-            InstallLighting(config.Lighting);
+            InstallLighting(config.Lighting, context.Lighting);
             InstallStreetDetail(config.StreetDetail);
             InstallBuildingWear(config.BuildingWear);
             InstallWind(config.Wind);
@@ -56,11 +56,15 @@ namespace Stilargo.Gameplay.Composition
             }
         }
 
-        private void InstallLighting(MatchLightingSettings settings)
+        private void InstallLighting(MatchLightingSettings settings, LightingOptions lighting)
         {
-            LightingPreset preset = settings.PresetFor(new System.Random());
-            Debug.Log($"Match lighting: {preset.Name}.");
-            gameObject.AddComponent<MatchLighting>().Construct(preset, settings.IsScreenSpaceGlobalIlluminationEnabled, new SceneLights(_sun, _bounceFill));
+            if (lighting == null)
+            {
+                throw new InvalidOperationException($"{nameof(AtmosphereInstaller)} needs the match's lighting; the bootstrapper sets it on the game context.");
+            }
+
+            Debug.Log($"Match lighting: {lighting.PresetName}.");
+            gameObject.AddComponent<MatchLighting>().Construct(lighting, settings.IsScreenSpaceGlobalIlluminationEnabled, new SceneLights(_sun, _bounceFill, _assets.OvercastSky));
             if (settings.AreBlockReflectionProbesEnabled)
             {
                 var probes = new GameObject("Block Reflection Probes").AddComponent<BlockReflectionProbes>();

@@ -1240,3 +1240,8 @@ Most inside doors of the start house now start shut. `Doors.json` adds `insideDo
 ### 2026-12-23 · Claude for FL (walking between floor holes, branch `feature/improve_iter_2`)
 
 Upstairs in the start house people now walk closer along the holes in the floor, so a strip of boards about a metre wide between two holes is passable. `StartHouseWear.json` adds `floorHoleOverhangMetres` (0.25; 0 is the old behaviour). No scene, prefab or ProjectSettings change.
+
+### 2026-12-23 · Claude for FL (lighting menu, branch `feature/lighting-menu`)
+
+Esc → Lighting opens a page at the right with the presets, a time-of-day slider and a slider per lighting value; the game stands still but the camera moves. "Save and use from now on" writes `LightingLook.json` in the player's AppData folder, which then overrides `presetName`; photo tours ignore it. The shipped presets look as before.
+`Lighting.json`: new `timeOfDay` section, and presets may set `overcastSkyLux` (a scanned grey sky instead of the blue one), `saturationPercent`, `contrastPercent`, `warmthPercent` and `goldenTintPercent`; left out, they keep the current look. `AtmosphereAssets.asset` holds the sky (**Stilargo → Rebuild Overcast Sky**). **Contract:** `MatchLighting.Construct` takes `LightingOptions` (on `GameContext.Lighting`) instead of a preset. No scene, prefab, volume profile or ProjectSettings change.
