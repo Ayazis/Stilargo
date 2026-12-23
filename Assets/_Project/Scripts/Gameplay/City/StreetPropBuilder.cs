@@ -17,36 +17,43 @@ namespace Stilargo.Gameplay.City
         private const float QuarterTurnDegrees = 90f;
 
         private readonly PropModels _models;
-        private readonly Dictionary<StreetPropKind, Func<GridPosition, PropKind>> _kinds;
+        private readonly TreePlanter _trees;
+        private readonly Dictionary<StreetPropKind, PropKind> _kinds;
 
-        public StreetPropBuilder(PropModels models)
+        public StreetPropBuilder(PropModels models, TreePlanter trees)
         {
             _models = models ?? throw new ArgumentNullException(nameof(models));
-            _kinds = new Dictionary<StreetPropKind, Func<GridPosition, PropKind>>
+            _trees = trees ?? throw new ArgumentNullException(nameof(trees));
+            _kinds = new Dictionary<StreetPropKind, PropKind>
             {
-                { StreetPropKind.Lamp, _ => PropKind.StreetLamp },
-                { StreetPropKind.Tree, StreetTree },
-                { StreetPropKind.Crates, _ => PropKind.CrateStack },
-                { StreetPropKind.Barrels, _ => PropKind.BarrelGroup },
-                { StreetPropKind.Planter, _ => PropKind.StreetPlanter },
-                { StreetPropKind.Cart, _ => PropKind.Handcart },
+                { StreetPropKind.Lamp, PropKind.StreetLamp },
+                { StreetPropKind.Crates, PropKind.CrateStack },
+                { StreetPropKind.Barrels, PropKind.BarrelGroup },
+                { StreetPropKind.Planter, PropKind.StreetPlanter },
+                { StreetPropKind.Cart, PropKind.Handcart },
             };
         }
 
         public void Build(StreetProp prop, float cellSize, PropFactory props)
         {
-            if (!_kinds.TryGetValue(prop.Kind, out Func<GridPosition, PropKind> kindAt))
-            {
-                throw new InvalidOperationException($"No street prop look for {prop.Kind}.");
-            }
-
             var towards = new Vector3(prop.Towards.X, 0f, prop.Towards.Y);
             var centre = new Vector3((prop.Cell.X + Half) * cellSize, 0f, (prop.Cell.Y + Half) * cellSize);
             Vector3 foot = centre + (towards * ((cellSize * Half) - WallGapMetres));
 
+            if (prop.Kind == StreetPropKind.Tree)
+            {
+                _trees.Plant(props, StreetTree(prop.Cell), foot);
+                return;
+            }
+
+            if (!_kinds.TryGetValue(prop.Kind, out PropKind kind))
+            {
+                throw new InvalidOperationException($"No street prop look for {prop.Kind}.");
+            }
+
             // Long props run along the wall, which lies across the direction towards the plot.
             Quaternion alongWall = prop.Towards.X != 0 ? Quaternion.Euler(0f, QuarterTurnDegrees, 0f) : Quaternion.identity;
-            props.Model(_models[kindAt(prop.Cell)], foot, alongWall);
+            props.Model(_models[kind], foot, alongWall);
         }
 
         // Plane trees and umbrella pines alternate down a street.

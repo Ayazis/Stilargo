@@ -3,5 +3,7 @@
     "swayDegrees": 0.8,
     "swayPeriodSeconds": 3.5,
     "gustShare": 0.5,
-    "gustPeriodSeconds": 11
+    "gustPeriodSeconds": 11,
+    "leafFlutterCentimetres": 4,
+    "leafFlutterPeriodSeconds": 0.9
 }

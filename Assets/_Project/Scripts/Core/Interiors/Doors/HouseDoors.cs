@@ -2,12 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using Stilargo.Core.Combat;
 using Stilargo.Core.Interiors.Layout;
 
 namespace Stilargo.Core.Interiors.Doors
 {
     /// <summary>
-    /// A door in every doorway of a house. Inside doors start open; outside doors as the settings say, except the
+    /// A door in every doorway of a house. Inside doors stand open until
+    /// <see cref="ShutInsideDoors"/> shuts the configured share; outside doors start as the settings say, except the
     /// front door, which stands open for the arriving soldiers and swings shut behind them after a short delay.
     /// </summary>
     public sealed class HouseDoors : IDoorways
@@ -58,6 +60,22 @@ namespace Stilargo.Core.Interiors.Doors
         public Door Entrance { get; }
 
         public IReadOnlyList<Door> All { get; }
+
+        /// <summary>Shuts the configured share of the inside doors, picked at random; call once before the match starts.</summary>
+        public void ShutInsideDoors(IRandomSource random)
+        {
+            if (random == null)
+            {
+                throw new ArgumentNullException(nameof(random));
+            }
+
+            var inside = All.Where(door => !door.IsOutside).ToList();
+            int shutCount = (int)Math.Round(inside.Count * Settings.InsideDoorsStartClosedShare, MidpointRounding.AwayFromZero);
+            foreach (Door door in inside.OrderBy(_ => random.NextFloat()).Take(shutCount))
+            {
+                door.TryClose();
+            }
+        }
 
         /// <summary>Counts down to the front door swinging shut; call every frame.</summary>
         public void Tick(float seconds)

@@ -2,6 +2,7 @@ using System;
 using Stilargo.Core.Combat;
 using Stilargo.Core.Mutants;
 using Stilargo.Core.Orders;
+using Stilargo.Core.Sound;
 using Stilargo.Gameplay.Combat;
 using Stilargo.Gameplay.Units;
 using UnityEngine;
@@ -19,6 +20,8 @@ namespace Stilargo.Gameplay.Mutants
         private const float DestinationSnapMetres = 4f;
         private const float SearchRepathMetres = 0.75f;
         private const float FullTurnDegrees = 360f;
+        // A corner the mutant is already standing at doesn't draw it anywhere; it follows the sound further back.
+        private const float IgnoredCornerMetres = 2f;
 
         private CombatUnit _unit;
         private MutantWander _wander;
@@ -88,19 +91,11 @@ namespace Stilargo.Gameplay.Mutants
             _investigating = null;
         }
 
-        public void Hear(System.Numerics.Vector3 point, float radiusMetres)
+        public void Hear(SoundWave sound)
         {
-            if (_unit != null && _unit.IsAlive)
+            if (_unit != null && _unit.IsAlive && sound.Reaches(_unit.Position))
             {
-                _mind.Hear(_unit.Position, point, radiusMetres);
-            }
-        }
-
-        public void HearLoud(System.Numerics.Vector3 point, float radiusMetres)
-        {
-            if (_unit != null && _unit.IsAlive)
-            {
-                _mind.HearLoud(_unit.Position, point, radiusMetres);
+                _mind.Hear(sound.SeemsToComeFrom(_unit.Position, IgnoredCornerMetres));
             }
         }
 

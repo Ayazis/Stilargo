@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Stilargo.Core.City;
 using UnityEngine;
+using UnityEngine.Rendering.HighDefinition;
 
 namespace Stilargo.Gameplay.Interiors
 {
@@ -14,7 +15,9 @@ namespace Stilargo.Gameplay.Interiors
         private readonly Transform _part;
         private readonly Collider _collider;
         private Renderer[] _renderers;
+        private DecalProjector[] _stains;
         private readonly List<(GameObject Full, GameObject Cut)> _sections = new List<(GameObject, GameObject)>();
+        private readonly List<GameObject> _onFullHeight = new List<GameObject>();
         private readonly float _bottom;
         private readonly float _top;
 
@@ -37,6 +40,12 @@ namespace Stilargo.Gameplay.Interiors
         internal void AddSection(GameObject full, GameObject cut)
         {
             _sections.Add((full, cut));
+        }
+
+        /// <summary>A stain or the like that would hang in the air once the wall is cut.</summary>
+        internal void AddOnFullHeight(GameObject part)
+        {
+            _onFullHeight.Add(part);
         }
 
         public int Floor { get; }
@@ -76,6 +85,11 @@ namespace Stilargo.Gameplay.Interiors
                 section.Cut.SetActive(top < _top);
             }
 
+            foreach (GameObject part in _onFullHeight)
+            {
+                part.SetActive(top >= _top);
+            }
+
             Vector3 scale = _part.localScale;
             _part.localScale = new Vector3(scale.x, top - _bottom, scale.z);
             Vector3 position = _part.position;
@@ -87,11 +101,17 @@ namespace Stilargo.Gameplay.Interiors
             if (_renderers == null)
             {
                 _renderers = _part.GetComponentsInChildren<Renderer>(true);
+                _stains = _part.GetComponentsInChildren<DecalProjector>(true);
             }
 
             foreach (Renderer renderer in _renderers)
             {
                 renderer.enabled = isVisible;
+            }
+
+            foreach (DecalProjector stain in _stains)
+            {
+                stain.enabled = isVisible;
             }
 
             _collider.enabled = isVisible;

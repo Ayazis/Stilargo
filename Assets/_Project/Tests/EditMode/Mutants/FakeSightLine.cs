@@ -11,10 +11,5 @@ namespace Stilargo.Tests.EditMode.Mutants
         {
             return !IsBlocked;
         }
-
-        public bool IsAudible(Vector3 from, Vector3 to)
-        {
-            return !IsBlocked;
-        }
     }
 }

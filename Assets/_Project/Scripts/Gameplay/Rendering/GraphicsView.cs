@@ -6,8 +6,8 @@ using UnityEngine.Rendering.HighDefinition;
 namespace Stilargo.Gameplay.Rendering
 {
     /// <summary>
-    /// Applies the player's graphics choices to the camera, the sun, the effects volume and the window, at start and
-    /// whenever the graphics menu changes one.
+    /// Applies the player's graphics choices to the camera, the sun, the effects volume, the models' detail and the
+    /// window, at start and whenever the graphics menu changes one.
     /// </summary>
     public sealed class GraphicsView : MonoBehaviour
     {
@@ -78,6 +78,7 @@ namespace Stilargo.Gameplay.Rendering
             GraphicsQuality quality = _options.Choices.Quality;
             _upscaling.Apply(quality.Upscaling);
             _effects.Apply(quality);
+            QualitySettings.meshLodThreshold = _options.Presets.MeshDetail.ScreenErrorPixelsFor(quality.Upscaling);
             _sun.SetShadowResolutionLevel((int)quality.Shadows);
             _sun.SetShadowResolutionOverride(false);
             ApplyDisplayIfChanged(_options.Choices.Display);

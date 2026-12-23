@@ -190,10 +190,11 @@ namespace Stilargo.Core.Fog
             return (Interior == null || Interior.Sight.IsClear(from, to)) && IsClearOutdoors(from, to, eyeHeightMetres);
         }
 
-        /// <summary>Like <see cref="HasLineOfSight"/>, except that inside the start house sound also passes between storeys.</summary>
-        public bool IsSoundClear(WorldPoint from, WorldPoint to, float eyeHeightMetres)
+        /// <summary>Whether an obstacle at least this tall stands at a point outdoors.</summary>
+        public bool IsObstacleAt(WorldPoint point, float heightMetres)
         {
-            return (Interior == null || Interior.Sight.IsAudible(from, to)) && IsClearOutdoors(from, to, eyeHeightMetres);
+            return _sightLines != null
+                && _sightLines.IsBlocking(new FogCell(ToCell(point.X), ToCell(point.Z)), _sightLines.EyeLevelOf(heightMetres));
         }
 
         private bool IsClearOutdoors(WorldPoint from, WorldPoint to, float eyeHeightMetres)

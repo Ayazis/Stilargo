@@ -20,6 +20,7 @@ namespace Stilargo.Core.Interiors.Layout
         public const float DefaultTallFurnitureMetres = 2f;
         public const float DefaultCutawayWallMetres = 0.6f;
         public const float DefaultGroundMarginMetres = 4f;
+        public const float DefaultTreeClearanceMetres = 9f;
         public const string DefaultWallColor = "#B9B2A4";
         public const string DefaultFloorColor = "#7E6650";
         public const string DefaultRoofColor = "#7A4E40";
@@ -49,6 +50,9 @@ namespace Stilargo.Core.Interiors.Layout
 
         /// <summary>Open ground kept around the house on its plot.</summary>
         public float GroundMarginMetres { get; private set; } = DefaultGroundMarginMetres;
+
+        /// <summary>No street tree stands closer to the house than this, so no crown hides it.</summary>
+        public float TreeClearanceMetres { get; private set; } = DefaultTreeClearanceMetres;
 
         public HudColor WallColor { get; private set; } = HudColor.Parse(DefaultWallColor);
 
@@ -100,6 +104,12 @@ namespace Stilargo.Core.Interiors.Layout
         {
             CutawayWallMetres = RequirePositive(wallMetres, nameof(wallMetres));
             GroundMarginMetres = RequirePositive(groundMarginMetres, nameof(groundMarginMetres));
+            return this;
+        }
+
+        public StartHouseLook WithTreeClearance(float metres)
+        {
+            TreeClearanceMetres = RequirePositive(metres, nameof(metres));
             return this;
         }
 

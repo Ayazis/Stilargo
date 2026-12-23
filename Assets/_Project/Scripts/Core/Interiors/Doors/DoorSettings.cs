@@ -12,9 +12,13 @@ namespace Stilargo.Core.Interiors.Doors
         public const float DefaultBashNoiseMetres = 20f;
         public const float DefaultBashNoiseIntervalSeconds = 1.5f;
         public const float DefaultUseReachMetres = 1.5f;
+        public const float DefaultCloseReachMetres = 2.5f;
         public const float DefaultDoorNoiseMetres = 3f;
         public const float DefaultSwingSeconds = 0.6f;
         public const float DefaultMarkerRangeMetres = 8f;
+        public const float DefaultSlamSwingSeconds = 0.2f;
+        public const float DefaultSlamNoiseMetres = 8f;
+        public const float DefaultBashDelaySeconds = 1.5f;
         public const int DefaultPlanksPerBarricade = 2;
         public const float DefaultBarricadeSeconds = 8f;
         public const float DefaultTearDownSeconds = 4f;
@@ -22,6 +26,7 @@ namespace Stilargo.Core.Interiors.Doors
         public const float DefaultPlankChancePerChest = 0.5f;
         public const float DefaultDamagedLookBelowHealthShare = 0.5f;
         public const int DefaultWoodPilePlanks = 3;
+        public const float DefaultInsideDoorsStartClosedShare = 0.8f;
         public const float DefaultEntranceCloseDelaySeconds = 1.5f;
         public const float DefaultPeekRangeMetres = 12f;
         public const float DefaultPeekViewAngleDegrees = 100f;
@@ -31,12 +36,19 @@ namespace Stilargo.Core.Interiors.Doors
         public const float DefaultPeekCameraHeightMetres = 8f;
         public const float DefaultPeekCameraPitchDegrees = 75f;
         public const float DefaultPeekCameraMoveSeconds = 0.7f;
+        public const float DefaultPeekCameraSlideMetres = 1.5f;
+        public const float DefaultPeekCameraMinPitchDegrees = 55f;
+        public const float DefaultPeekCameraMaxPitchDegrees = 85f;
+        public const float DefaultPeekCameraTiltDegreesPerSecond = 40f;
 
         private const float HalfTurnDegrees = 180f;
         private const float QuarterTurnDegrees = 90f;
 
-        /// <summary>How outside doors stand when the match starts; inside doors always start open.</summary>
+        /// <summary>How outside doors stand when the match starts.</summary>
         public DoorState OutsideDoorsStart { get; private set; } = DoorState.Closed;
+
+        /// <summary>The share of the inside doors that is shut when the match starts, 0 to 1.</summary>
+        public float InsideDoorsStartClosedShare { get; private set; } = DefaultInsideDoorsStartClosedShare;
 
         /// <summary>
         /// Seconds after the match starts that the front door swings shut behind the arriving soldiers; 0 starts it shut.
@@ -65,9 +77,45 @@ namespace Stilargo.Core.Interiors.Doors
         /// <summary>How close a soldier must stand to open, close or barricade a door.</summary>
         public float UseReachMetres { get; private set; } = DefaultUseReachMetres;
 
+        /// <summary>
+        /// How close a soldier must be to pull an open door shut. Longer than <see cref="UseReachMetres"/>, because the
+        /// swung leaf stands well away from the doorway's middle and can be caught from any side.
+        /// </summary>
+        public float CloseReachMetres { get; private set; } = DefaultCloseReachMetres;
+
+        public DoorSettings WithCloseReach(float metres)
+        {
+            CloseReachMetres = Positive(metres, nameof(metres));
+            return this;
+        }
+
         public float DoorNoiseMetres { get; private set; } = DefaultDoorNoiseMetres;
 
         public float SwingSeconds { get; private set; } = DefaultSwingSeconds;
+
+        /// <summary>How fast a door swings when someone running through slams it.</summary>
+        public float SlamSwingSeconds { get; private set; } = DefaultSlamSwingSeconds;
+
+        /// <summary>A slam is louder than closing a door quietly.</summary>
+        public float SlamNoiseMetres { get; private set; } = DefaultSlamNoiseMetres;
+
+        /// <summary>How long a mutant stands at a shut door before its first blow.</summary>
+        public float BashDelaySeconds { get; private set; } = DefaultBashDelaySeconds;
+
+        public DoorSettings WithSlam(float swingSeconds, float noiseMetres)
+        {
+            SlamSwingSeconds = Positive(swingSeconds, nameof(swingSeconds));
+            SlamNoiseMetres = Positive(noiseMetres, nameof(noiseMetres));
+            return this;
+        }
+
+        public DoorSettings WithBashDelay(float seconds)
+        {
+            BashDelaySeconds = seconds >= 0f && !float.IsInfinity(seconds)
+                ? seconds
+                : throw new ArgumentOutOfRangeException(nameof(seconds), seconds, "Must be zero or positive.");
+            return this;
+        }
 
         /// <summary>Doors further than this from the selected soldier show no buttons.</summary>
         public float MarkerRangeMetres { get; private set; } = DefaultMarkerRangeMetres;
@@ -111,6 +159,35 @@ namespace Stilargo.Core.Interiors.Doors
 
         /// <summary>How long the camera takes to fly to the peek view when it starts, and back to the player's view when it ends.</summary>
         public float PeekCameraMoveSeconds { get; private set; } = DefaultPeekCameraMoveSeconds;
+
+        /// <summary>How far the peek camera moves sideways when the view is turned all the way.</summary>
+        public float PeekCameraSlideMetres { get; private set; } = DefaultPeekCameraSlideMetres;
+
+        /// <summary>The flattest the player can tilt the peek camera, which looks furthest past the door.</summary>
+        public float PeekCameraMinPitchDegrees { get; private set; } = DefaultPeekCameraMinPitchDegrees;
+
+        /// <summary>The steepest the player can tilt the peek camera.</summary>
+        public float PeekCameraMaxPitchDegrees { get; private set; } = DefaultPeekCameraMaxPitchDegrees;
+
+        public float PeekCameraTiltDegreesPerSecond { get; private set; } = DefaultPeekCameraTiltDegreesPerSecond;
+
+        public DoorSettings WithPeekCameraSlide(float metres)
+        {
+            PeekCameraSlideMetres = metres >= 0f && !float.IsInfinity(metres)
+                ? metres
+                : throw new ArgumentOutOfRangeException(nameof(metres), metres, "Must be zero or positive.");
+            return this;
+        }
+
+        public DoorSettings WithPeekCameraTilt(float minPitchDegrees, float maxPitchDegrees, float degreesPerSecond)
+        {
+            PeekCameraMinPitchDegrees = Positive(minPitchDegrees, nameof(minPitchDegrees));
+            PeekCameraMaxPitchDegrees = maxPitchDegrees >= minPitchDegrees && maxPitchDegrees <= QuarterTurnDegrees
+                ? maxPitchDegrees
+                : throw new ArgumentOutOfRangeException(nameof(maxPitchDegrees), maxPitchDegrees, "Must be from the minimum pitch up to 90.");
+            PeekCameraTiltDegreesPerSecond = Positive(degreesPerSecond, nameof(degreesPerSecond));
+            return this;
+        }
 
         public DoorSettings WithPeekCameraMove(float seconds)
         {
@@ -175,6 +252,17 @@ namespace Stilargo.Core.Interiors.Doors
             }
 
             OutsideDoorsStart = state;
+            return this;
+        }
+
+        public DoorSettings WithInsideDoorsStartClosed(float share)
+        {
+            if (!(share >= 0f) || share > 1f)
+            {
+                throw new ArgumentOutOfRangeException(nameof(share), share, "Must be between 0 and 1.");
+            }
+
+            InsideDoorsStartClosedShare = share;
             return this;
         }
 

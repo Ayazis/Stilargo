@@ -9,6 +9,14 @@ Sets fetched for the ruins: dry_decay_leaves (the leaf-strewn soil round a ruin'
 With --leaf-scans it instead fetches the raw ambientCG leaf scans the Boston ivy textures are modelled on
 (boston_ivy.py: LeafSet029 healthy, LeafSet017 old and damaged), every map as shipped, into Builds/Assets/ivy_boston/:
     python -I Tools/Art/fetch_cc0_textures.py --leaf-scans
+
+With --decal-sources it fetches the raw ambientCG scans the start house's decal atlas is made from (damp and rust
+streaks, moss), the maps a decal needs, into Tools/Art/Sources/<id>/:
+    python -I Tools/Art/fetch_cc0_textures.py --decal-sources
+
+Start house sets: wood_planks_grey, peeling_painted_wall, worn_plaster_wall (--resolution 4k --height);
+rusty_metal_04, long_white_tiles, ambientcg:PaintedMetal012, ambientcg:Tiles133D (2k).
+A set with a metalness map gets it in the mask's metallic channel.
 """
 import json
 import sys
@@ -47,7 +55,7 @@ def map_url(files, key, resolution):
 AMBIENTCG_PREFIX = "ambientcg:"
 AMBIENTCG_URL = "https://ambientcg.com/get?file={}_{}-JPG.zip"
 AMBIENTCG_MAPS = {"albedo": "Color", "normal": "NormalGL", "roughness": "Roughness", "ao": "AmbientOcclusion",
-                  "height": "Displacement"}
+                  "height": "Displacement", "metallic": "Metalness"}
 
 
 LEAF_SCAN_ROOT = Path("Builds/Assets/ivy_boston")
@@ -66,6 +74,29 @@ def download_leaf_scans():
         print(f"{asset}: done")
 
 
+DECAL_ROOT = Path("Tools/Art/Sources")
+DECAL_RESOLUTION = "2K"
+DECAL_FORMAT = "PNG"  # PNG keeps the alpha channel of the colour map
+# Leaking012 and up are wet-metal droplet layers without an opacity map, so they are not listed.
+DECAL_SCANS = [f"Leaking{number:03d}" for number in range(1, 10)] + [
+    f"Leaking{number:03d}{variant}" for number in (10, 11) for variant in "ABC"] + [
+    "Rust001", "Moss001", "Moss002", "Moss003", "Moss004"]
+DECAL_MAPS = ("Color", "Opacity", "NormalGL", "Roughness", "AmbientOcclusion", "Displacement")
+
+
+def download_decal_sources():
+    for asset in DECAL_SCANS:
+        folder = DECAL_ROOT / asset
+        if folder.exists() and any(folder.glob("*_Color.png")):
+            print(f"{asset}: already present")
+            continue
+        folder.mkdir(parents=True, exist_ok=True)
+        url = f"https://ambientcg.com/get?file={asset}_{DECAL_RESOLUTION}-{DECAL_FORMAT}.zip"
+        archive = zipfile.ZipFile(BytesIO(fetch(url)))
+        archive.extractall(folder, [n for n in archive.namelist() if n.endswith(tuple(f"_{m}.png" for m in DECAL_MAPS))])
+        print(f"{asset}: done")
+
+
 def download_ambientcg_set(asset, resolution, with_height):
     folder = TEXTURE_ROOT / asset
     if (folder / f"{asset}_mask.png").exists():
@@ -77,7 +108,7 @@ def download_ambientcg_set(asset, resolution, with_height):
     for role, suffix in AMBIENTCG_MAPS.items():
         name = next((n for n in archive.namelist() if n.endswith(f"_{suffix}.jpg")), None)
         if name is None:
-            if role in ("ao", "height"):
+            if role in ("ao", "height", "metallic"):
                 continue
             raise SystemExit(f"{asset}: the archive has no {suffix} map")
         images[role] = Image.open(BytesIO(archive.read(name)))
@@ -89,7 +120,7 @@ def save_set(folder, asset, images, with_height):
     images["normal"].convert("RGB").save(folder / f"{asset}_normal.jpg", quality=95)
     if with_height:
         images["height"].convert("L").save(folder / f"{asset}_height.jpg", quality=95)
-    save_mask(folder / f"{asset}_mask.png", images["roughness"].convert("L"), images.get("ao"))
+    save_mask(folder / f"{asset}_mask.png", images["roughness"].convert("L"), images.get("ao"), images.get("metallic"))
     print(f"{asset}: done")
 
 
@@ -103,30 +134,34 @@ def download_set(asset, resolution, with_height):
         return
     folder.mkdir(parents=True, exist_ok=True)
     files = json.loads(fetch(API.format(asset)))
-    wanted = {"albedo": "Diffuse", "normal": "nor_gl", "roughness": "Rough", "ao": "AO"}
+    wanted = {"albedo": "Diffuse", "normal": "nor_gl", "roughness": "Rough", "ao": "AO", "metallic": "Metal"}
     if with_height:
         wanted["height"] = "Displacement"
     images = {}
     for role, key in wanted.items():
         url = map_url(files, key, resolution)
         if url is None:
-            if role in ("ao",):
+            if role in ("ao", "metallic"):
                 continue
             raise SystemExit(f"{asset}: no {key} map at {resolution}")
         images[role] = Image.open(BytesIO(fetch(url)))
     save_set(folder, asset, images, with_height)
 
 
-def save_mask(path, roughness, ambient_occlusion):
+def save_mask(path, roughness, ambient_occlusion, metalness):
     size = roughness.size
     occlusion = ambient_occlusion.convert("L").resize(size) if ambient_occlusion is not None else Image.new("L", size, NO_OCCLUSION)
-    Image.merge("RGBA", (Image.new("L", size, NON_METAL), occlusion, Image.new("L", size, FULL_DETAIL),
+    metallic = metalness.convert("L").resize(size) if metalness is not None else Image.new("L", size, NON_METAL)
+    Image.merge("RGBA", (metallic, occlusion, Image.new("L", size, FULL_DETAIL),
                          ImageChops.invert(roughness))).save(path)
 
 
 def main(args):
     if "--leaf-scans" in args:
         download_leaf_scans()
+        return
+    if "--decal-sources" in args:
+        download_decal_sources()
         return
     resolution = "2k"
     with_height = "--height" in args

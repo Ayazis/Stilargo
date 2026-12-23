@@ -27,6 +27,15 @@ namespace Stilargo.Core.Interiors.Layout
         }
 
         /// <summary>
+        /// True when <paramref name="floor"/> is hidden because a lower one is viewed. A negative
+        /// <paramref name="viewedFloor"/> means the house is shown whole.
+        /// </summary>
+        public static bool IsCutAway(int floor, int viewedFloor)
+        {
+            return viewedFloor >= 0 && floor > viewedFloor;
+        }
+
+        /// <summary>
         /// True when an outer wall facing <paramref name="outward"/> is turned towards a camera with the given yaw
         /// (0 looks north, 90 east), so it would hide the room behind it.
         /// </summary>

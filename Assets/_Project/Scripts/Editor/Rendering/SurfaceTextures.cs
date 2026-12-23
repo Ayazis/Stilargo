@@ -14,9 +14,8 @@ namespace Stilargo.Editor.Rendering
     {
         private const string Root = "Assets/_Project/Art/Textures";
 
-        // A sheet baked for one whole building spreads its pixels over hundreds of square metres; Unity's default cap
-        // (2048) would halve its detail.
-        private const int BakedMaxSize = 4096;
+        // Unity's default cap (2048) would halve the detail of a sheet baked for a whole building, or of a 4K scan.
+        private const int LargestSize = 4096;
 
         private SurfaceTextures(Texture2D albedo, Texture2D normal, Texture2D mask)
         {
@@ -56,24 +55,6 @@ namespace Stilargo.Editor.Rendering
             }
 
             return new SurfaceTextures(maps, LoadLinear(heightPath));
-        }
-
-        /// <summary>
-        /// Loads a texture sheet baked for one model (<c>Tools/Art/house_bake.py</c>), same file names as
-        /// <see cref="Load"/>, imported at full size.
-        /// </summary>
-        public static SurfaceTextures LoadBaked(string name)
-        {
-            string folder = $"{Root}/{name}";
-            string[] paths = { $"{folder}/{name}_albedo.jpg", $"{folder}/{name}_normal.jpg", $"{folder}/{name}_mask.png" };
-            foreach (string path in paths)
-            {
-                TextureImporter importer = RequireImporter(path);
-                importer.maxTextureSize = BakedMaxSize;
-                importer.SaveAndReimport();
-            }
-
-            return Load(name);
         }
 
         /// <summary>Loads an HDRP detail map, <c>&lt;name&gt;/&lt;name&gt;.png</c> under the texture root, as linear data.</summary>
@@ -131,6 +112,17 @@ namespace Stilargo.Editor.Rendering
             return AssetImporter.GetAtPath(path) != null;
         }
 
+        /// <summary>Loads a coloured picture with alpha, such as a stain decal.</summary>
+        public static Texture2D LoadStain(string name)
+        {
+            string path = $"{Root}/room_stains/{name}.png";
+            TextureImporter importer = RequireImporter(path);
+            importer.alphaSource = TextureImporterAlphaSource.FromInput;
+            importer.alphaIsTransparency = true;
+            importer.wrapMode = TextureWrapMode.Clamp;
+            return LoadColour(path);
+        }
+
         private static Texture2D LoadColour(string path)
         {
             TextureImporter importer = RequireImporter(path);
@@ -166,6 +158,7 @@ namespace Stilargo.Editor.Rendering
 
         private static Texture2D Reimport(TextureImporter importer, string path)
         {
+            importer.maxTextureSize = LargestSize;
             importer.SaveAndReimport();
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }

@@ -23,6 +23,8 @@ namespace Stilargo.Gameplay.Units
         private int _lastOrderFrame = -1;
         private int _repathFrame = -1;
         private IWayOpener _wayOpener;
+        private IShutWay _shutWay;
+        private bool _isRouteStale;
 
         /// <summary>Places the agent on the NavMesh, so call it after the NavMesh is baked.</summary>
         public NavMeshOrderDriver(NavMeshAgent agent)
@@ -57,21 +59,25 @@ namespace Stilargo.Gameplay.Units
                 return;
             }
 
-            if (!HasArrived())
+            if (_isRouteStale)
             {
+                PlanRoute();
                 return;
             }
 
-            if (TryOpenWayAhead())
+            if (_shutWay != null)
             {
-                _repathFrame = Time.frameCount + CarveUpdateFrames;
+                HeadForShutWay();
                 return;
             }
 
-            Orders.NotifyWaypointReached();
+            if (HasArrived())
+            {
+                Orders.NotifyWaypointReached();
+            }
         }
 
-        /// <summary>When a path ends short of the destination, lets <paramref name="opener"/> clear the way, e.g. open a door.</summary>
+        /// <summary>Lets the way lead through what <paramref name="opener"/> can open, e.g. shut doors.</summary>
         public void UseWayOpener(IWayOpener opener)
         {
             _wayOpener = opener ?? throw new ArgumentNullException(nameof(opener));
@@ -81,13 +87,40 @@ namespace Stilargo.Gameplay.Units
         {
             _lastOrderFrame = Time.frameCount;
             _repathFrame = -1;
+            _isRouteStale = true;
         }
 
-        // A path cut short ends right where the blockage is; the destination is still the current waypoint.
-        private bool TryOpenWayAhead()
+        // The NavMesh has no way through anything shut, so the unit first walks to it, opens it and goes on from there.
+        private void PlanRoute()
         {
-            return _wayOpener != null && _agent.pathStatus == NavMeshPathStatus.PathPartial
-                && _wayOpener.TryOpenWay(_agent.transform.position.ToNumerics(), Orders.Waypoints[0]);
+            _isRouteStale = false;
+            bool wasDetouring = _shutWay != null;
+            _shutWay = _wayOpener?.FirstShutOnTheWay(_agent.transform.position.ToNumerics(), Orders.Waypoints[0]);
+            if (_shutWay != null)
+            {
+                WalkTo(_shutWay.StandPoint);
+            }
+            else if (wasDetouring)
+            {
+                WalkTo(Orders.Waypoints[0]);
+            }
+        }
+
+        private void HeadForShutWay()
+        {
+            if (_shutWay.TryOpen(_agent.transform.position.ToNumerics()))
+            {
+                _shutWay = null;
+                _repathFrame = Time.frameCount + CarveUpdateFrames;
+                return;
+            }
+
+            // It can't be opened after all, e.g. barricaded meanwhile: walk as far as the way goes.
+            if (HasArrived())
+            {
+                _shutWay = null;
+                WalkTo(Orders.Waypoints[0]);
+            }
         }
 
         private void RepathWhenDue()
@@ -98,8 +131,14 @@ namespace Stilargo.Gameplay.Units
             }
 
             _repathFrame = -1;
+            _isRouteStale = true;
+            WalkTo(Orders.Waypoints[0]);
+        }
+
+        private void WalkTo(System.Numerics.Vector3 destination)
+        {
             _lastOrderFrame = Time.frameCount;
-            _navigation.SetDestination(Orders.Waypoints[0]);
+            _navigation.SetDestination(destination);
         }
 
         private bool HasArrived()

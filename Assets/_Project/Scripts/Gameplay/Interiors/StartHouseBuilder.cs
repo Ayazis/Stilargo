@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Stilargo.Core.City;
+using Stilargo.Core.Interiors.Dressing;
 using Stilargo.Core.Interiors.Layout;
+using Stilargo.Gameplay.City;
 using Unity.AI.Navigation;
 using UnityEngine;
 
@@ -15,16 +17,23 @@ namespace Stilargo.Gameplay.Interiors
     {
         private const float Half = 0.5f;
         private const float FurnitureInsetMetres = 0.05f;
+        private const float HoleGuardHeightMetres = 1f;
+
+        // Anything narrower could fall between the cells of the NavMesh (0.17 m).
+        private const float LeastHoleGuardMetres = 0.2f;
 
         private readonly StartHouseLook _look;
         private readonly StartHouseMaterials _materials;
         private InteriorLayout _layout;
         private StartHouseFrame _frame;
         private Transform _root;
+        private FloorHolePlan _holes;
+        private IReadOnlyList<DressingPiece> _props = Array.Empty<DressingPiece>();
         private StartHouseParts _parts;
         private FurnitureModels _furniture = new FurnitureModels();
         private DoorModels _doors = new DoorModels();
         private StartHouseShell _shell = new StartHouseShell();
+        private WallFinish _finish = WallFinish.Plain;
 
         public StartHouseBuilder(StartHouseLook look, StartHouseMaterials materials)
         {
@@ -52,6 +61,20 @@ namespace Stilargo.Gameplay.Interiors
             return this;
         }
 
+        /// <summary>Paints and ages the walls like this.</summary>
+        public StartHouseBuilder WithFinish(WallFinish finish)
+        {
+            _finish = finish ?? throw new ArgumentNullException(nameof(finish));
+            return this;
+        }
+
+        /// <summary>Keeps the floor whole under what will stand in the rooms.</summary>
+        public StartHouseBuilder WithProps(IReadOnlyList<DressingPiece> props)
+        {
+            _props = props ?? throw new ArgumentNullException(nameof(props));
+            return this;
+        }
+
         private float WallHeight => _frame.StoreyHeightMetres - _look.FloorThicknessMetres;
 
         /// <summary>Builds the house as children of <paramref name="root"/>, which should sit at the world origin.</summary>
@@ -60,6 +83,7 @@ namespace Stilargo.Gameplay.Interiors
             _layout = layout ?? throw new ArgumentNullException(nameof(layout));
             _frame = frame ?? throw new ArgumentNullException(nameof(frame));
             _root = root != null ? root : throw new ArgumentNullException(nameof(root));
+            _holes = new FloorHolePlan(layout, _props, (_finish.Wear.FloorHoleShare, frame.CellMetres));
             _parts = new StartHouseParts(layout.Floors.Count, _root);
             for (int level = 0; level <= layout.Floors.Count; level++)
             {
@@ -73,6 +97,7 @@ namespace Stilargo.Gameplay.Interiors
                 BuildFurniture(floor);
             }
 
+            LayWallFoot();
             return _parts;
         }
 
@@ -94,7 +119,7 @@ namespace Stilargo.Gameplay.Interiors
                 _parts.Add(level, surface);
                 if (!isRoof)
                 {
-                    _shell.DressFloor(surface);
+                    AddHoles(level, _shell.DressFloor(surface, (level, piece), _holes));
                     continue;
                 }
 
@@ -107,11 +132,39 @@ namespace Stilargo.Gameplay.Interiors
             }
         }
 
+        // On the ground floor the earth is right under the boards: people walk over the holes there.
+        private void AddHoles(int level, IReadOnlyList<FloorArea> holes)
+        {
+            if (level == 0)
+            {
+                return;
+            }
+
+            foreach (FloorArea hole in holes)
+            {
+                _parts.Holes.AddTo(level, hole);
+
+                // The NavMesh keeps a whole body away from the guard, so it is smaller than the hole.
+                FloorArea guard = hole.ShrunkBy(_finish.Wear.FloorHoleOverhangMetres / _frame.CellMetres, LeastHoleGuardMetres / _frame.CellMetres);
+                float width = (guard.East - guard.West) * _frame.CellMetres;
+                float depth = (guard.North - guard.South) * _frame.CellMetres;
+                Vector3 middle = _frame.Corner(new GridPosition(0, 0), level) + new Vector3(hole.MiddleEast * _frame.CellMetres, 0f, hole.MiddleNorth * _frame.CellMetres);
+                Vector3 foot = middle - (Vector3.up * (HoleGuardHeightMetres * Half));
+                new PropFactory(_root).Obstacle(foot, new Vector3(width, HoleGuardHeightMetres, depth));
+            }
+        }
+
         private void BuildWalls(FloorLayout floor)
         {
             bool hasBalcony = false;
+            var wear = new WallWearPlan(_finish.Wear, StartHouseShell.OpenRoof);
             foreach (WallPiece piece in floor.Walls)
             {
+                if (_shell.HasWalls)
+                {
+                    _parts.Holes.AddTo(piece, WallHoleShape.In(floor, piece, (wear, _frame.CellMetres)));
+                }
+
                 if (piece.Kind == WallPieceKind.Door)
                 {
                     BuildDoor(piece, floor.Index);
@@ -129,17 +182,61 @@ namespace Stilargo.Gameplay.Interiors
                 foreach ((float bottom, float top) in Spans(piece.Kind, floor.Index))
                 {
                     GameObject box = Box(WallBounds(piece, floor.Index, (bottom, top)), _materials.Wall);
-                    if (piece.IsExterior)
+                    WallStretch stretch = new WallStretch(box, piece, floor).From(bottom);
+                    if (!piece.IsExterior)
                     {
-                        var cutaway = new CutawayWall(box, floor.Index, piece.Outward);
-                        _shell.DressWall(box, piece.Outward, (floor.Index, bottom, cutaway));
-                        _parts.AddOuterWall(cutaway);
+                        _shell.DressWall(stretch, _finish);
+                        _parts.Add(floor.Index, box);
                         continue;
                     }
 
-                    Facing facing = piece.Line.Axis == WallAxis.AlongX ? Facing.North : Facing.East;
-                    _shell.DressWall(box, facing, (floor.Index, bottom, null));
-                    _parts.Add(floor.Index, box);
+                    var cutaway = new CutawayWall(box, floor.Index, piece.Outward);
+                    foreach (GameObject band in _shell.DressWall(stretch.CutBy(cutaway), _finish))
+                    {
+                        _parts.AddOuterWall(new CutawayBand(band, floor.Index + 1, piece.Outward));
+                    }
+
+                    _parts.AddOuterWall(cutaway);
+                }
+            }
+        }
+
+        // Soil and weeds against the outside of the walls, on every side up to the front door, and round the corners.
+        private void LayWallFoot()
+        {
+            float width = _layout.WidthCells * _frame.CellMetres;
+            float depth = _layout.DepthCells * _frame.CellMetres;
+            float reach = _look.WallThicknessMetres * Half;
+            Vector3 southWest = _frame.Origin + new Vector3(-reach, 0f, -reach);
+            Vector3 southEast = _frame.Origin + new Vector3(width + reach, 0f, -reach);
+            Vector3 northWest = _frame.Origin + new Vector3(-reach, 0f, depth + reach);
+            Vector3 northEast = _frame.Origin + new Vector3(width + reach, 0f, depth + reach);
+            WallLine door = _layout.Entrance.Line;
+            Vector3 doorWest = new Vector3(_frame.Corner(door.Start, 0).x, southWest.y, southWest.z);
+            Vector3 doorEast = new Vector3(_frame.Corner(door.End, 0).x, southWest.y, southWest.z);
+            var sides = new[]
+            {
+                (From: southWest, To: doorWest, Outward: Facing.South),
+                (From: doorEast, To: southEast, Outward: Facing.South),
+                (From: southEast, To: northEast, Outward: Facing.East),
+                (From: northWest, To: northEast, Outward: Facing.North),
+                (From: southWest, To: northWest, Outward: Facing.West),
+            };
+            foreach ((Vector3 from, Vector3 to, Facing outward) in sides)
+            {
+                foreach (GameObject strip in _shell.LayWallFoot(_root, (from, to), outward))
+                {
+                    _parts.Add(0, strip);
+                }
+            }
+
+            var corners = new[] { (southEast, Facing.South), (northEast, Facing.East), (northWest, Facing.North), (southWest, Facing.West) };
+            foreach ((Vector3 corner, Facing outward) in corners)
+            {
+                GameObject fill = _shell.LayWallFootCorner(_root, corner, outward);
+                if (fill != null)
+                {
+                    _parts.Add(0, fill);
                 }
             }
         }

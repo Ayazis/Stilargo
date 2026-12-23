@@ -228,6 +228,12 @@
             "closeFiles": ["Doors/door_close_1.ogg", "Doors/door_close_2.ogg", "Doors/door_close_3.ogg"]
         },
         {
+            "cue": "DoorSlam",
+            "volume": 0.8,
+            "audibleMetres": 16,
+            "closeFiles": ["Doors/door_slam_1.ogg", "Doors/door_close_2.ogg", "Doors/door_close_3.ogg"]
+        },
+        {
             "cue": "DoorBash",
             "volume": 1.0,
             "audibleMetres": 30,

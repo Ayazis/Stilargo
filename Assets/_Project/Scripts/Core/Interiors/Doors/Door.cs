@@ -50,6 +50,9 @@ namespace Stilargo.Core.Interiors.Doors
 
         public float HealthFraction => Health / _settings.DoorHitPoints;
 
+        /// <summary>Whether the door is shut because someone slammed it.</summary>
+        public bool WasSlammed { get; private set; }
+
         /// <summary>Only a shut door stops people and sight; an open or broken one lets both through.</summary>
         public bool IsShut => State == DoorState.Closed;
 
@@ -70,6 +73,12 @@ namespace Stilargo.Core.Interiors.Doors
         public bool TryClose()
         {
             return CanClose && SetState(DoorState.Closed, DoorHappening.Closed);
+        }
+
+        /// <summary>Shuts the door hard: fast and loud.</summary>
+        public bool TrySlam()
+        {
+            return CanClose && SetState(DoorState.Closed, DoorHappening.Slammed);
         }
 
         public void Barricade()
@@ -132,6 +141,7 @@ namespace Stilargo.Core.Interiors.Doors
         private bool SetState(DoorState state, DoorHappening happening)
         {
             State = state;
+            WasSlammed = happening == DoorHappening.Slammed;
             Changed?.Invoke();
             Happened?.Invoke(this, happening);
             return true;

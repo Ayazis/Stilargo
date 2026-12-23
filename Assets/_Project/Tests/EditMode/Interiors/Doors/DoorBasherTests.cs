@@ -18,7 +18,7 @@ namespace Stilargo.Tests.EditMode.Interiors.Doors
         [SetUp]
         public void SetUp()
         {
-            var settings = new DoorSettings().WithStrength(40f, 100f).WithBashing(10f, 1.6f).WithBashNoise(20f, 1.5f).WithBarricadesBreaking(true);
+            var settings = new DoorSettings().WithStrength(40f, 100f).WithBashing(10f, 1.6f).WithBashNoise(20f, 1.5f).WithBarricadesBreaking(true).WithBashDelay(0f);
             _doors = DoorTestKit.Doors(settings);
             _front = DoorTestKit.Front(_doors);
             _basher = new DoorBasher(_doors);
@@ -99,6 +99,21 @@ namespace Stilargo.Tests.EditMode.Interiors.Doors
 
             Assert.IsFalse(basher.IsBashing);
             CollectionAssert.IsEmpty(noises);
+        }
+
+        [Test]
+        public void AMutantWaitsAtTheDoorBeforeItsFirstBlow()
+        {
+            HouseDoors doors = DoorTestKit.Doors(new DoorSettings().WithStrength(40f, 100f).WithBashing(10f, 1.6f).WithBashDelay(2f));
+            var basher = new DoorBasher(doors);
+            BasherState state = BasherState.Hunting(DoorTestKit.Street, 0, Inside, true);
+            basher.Tick(state, 0f);
+            basher.Tick(state, 1f);
+            basher.Tick(state, 1f);
+            Assert.AreEqual(1f, DoorTestKit.Front(doors).HealthFraction);
+
+            basher.Tick(state, 1f);
+            Assert.Less(DoorTestKit.Front(doors).HealthFraction, 1f);
         }
 
         [Test]

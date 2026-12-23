@@ -32,6 +32,7 @@ namespace Stilargo.Core.Audio
         private const int BoardPrySeed = 197;
         private const int BoardDropSeed = 199;
         private const int DoorCreakSeed = 211;
+        private const int DoorSlamSeed = 223;
         private const float NoteGapSeconds = 0.11f;
         private const float StingerGapSeconds = 0.18f;
         private const float C4 = 261.63f;
@@ -110,6 +111,7 @@ namespace Stilargo.Core.Audio
                 { SoundCue.DoorBreak, new HammerRecipe(DoorBreakSeed) },
                 { SoundCue.BoardPry, new GrowlRecipe(CreakHertz, CreakSeconds, BoardPrySeed) },
                 { SoundCue.BoardDrop, new ImpactRecipe(BoardDropSeed) },
+                { SoundCue.DoorSlam, new ImpactRecipe(DoorSlamSeed) },
             };
         }
 

@@ -8,6 +8,9 @@ from pathlib import Path
 
 import bpy
 
+from canal_kit import add_interior_surface
+from kit.interior_slots import INTERIOR_COLOURS, INTERIOR_TEXTURES
+
 ROOF_TILES = ("RoofTile", "RoofTileChannel")
 
 MATERIALS = {
@@ -74,6 +77,8 @@ MATERIALS = {
     # A ruin's soil built up against its walls (kit.wall_foot), strewn with a century of dry, decaying leaves: the scan
     # is a red brown (R/G 2.3), so its tint pulls it to a neutral soil brown (R/G about 1.3) at the same luminance.
     "LeafSoil": (0.62, 1.08, 1.35),
+    # The start house's rooms, props and ground.
+    **INTERIOR_COLOURS,
 }
 INSIDE_SLOTS = ("InsideBrick", "InsidePaint0", "InsidePaint1", "InsidePaint2", "RotWood", "InsideSoil", "InsideSoot")
 MATERIAL_INDEX = {name: index for index, name in enumerate(MATERIALS)}
@@ -128,6 +133,7 @@ TEXTURES = {
     "BrickBroken": ("brick_4", 1.05),
     "RustedIron": ("weathered_grime", 0.6),
     "LeafSoil": ("dry_decay_leaves", 1.5),
+    **INTERIOR_TEXTURES,
 }
 TEXTURE_ROOT = Path("Assets/_Project/Art/Textures")
 # Large-scale dirt and run-off over every scanned set above (Tools/Art/make_wear_detail_map.py); Unity lays the same
@@ -246,6 +252,9 @@ def make_materials(layout, colours=None, weathering=None):
         material.use_nodes = True
         bsdf = material.node_tree.nodes.get("Principled BSDF")
         bsdf.inputs["Base Color"].default_value = (*colour, 1.0)
+        if name in INTERIOR_COLOURS:
+            add_interior_surface(material, name)
+            continue
         bsdf.inputs["Roughness"].default_value = 0.1 if name == "Glass" else (0.45 if name in ("Zinc", "Iron") else 0.85)
         if name == "Zinc":
             bsdf.inputs["Metallic"].default_value = 0.8

@@ -1,10 +1,12 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Stilargo.Editor.World;
 using Stilargo.Gameplay.City;
 using Stilargo.Core.Capture;
 using Stilargo.Gameplay.Units;
 using Stilargo.Core.City;
+using Stilargo.Core.Interiors.Dressing;
 using Stilargo.Core.Interiors.Layout;
 using Stilargo.Gameplay.Composition;
 using Stilargo.Gameplay.Interiors;
@@ -31,6 +33,9 @@ namespace Stilargo.Editor.Interiors
         private const float SampleRadiusMetres = 0.5f;
         private const float ArrivalToleranceMetres = 0.3f;
         private const float BlockedSampleRadiusMetres = 0.1f;
+        private const float NarrowestStripMetres = 0.75f;
+        private const float WidestStripMetres = 2f;
+        private const float StripSampleRadiusMetres = 0.2f;
 
         [MenuItem("Stilargo/Check Start House NavMesh")]
         public static void Run()
@@ -65,10 +70,15 @@ namespace Stilargo.Editor.Interiors
             var surface = new GameObject("NavMeshCheck").AddComponent<NavMeshSurface>();
             surface.collectObjects = CollectObjects.Children;
             CitySpawner spawner = ShippedCitySpawner();
-            new StartHouseBuilder(config.StartHouseLook, new StartHouseMaterials(config.StartHouseLook))
+            var props = new RoomDressingPlanner(config.RoomDressing, config.StartHouse, config.StartHouseLook).Plan(layout, seed);
+            StartHouseParts parts = new StartHouseBuilder(config.StartHouseLook, new StartHouseMaterials(config.StartHouseLook))
                 .WithFurniture(spawner.Furniture)
                 .WithShell(spawner.StartHouseShell)
+                .WithFinish(new WallFinish(new RoomPaints(config.RoomDressing), config.StartHouseWear))
+                .WithProps(props)
                 .Build(layout, frame, surface.transform);
+            new RoomDresser(spawner.RoomProps, frame, parts)
+                .Stand(props);
             Physics.SyncTransforms();
             surface.BuildNavMesh();
             Vector3 start = frame.CellCentre(layout.StartCells()[0], 0);
@@ -87,6 +97,8 @@ namespace Stilargo.Editor.Interiors
                 }
 
                 failures += CountWalkableFurniture(floor, frame);
+                failures += CountWalkableHoles(parts.Holes.InFloor(floor.Index), floor, frame);
+                failures += CountClosedStrips(parts.Holes.InFloor(floor.Index), floor, frame);
                 if (floor.StairsUp != null)
                 {
                     failures += CheckLandings(start, floor, frame);
@@ -122,6 +134,83 @@ namespace Stilargo.Editor.Interiors
             }
 
             return failures;
+        }
+
+        private static int CountWalkableHoles(IReadOnlyList<FloorArea> holes, FloorLayout floor, StartHouseFrame frame)
+        {
+            int failures = 0;
+            foreach (FloorArea hole in holes)
+            {
+                Vector3 middle = frame.Corner(new GridPosition(0, 0), floor.Index) + (new Vector3(hole.MiddleEast, 0f, hole.MiddleNorth) * frame.CellMetres);
+                if (NavMesh.SamplePosition(middle, out _, BlockedSampleRadiusMetres, NavMesh.AllAreas))
+                {
+                    Debug.LogError($"{LogPrefix} The hole at {middle} can be walked over.");
+                    failures++;
+                }
+            }
+
+            Debug.Log($"{LogPrefix} floor {floor.Index}: {holes.Count} holes to walk round, people keep {string.Join(", ", holes.Select(hole => $"{DistanceKept(hole, floor, frame):0.00}"))} m from their edges. They lie at {string.Join(", ", holes.Select(hole => $"[{hole.West * frame.CellMetres:0.00}..{hole.East * frame.CellMetres:0.00} x {hole.South * frame.CellMetres:0.00}..{hole.North * frame.CellMetres:0.00}]"))}.");
+            return failures;
+        }
+
+        // Between two holes side by side people can walk, when the strip of boards is wide enough.
+        private static int CountClosedStrips(IReadOnlyList<FloorArea> holes, FloorLayout floor, StartHouseFrame frame)
+        {
+            int failures = 0;
+            foreach (FloorArea west in holes)
+            {
+                foreach (FloorArea east in holes)
+                {
+                    float south = Mathf.Max(west.South, east.South);
+                    float north = Mathf.Min(west.North, east.North);
+                    float widthMetres = (east.West - west.East) * frame.CellMetres;
+                    if (north <= south || widthMetres < NarrowestStripMetres || widthMetres > WidestStripMetres)
+                    {
+                        continue;
+                    }
+
+                    var local = new Vector3((west.East + east.West) * 0.5f, 0f, (south + north) * 0.5f);
+                    Vector3 middle = frame.Corner(new GridPosition(0, 0), floor.Index) + (local * frame.CellMetres);
+                    Vector3 halfWay = Vector3.forward * ((north - south) * 0.5f * frame.CellMetres);
+                    bool isOpen = LeadsStraightOn(middle - halfWay, middle + halfWay);
+                    Debug.Log($"{LogPrefix} Strip of {widthMetres:0.00} m between holes at {middle}: {(isOpen ? "open" : "closed")}.");
+                    failures += isOpen ? 0 : 1;
+                }
+            }
+
+            return failures;
+        }
+
+        // Both ends have ground, and the way between them runs along the strip instead of round a hole.
+        private static bool LeadsStraightOn(Vector3 from, Vector3 to)
+        {
+            if (!NavMesh.SamplePosition(from, out NavMeshHit start, StripSampleRadiusMetres, NavMesh.AllAreas)
+                || !NavMesh.SamplePosition(to, out NavMeshHit end, StripSampleRadiusMetres, NavMesh.AllAreas))
+            {
+                return false;
+            }
+
+            var path = new NavMeshPath();
+            NavMesh.CalculatePath(start.position, end.position, NavMesh.AllAreas, path);
+            float length = path.corners.Zip(path.corners.Skip(1), Vector3.Distance).Sum();
+            return path.status == NavMeshPathStatus.PathComplete && length <= Vector3.Distance(start.position, end.position) + ArrivalToleranceMetres;
+        }
+
+        // How close the NavMesh comes to a hole.
+        private static float DistanceKept(FloorArea hole, FloorLayout floor, StartHouseFrame frame)
+        {
+            const float reachMetres = 3f;
+            Vector3 corner = frame.Corner(new GridPosition(0, 0), floor.Index);
+            Vector3 middle = corner + (new Vector3(hole.MiddleEast, 0f, hole.MiddleNorth) * frame.CellMetres);
+            if (!NavMesh.SamplePosition(middle, out NavMeshHit hit, reachMetres, NavMesh.AllAreas))
+            {
+                return reachMetres;
+            }
+
+            Vector3 at = (hit.position - corner) / frame.CellMetres;
+            float east = Mathf.Max(hole.West - at.x, at.x - hole.East, 0f);
+            float north = Mathf.Max(hole.South - at.z, at.z - hole.North, 0f);
+            return new Vector2(east, north).magnitude * frame.CellMetres;
         }
 
         private static (string Name, Vector3 Point) Target(FloorLayout floor, LayoutRoom room, StartHouseFrame frame)

@@ -9,6 +9,8 @@ namespace Stilargo.Gameplay.Interiors
     /// <summary>The built start house: its layout, where it stands, its parts and how it looks.</summary>
     public sealed class StartHouse
     {
+        private int _viewedFloor = -1;
+
         public StartHouse(InteriorLayout layout, StartHouseFrame frame, StartHouseParts parts)
         {
             Layout = layout ?? throw new ArgumentNullException(nameof(layout));
@@ -22,7 +24,29 @@ namespace Stilargo.Gameplay.Interiors
 
         public StartHouseParts Parts { get; }
 
-        public int ViewedFloor { get; internal set; } = -1;
+        /// <summary>The floor the cutaway opens up; negative while the house is shown whole.</summary>
+        public int ViewedFloor
+        {
+            get => _viewedFloor;
+            internal set
+            {
+                if (_viewedFloor == value)
+                {
+                    return;
+                }
+
+                _viewedFloor = value;
+                ViewedFloorChanged?.Invoke();
+            }
+        }
+
+        public event Action ViewedFloorChanged;
+
+        /// <summary>Whether a world point is on a floor of this house that the cutaway hides now.</summary>
+        public bool IsCutAwayAt(Vector3 point)
+        {
+            return Frame.Contains(point) && CutawayView.IsCutAway(Frame.FloorOf(point), _viewedFloor);
+        }
 
         /// <summary>World points on the start room's floor, nearest its middle first, for the starting characters.</summary>
         public IReadOnlyList<Vector3> StartPoints()

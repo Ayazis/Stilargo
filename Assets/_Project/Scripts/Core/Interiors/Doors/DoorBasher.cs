@@ -10,6 +10,7 @@ namespace Stilargo.Core.Interiors.Doors
     {
         private readonly HouseDoors _doors;
         private float _secondsToNoise;
+        private float _secondsToFirstBlow;
 
         public DoorBasher(HouseDoors doors)
         {
@@ -70,11 +71,18 @@ namespace Stilargo.Core.Interiors.Doors
             Target = door;
             Goal = state.Goal;
             _secondsToNoise = 0f;
+            _secondsToFirstBlow = Settings.BashDelaySeconds;
         }
 
         private void Bash(float seconds)
         {
             Door door = Target;
+            if (door.IsShut && _secondsToFirstBlow > 0f)
+            {
+                _secondsToFirstBlow -= seconds;
+                return;
+            }
+
             if (door.IsShut)
             {
                 if (_secondsToNoise <= 0f)

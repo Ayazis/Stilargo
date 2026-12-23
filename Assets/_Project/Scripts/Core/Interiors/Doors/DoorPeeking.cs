@@ -100,9 +100,10 @@ namespace Stilargo.Core.Interiors.Doors
             }
         }
 
-        public void Steer(Vector2 groundDirection, float seconds)
+        /// <summary>See <see cref="PeekView.Look"/>; does nothing while nobody peeks.</summary>
+        public void Look(PeekLook look)
         {
-            View?.Steer(groundDirection, seconds);
+            View?.Look(look);
         }
 
         private Vector3 KneelingSpot(ISelectable unit, Door door)

@@ -1,7 +1,6 @@
 using System;
 using Stilargo.Core.Fog;
 using UnityEngine;
-using UnityEngine.Rendering;
 using UnityEngine.Rendering.HighDefinition;
 
 namespace Stilargo.Gameplay.Fog
@@ -27,7 +26,6 @@ namespace Stilargo.Gameplay.Fog
         private static readonly int OutsideColorId = Shader.PropertyToID("_OutsideColor");
         private static readonly int PreviousFogMapId = Shader.PropertyToID("_PreviousFogMap");
         private static readonly int FogBlendId = Shader.PropertyToID("_FogBlend");
-        private static readonly int DepthScaleId = Shader.PropertyToID("_DepthScale");
         private static readonly int EdgeSoftnessId = Shader.PropertyToID("_EdgeSoftnessMetres");
 
         // Near-black rather than pure black, so the edge of the explored map reads as night, not a hole.
@@ -38,6 +36,7 @@ namespace Stilargo.Gameplay.Fog
         [SerializeField] private Material _screenMaterial;
 
         private InteriorFogMap _interior;
+        private CustomPassVolume _volume;
         private Material _material;
         private IFogView _grid;
         private FogFade _fade;
@@ -85,6 +84,17 @@ namespace Stilargo.Gameplay.Fog
             _interior = new InteriorFogMap(fog, house, _colorByState);
         }
 
+        /// <summary>Draws something on top of the fog, so the fog doesn't hide it.</summary>
+        public void DrawOver(CustomPass pass)
+        {
+            if (_volume == null)
+            {
+                throw new InvalidOperationException($"{nameof(FogOverlay)} used before {nameof(Construct)}.");
+            }
+
+            _volume.customPasses.Add(pass ?? throw new ArgumentNullException(nameof(pass)));
+        }
+
         /// <summary>The indoor fog's state at a point, for the log; see <see cref="StartFogLog"/>.</summary>
         public string DescribeInteriorAt(WorldPoint point)
         {
@@ -94,7 +104,7 @@ namespace Stilargo.Gameplay.Fog
             }
 
             return $"{_interior.DescribeAt(point, _material)}, blend {_material.GetFloat(FogBlendId)}, "
-                + $"depth scale {_material.GetFloat(DepthScaleId)}, fog on {_grid.IsFogEnabled}";
+                + $"fog on {_grid.IsFogEnabled}";
         }
 
         private void LateUpdate()
@@ -121,7 +131,6 @@ namespace Stilargo.Gameplay.Fog
             }
 
             _material.SetFloat(FogBlendId, _fade.FractionAt(Time.timeAsDouble));
-            _material.SetFloat(DepthScaleId, DynamicResolutionHandler.instance.GetCurrentScale());
         }
 
         private void OnDisable()
@@ -178,10 +187,10 @@ namespace Stilargo.Gameplay.Fog
             _material.SetFloat(EdgeSoftnessId, edgeSoftnessMetres);
             _material.SetVector(FogMapWorldSizeId, new Vector4(_grid.Width * _grid.CellSize, _grid.Height * _grid.CellSize, 0f, 0f));
 
-            CustomPassVolume volume = gameObject.AddComponent<CustomPassVolume>();
-            volume.isGlobal = true;
-            volume.injectionPoint = CustomPassInjectionPoint.AfterPostProcess;
-            volume.customPasses.Add(new FullScreenCustomPass
+            _volume = gameObject.AddComponent<CustomPassVolume>();
+            _volume.isGlobal = true;
+            _volume.injectionPoint = CustomPassInjectionPoint.AfterPostProcess;
+            _volume.customPasses.Add(new FullScreenCustomPass
             {
                 name = "Fog of war",
                 fullscreenPassMaterial = _material,

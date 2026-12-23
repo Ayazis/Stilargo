@@ -14,6 +14,7 @@ using Stilargo.Core.Hud;
 using Stilargo.Core.Income;
 using Stilargo.Core.Interiors;
 using Stilargo.Core.Interiors.Doors;
+using Stilargo.Core.Interiors.Dressing;
 using Stilargo.Core.Interiors.Layout;
 using Stilargo.Core.Match;
 using Stilargo.Core.Recruitment;
@@ -109,6 +110,9 @@ namespace Stilargo.Gameplay.Composition
         /// <summary>From <c>Healing.json</c>; defaults until <see cref="WithHealing"/> is called. Both sides use it.</summary>
         public HealingSettings Healing { get; private set; } = new HealingSettings();
 
+        /// <summary>From <c>SoundWaves.json</c>; defaults until <see cref="WithSoundTravel"/> is called.</summary>
+        public SoundTravelSettings SoundTravel { get; private set; } = new SoundTravelSettings();
+
         /// <summary>From <c>Sound.json</c>; defaults until <see cref="WithSound"/> is called.</summary>
         public NoiseSettings Sound { get; private set; } = new NoiseSettings();
 
@@ -145,6 +149,12 @@ namespace Stilargo.Gameplay.Composition
         public GameConfig WithGarrison(GarrisonCombatSettings garrison)
         {
             Garrison = garrison ?? throw new ArgumentNullException(nameof(garrison));
+            return this;
+        }
+
+        public GameConfig WithSoundTravel(SoundTravelSettings soundTravel)
+        {
+            SoundTravel = soundTravel ?? throw new ArgumentNullException(nameof(soundTravel));
             return this;
         }
 
@@ -279,6 +289,24 @@ namespace Stilargo.Gameplay.Composition
         {
             StartHouse = startHouse ?? throw new ArgumentNullException(nameof(startHouse));
             StartHouseLook = look ?? throw new ArgumentNullException(nameof(look));
+            return this;
+        }
+
+        /// <summary>The start house's wall paint, props and window light, from <c>RoomDressing.json</c>.</summary>
+        public RoomDressingSettings RoomDressing { get; private set; } = RoomDressingSettings.Bare;
+
+        public GameConfig WithRoomDressing(RoomDressingSettings roomDressing)
+        {
+            RoomDressing = roomDressing ?? throw new ArgumentNullException(nameof(roomDressing));
+            return this;
+        }
+
+        /// <summary>What the years did to the start house's walls, from <c>StartHouseWear.json</c>.</summary>
+        public WallWearSettings StartHouseWear { get; private set; } = new WallWearSettings();
+
+        public GameConfig WithStartHouseWear(WallWearSettings startHouseWear)
+        {
+            StartHouseWear = startHouseWear ?? throw new ArgumentNullException(nameof(startHouseWear));
             return this;
         }
 

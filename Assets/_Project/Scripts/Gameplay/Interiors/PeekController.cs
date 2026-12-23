@@ -10,13 +10,14 @@ namespace Stilargo.Gameplay.Interiors
 {
     /// <summary>
     /// The peek key at the start house's doors. While a soldier peeks, the camera hangs over the door looking down
-    /// at the kneeling soldier, and the pan keys turn the view, relative to the screen, instead of moving the camera.
+    /// at the kneeling soldier, and the camera controls move, tilt and swivel the peek instead of the free camera.
     /// </summary>
     public sealed class PeekController : MonoBehaviour
     {
         private IPlayerInput _input;
         private RtsCameraRig _cameraRig;
         private DoorMenu _doors;
+        private PeekSteering _steering;
         private HouseInteractions _interactions;
         private bool _isCameraHeld;
 
@@ -25,6 +26,7 @@ namespace Stilargo.Gameplay.Interiors
             _input = input ?? throw new ArgumentNullException(nameof(input));
             _cameraRig = cameraRig != null ? cameraRig : throw new ArgumentNullException(nameof(cameraRig));
             _doors = doors ?? throw new ArgumentNullException(nameof(doors));
+            _steering = new PeekSteering(_doors.Doors.Settings);
         }
 
         /// <summary>A door under the pointer goes before the nearest one.</summary>
@@ -45,7 +47,7 @@ namespace Stilargo.Gameplay.Interiors
                 _doors.TogglePeek(PointedDoor());
             }
 
-            _doors.TickPeek(SteerDirection(), Time.deltaTime);
+            _doors.TickPeek(_steering.Read(_input, _cameraRig.OrbitSettings, Time.deltaTime));
             _cameraRig.HoldMoveSeconds = _doors.Doors.Settings.PeekCameraMoveSeconds;
             _cameraRig.IsKeyboardPanOn = !_doors.IsPeeking;
             HoldCameraOverDoor();
@@ -68,8 +70,9 @@ namespace Stilargo.Gameplay.Interiors
 
             DoorSettings settings = _doors.Doors.Settings;
             System.Numerics.Vector3 door = _doors.PeekedDoor.Spot.Centre;
-            float yaw = Mathf.Atan2(view.Straight.X, view.Straight.Y) * Mathf.Rad2Deg;
-            _cameraRig.Hold(door.ToUnity(), door.Y + settings.PeekCameraHeightMetres, settings.PeekCameraPitchDegrees, yaw);
+            float yaw = (Mathf.Atan2(view.Straight.X, view.Straight.Y) * Mathf.Rad2Deg) + view.CameraSwivelDegrees;
+            var lean = new Vector3(view.CameraOffset.X, 0f, view.CameraOffset.Y);
+            _cameraRig.Hold(door.ToUnity() + lean, door.Y + settings.PeekCameraHeightMetres, view.CameraPitchDegrees, yaw);
             _isCameraHeld = true;
         }
 
@@ -85,13 +88,6 @@ namespace Stilargo.Gameplay.Interiors
         private Door PointedDoor()
         {
             return _interactions?.Hovered?.Interaction is DoorInteraction pointed ? pointed.Door : null;
-        }
-
-        // The keys follow the held camera, which looks through the door, not the camera the player had before.
-        private System.Numerics.Vector2 SteerDirection()
-        {
-            PeekView view = _doors.PeekView;
-            return view == null ? System.Numerics.Vector2.Zero : view.GroundDirectionOf(_input.PanAxis);
         }
     }
 }

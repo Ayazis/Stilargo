@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Text;
 using Stilargo.Core.City;
 using Stilargo.Core.Rendering;
 using Stilargo.Gameplay.CameraControl;
@@ -25,6 +26,7 @@ namespace Stilargo.Gameplay.Rendering
         private const float TimingPercentile = 0.95f;
         private const float BytesPerMegabyte = 1024f * 1024f;
         private const int Uncapped = -1;
+        private const double LeastLoggedPassMilliseconds = 0.15d;
 
         private readonly FrameTiming[] _latestTiming = new FrameTiming[1];
         private PhotoTourSettings _settings;
@@ -80,18 +82,21 @@ namespace Stilargo.Gameplay.Rendering
                 StartCoroutine(MirrorToWindow(sceneOnly));
             }
 
+            using var gpuPasses = new GpuPassRecorders();
             foreach (IPhotoShot shot in _settings.Shots)
             {
                 Place(view, shot.PoseIn(_layout));
                 yield return new WaitForSecondsRealtime(_settings.SettleSeconds * TimingStartShare);
                 var frames = new FrameTimeStats();
                 var threads = new FrameThreadTimes();
+                var passes = new PassTimes();
                 float timingEnd = Time.realtimeSinceStartup + (_settings.SettleSeconds * (1f - TimingStartShare));
                 while (Time.realtimeSinceStartup < timingEnd)
                 {
                     yield return null;
                     frames.Add(Time.unscaledDeltaTime);
                     AddLatestTiming(threads);
+                    passes.AddFrame(gpuPasses.LastFrameMilliseconds());
                 }
 
                 yield return new WaitForEndOfFrame();
@@ -106,6 +111,10 @@ namespace Stilargo.Gameplay.Rendering
                 }
 
                 LogShot(shot.Name, frames, threads);
+                if (gpuPasses.IsMeasuring)
+                {
+                    LogPasses(shot.Name, passes);
+                }
             }
 
             // The last capture is written at the end of the next frame.
@@ -145,6 +154,17 @@ namespace Stilargo.Gameplay.Rendering
             Debug.Log($"[PhotoTour] {name}: {frames.MeanMilliseconds:0.0} ms mean, " +
                 $"{frames.PercentileMilliseconds(TimingPercentile):0.0} ms p95 over {frames.Count} frames, " +
                 $"textures {textureMegabytes:0} MB, {cpu}");
+        }
+
+        private static void LogPasses(string name, PassTimes passes)
+        {
+            var lines = new StringBuilder($"[PhotoTour] {name} GPU passes (ms, nested passes count in their parent too):");
+            foreach (KeyValuePair<string, double> pass in passes.MeansFrom(LeastLoggedPassMilliseconds))
+            {
+                lines.Append(FormattableString.Invariant($" {pass.Key} {pass.Value:0.00};"));
+            }
+
+            Debug.Log(lines.ToString());
         }
 
         private void LogBuildings()

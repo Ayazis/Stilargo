@@ -1,8 +1,10 @@
 using System;
 using System.Numerics;
 using NUnit.Framework;
+using Stilargo.Core.Camera;
 using Stilargo.Core.Fog;
 using Stilargo.Core.Interiors.Doors;
+using Stilargo.Tests.EditMode.Camera;
 
 namespace Stilargo.Tests.EditMode.Interiors.Doors
 {
@@ -41,61 +43,87 @@ namespace Stilargo.Tests.EditMode.Interiors.Doors
         }
 
         [Test]
-        public void SteeringTurnsAtItsSpeedUpToTheLimitAndBack()
+        public void LookingTurnsTheViewUpToTheLimit()
         {
-            _view.Steer(Vector2.UnitY, 0.2f);
-            Assert.AreEqual(18f, _view.TurnDegrees, Tolerance);
-            _view.Steer(Vector2.UnitY, 5f);
-            Assert.AreEqual(40f, _view.TurnDegrees, Tolerance);
+            _view.Look(new PeekLook(-18f, 0f, 0f));
+            Assert.AreEqual(-18f, _view.TurnDegrees, Tolerance);
+            _view.Look(new PeekLook(-90f, 0f, 0f));
+            Assert.AreEqual(-40f, _view.TurnDegrees, Tolerance);
             Assert.IsTrue(_view.Covers(new WorldPoint(5f, 5f)));
 
-            _view.Steer(-Vector2.UnitY, 5f);
-            Assert.AreEqual(-40f, _view.TurnDegrees, Tolerance);
-            _view.Steer(Vector2.UnitX, 5f);
-            Assert.AreEqual(0f, _view.TurnDegrees, Tolerance);
-        }
-
-        [Test]
-        public void WithoutADirectionTheViewStays()
-        {
-            _view.Steer(Vector2.UnitY, 5f);
-            _view.Steer(Vector2.Zero, 5f);
+            _view.Look(new PeekLook(90f, 0f, 0f));
             Assert.AreEqual(40f, _view.TurnDegrees, Tolerance);
         }
 
         [Test]
-        public void PointingBackStraightensTheView()
+        public void TurningRightLooksRightAndMovesTheCameraThatWay()
         {
-            _view.Steer(Vector2.UnitY, 5f);
-            _view.Steer(-Vector2.UnitX, 5f);
-            Assert.AreEqual(0f, _view.TurnDegrees, Tolerance);
-        }
+            _view.Look(new PeekLook(90f, 0f, 0f));
 
-        [Test]
-        public void EveryPanKeyMapsToTheScreenOfTheHeldCamera()
-        {
-            // The view points east, so up the screen is +X and right is -Z (south).
-            Assert.AreEqual(Vector2.UnitX, _view.GroundDirectionOf(Vector2.UnitY));
-            Assert.AreEqual(-Vector2.UnitX, _view.GroundDirectionOf(-Vector2.UnitY));
-            Assert.AreEqual(-Vector2.UnitY, _view.GroundDirectionOf(Vector2.UnitX));
-            Assert.AreEqual(Vector2.UnitY, _view.GroundDirectionOf(-Vector2.UnitX));
-        }
+            // The view points east, so right is -Z (south).
+            Assert.Less(_view.Facing.Y, 0f);
+            Assert.AreEqual(0f, _view.CameraOffset.X, Tolerance);
+            Assert.AreEqual(-DoorSettings.DefaultPeekCameraSlideMetres, _view.CameraOffset.Y, Tolerance);
 
-        [Test]
-        public void TheRightKeyTurnsTheViewRightAndTheLeftKeyLeft()
-        {
-            _view.Steer(_view.GroundDirectionOf(Vector2.UnitX), 5f);
-            Assert.Less(_view.Facing.Y, 0f, "Right of an east-facing view is south.");
-            _view.Steer(_view.GroundDirectionOf(-Vector2.UnitX), 5f);
+            _view.Look(new PeekLook(-90f, 0f, 0f));
             Assert.Greater(_view.Facing.Y, 0f);
+            Assert.AreEqual(DoorSettings.DefaultPeekCameraSlideMetres, _view.CameraOffset.Y, Tolerance);
         }
 
         [Test]
-        public void TheBackKeyAloneStraightensTheView()
+        public void LookingUpFlattensTheCameraWithinItsLimits()
         {
-            _view.Steer(_view.GroundDirectionOf(Vector2.UnitX), 5f);
-            _view.Steer(_view.GroundDirectionOf(-Vector2.UnitY), 5f);
+            Assert.AreEqual(DoorSettings.DefaultPeekCameraPitchDegrees, _view.CameraPitchDegrees, Tolerance);
+            _view.Look(new PeekLook(0f, 5f, 0f));
+            Assert.AreEqual(DoorSettings.DefaultPeekCameraPitchDegrees - 5f, _view.CameraPitchDegrees, Tolerance);
+            _view.Look(new PeekLook(0f, 90f, 0f));
+            Assert.AreEqual(DoorSettings.DefaultPeekCameraMinPitchDegrees, _view.CameraPitchDegrees, Tolerance);
+            _view.Look(new PeekLook(0f, -90f, 0f));
+            Assert.AreEqual(DoorSettings.DefaultPeekCameraMaxPitchDegrees, _view.CameraPitchDegrees, Tolerance);
+        }
+
+        [Test]
+        public void TheCameraSwivelsAllTheWayRoundWithoutTurningTheView()
+        {
+            _view.Look(new PeekLook(0f, 0f, 270f));
+            Assert.AreEqual(270f, _view.CameraSwivelDegrees, Tolerance);
+            _view.Look(new PeekLook(0f, 0f, 100f));
+            Assert.AreEqual(10f, _view.CameraSwivelDegrees, Tolerance);
             Assert.AreEqual(0f, _view.TurnDegrees, Tolerance);
+        }
+
+        [Test]
+        public void LookingBackAtTheSoldierSwapsLeftAndRightToStayAsOnScreen()
+        {
+            _view.Look(new PeekLook(0f, 0f, 180f));
+            _view.Look(new PeekLook(10f, 0f, 0f));
+            Assert.AreEqual(-10f, _view.TurnDegrees, Tolerance);
+        }
+
+        [Test]
+        public void TheKeysMoveTiltAndSwivelAndADragSwivelsAndTilts()
+        {
+            var steering = new PeekSteering(new DoorSettings().WithPeekTurning(40f, 90f));
+            var camera = new OrbitSettings(100f, 0.5f, new PitchLimits(30f, 80f));
+            var input = new FakePlayerInput { PanAxis = Vector2.UnitX, TurnAxis = 1f, PointerDelta = new Vector2(2f, 4f) };
+
+            AssertLook(new PeekLook(9f, 0f, 10f), steering.Read(input, camera, 0.1f));
+
+            input.IsOrbitDragHeld = true;
+            AssertLook(new PeekLook(9f, 2f, 11f), steering.Read(input, camera, 0.1f));
+
+            input.PanAxis = Vector2.UnitY;
+            input.TurnAxis = 0f;
+            input.IsOrbitDragHeld = false;
+            AssertLook(new PeekLook(0f, 4f, 0f), steering.Read(input, camera, 0.1f));
+            AssertLook(default, steering.Read(input, camera, 0f));
+        }
+
+        private static void AssertLook(PeekLook expected, PeekLook actual)
+        {
+            Assert.AreEqual(expected.TurnDegrees, actual.TurnDegrees, Tolerance);
+            Assert.AreEqual(expected.TiltUpDegrees, actual.TiltUpDegrees, Tolerance);
+            Assert.AreEqual(expected.SwivelDegrees, actual.SwivelDegrees, Tolerance);
         }
 
         [Test]
@@ -106,6 +134,9 @@ namespace Stilargo.Tests.EditMode.Interiors.Doors
             Assert.Throws<ArgumentOutOfRangeException>(() => new DoorSettings().WithPeekTurning(91f, 90f));
             Assert.Throws<ArgumentOutOfRangeException>(() => new DoorSettings().WithPeekTurning(40f, 0f));
             Assert.Throws<ArgumentOutOfRangeException>(() => new DoorSettings().WithPeekCameraMove(-1f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new DoorSettings().WithPeekCameraSlide(-1f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new DoorSettings().WithPeekCameraTilt(60f, 50f, 40f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new DoorSettings().WithPeekCameraTilt(55f, 91f, 40f));
         }
     }
 }

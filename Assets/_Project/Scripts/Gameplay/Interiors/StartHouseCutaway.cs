@@ -5,6 +5,7 @@ using Stilargo.Core.Combat;
 using Stilargo.Core.Fog;
 using Stilargo.Core.Interiors.Doors;
 using Stilargo.Core.Interiors.Layout;
+using Stilargo.Core.Rendering;
 using UnityEngine;
 
 namespace Stilargo.Gameplay.Interiors
@@ -24,6 +25,7 @@ namespace Stilargo.Gameplay.Interiors
         private Transform _camera;
         private IReadOnlyList<ICombatTarget> _watched;
         private DoorPeeking _peeking;
+        private StartHouseView _view = StartHouseView.AsPlayed;
         private int _shownFloor = int.MinValue;
         private int _shownSides = -1;
 
@@ -52,6 +54,12 @@ namespace Stilargo.Gameplay.Interiors
             _peeking = peeking ?? throw new ArgumentNullException(nameof(peeking));
         }
 
+        /// <summary>Keeps the house in one state for a photo tour, whoever stands in it.</summary>
+        public void Pin(StartHouseView view)
+        {
+            _view = view;
+        }
+
         private void LateUpdate()
         {
             if (!IsConstructed)
@@ -59,7 +67,7 @@ namespace Stilargo.Gameplay.Interiors
                 return;
             }
 
-            int floor = ViewedFloor();
+            int floor = PinnedFloor() ?? ViewedFloor();
             float yaw = _camera.eulerAngles.y;
             int sides = FacingSides(yaw);
             if (floor == _shownFloor && sides == _shownSides)
@@ -71,6 +79,21 @@ namespace Stilargo.Gameplay.Interiors
             _house.ViewedFloor = floor;
             _shownSides = sides;
             Apply(floor, yaw);
+        }
+
+        private int? PinnedFloor()
+        {
+            switch (_view)
+            {
+                case StartHouseView.Closed:
+                    return NobodyInside;
+                case StartHouseView.Ground:
+                    return 0;
+                case StartHouseView.Upper:
+                    return _house.Parts.FloorCount - 1;
+                default:
+                    return null;
+            }
         }
 
         private int ViewedFloor()

@@ -34,6 +34,7 @@ namespace Stilargo.Core.Interiors.Layout
         public const float DefaultOpenSeconds = 0.5f;
         public const float DefaultLootShowSeconds = 2f;
         public const float DefaultUnlockSeconds = 0.35f;
+        public const float DefaultHandReachSeconds = 0.3f;
         public const float DefaultTallFurnitureShare = 0.4f;
         public const int DefaultPassageCells = 3;
         public const string DefaultTemplateKey = "Detached";
@@ -115,6 +116,9 @@ namespace Stilargo.Core.Interiors.Layout
 
         /// <summary>The pause between the key or the breaking lock and the doors moving.</summary>
         public float UnlockSeconds { get; private set; } = DefaultUnlockSeconds;
+
+        /// <summary>From the start of a soldier's reach until the hand is on the drawer or door.</summary>
+        public float HandReachSeconds { get; private set; } = DefaultHandReachSeconds;
 
         /// <summary>Share of furniture that is tall (blocks sight); the rest is low.</summary>
         public float TallFurnitureShare { get; private set; } = DefaultTallFurnitureShare;
@@ -208,6 +212,12 @@ namespace Stilargo.Core.Interiors.Layout
             OpenSeconds = RequirePositive(openSeconds, nameof(openSeconds));
             LootShowSeconds = RequirePositive(lootShowSeconds, nameof(lootShowSeconds));
             UnlockSeconds = RequirePositive(unlockSeconds, nameof(unlockSeconds));
+            return this;
+        }
+
+        public StartHouseSettings WithHandReach(float seconds)
+        {
+            HandReachSeconds = RequirePositive(seconds, nameof(seconds));
             return this;
         }
 

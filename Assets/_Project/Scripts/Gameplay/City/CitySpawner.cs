@@ -43,11 +43,13 @@ namespace Stilargo.Gameplay.City
         [SerializeField] private FurnitureModels _furnitureModels = new FurnitureModels();
         [SerializeField] private DoorModels _doorModels = new DoorModels();
         [SerializeField] private StartHouseShell _startHouseShell = new StartHouseShell();
+        [SerializeField] private RoomPropModels _roomProps = new RoomPropModels();
         [SerializeField] private float _entryMarkerOffsetCells = 3f;
 
         private NavMeshSurface _navMeshSurface;
         private Dictionary<PlotUse, IPlotDressing> _dressings;
         private PropFactory _props;
+        private TreePlanter _trees;
         private CanalBuilder _canal;
         private RoofHeights _roofs;
         private BuildingTinter _tinter;
@@ -83,6 +85,9 @@ namespace Stilargo.Gameplay.City
         public FurnitureModels Furniture => _furnitureModels;
 
         public StartHouseShell StartHouseShell => _startHouseShell;
+
+        /// <summary>The models that dress the start house's rooms.</summary>
+        public RoomPropModels RoomProps => _roomProps;
 
         /// <summary>The spawned showcase house, the assets plan's test house; null before the city is built.</summary>
         public GameObject ShowcaseBuilding { get; private set; }
@@ -132,6 +137,7 @@ namespace Stilargo.Gameplay.City
             CacheComponents();
             CityLayout layout = plan.Layout;
             var waterBodies = new WaterBodies(water, _landmarkMaterials.Water);
+            _trees = new TreePlanter(_propModels, plan.Vegetation);
             _dressings = CreateDressings(waterBodies, plan.Vegetation);
             _props = new PropFactory(transform);
             _roofs = new RoofHeights();
@@ -147,7 +153,7 @@ namespace Stilargo.Gameplay.City
                 SpawnPlot(plot, layout.CellSize);
             }
 
-            SpawnStreetProps(plan.StreetProps, layout.CellSize);
+            SpawnStreetProps(StreetPropsBeside(plan, startSite, layout.CellSize), layout.CellSize);
             SpawnEntryMarkers(plan.Town, layout.CellSize);
             SpawnShowcaseHouse(showcase, layout.CellSize);
             if (startSite != null)
@@ -167,15 +173,15 @@ namespace Stilargo.Gameplay.City
         {
             return new Dictionary<PlotUse, IPlotDressing>
             {
-                { PlotUse.Park, new ParkDressing(_landmarkMaterials, _propModels, vegetation) },
+                { PlotUse.Park, new ParkDressing(_landmarkMaterials, _propModels, _trees, vegetation) },
                 { PlotUse.Water, new WaterDressing(water, _propModels) },
-                { PlotUse.Market, new MarketDressing(_landmarkMaterials, _propModels) },
-                { PlotUse.Plaza, new PlazaDressing(_landmarkMaterials, _propModels) },
+                { PlotUse.Market, new MarketDressing(_landmarkMaterials, _propModels, _trees) },
+                { PlotUse.Plaza, new PlazaDressing(_landmarkMaterials, _propModels, _trees) },
                 { PlotUse.Garden, new GardenDressing(_landmarkMaterials, _propModels, vegetation) },
                 { PlotUse.Yard, new YardDressing(_landmarkMaterials, _propModels) },
                 { PlotUse.Fountain, new FountainDressing(_propModels) },
                 { PlotUse.Meadow, new MeadowDressing(_landmarkMaterials, _propModels) },
-                { PlotUse.Field, new FieldDressing(_landmarkMaterials, _propModels) },
+                { PlotUse.Field, new FieldDressing(_landmarkMaterials, _propModels, vegetation) },
                 { PlotUse.Orchard, new OrchardDressing(_landmarkMaterials, _propModels) },
             };
         }
@@ -240,9 +246,21 @@ namespace Stilargo.Gameplay.City
             ground.transform.localScale = new Vector3(width, _groundThickness, northZ - southZ);
         }
 
-        private void SpawnStreetProps(IReadOnlyList<StreetProp> streetProps, float cellSize)
+        // Street trees keep their distance from the start house, or their crowns hide it.
+        private static IEnumerable<StreetProp> StreetPropsBeside(CityPlan plan, StartHouseSite site, float cellSize)
         {
-            var builder = new StreetPropBuilder(_propModels);
+            if (site == null)
+            {
+                return plan.StreetProps;
+            }
+
+            var clearing = new TreeClearing(HouseGround(plan.StartHouse, HouseOrigin(plan.StartHouse, site, cellSize)), plan.StartHouse.Look.TreeClearanceMetres);
+            return plan.StreetProps.Where(prop => clearing.Allows(prop, cellSize));
+        }
+
+        private void SpawnStreetProps(IEnumerable<StreetProp> streetProps, float cellSize)
+        {
+            var builder = new StreetPropBuilder(_propModels, _trees);
             foreach (StreetProp prop in streetProps)
             {
                 builder.Build(prop, cellSize, _props);
@@ -280,24 +298,35 @@ namespace Stilargo.Gameplay.City
         // The walkable start house stands alone on its own patch of ground; it is part of the NavMesh bake.
         private void SpawnStartHouse(StartHouseBlueprint blueprint, StartHouseSite site, float cellSize)
         {
-            StartHouseSettings settings = blueprint.Settings;
-            float siteWidth = site.House.Width * cellSize;
-            float siteDepth = site.House.Height * cellSize;
-            var origin = new Vector3(
-                (site.House.Min.X * cellSize) + ((siteWidth - settings.WidthMetres) * Half),
-                0f,
-                (site.House.Min.Y * cellSize) + ((siteDepth - settings.DepthMetres) * Half));
-            var frame = new StartHouseFrame(origin, settings);
-            float margin = blueprint.Look.GroundMarginMetres + blueprint.Look.GroundMarginMetres;
-            GameObject pad = Instantiate(_groundPrefab, frame.Centre + (Vector3.down * (_groundThickness * Half)), Quaternion.identity, transform);
-            pad.transform.localScale = new Vector3(settings.WidthMetres + margin, _groundThickness, settings.DepthMetres + margin);
+            Vector3 origin = HouseOrigin(blueprint, site, cellSize);
+            var frame = new StartHouseFrame(origin, blueprint.Settings);
+            new StartHouseGrounds(_landmarkMaterials, _propModels)
+                .Lay(new PlotFrame(site.Replaced, cellSize, _storeyHeight), HouseGround(blueprint, origin), _props);
             var root = new GameObject("StartHouse").transform;
             root.SetParent(transform, false);
             var builder = new StartHouseBuilder(blueprint.Look, new StartHouseMaterials(blueprint.Look))
                 .WithFurniture(_furnitureModels)
                 .WithDoors(_doorModels)
-                .WithShell(_startHouseShell);
+                .WithShell(_startHouseShell)
+                .WithFinish(new WallFinish(new RoomPaints(blueprint.Dressing), blueprint.Wear))
+                .WithProps(blueprint.Props);
             StartHouse = new StartHouse(blueprint.Layout, frame, builder.Build(blueprint.Layout, frame, root));
+            var dresser = new RoomDresser(_roomProps, frame, StartHouse.Parts);
+            dresser.Stand(blueprint.Props);
+            dresser.LightWindows(blueprint.Layout, blueprint.Look, blueprint.Dressing.WindowGlow);
+        }
+
+        // The house stands in the middle of the city cells it takes up.
+        private static Vector3 HouseOrigin(StartHouseBlueprint blueprint, StartHouseSite site, float cellSize)
+        {
+            float spareWidth = (site.House.Width * cellSize) - blueprint.Settings.WidthMetres;
+            float spareDepth = (site.House.Height * cellSize) - blueprint.Settings.DepthMetres;
+            return new Vector3((site.House.Min.X * cellSize) + (spareWidth * Half), 0f, (site.House.Min.Y * cellSize) + (spareDepth * Half));
+        }
+
+        private static GroundRect HouseGround(StartHouseBlueprint blueprint, Vector3 origin)
+        {
+            return new GroundRect(origin.x, origin.z, origin.x + blueprint.Settings.WidthMetres, origin.z + blueprint.Settings.DepthMetres);
         }
 
         // A building's model carries everything its old dressing added (doors, towers, flags), so only open ground is dressed.

@@ -1,5 +1,6 @@
 {
     "defaultPresetName": "High",
+    "meshDetailErrorPixels": 4,
     "presets": [
         {
             "name": "Low",
@@ -31,8 +32,8 @@
             "name": "High",
             "quality": {
                 "upscaler": "dlss",
-                "renderScalePercent": 67,
-                "shadowQuality": "high",
+                "renderScalePercent": 58,
+                "shadowQuality": "medium",
                 "isBounceLightOn": true,
                 "isVolumetricFogOn": true,
                 "areContactShadowsOn": true,

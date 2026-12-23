@@ -89,7 +89,7 @@ namespace Stilargo.Tests.EditMode.Mutants
         [Test]
         public void HearingAloneNeverCountsAsHuntingPrey()
         {
-            _mind.Hear(Here, _human.Position, 40f);
+            _mind.Hear(_human.Position);
             Assert.IsTrue(_mind.IsSearching);
             Assert.IsFalse(_mind.IsHuntingPrey);
         }
@@ -121,38 +121,14 @@ namespace Stilargo.Tests.EditMode.Mutants
         }
 
         [Test]
-        public void OrdinaryNoiseBehindAWallOrShutDoor_IsNotHeardAtAll()
+        public void ASound_LeadsToInvestigationUntilQuietButGivesNoAttackTarget()
         {
             _line.IsBlocked = true;
-            _mind.Hear(Here, _human.Position, 40f);
-            Assert.IsTrue(_mind.IsUnaware);
-            _line.IsBlocked = false;
-            _mind.Hear(Here, _human.Position, 40f);
-            Assert.IsTrue(_mind.IsSearching);
-        }
-
-        [Test]
-        public void GunshotThroughWalls_IsMuffledAndCannotGiveAnAttackTarget()
-        {
-            _line.IsBlocked = true;
-            _mind.HearLoud(Here, _human.Position, 9f);
-            Assert.IsTrue(_mind.IsUnaware);
-            _mind.HearLoud(Here, _human.Position, 10f);
+            _mind.Hear(_human.Position);
             Assert.IsTrue(_mind.IsSearching);
             Assert.AreEqual(0.25f, _mind.Suspicion);
             Assert.AreEqual(_human.Position, _mind.SearchPoint);
             Assert.IsFalse(_mind.Allows(Here, _human));
-        }
-
-        [Test]
-        public void FootstepsBehind_LeadToInvestigationUntilQuiet()
-        {
-            _human.Position = -Vector3.UnitX * 5f;
-            _human.NoiseRadiusMetres = 6f;
-            _mind.Tick(Here, 1f);
-            Assert.IsTrue(_mind.IsSearching);
-            Assert.AreEqual(_human.Position, _mind.SearchPoint);
-            _human.NoiseRadiusMetres = 0f;
             _mind.Tick(Here, 10f);
             Assert.IsTrue(_mind.IsUnaware);
         }
@@ -161,7 +137,7 @@ namespace Stilargo.Tests.EditMode.Mutants
         public void Diversion_DoesNotOverrideConfirmedSight()
         {
             _mind.Tick(Here, 2f);
-            _mind.Hear(Here, -Vector3.UnitZ, 20f);
+            _mind.Hear(-Vector3.UnitZ);
             Assert.AreEqual(_human.Position, _mind.SearchPoint);
         }
 
@@ -192,11 +168,11 @@ namespace Stilargo.Tests.EditMode.Mutants
         [Test]
         public void KeepSearchingHoldsTheSearchOnAPointPastItsOwnNoise()
         {
-            _mind.Hear(Here, 3f * Vector3.UnitX, 10f);
+            _mind.Hear(3f * Vector3.UnitX);
             Vector3 goal = 8f * Vector3.UnitZ;
             _line.IsBlocked = true;
             _mind.KeepSearching(goal);
-            _mind.HearLoud(Here, Vector3.UnitX, 10f);
+            _mind.Hear(Vector3.UnitX);
             _mind.KeepSearching(goal);
             _mind.Tick(Here, 9f);
             _mind.KeepSearching(goal);

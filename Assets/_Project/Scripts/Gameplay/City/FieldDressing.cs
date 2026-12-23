@@ -1,5 +1,7 @@
 using System;
+using Stilargo.Core.City;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace Stilargo.Gameplay.City
 {
@@ -21,11 +23,18 @@ namespace Stilargo.Gameplay.City
 
         private readonly LandmarkMaterials _materials;
         private readonly PropModels _models;
+        private readonly ShadowCastingMode _cropShadows;
 
-        public FieldDressing(LandmarkMaterials materials, PropModels models)
+        public FieldDressing(LandmarkMaterials materials, PropModels models, VegetationSettings vegetation)
         {
             _materials = materials ?? throw new ArgumentNullException(nameof(materials));
             _models = models ?? throw new ArgumentNullException(nameof(models));
+            if (vegetation == null)
+            {
+                throw new ArgumentNullException(nameof(vegetation));
+            }
+
+            _cropShadows = vegetation.DoFieldsCastShadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
         }
 
         public void Dress(PlotFrame frame, PropFactory props)
@@ -49,7 +58,12 @@ namespace Stilargo.Gameplay.City
                 for (int column = 0; column < columns; column++)
                 {
                     var foot = new Vector3(frame.West + (tileX * (column + Half)), EarthHeightMetres, frame.South + (tileZ * (row + Half)));
-                    props.Model(patch, foot, rotation).transform.localScale = scale;
+                    GameObject crop = props.Model(patch, foot, rotation);
+                    crop.transform.localScale = scale;
+                    foreach (Renderer renderer in crop.GetComponentsInChildren<Renderer>())
+                    {
+                        renderer.shadowCastingMode = _cropShadows;
+                    }
                 }
             }
         }

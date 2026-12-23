@@ -63,7 +63,6 @@ namespace Stilargo.Core.Mutants
                 IsChasing = false;
                 _searchRemaining = Math.Max(0f, _searchRemaining - deltaSeconds);
                 Suspicion = Math.Max(0f, Suspicion - deltaSeconds / _settings.SearchSeconds);
-                ListenForMovement(position);
                 return;
             }
 
@@ -86,19 +85,13 @@ namespace Stilargo.Core.Mutants
             }
         }
 
-        public void Hear(Vector3 position, Vector3 source, float radiusMetres)
+        /// <summary>A sound that seemed to come from <paramref name="source"/>; the mutant goes to look, unless it is already after someone.</summary>
+        public void Hear(Vector3 source)
         {
-            if (!IsChasing && Senses.CanHear(position, source, radiusMetres))
+            if (!IsChasing)
             {
-                Investigate(source);
-            }
-        }
-
-        public void HearLoud(Vector3 position, Vector3 source, float radiusMetres)
-        {
-            if (!IsChasing && Senses.CanHearLoud(position, source, radiusMetres))
-            {
-                Investigate(source);
+                Suspicion = Math.Max(Suspicion, _settings.NoiseSuspicion);
+                Remember(source);
             }
         }
 
@@ -112,31 +105,6 @@ namespace Stilargo.Core.Mutants
             {
                 Remember(point);
             }
-        }
-
-        private void ListenForMovement(Vector3 position)
-        {
-            float nearest = float.PositiveInfinity;
-            foreach (ICombatTarget human in _prey)
-            {
-                if (!(human is IStealthTarget stealth) || !human.IsAlive || stealth.NoiseRadiusMetres <= 0f)
-                {
-                    continue;
-                }
-
-                float distance = Vector3.Distance(position, human.Position);
-                if (distance < nearest && Senses.CanHear(position, human.Position, stealth.NoiseRadiusMetres))
-                {
-                    nearest = distance;
-                    Investigate(human.Position);
-                }
-            }
-        }
-
-        private void Investigate(Vector3 point)
-        {
-            Suspicion = Math.Max(Suspicion, _settings.NoiseSuspicion);
-            Remember(point);
         }
 
         private void Remember(Vector3 point)

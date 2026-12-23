@@ -65,6 +65,7 @@ namespace Stilargo.Editor.World
             SearchFurnitureAssets.AssignTo(spawner);
             DoorAssets.AssignTo(spawner);
             StartHouseShellAssets.AssignTo(spawner);
+            RoomPropAssets.AssignTo(spawner);
             SerializedFields.Assign(spawner, "_showcaseHousePrefab", House1RuinAssets.LoadOrCreatePrefab());
             SerializedFields.Assign(installer, "_citySpawner", spawner);
         }

@@ -228,8 +228,14 @@ namespace Stilargo.Editor.World
                 case SurfaceMapping.Projected:
                     HdrpMaterials.ApplyTriplanarTextures(material, textures, look.MetresPerTile);
                     return;
+                case SurfaceMapping.ProjectedOnModel:
+                    HdrpMaterials.ApplyObjectTriplanarTextures(material, textures, look.MetresPerTile);
+                    return;
                 case SurfaceMapping.MetricUvRelief:
                     ApplyRelief(material, look, textures);
+                    return;
+                case SurfaceMapping.MetricUv:
+                    HdrpMaterials.ApplyMetricUvTextures(material, textures, look.MetresPerTile);
                     return;
                 case SurfaceMapping.ScannedFoliage:
                     HdrpMaterials.ApplyUvTextures(material, textures);
@@ -238,6 +244,12 @@ namespace Stilargo.Editor.World
                 case SurfaceMapping.LeafCards:
                     HdrpMaterials.ApplyUvTextures(material, textures);
                     HdrpMaterials.MakeFoliageCards(material, LeafAlphaCutoff);
+                    return;
+                case SurfaceMapping.FlutteringLeafCards:
+                    HdrpMaterials.MakeStill(material);
+                    HdrpMaterials.ApplyUvTextures(material, textures);
+                    HdrpMaterials.MakeFoliageCards(material, LeafAlphaCutoff);
+                    HdrpMaterials.MakeFluttering(material);
                     return;
                 case SurfaceMapping.UniqueUv:
                     HdrpMaterials.ApplyUvTextures(material, textures);
@@ -274,9 +286,8 @@ namespace Stilargo.Editor.World
             switch (look.Mapping)
             {
                 case SurfaceMapping.LeafCards:
+                case SurfaceMapping.FlutteringLeafCards:
                     return SurfaceTextures.LoadCutout(look.TextureSet, LeafAlphaCutoff);
-                case SurfaceMapping.UniqueUv:
-                    return SurfaceTextures.LoadBaked(look.TextureSet);
                 default:
                     return SurfaceTextures.Load(look.TextureSet);
             }

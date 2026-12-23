@@ -7,13 +7,18 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: RotWood
-    second: {fileID: 2100000, guid: 502a31527bbed32418d50206b4142463, type: 2}
+      name: GreyBoards
+    second: {fileID: 2100000, guid: 1811d8319988d3d4b9cf663d7c79670b, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: Wood
-    second: {fileID: 2100000, guid: f965c85c306f3cc48b8be5357bfa971d, type: 2}
+      name: GreyBoardsDark
+    second: {fileID: 2100000, guid: 37dfe723ed4a47a46899331b1a2c477c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: RotWood
+    second: {fileID: 2100000, guid: 43a713fcee4ac734a9325b17684545bf, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

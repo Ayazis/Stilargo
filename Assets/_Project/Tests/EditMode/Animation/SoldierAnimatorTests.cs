@@ -1,6 +1,8 @@
+using System.Linq;
 using NUnit.Framework;
 using Stilargo.Core.Animation;
 using Stilargo.Editor.Units;
+using Stilargo.Gameplay.Animation;
 using UnityEditor;
 using UnityEngine;
 
@@ -11,6 +13,8 @@ namespace Stilargo.Tests.EditMode.Animation
         private const int UpperBody = 1;
         private const float MinimumHandTravel = 0.025f;
         private const float MinimumStabTravel = 0.3f;
+        private const string LocomotionPath = "Assets/_Project/Art/Animations/Quaternius/UAL1_Standard_RM.fbx";
+        private const float ClipSpeedTolerance = 0.03f;
 
         [TestCase(UnitAvatars.PlayerAvatarA)]
         [TestCase(UnitAvatars.PlayerAvatarB)]
@@ -74,6 +78,20 @@ namespace Stilargo.Tests.EditMode.Animation
             {
                 Object.DestroyImmediate(instance);
             }
+        }
+
+        [TestCase(UnitAvatars.PlayerAvatarA)]
+        [TestCase(UnitAvatars.PlayerAvatarB)]
+        [TestCase(UnitAvatars.PlayerAvatarC)]
+        public void CrouchedWalkCoversTheGroundAsFastAsTheViewAssumes(string avatarName)
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/_Project/Units/{avatarName}.prefab");
+            AnimationClip clip = AssetDatabase.LoadAllAssetsAtPath(LocomotionPath).OfType<AnimationClip>()
+                .First(asset => asset.name == SoldierActions.CrouchWalk);
+
+            float measured = RunClipSpeed.MeasureMetresPerSecond(prefab, clip);
+
+            Assert.AreEqual(UnitAnimationView.CrouchClipMetresPerSecond, measured, ClipSpeedTolerance);
         }
 
         private static void AssertGesture(Animator animator, string state)

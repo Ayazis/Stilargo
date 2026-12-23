@@ -1,5 +1,6 @@
 using System;
 using Stilargo.Core.City;
+using Stilargo.Core.Interiors.Layout;
 
 namespace Stilargo.Core.Fog
 {
@@ -80,13 +81,46 @@ namespace Stilargo.Core.Fog
             int minY = Math.Max(area.Min.Y * SamplesPerLayoutCell, SampleAt(source.Z - range - corner.Z));
             int maxX = Math.Min(area.XMax * SamplesPerLayoutCell - 1, SampleAt(source.X + range - corner.X));
             int maxY = Math.Min(area.YMax * SamplesPerLayoutCell - 1, SampleAt(source.Z + range - corner.Z));
-            float rangeSquared = range * range;
             float height = inside ? source.Y : corner.Y;
+            RevealOn(floor, (minX, minY, maxX, maxY), target => IsSeen(target, (source, range), mayReveal), height);
+            if (inside && !opening)
+            {
+                RevealThroughFloor(source, range, floor - 1, mayReveal);
+                RevealThroughFloor(source, range, floor + 1, mayReveal);
+            }
+        }
+
+        private void RevealThroughFloor(WorldPoint source, float range, int floor, Func<WorldPoint, bool> mayReveal)
+        {
+            if (floor < 0 || floor >= _states.Length)
+            {
+                return;
+            }
+
+            float height = Sight.Origin.Y + (floor * Sight.StoreyHeight);
+            foreach (FloorArea seen in Sight.SeenThroughFloor(source, floor))
+            {
+                var samples = (
+                    Math.Max(0, (int)MathF.Floor(seen.West * SamplesPerLayoutCell)), Math.Max(0, (int)MathF.Floor(seen.South * SamplesPerLayoutCell)),
+                    Math.Min(Width - 1, (int)MathF.Floor(seen.East * SamplesPerLayoutCell)), Math.Min(Depth - 1, (int)MathF.Floor(seen.North * SamplesPerLayoutCell)));
+                RevealOn(floor, samples, target => IsSeen(target, (source, range), mayReveal), height);
+            }
+        }
+
+        private bool IsSeen(WorldPoint target, (WorldPoint Position, float Range) source, Func<WorldPoint, bool> mayReveal)
+        {
+            return DistanceSquared(source.Position, target) <= source.Range * source.Range
+                && mayReveal(target) && Sight.IsClear(source.Position, target);
+        }
+
+        private void RevealOn(int floor, (int MinX, int MinY, int MaxX, int MaxY) samples, Func<WorldPoint, bool> isSeen, float height)
+        {
+            WorldPoint corner = Sight.Origin;
             VisibilityState[] states = _states[floor];
-            for (int y = minY; y <= maxY; y++)
+            for (int y = samples.MinY; y <= samples.MaxY; y++)
             {
                 float worldZ = corner.Z + (y + HalfCell) * SampleSize;
-                for (int x = minX; x <= maxX; x++)
+                for (int x = samples.MinX; x <= samples.MaxX; x++)
                 {
                     int index = y * Width + x;
                     if (states[index] == VisibilityState.Visible)
@@ -95,9 +129,7 @@ namespace Stilargo.Core.Fog
                     }
 
                     float worldX = corner.X + (x + HalfCell) * SampleSize;
-                    var target = new WorldPoint(worldX, height, worldZ);
-                    if (DistanceSquared(source, target) <= rangeSquared
-                        && mayReveal(target) && Sight.IsClear(source, target))
+                    if (isSeen(new WorldPoint(worldX, height, worldZ)))
                     {
                         states[index] = VisibilityState.Visible;
                     }

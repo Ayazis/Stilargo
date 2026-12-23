@@ -15,7 +15,6 @@ Shader "Stilargo/FogOfWar"
         _EdgeSoftnessMetres("Edge Softness (m)", Float) = 1.5
         _FogMapWorldSize("Fog Map World Size (m)", Vector) = (1, 1, 0, 0)
         _OutsideColor("Outside Map Color", Color) = (0.02, 0.02, 0.025, 1)
-        _DepthScale("Depth Buffer Scale", Range(0.1, 1)) = 1
     }
 
     HLSLINCLUDE
@@ -36,7 +35,6 @@ Shader "Stilargo/FogOfWar"
     float4 _OutsideColor;
     float _FogBlend;
     float _EdgeSoftnessMetres;
-    float _DepthScale;
 
     #define SOFT_TAPS_PER_AXIS 5
     #define SOFT_WEIGHT_SUM 81.0
@@ -68,8 +66,9 @@ Shader "Stilargo/FogOfWar"
     {
         UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(varyings);
         // This pass runs at output resolution, but with an upscaler the depth buffer holds only the smaller render
-        // resolution in its corner, so the pixel is scaled down to find its depth.
-        float depth = LoadCameraDepth(uint2(varyings.positionCS.xy * _DepthScale));
+        // resolution in its corner. HDRP's own lookup scales the pixel down with the scale of the frame being drawn; a
+        // script can't pass that in, because outside rendering no camera is selected and the scale always reads 1.
+        float depth = CustomPassLoadCameraDepth(uint2(varyings.positionCS.xy));
 
         // Sky is not part of the map, so it is as dark as the land past the edge (clear while the fog is off).
         if (depth == UNITY_RAW_FAR_CLIP_VALUE)

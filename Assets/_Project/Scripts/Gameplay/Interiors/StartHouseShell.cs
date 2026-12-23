@@ -1,11 +1,14 @@
 using System;
+using System.Collections.Generic;
 using Stilargo.Core.City;
+using Stilargo.Core.Interiors.Dressing;
+using Stilargo.Core.Interiors.Layout;
 using Stilargo.Gameplay.City;
 using UnityEngine;
 
 namespace Stilargo.Gameplay.Interiors
 {
-    /// <summary>Fits the House 1 kit's render-only details to the start house's generated shell.</summary>
+    /// <summary>Fits the Blender-built wall, floor, window, stair and roof models to the start house's generated boxes.</summary>
     [Serializable]
     public sealed class StartHouseShell
     {
@@ -16,8 +19,8 @@ namespace Stilargo.Gameplay.Interiors
         private const float GroundWindowHeightMetres = 1.9f;
         private const float UpperWindowHeightMetres = 1.4f;
         private const float WindowHeightToleranceMetres = 0.02f;
-        private const float PanelWidth = 2f;
-        private const float PanelDepth = 0.2f;
+        private const float WallModelMetres = 3.3f;
+        private const float FloorDepthMetres = 0.2f;
         private const float StairModelHeight = 3.5f;
         private const float TallWallMetres = 2f;
         private const float CutHeight = 0.6f;
@@ -25,44 +28,85 @@ namespace Stilargo.Gameplay.Interiors
         private const float BoardSpan = 2f;
         private const float StairRun = 5f;
         private const float StairWidth = 2f;
+        private const float WallFootMetres = 2f;
+        private const int IvyOneIn = 4;
+
+        // Where the roof model has fallen in; the walls below it have stood in the rain. Goes with StartHouseRoof.fbx.
+        private static readonly RoofOpening FallenRoof = new RoofOpening(new[]
+        {
+            (1.022f, 1.029f), (0.325f, 1.029f), (0.396f, 0.395f), (1.022f, -0.029f)
+        });
 
         [SerializeField] private GameObject _roof;
         [SerializeField] private GameObject _groundWindow;
         [SerializeField] private GameObject _upperWindow;
         [SerializeField] private GameObject _balcony;
-        [SerializeField] private WallPanelSet _groundPanels = new WallPanelSet();
-        [SerializeField] private WallPanelSet _upperPanels = new WallPanelSet();
-        [SerializeField] private GameObject _stringCourse;
-        [SerializeField] private GameObject _plinth;
-        [SerializeField] private GameObject _wornBoards;
-        [SerializeField] private GameObject _cut;
-        [SerializeField] private GameObject _rubble;
+        [SerializeField] private WornWalls _groundWall = new WornWalls();
+        [SerializeField] private WornWalls _upperWall = new WornWalls();
+        [SerializeField] private WornWalls _innerWall = new WornWalls();
+        [SerializeField] private ModuleSet _cut = new ModuleSet();
+        [SerializeField] private ModuleSet _stringCourse = new ModuleSet();
+        [SerializeField] private ModuleSet _plinth = new ModuleSet();
+        [SerializeField] private OpeningPanels _openings = new OpeningPanels();
+        [SerializeField] private FloorBoards _boards = new FloorBoards();
+        [SerializeField] private WallStains _stains = new WallStains();
         [SerializeField] private GameObject _ivy;
-        [SerializeField] private GameObject _boards;
         [SerializeField] private GameObject _stairs;
+        [SerializeField] private GameObject[] _wallFoot = Array.Empty<GameObject>();
+        [SerializeField] private GameObject _wallFootCorner;
 
-        public void DressFloor(GameObject slab)
+        /// <summary>The part of the house that lies open to the sky.</summary>
+        public static RoofOpening OpenRoof => FallenRoof;
+
+        /// <summary>Whether the walls are shown as models, which have the holes, instead of plain boxes.</summary>
+        public bool HasWalls => _groundWall.IsAssigned && _upperWall.IsAssigned && _innerWall.IsAssigned
+            && _upperWall.HasRuins && _innerWall.HasRuins && _innerWall.HasHolesInPlaster && _cut.IsAssigned && _openings.IsAssigned;
+
+        /// <summary>Lays boards on a box of floor that covers <paramref name="cells"/> of a storey. Returns the holes in it, in layout cells.</summary>
+        public IReadOnlyList<FloorArea> DressFloor(GameObject slab, (int Floor, GridRect Cells) place, FloorHolePlan holes)
         {
-            if (_boards == null)
+            var dug = new List<FloorArea>();
+            if (!_boards.IsAssigned)
             {
-                return;
+                return dug;
             }
 
             KeepForNavigation(slab);
             Vector3 size = slab.transform.localScale;
             int runs = Count(size.x, BoardRun);
             int spans = Count(size.z, BoardSpan);
-            Vector3 scale = new Vector3(1f / (runs * BoardRun), 1f / PanelDepth, 1f / (spans * BoardSpan));
+            Vector3 scale = new Vector3(1f / (runs * BoardRun), 1f / FloorDepthMetres, 1f / (spans * BoardSpan));
+
+            // Blender's east comes in as Unity's west, so half a turn puts a strip's start at its west end.
+            Quaternion rotation = FacingRotation.Of(Facing.South);
             for (int x = 0; x < runs; x++)
             {
                 for (int z = 0; z < spans; z++)
                 {
                     var position = new Vector3(Middle(x, runs), Half, Middle(z, spans));
-                    var rotation = (x + z) % 2 == 0 ? Quaternion.identity : FacingRotation.Of(Facing.South);
-                    GameObject boards = (x + 2 * z) % 3 == 0 ? _wornBoards : _boards;
-                    Attach(boards, slab.transform, (position, rotation, scale));
+                    FloorArea part = PartOf(place.Cells, (x, runs), (z, spans));
+                    FloorHoleShape hole = holes.Dig(place.Floor, part);
+                    if (hole != null)
+                    {
+                        dug.Add(hole.In(part));
+                    }
+
+                    int pattern = WallModule.PatternAt(slab.transform.TransformPoint(position));
+                    GameObject model = hole == null ? _boards.Pick(x, runs, pattern) : _boards.PickHoled(x, runs, hole);
+                    Attach(model, slab.transform, (position, rotation, scale));
                 }
             }
+
+            return dug;
+        }
+
+        private static FloorArea PartOf(GridRect cells, (int Index, int Count) east, (int Index, int Count) north)
+        {
+            float width = cells.Width / (float)east.Count;
+            float depth = cells.Height / (float)north.Count;
+            float west = cells.Min.X + (east.Index * width);
+            float south = cells.Min.Y + (north.Index * depth);
+            return new FloorArea((west, south), (west + width, south + depth));
         }
 
         public GameObject FitStairs(Transform parent, Bounds flight)
@@ -86,92 +130,147 @@ namespace Stilargo.Gameplay.Interiors
             box.GetComponent<Renderer>().forceRenderingOff = true;
         }
 
-        public void DressWall(GameObject wall, Facing facing, (int Floor, float Bottom, CutawayWall Cutaway) span)
+        /// <summary>
+        /// Hangs wall models of true length on a box of wall, painted for the rooms they face. Returns the stone bands
+        /// over a ground-floor outer wall, which the cutaway treats as part of the storey above.
+        /// </summary>
+        public IReadOnlyList<GameObject> DressWall(WallStretch stretch, WallFinish finish)
         {
-            if (!_groundPanels.IsAssigned || !_upperPanels.IsAssigned)
+            var bands = new List<GameObject>();
+            if (!HasWalls)
             {
-                return;
+                return bands;
             }
 
-            KeepForNavigation(wall);
-            Vector3 size = wall.transform.localScale;
-            Vector3 axis = Vector3.Cross(Vector3.up, StartHouseFrame.DirectionOf(facing));
-            int count = Count(Mathf.Abs(Vector3.Dot(size, axis)), PanelWidth);
-            float depth = Mathf.Min(size.x, size.z);
-            Quaternion rotation = FacingRotation.Of(facing);
-            for (int index = 0; index < count; index++)
+            KeepForNavigation(stretch.Box);
+            var wear = new WallWearPlan(finish.Wear, OpenRoof);
+            int offset = 0;
+            foreach (WallRun run in RoomSides.Of(stretch.Floor, stretch.Piece))
             {
-                Vector3 foot = axis * Middle(index, count) - Vector3.up * Half;
-                Vector3 scale = new Vector3(1f / (count * PanelWidth), 1f, 1f / depth);
-                Vector3 centre = wall.transform.TransformPoint(foot);
-                int pattern = Mathf.Abs(Vector3Int.RoundToInt(centre * 10f).GetHashCode() % 997);
-                var placement = (foot, rotation, scale);
-                DressPanel(wall.transform, placement, (pattern, span));
+                (LayoutRoom front, LayoutRoom back) = stretch.RoomsOf(run);
+                foreach (int cells in WallModules.Fill(run.Line.Length))
+                {
+                    var module = new WallModule(stretch, wear, (offset, cells));
+                    foreach (GameObject part in DressModule(stretch, module, bands))
+                    {
+                        finish.Paints.Paint(part, front, back);
+                    }
+
+                    GameObject stain = _stains.Lay(stretch, module, finish.Wear);
+                    if (stain != null)
+                    {
+                        stretch.Cutaway?.AddOnFullHeight(stain);
+                    }
+
+                    offset += cells;
+                }
             }
+
+            return bands;
         }
 
-        private void DressPanel(Transform wall, (Vector3 Foot, Quaternion Rotation, Vector3 Scale) placement,
-            (int Pattern, (int Floor, float Bottom, CutawayWall Cutaway) Wall) span)
+        // The parts that carry room paint: the wall at full height, and its stub for an outer wall that can be cut.
+        private List<GameObject> DressModule(WallStretch stretch, WallModule module, List<GameObject> bands)
         {
-            var (foot, rotation, scale) = placement;
+            Transform wall = stretch.Box.transform;
             float spanMetres = wall.localScale.y;
-            bool isTall = spanMetres > TallWallMetres;
-            bool isAboveOpening = span.Wall.Bottom > 0f;
-            bool isGround = span.Wall.Floor == 0;
-            bool isBroken = !isGround && span.Pattern % 3 == 0;
-            WallPanelSet panels = isGround ? _groundPanels : _upperPanels;
-            var (model, modelHeight) = isTall ? panels.Tall(span.Pattern, isBroken) : PanelOverOrUnderOpening(panels, isAboveOpening, spanMetres);
-            scale.y = 1f / modelHeight;
-            Transform full = Attach(model, wall, (foot, rotation, scale)).transform;
-            bool isOutside = span.Wall.Cutaway != null;
-            bool isGroundFacade = isGround && isOutside;
-            if (isGroundFacade && (isTall || isAboveOpening))
+            bool isAboveOpening = stretch.BottomMetres > 0f;
+            bool isGroundFacade = stretch.IsGround && stretch.Piece.IsExterior;
+            (GameObject model, float modelHeight) = WallModel(stretch, module, spanMetres);
+            GameObject full = Attach(model, wall, module.Pose(modelHeight));
+            var parts = new List<GameObject> { full };
+            if (isGroundFacade && (spanMetres > TallWallMetres || isAboveOpening) && _stringCourse.IsAssigned)
             {
-                // The band closes the gap between the storeys; it hides with its panel when the wall is cut down.
-                Attach(_stringCourse, full, (Vector3.up * modelHeight, Quaternion.identity, new Vector3(1f, modelHeight / spanMetres, 1f)));
+                bands.Add(AttachBand(module, wall));
             }
 
-            if (isAboveOpening)
+            if (isAboveOpening || !stretch.Piece.IsExterior)
             {
-                return;
+                return parts;
             }
 
-            if (isGroundFacade)
+            if (isGroundFacade && _plinth.IsAssigned)
             {
-                Attach(_plinth, full, (Vector3.zero, Quaternion.identity, new Vector3(1f, modelHeight / spanMetres, 1f)));
+                Attach(_plinth.Pick(module.Cells, module.Pattern), full.transform, (Vector3.zero, Quaternion.identity, new Vector3(1f, modelHeight / spanMetres, 1f)));
             }
 
-            if (isTall && !isBroken && span.Pattern % 3 != 1)
+            if (_ivy != null && module.Cells == WallModules.LongestCells && module.Pattern % IvyOneIn == 0)
             {
-                Attach(_ivy, full, (Vector3.zero, Quaternion.identity, Vector3.one));
+                Attach(_ivy, full.transform, (Vector3.zero, Quaternion.identity, Vector3.one));
             }
 
-            if (span.Pattern % 5 < 2)
-            {
-                scale.y = 1f / spanMetres;
-                Attach(_rubble, wall, (foot, rotation, scale));
-            }
-
-            if (!isOutside)
-            {
-                return;
-            }
-
-            scale.y = 1f / CutHeight;
-            GameObject cut = Attach(_cut, wall, (foot, rotation, scale));
-            if (isGroundFacade)
+            GameObject cut = Attach(_cut.Pick(module.Cells, module.Pattern), wall, module.Pose(CutHeight));
+            if (isGroundFacade && _plinth.IsAssigned)
             {
                 // The stub keeps the plinth; its own scale is already 1:1 once the wall is cut to the stub height.
-                Attach(_plinth, cut.transform, (Vector3.zero, Quaternion.identity, Vector3.one));
+                Attach(_plinth.Pick(module.Cells, module.Pattern), cut.transform, (Vector3.zero, Quaternion.identity, Vector3.one));
             }
 
             cut.SetActive(false);
-            span.Wall.Cutaway.AddSection(full.gameObject, cut);
+            stretch.Cutaway?.AddSection(full, cut);
+            parts.Add(cut);
+            return parts;
         }
 
-        private static (GameObject Model, float HeightMetres) PanelOverOrUnderOpening(WallPanelSet panels, bool isAbove, float spanMetres)
+        private (GameObject Model, float HeightMetres) WallModel(WallStretch stretch, WallModule module, float spanMetres)
         {
-            return isAbove ? panels.Header(spanMetres) : panels.Sill();
+            bool isExterior = stretch.Piece.IsExterior;
+            if (stretch.BottomMetres > 0f)
+            {
+                if (!isExterior)
+                {
+                    return _openings.InnerHeader(module.Wear.Kind);
+                }
+
+                return module.Wear.Kind == WallWearKind.Ruined ? _openings.RuinedHeader() : _openings.Header(stretch.IsGround, spanMetres);
+            }
+
+            if (spanMetres <= TallWallMetres)
+            {
+                return _openings.Sill(stretch.IsGround);
+            }
+
+            WornWalls outer = stretch.IsGround ? _groundWall : _upperWall;
+            return ((isExterior ? outer : _innerWall).Pick(module.Cells, module.Wear), WallModelMetres);
+        }
+
+        // The band closes the gap between the storeys. It hangs on the house instead of the wall, which is scaled when cut.
+        private GameObject AttachBand(WallModule module, Transform wall)
+        {
+            Vector3 top = wall.TransformPoint(module.Foot + Vector3.up);
+            GameObject band = Attach(_stringCourse.Pick(module.Cells, module.Pattern), wall.parent, (Vector3.zero, module.Rotation, new Vector3(module.Stretch, 1f, 1f)));
+            band.transform.position = top;
+            return band;
+        }
+
+        /// <summary>
+        /// Lays soil, rubble and weeds along the outside of the walls on one side of the house, from
+        /// <paramref name="from"/> to <paramref name="to"/> on the wall's outer face.
+        /// </summary>
+        public IReadOnlyList<GameObject> LayWallFoot(Transform parent, (Vector3 From, Vector3 To) line, Facing outward)
+        {
+            var strips = new List<GameObject>();
+            float length = Vector3.Distance(line.From, line.To);
+            if (_wallFoot.Length == 0 || length <= 0f)
+            {
+                return strips;
+            }
+
+            int count = Count(length, WallFootMetres);
+            for (int index = 0; index < count; index++)
+            {
+                Vector3 foot = Vector3.Lerp(line.From, line.To, (index + Half) / count);
+                GameObject model = _wallFoot[WallModule.PatternAt(foot) % _wallFoot.Length];
+                strips.Add(Attach(model, parent, (foot, FacingRotation.Of(outward), new Vector3(length / (count * WallFootMetres), 1f, 1f))));
+            }
+
+            return strips;
+        }
+
+        /// <summary>Fills the ground at an outer corner, between the wall-foot strips of <paramref name="outward"/> and the side to its left.</summary>
+        public GameObject LayWallFootCorner(Transform parent, Vector3 corner, Facing outward)
+        {
+            return _wallFootCorner == null ? null : Attach(_wallFootCorner, parent, (corner, FacingRotation.Of(outward), Vector3.one));
         }
 
         private static GameObject Attach(GameObject model, Transform parent, (Vector3 Position, Quaternion Rotation, Vector3 Scale) pose)

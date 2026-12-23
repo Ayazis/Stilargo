@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Stilargo.Core.Combat;
 using Stilargo.Core.Combat.Stances;
 using Stilargo.Core.Combat.Targeting;
 using Stilargo.Core.Injuries;
 using Stilargo.Core.Interiors.Layout;
 using Stilargo.Core.Mutants;
+using Stilargo.Core.Sound;
 using Stilargo.Gameplay.Animation;
 using Stilargo.Gameplay.City;
 using Stilargo.Gameplay.Combat;
@@ -34,6 +36,9 @@ namespace Stilargo.Gameplay.Mutants
         private readonly List<MutantWanderer> _listeners = new List<MutantWanderer>();
 
         public int AliveGroupCount => _aliveGroupCount;
+
+        /// <summary>Whether any living mutant is after someone it saw.</summary>
+        public bool IsAnyHunting => _listeners.Any(mutant => mutant != null && mutant.Target.IsAlive && mutant.Mind.IsHuntingPrey);
 
         /// <summary>Raised for every mutant once its body is ready.</summary>
         public event Action<CombatUnit> Spawned;
@@ -65,24 +70,14 @@ namespace Stilargo.Gameplay.Mutants
             _random = new SystemRandomSource();
         }
 
-        public void MakeNoise(System.Numerics.Vector3 point, float radiusMetres)
+        /// <summary>Lets every mutant the sound reaches go and look.</summary>
+        public void Hear(SoundWave sound)
         {
             foreach (MutantWanderer listener in _listeners)
             {
                 if (listener != null)
                 {
-                    listener.Hear(point, radiusMetres);
-                }
-            }
-        }
-
-        public void HearGunshot(System.Numerics.Vector3 point)
-        {
-            foreach (MutantWanderer listener in _listeners)
-            {
-                if (listener != null)
-                {
-                    listener.HearLoud(point, Settings.GunshotRadiusMetres);
+                    listener.Hear(sound);
                 }
             }
         }

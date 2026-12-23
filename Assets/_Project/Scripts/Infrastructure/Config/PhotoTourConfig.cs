@@ -24,9 +24,12 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private float settleSeconds = PhotoTourSettings.DefaultSettleSeconds;
         [SerializeField] private bool isFogLifted = PhotoTourSettings.DefaultIsFogLifted;
         [SerializeField] private string lightingPresetName = string.Empty;
+        [SerializeField] private string graphicsPresetName = string.Empty;
         [SerializeField] private bool isHudHidden;
         [SerializeField] private bool isStartHouseOpened;
         [SerializeField] private bool isDoorShowcase;
+        [SerializeField] private string startHouseView = nameof(StartHouseView.AsPlayed);
+        [SerializeField] private bool isSoundShowcase;
 
         // Optional: the showcase house's model also stands on this many buildings round showcaseCopiesAroundBuilding
         // (ShowcaseCopies), to measure a district of ruins. 0 leaves every building as it is.
@@ -71,6 +74,13 @@ namespace Stilargo.Infrastructure.Config
             return arguments[index + 1];
         }
 
+        private StartHouseView ParsedView()
+        {
+            return Enum.TryParse(startHouseView, true, out StartHouseView view) && Enum.IsDefined(typeof(StartHouseView), view)
+                ? view
+                : throw new ArgumentException($"startHouseView '{startHouseView}' is not one of {string.Join(", ", Enum.GetNames(typeof(StartHouseView)))}.");
+        }
+
         public PhotoTourSettings ToSettings(string outputFolder)
         {
             try
@@ -78,9 +88,12 @@ namespace Stilargo.Infrastructure.Config
                 return new PhotoTourSettings(outputFolder, warmupSeconds, settleSeconds, poses.Select(pose => pose.ToShot()))
                     .WithFogLifted(isFogLifted)
                     .WithLightingPreset(lightingPresetName)
+                    .WithGraphicsPreset(graphicsPresetName)
                     .WithHudHidden(isHudHidden)
                     .WithStartHouseOpened(isStartHouseOpened)
                     .WithDoorShowcase(isDoorShowcase)
+                    .WithStartHouseView(ParsedView())
+                    .WithSoundShowcase(isSoundShowcase)
                     .WithShowcaseCopies(showcaseCopies == 0 ? ShowcaseCopies.None : new ShowcaseCopies(showcaseCopies, showcaseCopiesAroundBuilding));
             }
             catch (ArgumentException exception)

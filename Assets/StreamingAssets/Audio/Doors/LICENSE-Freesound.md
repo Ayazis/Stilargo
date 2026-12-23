@@ -1,6 +1,6 @@
 # Licence: Doors
 
-All recordings in this folder are made from sources dedicated to the public domain under CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/). No attribution is required; sources are listed for traceability. Clips were trimmed, mixed to mono, high-pass filtered, loudness-normalised and re-encoded as Ogg Vorbis. Freesound clips were taken from the public high-quality previews.
+All recordings in this folder are made from sources dedicated to the public domain under CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/). No attribution is required; sources are listed for traceability. Clips were trimmed, mixed to mono, high-pass filtered, loudness-normalised and re-encoded as Ogg Vorbis. The opening creaks are cut to a 0.5 s squeak so they end with the door swing (`swingSeconds` in `Doors.json`). `door_close_1` starts with 0.17 s of silence so its thud lands with the other closing takes (about 0.36 s in, like `door_close_3`); `door_slam_1` is the same take without it, for the faster slam. Freesound clips were taken from the public high-quality previews.
 
 | File | Source | Licence |
 |---|---|---|
@@ -8,6 +8,7 @@ All recordings in this folder are made from sources dedicated to the public doma
 | door_creak_open_2 | "Creaking Old Door [Open & Close]" by flumpytripod, https://freesound.org/s/764798/ (opening half) | CC0 |
 | door_creak_open_3 | "Big door creak.wav" by jemburyturner, https://freesound.org/s/273466/ | CC0 |
 | door_close_1 | "Wooden Entrance Door Close Slam" by dav0r, https://freesound.org/s/330395/ | CC0 |
+| door_slam_1 | "Wooden Entrance Door Close Slam" by dav0r, https://freesound.org/s/330395/ | CC0 |
 | door_close_2 | "Door shut" by TiesWijnen, https://freesound.org/s/455541/ | CC0 |
 | door_close_3 | "Light Wood Door Close" by loganzsound, https://freesound.org/s/873140/ | CC0 |
 | door_bash_1 | "DoorKick2.wav" by deoking, https://freesound.org/s/411694/ | CC0 |

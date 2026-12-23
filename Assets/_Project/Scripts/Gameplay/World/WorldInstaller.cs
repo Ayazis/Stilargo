@@ -2,10 +2,12 @@ using System;
 using System.Collections.Generic;
 using Stilargo.Core.Capture;
 using Stilargo.Core.City;
+using Stilargo.Core.Combat;
 using Stilargo.Core.City.CanalTown;
 using Stilargo.Core.Economy;
 using Stilargo.Core.Fog;
 using Stilargo.Core.Interiors.Doors;
+using Stilargo.Core.Interiors.Dressing;
 using Stilargo.Core.Interiors.Layout;
 using Stilargo.Core.Rendering;
 using Stilargo.Core.Scavenging;
@@ -55,6 +57,9 @@ namespace Stilargo.Gameplay.World
 
         /// <summary>The fog of war on screen: the player's, or both sides' while the AI plays both. Only for visuals.</summary>
         public ShownFog ShownFog { get; private set; }
+
+        /// <summary><see cref="ShownFog"/> for units: also hides those on a floor the start house's cutaway has taken away.</summary>
+        public CutawayFog UnitFog { get; private set; }
 
         /// <summary>Draws <see cref="ShownFog"/> over the picture.</summary>
         public FogOverlay FogOverlay => _fogOverlay;
@@ -111,7 +116,9 @@ namespace Stilargo.Gameplay.World
             CityPlan plan = new CityPlan(CityLayout, streetProps, canalTown)
                 .WithVegetation(config.Vegetation)
                 .WithIvy(config.Ivy)
-                .WithStartHouse(new StartHouseBlueprint(startHouse, config.StartHouse, config.StartHouseLook));
+                .WithStartHouse(new StartHouseBlueprint(startHouse, config.StartHouse, config.StartHouseLook)
+                    .WithWear(config.StartHouseWear)
+                    .WithDressing(config.RoomDressing, new RoomDressingPlanner(config.RoomDressing, config.StartHouse, config.StartHouseLook).Plan(startHouse, _seed)));
             _citySpawner.Construct(plan, config.Water, config.BuildingVariation);
         }
 
@@ -129,25 +136,40 @@ namespace Stilargo.Gameplay.World
             VisibilityGrid = CreateFogGrid(vision.FogCellsPerCityCell, blocker);
             RivalVisibilityGrid = CreateFogGrid(vision.FogCellsPerCityCell, blocker);
             ShownFog = new ShownFog(VisibilityGrid, RivalVisibilityGrid);
+            UnitFog = CreateUnitFog();
             _fogOverlay.Construct(ShownFog, vision);
             if (StartHouse != null && !config.AiVsAi.IsEnabled)
             {
                 StartHouseFrame frame = StartHouse.Frame;
                 var origin = new WorldPoint(frame.Origin.x, frame.LevelHeight(0), frame.Origin.z);
                 Doors = new HouseDoors(StartHouse.Layout, config.Doors, frame.SpotOf);
+                Doors.ShutInsideDoors(new SystemRandomSource(_seed));
                 StartHouse.Parts.BindDoors(Doors);
                 if (config.PhotoTour.IsDoorShowcase)
                 {
                     ShowcaseDoors();
                 }
 
-                var sight = new InteriorSight(StartHouse.Layout, config.StartHouse, origin).WithDoors(Doors);
+                var sight = new InteriorSight(StartHouse.Layout, config.StartHouse, origin).WithDoors(Doors).WithHoles(StartHouse.Parts.Holes);
                 VisibilityGrid.UseInterior(sight);
                 RivalVisibilityGrid.UseInterior(sight);
                 _fogOverlay.ShowInterior(VisibilityGrid.Interior, StartHouse);
             }
 
             _fogTicker.Construct(vision.FogRefreshIntervalSeconds, VisibilityGrid, RivalVisibilityGrid);
+        }
+
+        private CutawayFog CreateUnitFog()
+        {
+            StartHouse house = StartHouse;
+            if (house == null)
+            {
+                return new CutawayFog(ShownFog, point => false);
+            }
+
+            var fog = new CutawayFog(ShownFog, point => house.IsCutAwayAt(new Vector3(point.X, point.Y, point.Z)));
+            house.ViewedFloorChanged += fog.Recheck;
+            return fog;
         }
 
         private VisibilityGrid CreateFogGrid(int split, ISightBlocker blocker)

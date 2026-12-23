@@ -1,0 +1,18 @@
+{
+    "warmupSeconds": 25,
+    "settleSeconds": 2.5,
+    "isFogLifted": true,
+    "isHudHidden": true,
+    "lightingPresetName": "ashenOvercast",
+    "startHouseView": "ground",
+    "poses": [
+        { "name": "hall", "focusEastMetres": 25, "focusNorthMetres": 186, "heightMetres": 9, "pitchDegrees": 55, "yawDegrees": 0 },
+        { "name": "kitchen", "focusEastMetres": 19, "focusNorthMetres": 186, "heightMetres": 9, "pitchDegrees": 55, "yawDegrees": 0 },
+        { "name": "kitchen_yaw90", "focusEastMetres": 19, "focusNorthMetres": 186, "heightMetres": 9, "pitchDegrees": 55, "yawDegrees": 90 },
+        { "name": "living_1", "focusEastMetres": 24.7, "focusNorthMetres": 193.1, "heightMetres": 9, "pitchDegrees": 55, "yawDegrees": 0 },
+        { "name": "living_1_yaw90", "focusEastMetres": 24.7, "focusNorthMetres": 193.1, "heightMetres": 9, "pitchDegrees": 55, "yawDegrees": 90 },
+        { "name": "living_2", "focusEastMetres": 13, "focusNorthMetres": 186, "heightMetres": 9, "pitchDegrees": 55, "yawDegrees": 0 },
+        { "name": "living_stairs", "focusEastMetres": 16, "focusNorthMetres": 193, "heightMetres": 9, "pitchDegrees": 55, "yawDegrees": 0 },
+        { "name": "whole_floor", "focusEastMetres": 19, "focusNorthMetres": 189, "heightMetres": 26, "pitchDegrees": 60, "yawDegrees": 20 }
+    ]
+}

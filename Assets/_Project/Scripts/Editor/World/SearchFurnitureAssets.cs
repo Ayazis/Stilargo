@@ -21,8 +21,8 @@ namespace Stilargo.Editor.World
         private const string ModelFolder = "Assets/_Project/Art/Models/SearchFurniture";
         private const string Folder = "SearchFurniture";
         private const string PrefabFolder = "Assets/_Project/World/" + Folder;
-        private const string FloorTextures = "worn_planks";
-        private const float FloorMetresPerTile = 2f;
+        private const string FloorTextures = "grey_boards";
+        private const float FloorMetresPerTile = 1.5f;
         private const string PackName = "SearchPack";
         private const string Field = "_furnitureModels.";
 
@@ -91,15 +91,7 @@ namespace Stilargo.Editor.World
         private static GameObject SavePrefab(string name, Action<GameObject> dress)
         {
             string modelPath = $"{ModelFolder}/{name}.fbx";
-            new BlenderHouseAssets(Folder, Script, CanalTownModelAssets.Looks, CanalTownModelAssets.MaterialFolder)
-                .FromModel(modelPath)
-                .ImportMaterials();
-            var model = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
-            if (model == null)
-            {
-                throw new InvalidOperationException($"No model at {modelPath}. Run {Script} in Blender.");
-            }
-
+            GameObject model = StartHouseLooks.Import(modelPath, Script);
             var root = new GameObject(name);
             try
             {

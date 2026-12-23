@@ -23,6 +23,12 @@ namespace Stilargo.Core.Interiors.Layout
         /// <summary>The side of the house an exterior piece faces; meaningless for interior pieces.</summary>
         public Facing Outward { get; private set; }
 
+        /// <summary>The way the front of its models looks: out of the house, or north or east for an inner wall.</summary>
+        public Facing Front => IsExterior ? Outward : Line.Axis == WallAxis.AlongX ? Facing.North : Facing.East;
+
+        /// <summary>Whether the line starts at the left end, seen from the front.</summary>
+        public bool IsStartAtLeft => Front == Facing.South || Front == Facing.East;
+
         /// <summary>Doorways can be walked through; solid walls and windows cannot.</summary>
         public bool BlocksMovement => Kind != WallPieceKind.Door;
 
