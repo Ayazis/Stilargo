@@ -1,63 +1,70 @@
 # City visual upgrade plan
 
-Planned 2026-12-23. Status: **proposed, waiting for FL's approval.** Nothing below has been started.
+Planned 2026-12-23, revised the same day after FL's answers. Status: **proposed, waiting for FL's approval.** Nothing
+below has been started.
 
 FL's verdict on the game that day: the first house is quite alright, the house blocks are okay-ish, everything else is
-weak. This plan covers "everything else" first and the house blocks second. The start house isn't replanned.
+weak. This plan covers "everything else" and the house blocks. The start house isn't replanned.
 
-Written from code, configs and existing images only: no build, Blender run or photo tour. "Est." marks an estimate.
-The repo has no town screenshots from after 7 December.
+Written from code, configs and images only: no build, Blender run or photo tour. "Est." marks an estimate.
 
-Decisions that already stand and apply here:
+**Decided by FL, 2026-12-23:**
 
-- **The whole town gets the 100-years look** (`post-apocalyptic-look-plan.md`, City scale, 2026-12-11).
-- **Lived-in props leave the abandoned streets** and return at claimed buildings and farms (`asset-list.md`, section 7).
-- **Quality first:** 60 fps at 4K stays the goal, but assets aren't cut to reach it. Measure, report, optimize later
-  (`start-house-visual-plan.md`, 2026-12-22). The numbers in section 4 are estimates, not limits.
+- **Every building is ruined.** Houses stay standing and usable, so garrison, claim and territory rules don't change.
+- **The ground may use HDRP's built-in `LayeredLit` shader**, created through `HdrpMaterials`. This is an exception to
+  `CLAUDE.md`, for the ground only.
+- **Some typical Dutch canal houses** join the existing houses.
+- **The two new concept images are only an impression of the mood**, not targets: `Canal_church_square_100_years.webp`
+  and `Street_corner_100_years.webp` in `ConceptArt/PostApocalyptic/`. Nothing has to match them.
+
+**Decided earlier and still valid:**
+
+- The whole town gets the 100-years look (`post-apocalyptic-look-plan.md`, City scale).
+- Lived-in props leave the abandoned streets and return at claimed buildings and farms (`asset-list.md`, section 7).
+- Quality first: 60 fps at 4K stays the goal, but assets aren't cut to reach it. Measure, report, optimize later
+  (`start-house-visual-plan.md`). The numbers in section 4 are estimates, not limits.
 - Company of Heroes 3 sets the quality bar, not the content or style.
 
 ## 1. Why the town looks weak
 
+Today's look: `docs/screenshots/2026-12-23-town-before/`.
+
 **Three causes affect the whole screen:**
 
-1. **Two different worlds.** The start house is a century-old ruin. The town around it is still the intact, lived-in
-   Mediterranean town: awnings, flower boxes, wheat, sheep, washing lines, smoking chimneys.
+1. **Two different worlds.** The start house is a century-old ruin. The town around it is still an intact, lived-in
+   Mediterranean town: awnings, flower boxes, wheat, washing lines, smoking chimneys.
 2. **The light flattens the town.** Overcast light should come from above. In `ashenOvercast` the 9,000 lux fill light
    shines *upward* from the side opposite the sun, without shadows. Direct light, calculated from `Lighting.json` and
-   `MatchLighting.cs` (sky light not included):
-
-   | Surface | Direct light |
-   |---|---|
-   | Shaded walls | about 8,700 lux |
-   | Ground | about 8,200 lux |
-   | Sunlit walls | about 5,700 lux |
-
-   Shaded walls get more direct light than sunlit ones, so shapes lose their form. The fill came in with the start
-   house work and may be what keeps those rooms readable. Step 0 tests that before anything changes.
+   `MatchLighting.cs` (sky light not included): shaded walls about 8,700 lux, ground about 8,200, sunlit walls about
+   5,700. Shaded walls get more than sunlit ones, so shapes lose their form. The sky above it is saturated blue with
+   white clouds, not overcast. The fill came in with the start house work and may be what keeps those rooms readable.
 3. **The colour grade is still for golden hour:** warm highlights, blue shadows, +5 saturation
-   (`PhotorealRenderingSetup.cs:52-60`). Every match is now grey overcast.
+   (`PhotorealRenderingSetup.cs:52-60`).
 
 **Per category, worst first:**
 
 | Category | Today | Why it reads weak | Evidence | Gap |
 |---|---|---|---|---|
-| Streets and ground | Flat slabs with one 1K cobble scan repeating every 3 m; the quays use the same scan at 2 m | No wear, kerbs, tracks or blending; grass is a slab with a hard edge | `CityLookAssets.cs:19-45`, `CanalTownModelAssets.cs` (`CobbleMetresPerTile`), `CitySpawner.cs`, `GroundCover.cs` | Very large |
-| Squares, yards, park kerbs | Paved with a **wall plaster** scan, 1K | Wrong material | `CityLookAssets.cs:18,60`, `MarketDressing.cs:37`, `PlazaDressing.cs:39`, `YardDressing.cs`, `ParkDressing.cs` | Very large |
-| Light, sky, grade | See causes 2 and 3 | Flat, wrong mood | `Lighting.json`, `MatchLighting.cs`, `PhotorealRenderingSetup.cs` | Large, cheap to fix |
+| Streets and ground | Flat slabs with one 1K cobble scan repeating every 3 m; the quays use the same scan at 2 m | No wear, kerbs, tracks or blending; grass is a slab with a hard edge | `CityLookAssets.cs:19-45`, `CitySpawner.cs`, `GroundCover.cs` | Very large |
+| Squares, yards, park kerbs | Paved with a **wall plaster** scan, 1K | Wrong material | `CityLookAssets.cs:18,60`, `MarketDressing.cs:37`, `PlazaDressing.cs:39`, `ParkDressing.cs` | Very large |
+| Stone blocks around squares and along the water | **Placeholder cover:** the same 1.2 x 0.5 x 0.35 m cube at every cover point, about 1,556 in the open (est.) | Reads as toy bricks and battlements | `CoverPointView.cs` | Very large |
+| Light, sky, grade | See causes 2 and 3 | Flat, wrong mood | `Lighting.json`, `MatchLighting.cs` | Large, cheap to fix |
+| Church | Older model without baked maps, on the canal between two squares | Flat walls, stray dark blocks | `build_church.py` | Large |
+| Canal and quays | Straight, repeated 8 m pieces with posts, chains and a pale kerb line | One ruler line; no silt, algae or collapse | `build_quay.py`, `CanalBuilder.cs` | Large |
 | Countryside | Wheat, vegetable rows and sheep | Farmed and tidy; big yellow areas | `FieldDressing.cs`, `MeadowDressing.cs` | Large |
-| Church, school, workshop, farmhouse, market hall | Older `canal_kit.py` models without baked maps | Roof tiles are flat colours without a scan | `build_church.py`, `CanalTownModelAssets.cs` (`KitBakedModels`, `RoofTileA`) | Large |
-| Canal and quays | Water between straight, repeated 8 m quay pieces | One ruler line; no silt, algae or collapse. No bridge is placed | `build_quay.py`, `CanalBuilder.cs`, `Town.json` (`bridgeCount: 0`) | Large |
-| Props | Mostly older scripts; cloth, reeds and flowers are plain colours | Toy shapes; wood and cloth that can't last a century | `CanalTownModelAssets.cs`, `StreetDetail.json` | Medium-large |
-| Trees | Leaf cards; only the plane tree has the new separate leaves | Mixed quality; no saplings, dead trees or street growth | `build_trees.py` | Medium |
+| School, workshop, farmhouse, market hall | Older `canal_kit.py` models without baked maps | Roof tiles are flat colours without a scan | `CanalTownModelAssets.cs` | Large |
+| Trees | Leaf cards; only the plane tree has the new separate leaves | Lime crowns are the brightest thing on screen and hide the fronts; no saplings or dead trees | `build_trees.py`, `CanalTownModelAssets.cs:217` | Medium-large |
+| Props | Mostly older scripts; cloth, reeds and flowers are plain colours | Toy shapes; wood and cloth that can't last a century | `StreetDetail.json` | Medium-large |
 | Street decals | Code-made puddles, stains, moss | Blurry; real leak and moss scans already sit in `Tools/Art/Sources` | `make_atmosphere_textures.py` | Medium |
-| Row houses, corner house, street buildings | Shared kit with baked sheets | Good base, wrong century: glass, curtains, awnings, clean roofs | `build_row_houses.py`, `build_street_buildings.py` | Medium |
+| Row houses, corner house, street buildings | Shared kit with baked sheets | Good base, wrong century: glass, curtains, clean roofs | `build_row_houses.py`, `build_street_buildings.py` | Medium |
 
-**Not worth work now:** the distant hills. The fog of war blacks out everything past the map edge.
+**The distant hills wait.** In normal play the fog of war blacks out the sky and everything past the map edge. They
+show only with the fog of war off (see the question in section 7).
 
 ## 2. Target look
 
-> A grey, hazy day over a town left alone for a century: pale sky on wet roofs, dark window holes, streets half
-> swallowed by soil and grass, green against faded brick and render.
+> A grey, hazy day over a town left alone for a century: pale sky on wet broken roofs, dark window holes, soil and
+> grass creeping in from the edges, green against faded brick and render.
 
 | What | Judge by |
 |---|---|
@@ -65,14 +72,16 @@ Decisions that already stand and apply here:
 | Streets, squares, light-dark structure | `ConceptArt/QualityReference/coh3-church-square-hud.webp`, `coh3-town-overhead.webp` |
 | Damage and rubble | `ConceptArt/QualityReference/coh3-ruined-house-sherman.webp` |
 | Building shapes | `ConceptArt/CanalTown/stilargo-church-square.png`, `market-and-chapel.png` |
-| Canal layout (not its golden light) | `ConceptArt/CanalTown/canal-boatyard.png` |
-| A street after 100 years | **Missing** (question 3) |
+| Dutch houses | Freely licensed photos, to be collected (step 7) |
 
 **What AAA can mean here.** With CC0 scans and scripted Blender we can get close on light, ground, materials, damage
-and mood from about 12 m up. We can't match Company of Heroes 3 on:
+and mood from about 12 m up. We can't fully reach:
 
-- **Sculpted hero pieces** (church portal, statue, fountain): these need a scan or an artist.
-- **Vehicles:** scripted car bodies look fake; only scans will do, and no CC0 car wreck has been found yet.
+- **Carved stone** (church portal, statues, Dutch scrolls and ornaments): these become simple shapes without a scan or
+  an artist.
+- **Vehicles:** only scans will do, and no CC0 car wreck has been found yet.
+- **Old, twisted trees:** ours will look more regular.
+- **One-of-a-kind damage per house:** copies of a model share their ruin pattern.
 - **Very close views:** the camera goes down to 2 m, and baked house sheets look soft from there.
 
 ## 3. Steps
@@ -80,13 +89,17 @@ and mood from about 12 m up. We can't match Company of Heroes 3 on:
 Each step is one run: scout, build, exe, tour, show FL. FL approves before the next one starts. Levels: L1 is shape,
 value and light; L2 is materials; L3 is detail. No L2 work while L1 fails.
 
+**Pilot area first.** Light and ground cover the whole map. The rest is first finished in one area, east 118-198 and
+north 84-160: church square, main square, both quays and a Dutch row. Ground, quay, cover and ruined walls only look
+right together, so FL judges that area as a whole before the rest of the town follows.
+
 ### Step 0. Baseline and light trial (L1)
 
 Needs no new assets or C#.
 
-- Add `Tools/PhotoTours/TownOvercast.json`: `ashenOvercast`, High, HUD hidden; the poses of `PhotoTour.json` plus
-  market square, church and quay at 12, 26 and 45 m. Add a second tour with a few of these poses and the fog of war on,
-  because that is how the town is seen in play (main session)
+- Add `Tools/PhotoTours/TownOvercast.json`: `ashenOvercast`, High, HUD hidden; the poses of `PhotoTour.json`, market
+  square, church and quay at 12, 26 and 45 m, and the two poses below. Add a second tour with a few poses and the fog
+  of war on, because that is how the town is seen in play (main session)
 - Build the exe and the Performance Player (unity-build)
 - Shoot today's light and three variants by editing only the exe's `Lighting.json`; restore it afterwards (photo-tour)
 
@@ -94,29 +107,45 @@ Needs no new assets or C#.
   |---|---|---|---|
   | A | 10,000 lux | 2,000 lux | 600 m |
   | B | 10,000 lux | 0 | 400 m |
-  | C | 5,000 lux | 0 | 300 m |
+  | C | 15,000 lux | 0 | 400 m |
 
 - Shoot `StartHouseRooms` with the same variants (photo-tour)
 
-*Check:* today beside A, B and C. B and C may come out dark: this trial tests shape, not final brightness.
+*Check:* today beside A, B and C. They may come out dark: this trial tests shape, not final brightness.
+
+Poses that repeat FL's two game shots, for before and after only. Solved from landmarks in the shots, **untested**; the
+second may need a small nudge:
+
+```json
+{ "name": "before_church_square", "focusEastMetres": 166.4, "focusNorthMetres": 143.5, "heightMetres": 7.7, "pitchDegrees": 10, "yawDegrees": -34.5 },
+{ "name": "before_street_corner", "focusEastMetres": 93.5, "focusNorthMetres": 204.2, "heightMetres": 7, "pitchDegrees": 10, "yawDegrees": 147.3 }
+```
 
 ### Step 1. Real overcast light (L1)
 
 - Fetch one overcast sky; Poly Haven `kloofendal_overcast_puresky` or `overcast_soil_puresky` (asset-scout)
 - Optional sky image and optional colour grade per lighting preset, in `LightingPreset`, `SkyAtmosphere`,
   `MatchLighting` and `Lighting.json`; the shared volume profile stays as it is (main session)
-- Starting values: sky 12,000 lux, sun 4,000 lux, no fill, clouds off, saturation -8, neutral highlights, fog 300-400 m
+- Starting values: sky 12,000 lux, sun 8,000 lux, softness 6, no fill, clouds off, saturation -8, neutral highlights,
+  fog 300-400 m. Sunlit walls then get about 1.8 times the light of shaded ones (est.)
+- If FL says yes to the question in section 7: show the sky and fade the land past the map edge into haze (main session)
 - Tests (unity-tests), exe (unity-build), `TownOvercast`, `StartHouseRooms`, `StartHouseClosed` (photo-tour)
 
-*Done when:* roofs and ground are clearly lighter than walls, alleys are dark but readable, and the start house looks
-no worse.
+*Done when:* roofs and ground are clearly lighter than shaded walls, alleys are dark but readable, and the start house
+looks no worse.
 
-### Step 2. Stop the town looking lived-in (L1)
+### Step 2. Stop the town looking lived-in and toy-like (L1)
 
-- No chimney smoke; no carts, crates, barrels, wood piles, washing lines, vegetable beds, haystacks, sheep or stall
-  cloth in abandoned places; fields become overgrown meadow. Keep the models for claimed buildings (main session)
+- No chimney smoke; no carts, crates, barrels, wood piles, washing lines, vegetable beds, haystacks, sheep, stall cloth
+  or café terraces in abandoned places; fields become overgrown meadow. Keep the models for claimed buildings
+  (main session)
 - Move the hard-coded prop lists in `YardDressing`, `GardenDressing`, `MeadowDressing` and `PlazaDressing` to JSON
   (main session)
+- Six ruined cover pieces of about the cube's size: fallen kerb stone, broken wall stub, rubble heap, sunken block, soil
+  bank, toppled post. New `build_cover_pieces.py` (blender-builder)
+- `CoverPointView` picks a piece, turn and tilt by seed. **Every cover point keeps a visible object**, because players
+  read cover from it (main session)
+- Darker, greyer leaves on all trees (main session)
 - Tests (unity-tests), exe (unity-build), `TownOvercast` (photo-tour)
 
 The town looks emptier until Step 3, so FL judges Steps 2 and 3a together.
@@ -125,40 +154,117 @@ The town looks emptier until Step 3, so FL judges Steps 2 and 3a together.
 
 **3a. Shape and value (L1)**
 - New Core class `GroundWearPlan`: one mask for the whole map that decides where cobbles, tracks, grass and mud lie,
-  from the streets, walls, squares and canal (main session)
+  from the streets, walls, squares and canal. Streets and squares stay mostly paved, so routes read; soil and grass
+  gather at edges and in corners (main session)
 - New visual ground mesh with up to 5 cm of relief. The flat walking surface, clicks and NavMesh stay as they are
   (main session)
 - Half-buried kerbs and gutters, 4 variants: new `build_street_ground.py` on `kit/soil_bank.py` (blender-builder)
 
-**3b. Materials (L2; needs questions 2 and 3)**
+**3b. Materials (L2)**
 - Fetch at 2K: Poly Haven `grassy_cobblestone`, `mossy_cobblestone`, `cobblestone_05`, `brown_mud_leaves_01`,
   `forrest_ground_01`, `grass_concrete_pavement`; search "worn stone paving", "wet mud", "gravel path" (asset-scout)
-- One layered ground material: broken cobbles, packed dirt, grass and moss, wet mud with leaves. Replaces the plaster on
-  squares and yards too (main session, through `HdrpMaterials`)
+- One `LayeredLit` ground material: broken cobbles, packed dirt, grass and moss, wet mud with leaves. Replaces the
+  plaster on squares and yards too (main session, through `HdrpMaterials`)
 - Rebuild the street decals from the leak and moss scans, as `make_stain_decals.py` does for rooms (blender-builder)
 
 **3c. Grass and weeds (L1 mass, L2 look)**
 - Fetch Poly Haven `grass_medium_01`, `nettle_plant`, `weed_plant_02`, `shrub_02`, `shrub_04` (asset-scout)
-- Grass, nettle and bramble patches placed by the mask, thinning with distance through `WildPlants`: new
-  `build_ground_plants.py` on `kit/weeds.py` (blender-builder)
+- Grass, nettle and bramble patches placed by the mask: in cracks, along walls and near water, thinning with distance
+  through `WildPlants`. New `build_ground_plants.py` on `kit/weeds.py` (blender-builder)
 
 After each part: unity-tests, unity-build, then the new tour `StreetGround.json` with a street, junction, square and
 wall foot at 8, 12, 26 and 45 m (photo-tour).
 
 *Done when:* no repeating pattern shows at 45-60 m, no straight grass edges remain, and walkable routes read clearly.
 
-### Step 4. House blocks decay (L1, then L2; needs question 1)
+### Step 4. Ruined corner house, the pilot for all houses (L1, then L2)
 
-"Holding" decay: roof and floors stay, so garrison and claim rules don't change.
+The corner house is the most common building: about 45 stand in today's town (est.; older docs say 56).
 
-- **Pilot:** `CornerHouse`, the most common building (56 plots). New `HOLDING` profile in `kit/ruin.py`, used through
-  `kit/house.py` and `build_street_buildings.py` (blender-builder)
-  - L1: sagging roof, missing tile clusters, dark open windows; no glass, awnings, flower boxes or gutters
-  - L2: render fallen to brick, run-off, moss, faded colour. New sheets replace the old ones
-- `StreetBuildings` (switched to overcast) and `RuinDistrictIntact` (photo-tour). FL approves before the rest.
-- **Then in batches:** row houses starting with `RowHouseMidA`; then townhouse, tavern, detached home (blender-builder)
+**How the damage is made.** The ruin scripts from House 1 already work this way; they are extended, not replaced.
 
-### Step 5. Trees and overgrowth (L1, then L2)
+- **Blender makes the shapes.** A profile (`kit/ruin.py`) says how bad the damage is: roof, walls, windows, floors,
+  overgrowth. A seeded plan (`kit/damage_plan.py`) decides where it goes. It can only collapse the front-left corner
+  today, so other sides are new work.
+- **Each result is baked into a finished version of the house.** Unity picks a version per plot and adds rubble, plants
+  and stains by rule, with the values in JSON.
+- **Unity doesn't cut holes in houses.** They are single baked models: a cut would show no brick thickness, rafters or
+  floors, and a unique model and texture per building costs too much memory.
+
+**Work:**
+- New `PARTLY_FALLEN` profile, reusing `ruined_roof`, `broken_wall`, `ruined_masonry` and `shell` (blender-builder)
+  - L1: a third to half of the roof fallen in with bare rafters, one cracked upper corner, empty windows, and a real top
+    floor under the hole. Town houses are closed shells with fake rooms today, and holes would expose that
+  - L2: render down to brick, run-off, moss, faded colour
+- A second version with the damage on another side, because copies would show (blender-builder)
+- Three things in the game read the model's roof (main session, with the model built to fit):
+
+  | What | Problem with a fallen roof | Fix |
+  |---|---|---|
+  | Turret deck (`TurretBattery`, `RoofHeights.HighestUnder`) | The turret sinks into the hole | Keep solid roof or floor under deck positions |
+  | Roof moss (`BuildingWearDecals`) | Moss lands on the rooms below | Off for ruined models; bake the moss |
+  | Soldiers on the roof | May float | Put the top floor near their height |
+
+- Tests (unity-tests), exe (unity-build), `StreetBuildings` switched to overcast (photo-tour)
+
+FL approves this house before any other is ruined.
+
+### Step 5. Canal in the pilot area (L1, then L2)
+
+- Remove the chain railing and the pale kerb line; uneven coping with missing stones; keep iron bollards and rings.
+  Cover along the water becomes a low broken parapet that lines up with the cover points (blender-builder)
+- Four quay variants (worn, slumped, collapsed, silted steps), mud banks and reed beds; water line and algae.
+  `build_quay.py`, `build_pond.py` (blender-builder)
+- Variant choice in `CanalBuilder`; darker, still water in `Water.json` (main session)
+- New tour `Canal.json`: along the water at 8 m, both banks at 26 m, overview at 60 m (photo-tour)
+
+### Step 6. Church (L1, then L2)
+
+- Look first for a CC0 scan of a carved portal and a statue (asset-scout)
+- Rebuild on the shared kit with baked sheets and the `PARTLY_FALLEN` profile. The tower stays standing: it is the
+  landmark and holds the roof positions (blender-builder)
+- New tour `Landmarks.json`: 12, 26 and 45 m (photo-tour)
+
+### Step 7. Dutch canal houses (L1, then L2)
+
+Seven of the 122 buildings, in two rows facing the water, ruined from the start.
+
+| Model | Width | Plots |
+|---|---|---|
+| Neck gable, dark brown brick | 6 m and 8 m | 43; 44 and 23 |
+| Straight cornice front, dark red brick | 8 m | 42 and 24 |
+| Warehouse with pointed gable, loading doors and hoist beam, red-brown brick | 8 m | 41 and 25 |
+
+- North quay, east 48-78: buildings 41-44. South quay, east 118-142, opposite the main square: buildings 23-25.
+- **Height:** three full storeys plus a gable attic, so they look like four. The plots keep their storey count, because
+  it drives soldier positions, sight lines and claimed floor area.
+- **The Dutch outline survives.** The front gable stands to full height with at most one shoulder broken, and the roof
+  has fallen in behind it. The cornice front keeps most of its cornice. The warehouse keeps its column of tall doors.
+- **Less crisp than a photo of Amsterdam.** Paint and glass are gone after a century, so the light accents come from
+  stone coping, lintels and sills, not from white window frames.
+
+**Work:**
+- Brick at 2K: Poly Haven `dark_brick_wall`, `brick_wall_11`, `brick_wall_02`; search "small dark clinker brick", "old
+  Dutch brick". Freely licensed photos of neck gables, cornice fronts and warehouses, for example from Wikimedia
+  Commons, with the licence checked per photo (asset-scout)
+- New `kit/dutch_gable.py` and `build_canal_houses.py`: shaped front gables, cornice with attic row, roof ridge running
+  back from the street, loading doors, hoist beam, a lean of about 2 %, baked side walls. Neck gable first
+  (blender-builder)
+- New house style `CanalHouse` for chosen blocks facing the quay, set in `Town.json`. It uses no random draws, so the
+  rest of the town stays the same (main session)
+- Tests (unity-tests), exe (unity-build), new tour `CanalHouses.json`: both rows from across the water at 8, 26 and
+  45 m (photo-tour)
+
+### FL judges the pilot area as a whole
+
+Nothing below starts before that.
+
+### Step 8. Roll-out: houses and the rest of the canal (L1, then L2)
+
+- Row houses starting with `RowHouseMidA`, then townhouse, tavern and detached home (blender-builder)
+- The canal's full length, with a collapsed bridge as scenery only: `build_bridge.py` (blender-builder)
+
+### Step 9. Trees and overgrowth (L1, then L2)
 
 - Fewer full-size trees along streets, saplings in cracks and yards, clear sight lines at junctions (main session)
 - Fetch Poly Haven `dead_tree_trunk`, `dead_tree_trunk_02`, `tree_stump_01` (asset-scout)
@@ -166,39 +272,33 @@ wall foot at 8, 12, 26 and 45 m (photo-tour).
   (blender-builder)
 - `Trees` tour, switched to overcast (photo-tour)
 
-### Step 6. Canal (L1, then L2)
+### Step 10. Other special buildings (L1, then L2)
 
-- L1: four quay variants (worn, slumped, collapsed, silted steps), mud banks, reed beds, and a collapsed bridge as
-  scenery only. L2: water line and algae. `build_quay.py`, `build_bridge.py`, `build_pond.py` (blender-builder)
-- Variant choice in `CanalBuilder`; darker, still water in `Water.json` (main session)
-- New tour `Canal.json`: along the water at 8 m, both banks at 26 m, overview at 60 m (photo-tour)
+- Market hall, school, workshop, farmhouse: one per run, like the church (blender-builder)
 
-### Step 7. Special buildings (L1, then L2)
-
-- Look first for a CC0 scan of a statue and a carved portal (asset-scout)
-- Church, market hall, school, workshop, farmhouse: one per run, rebuilt on the shared kit with baked sheets and
-  "Holding" decay (blender-builder)
-- New tour `Landmarks.json`: each building at 12, 26 and 45 m (photo-tour)
-
-### Step 8. Remains (L1, then L2)
+### Step 11. Remains (L1, then L2)
 
 - Car wrecks from scans only: "rusted car photogrammetry CC0", "abandoned van scan" (asset-scout). Without a clean
   licence, cars stay out
-- Three collapsed houses and four overgrown rubble mounds with `kit/rubble.py`, on garden and yard plots; rusted
-  lamps, iron benches, a dry fountain, bare stall frames (blender-builder)
+- Three fully collapsed houses and four overgrown rubble mounds with `kit/rubble.py`, on garden and yard plots; rusted
+  lamps, iron bench frames, a dry fountain, bare stall frames (blender-builder)
 
-### Step 9. Detail (L3)
+### Step 12. Detail (L3)
 
-Not before Steps 1-8 hold on L1 and L2: ivy on chosen houses, edge chips, small litter, faded signs, drifting seeds,
-birds.
+Not before the steps above hold on L1 and L2: ivy on chosen houses, edge chips, small litter, faded signs, drifting
+seeds, birds.
 
-### Order
+### What can run in parallel
 
-- **One after another:** 0, 1, 2, 3a, 3b, 3c.
-- **During 1 and 2:** scouting for Step 3 and the Blender side of the Step 4 pilot.
-- **After 3a:** Steps 4, 5 and 6 can be modelled in parallel, but only one job at a time edits shared kit files.
-- **After the Step 4 pilot:** Step 7, which reuses its decay profile. Step 8 follows 3b.
+- **Now:** scouting ground and brick. **During Step 1:** the cover pieces. **During Step 3:** the corner house model.
+- Only one job at a time edits shared kit files.
 - `World.prefab` is regenerated once per step, by one person, with a note to Ci in `CollaborationNotes.md`.
+
+### Out of scope
+
+- **Demolition during play:** breaching walls and collapse (`GameConcept.md` 5.2, left out of phase 2). It needs its own
+  plan, because town houses are single models.
+- **Walkable, furnished town houses** (`phase-3-plan.md`, step 10).
 
 ## 4. Expected cost (all est., to be measured)
 
@@ -208,22 +308,24 @@ birds.
 | Part | Triangles | Texture memory | GPU at 4K, High |
 |---|---|---|---|
 | Sky and grade | 0 | +10-35 MB | Likely a saving: clouds off |
+| Cover pieces | 200-600 each | +14 MB | +0.1-0.3 ms |
 | Ground | 150k for the whole map | +70-90 MB | +0.8-1.5 ms |
 | Grass and weeds | 1.5M in view | +30 MB | +1-2 ms, the main risk |
-| House blocks | About today's | About 0, sheets replaced | About 0 |
-| Special buildings | 60-150k each | +175 MB | +0-0.3 ms |
+| Ruined houses | About today's | +255 MB: inside sheets and a second corner house | +0.5-1.5 ms |
+| Dutch houses, 4 models | 80-110k each | +110-160 MB | under +0.3 ms |
+| Church and other special buildings | 60-150k each | +175 MB | +0-0.3 ms |
 | Canal | 10-20k per 8 m piece | +40 MB | +0.2-0.4 ms |
 | Remains and props | 5-30k each | +80-110 MB | +0.3-0.6 ms |
-| **Total** | | **about +450 MB** (1,009 MB measured in the start house shots) | **about +2-5 ms before savings** |
+| **Total** | | **about +780-910 MB** (1,009 MB measured in the start house shots) | **about +3-7 ms before savings** |
 
-Run the Performance Player after Steps 0, 1, 3b, 3c, the Step 4 pilot, 6 and 8. Compare GPU time per render pass and
-repeat each run, because identical runs have drifted by several milliseconds before.
+Run the Performance Player after Steps 0, 1, 3b, 3c, 4, 5, 7 and 11. Compare GPU time per render pass and repeat each
+run, because identical runs have drifted by several milliseconds before.
 
 ## 5. What this replaces, once approved
 
 | Older plan | Now |
 |---|---|
-| `asset-rollout-plan.md` | A-C done, D built. Phases E-H are replaced by Steps 3, 6, 7 and 8 |
+| `asset-rollout-plan.md` | A-C done, D built. Phases E-H are replaced by Steps 3, 5, 6, 8, 10 and 11 |
 | `post-apocalyptic-look-plan.md` | R1-R7 are replaced. Look statement, Do and Don't still apply. House 1 stays parked |
 | `aaa-assets-plan.md` | Phases 4-7 are replaced |
 | `aaa-graphics-plan.md` | Phases 2-6 are replaced; its golden-hour mood is obsolete |
@@ -233,16 +335,14 @@ repeat each run, because identical runs have drifted by several milliseconds bef
 ## 6. Risks
 
 - **The start house shares the town's light**, and FL likes how it looks. Every light change is shot there too.
+- **Texture memory grows by about 80-90 %.** Measure after Step 4, before more ruined versions are baked.
 - **Grass can shimmer:** High renders at 58 % scale, so thin cards may flicker.
-- **Grey can turn dull.** Keep greens, brick reds and rust, and judge beside the concept image.
-- **The same damage on 56 corner houses will show.** If the pilot looks copied, add one more variant of that type.
-- **Readability:** units and routes must stay clear on busier ground.
+- **Grey can turn dull.** Keep greens, brick reds and rust.
+- **Repeated damage will show** on 45 corner houses, even with two versions. Add a third only if the pilot looks copied.
+- **Readability:** units, cover and routes must stay clear on busier ground.
 
-## 7. Questions for FL
+## 7. Question for FL
 
-1. **Should every usable house keep its roof and floors, with fully collapsed houses only on garden and yard plots?**
-   *Recommended: yes. Garrisons, claims and territory counts then stay unchanged.*
-2. **May the ground use HDRP's built-in `LayeredLit` shader?** It needs no package, but `CLAUDE.md` allows only
-   `HDRP/Lit` and `HDRP/Unlit`. *Recommended: yes, for the ground only, created through `HdrpMaterials`.*
-3. **Can you make one concept image of a street after 100 years, seen from the game camera, before Step 3b?**
-   *Recommended: yes. The ground is the largest surface on screen and has no reference.*
+1. **Should the sky and a hazy horizon show in normal play?** On 13 December they were blacked out under the fog of war.
+   The new sky will light the town, but nobody will see it unless the fog of war is off. *Recommended: yes. Unexplored
+   ground inside the map stays black, so it gives nothing away.*
