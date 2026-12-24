@@ -34,6 +34,13 @@ namespace Stilargo.Core.Sound
 
         public HeardSound Hear(Vector3 source)
         {
+            // No way round is shorter than the straight line. Most sounds in the town are this far off, and tracing the
+            // wave for them would cost a good part of every frame.
+            if (Vector3.Distance(_position(), source) >= _rangeMetres + RefreshMetres)
+            {
+                return new HeardSound(source, 0f);
+            }
+
             Refresh();
             Vector3 ears = _outwards.Source;
             float travelled = _outwards.TravelledAt(source);

@@ -18,6 +18,7 @@ namespace Stilargo.Editor.Units
         private const string ClipFolder = "Assets/_Project/Art/Animations/Mixamo";
         private const string LocomotionPath = "Assets/_Project/Art/Animations/Quaternius/UAL1_Standard_RM.fbx";
         private const string ControllerPath = "Assets/_Project/Units/UnitAnimator.controller";
+        private const string SoldierPrefabPath = "Assets/_Project/Units/" + UnitAvatars.PlayerAvatarA + ".prefab";
         private const string UpperBodyMaskPath = "Assets/_Project/Units/UpperBody.mask";
         private const string WalkClipName = "Walk_Loop";
         private const string JogClipName = "Jog_Fwd_Loop";
@@ -28,6 +29,10 @@ namespace Stilargo.Editor.Units
         private const float UnarmedStandingHeightOffsetMetres = 0.03f;
         private const string TakedownFileName = "TakedownStab";
         private const string LocomotionTreeName = "Locomotion";
+        private const string LimpTreeName = "Limp";
+        public const string LimpWalkFile = "InjuredWalk";
+        public const string LimpRunFile = "InjuredRun";
+        private const string LimpIdleFile = "InjuredIdle";
         private const string UpperBodyName = "UpperBody";
         private static readonly string[] UpperClips =
         {
@@ -60,6 +65,8 @@ namespace Stilargo.Editor.Units
             PlayOn(controller, UnitPoseState.UnarmedCrouch, UnarmedCrouchClipName);
             PlayOn(controller, SoldierActions.CrouchWalk, SoldierActions.CrouchWalk);
             AddTakedown(controller);
+            AddLimp(controller);
+            AddClimb(controller);
             LayRifleOverUpperBody(controller);
             AddActions(controller);
             DriveRunSpeed(controller);
@@ -107,12 +114,48 @@ namespace Stilargo.Editor.Units
         private static void MoveOnLocomotionClips(AnimatorController controller)
         {
             AddFloat(controller, UnitAnimationView.JogWeightParameter, 0f);
-            AnimatorState run = StateFor(controller, UnitPose.Run);
-            if (!(run.motion is BlendTree tree))
+            BlendWalkIntoRun(controller, StateFor(controller, UnitPose.Run), (LocomotionTreeName, LoadWalkClip(), LoadRunClip()));
+        }
+
+        // A leg wound has its own walk, run and way of standing.
+        private static void AddLimp(AnimatorController controller)
+        {
+            AnimatorStateMachine states = controller.layers[0].stateMachine;
+            BlendWalkIntoRun(controller, GetOrAdd(states, UnitPoseState.Limp), (LimpTreeName, ImportLimp(LimpWalkFile), ImportLimp(LimpRunFile)));
+            AnimatorState idle = GetOrAdd(states, UnitPoseState.LimpIdle);
+            idle.motion = ImportLimp(LimpIdleFile);
+            idle.iKOnFeet = true;
+        }
+
+        // Follows how far the climb is, like the takedown follows its gesture.
+        private static void AddClimb(AnimatorController controller)
+        {
+            AddFloat(controller, UnitPoseState.ClimbProgressParameter, 0f);
+            AnimatorState state = GetOrAdd(controller.layers[0].stateMachine, UnitPoseState.Climb);
+            GameObject soldier = AssetDatabase.LoadAssetAtPath<GameObject>(SoldierPrefabPath);
+            if (soldier == null)
             {
-                tree = new BlendTree { name = LocomotionTreeName, hideFlags = HideFlags.HideInHierarchy };
+                throw new InvalidOperationException($"The climb needs a soldier to pose; {SoldierPrefabPath} is missing.");
+            }
+
+            state.motion = ClimbClipAsset.Build(soldier, LoadClip(LocomotionPath, UnarmedIdleClipName));
+            state.timeParameter = UnitPoseState.ClimbProgressParameter;
+            state.timeParameterActive = true;
+        }
+
+        private static AnimationClip ImportLimp(string fileName)
+        {
+            ImporterAt($"{ClipFolder}/{fileName}.fbx").materialImportMode = ModelImporterMaterialImportMode.None;
+            return ImportRifleClip(fileName);
+        }
+
+        private static void BlendWalkIntoRun(AnimatorController controller, AnimatorState state, (string Name, AnimationClip Walk, AnimationClip Run) gaits)
+        {
+            if (!(state.motion is BlendTree tree))
+            {
+                tree = new BlendTree { name = gaits.Name, hideFlags = HideFlags.HideInHierarchy };
                 AssetDatabase.AddObjectToAsset(tree, controller);
-                run.motion = tree;
+                state.motion = tree;
             }
 
             tree.blendType = BlendTreeType.Simple1D;
@@ -120,11 +163,11 @@ namespace Stilargo.Editor.Units
             tree.useAutomaticThresholds = false;
             tree.children = new[]
             {
-                new ChildMotion { motion = LoadWalkClip(), threshold = 0f, timeScale = 1f },
-                new ChildMotion { motion = LoadRunClip(), threshold = 1f, timeScale = 1f },
+                new ChildMotion { motion = gaits.Walk, threshold = 0f, timeScale = 1f },
+                new ChildMotion { motion = gaits.Run, threshold = 1f, timeScale = 1f },
             };
             // Keeps the retargeted feet where the clip put them on its own skeleton.
-            run.iKOnFeet = true;
+            state.iKOnFeet = true;
         }
 
         private static void PlayOn(AnimatorController controller, string stateName, string clipName)
@@ -256,12 +299,13 @@ namespace Stilargo.Editor.Units
         private static void DriveRunSpeed(AnimatorController controller)
         {
             AddFloat(controller, UnitAnimationView.RunSpeedParameter, 1f);
-            AnimatorState run = StateFor(controller, UnitPose.Run);
-            run.speedParameterActive = true;
-            run.speedParameter = UnitAnimationView.RunSpeedParameter;
-            AnimatorState sneak = GetOrAdd(controller.layers[0].stateMachine, SoldierActions.CrouchWalk);
-            sneak.speedParameterActive = true;
-            sneak.speedParameter = UnitAnimationView.RunSpeedParameter;
+            foreach (string gait in new[] { UnitPose.Run.ToString(), UnitPoseState.Limp, SoldierActions.CrouchWalk })
+            {
+                AnimatorState state = GetOrAdd(controller.layers[0].stateMachine, gait);
+                state.speedParameterActive = true;
+                state.speedParameter = UnitAnimationView.RunSpeedParameter;
+            }
+
             EditorUtility.SetDirty(controller);
             AssetDatabase.SaveAssets();
         }

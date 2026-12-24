@@ -7,7 +7,7 @@ using UnityEngine;
 namespace Stilargo.Gameplay.City
 {
     /// <summary>
-    /// The wild flowers on the overgrown plot round the start house.
+    /// The wild flowers on the overgrown plot round a walkable house.
     /// </summary>
     internal sealed class StartHouseGrounds
     {

@@ -40,6 +40,9 @@
         { "kind": "Stairwell", "paintColor": "#99978F", "props": ["Radiator", "ChairFallen", "StainCorner", "StainCorner", "StainCorner", "StainCorner"] },
         { "kind": "LivingRoom", "paintColor": "#959A97", "props": ["Stove", "Television", "Armchair", "TableSet", "Radiator", "Radiator", "StainCorner", "StainCorner", "StainCorner", "StainCorner"] },
         { "kind": "Kitchen", "paintColor": "#A9A79F", "props": ["KitchenCounter", "Cooker", "Fridge", "TableSet", "Radiator", "StainCorner", "StainCorner", "StainCorner", "StainCorner"] },
+        { "kind": "Shop", "paintColor": "#A3A59E", "props": ["KitchenCounter", "KitchenCounter", "ChairFallen", "Radiator", "StainCorner", "StainCorner", "StainCorner", "StainCorner"] },
+        { "kind": "Office", "paintColor": "#97999B", "props": ["TableSet", "Armchair", "Radiator", "StainCorner", "StainCorner", "StainCorner", "StainCorner"] },
+        { "kind": "Storeroom", "paintColor": "#9C9A92", "props": ["Fridge", "ChairFallen", "StainCorner", "StainCorner", "StainCorner", "StainCorner"] },
         { "kind": "Bedroom", "paintColor": "#90969A", "props": ["BedDouble", "BedSingle", "BedsideTable", "ChairFallen", "Radiator", "StainCorner", "StainCorner", "StainCorner", "StainCorner"] }
     ]
 }

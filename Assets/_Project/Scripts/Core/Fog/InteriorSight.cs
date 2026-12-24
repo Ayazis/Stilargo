@@ -21,6 +21,8 @@ namespace Stilargo.Core.Fog
         // Large sounds spread over coarse cells; a hole must not fall between their middles.
         private const float SoundHoleMarginCells = 0.75f;
 
+        private readonly SightWall[][] _sightWalls;
+        private readonly GridRect[][] _sightFurniture;
         private StoreyWalls[] _soundWalls;
         private HouseHoles _holes = new HouseHoles();
         private IDoorways _doorways = new OpenDoorways();
@@ -30,6 +32,8 @@ namespace Stilargo.Core.Fog
             Layout = layout ?? throw new ArgumentNullException(nameof(layout));
             _settings = settings ?? throw new ArgumentNullException(nameof(settings));
             Origin = origin;
+            _sightWalls = layout.Floors.Select(floor => floor.Walls.Where(MayBlock).Select(wall => new SightWall(wall)).ToArray()).ToArray();
+            _sightFurniture = layout.Floors.Select(floor => floor.Furniture.Where(piece => piece.BlocksSight).Select(piece => piece.Area).ToArray()).ToArray();
             _soundWalls = SoundWalls();
         }
 
@@ -74,8 +78,7 @@ namespace Stilargo.Core.Fog
 
         public bool IsClear(WorldPoint from, WorldPoint to)
         {
-            if (Math.Max(from.X, to.X) < Origin.X || Math.Min(from.X, to.X) > Origin.X + Width
-                || Math.Max(from.Z, to.Z) < Origin.Z || Math.Min(from.Z, to.Z) > Origin.Z + Depth)
+            if (IsBeside(from, to) || !Meets(from, to))
             {
                 return true;
             }
@@ -88,7 +91,7 @@ namespace Stilargo.Core.Fog
                 return IsClearThroughFloor(from, to);
             }
 
-            return IsClearOn(Layout.Floors[level], Local(from), Local(to));
+            return IsClearOn(level, Local(from), Local(to));
         }
 
         /// <summary>
@@ -97,6 +100,11 @@ namespace Stilargo.Core.Fog
         /// </summary>
         public SoundBarrier SoundBarrierBetween(WorldPoint from, WorldPoint to)
         {
+            if (IsBeside(from, to) || !Meets(from, to))
+            {
+                return SoundBarrier.None;
+            }
+
             StoreyWalls walls = _soundWalls[Contains(from) ? FloorAt(from) : FloorAt(to)];
             return walls.Between(Local(from), Local(to), _doorways);
         }
@@ -129,6 +137,23 @@ namespace Stilargo.Core.Fog
             return _holes.InFloor(Math.Max(storey, otherStorey)).Select(hole => new FloorArea(
                 (eye.X + ((hole.West - eye.X) / share), eye.Y + ((hole.South - eye.Y) / share)),
                 (eye.X + ((hole.East - eye.X) / share), eye.Y + ((hole.North - eye.Y) / share))));
+        }
+
+        // Both points lie past the same side of the house, so nothing of it is between them.
+        private bool IsBeside(WorldPoint from, WorldPoint to)
+        {
+            return Math.Max(from.X, to.X) < Origin.X || Math.Min(from.X, to.X) > Origin.X + Width
+                || Math.Max(from.Z, to.Z) < Origin.Z || Math.Min(from.Z, to.Z) > Origin.Z + Depth;
+        }
+
+        // Most lines outdoors pass by the house; this spares them the check against every wall.
+        private bool Meets(WorldPoint from, WorldPoint to)
+        {
+            Vector2 start = Local(from);
+            Vector2 delta = Local(to) - start;
+            var x = Interval(-start.X, Layout.WidthCells - start.X, delta.X);
+            var y = Interval(-start.Y, Layout.DepthCells - start.Y, delta.Y);
+            return Math.Max(0f, Math.Max(x.enter, y.enter)) <= Math.Min(1f, Math.Min(x.leave, y.leave));
         }
 
         private float ShareAboveFloor => SightHeightMetres / StoreyHeight;
@@ -166,8 +191,8 @@ namespace Stilargo.Core.Fog
             Vector2 low = Local(below);
             Vector2 crossing = Vector2.Lerp(high, low, ShareAboveFloor);
             return HasFloorHole(upper, crossing, 0f)
-                && IsClearOn(Layout.Floors[upper], high, crossing)
-                && IsClearOn(Layout.Floors[upper - 1], crossing, low);
+                && IsClearOn(upper, high, crossing)
+                && IsClearOn(upper - 1, crossing, low);
         }
 
         private Vector2 Local(WorldPoint point)
@@ -175,26 +200,41 @@ namespace Stilargo.Core.Fog
             return new Vector2((point.X - Origin.X) / CellSize, (point.Z - Origin.Z) / CellSize);
         }
 
-        private bool IsClearOn(FloorLayout floor, Vector2 start, Vector2 end)
+        // A window never blocks; a doorway only does while its door is shut.
+        private static bool MayBlock(WallPiece wall)
+        {
+            return wall.BlocksSight || wall.Kind == WallPieceKind.Door;
+        }
+
+        // The fog asks this tens of thousands of times per refresh, so it runs over plain arrays and only looks a door
+        // or a hole up once the line really crosses that wall.
+        private bool IsClearOn(int floor, Vector2 start, Vector2 end)
         {
             Vector2 delta = end - start;
-            foreach (WallPiece wall in floor.Walls)
+            SightWall[] walls = _sightWalls[floor];
+            for (int i = 0; i < walls.Length; i++)
             {
-                if ((wall.BlocksSight || _doorways.IsShut(wall)) && Crosses(wall.Line, start, delta, out float along) && !IsHoleAt(wall, along))
+                if (walls[i].Crosses(start, delta, out float along) && Blocks(walls[i].Piece) && !IsHoleAt(walls[i].Piece, along))
                 {
                     return false;
                 }
             }
 
-            foreach (FurniturePiece piece in floor.Furniture)
+            GridRect[] furniture = _sightFurniture[floor];
+            for (int i = 0; i < furniture.Length; i++)
             {
-                if (piece.BlocksSight && PassesThrough(piece.Area, start, end))
+                if (PassesThrough(furniture[i], start, end))
                 {
                     return false;
                 }
             }
 
             return true;
+        }
+
+        private bool Blocks(WallPiece wall)
+        {
+            return wall.BlocksSight || _doorways.IsShut(wall);
         }
 
         private bool IsHoleAt(WallPiece wall, float along)
@@ -211,26 +251,44 @@ namespace Stilargo.Core.Fog
             return false;
         }
 
-        private static bool Crosses(WallLine wall, Vector2 start, Vector2 delta, out float along)
+        /// <summary>One wall with its line as plain numbers, in layout cells.</summary>
+        private readonly struct SightWall
         {
-            along = 0f;
-            bool horizontal = wall.Axis == WallAxis.AlongX;
-            float across = horizontal ? delta.Y : delta.X;
-            if (across == 0f)
+            private readonly bool _isAlongX;
+            private readonly float _startX;
+            private readonly float _startY;
+            private readonly float _length;
+
+            public SightWall(WallPiece piece)
             {
-                return false;
+                Piece = piece;
+                _isAlongX = piece.Line.Axis == WallAxis.AlongX;
+                _startX = piece.Line.Start.X;
+                _startY = piece.Line.Start.Y;
+                _length = piece.Line.Length;
             }
 
-            float distance = horizontal ? wall.Start.Y - start.Y : wall.Start.X - start.X;
-            float fraction = distance / across;
-            if (fraction <= 0f || fraction >= 1f)
-            {
-                return false;
-            }
+            public WallPiece Piece { get; }
 
-            along = horizontal ? start.X - wall.Start.X + delta.X * fraction
-                : start.Y - wall.Start.Y + delta.Y * fraction;
-            return along >= 0f && along <= wall.Length;
+            /// <param name="along">How far along the wall the line crosses it.</param>
+            public bool Crosses(Vector2 start, Vector2 delta, out float along)
+            {
+                along = 0f;
+                float across = _isAlongX ? delta.Y : delta.X;
+                if (across == 0f)
+                {
+                    return false;
+                }
+
+                float fraction = (_isAlongX ? _startY - start.Y : _startX - start.X) / across;
+                if (fraction <= 0f || fraction >= 1f)
+                {
+                    return false;
+                }
+
+                along = _isAlongX ? start.X - _startX + (delta.X * fraction) : start.Y - _startY + (delta.Y * fraction);
+                return along >= 0f && along <= _length;
+            }
         }
 
         // A cupboard itself is visible. Only a ray that enters and exits its footprint is blocked.

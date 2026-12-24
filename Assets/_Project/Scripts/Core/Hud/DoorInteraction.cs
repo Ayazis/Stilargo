@@ -5,7 +5,7 @@ using Stilargo.Core.Interiors.Doors;
 namespace Stilargo.Core.Hud
 {
     /// <summary>Pointing at a door: a left click opens or closes it, a right click works on an outside door's barricade, or, when running or hunted, runs through an open door and slams it.</summary>
-    public sealed class DoorInteraction : IHouseInteraction
+    public sealed class DoorInteraction : IHouseInteraction, IPeekable
     {
         private readonly DoorMenu _menu;
         private readonly Door _door;
@@ -16,7 +16,7 @@ namespace Stilargo.Core.Hud
             _door = door ?? throw new ArgumentNullException(nameof(door));
         }
 
-        public Door Door => _door;
+        public IPeekPlace PeekPlace => _menu.PeekPlaceOf(_door);
 
         public bool IsAvailable => _door.State != DoorState.Broken && _menu.IsShown(_door);
 
@@ -42,13 +42,18 @@ namespace Stilargo.Core.Hud
                     return "Run through and slam it";
                 }
 
+                if (_door.IsLocked)
+                {
+                    return "Its key must be somewhere in this building.";
+                }
+
                 return _menu.HasBarricade(_door) ? _menu.BarricadeText(_door) : string.Empty;
             }
         }
 
         public Vector3 NoiseOrigin => _door.Spot.Centre;
 
-        public float NoiseMetres => CanClick ? _menu.Doors.Settings.DoorNoiseMetres : 0f;
+        public float NoiseMetres => CanClick ? _menu.UseNoiseMetres(_door) : 0f;
 
         public void Click()
         {

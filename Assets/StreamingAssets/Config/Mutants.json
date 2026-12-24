@@ -22,7 +22,7 @@
     "eyeHeightMetres": 1.6,
     "closeAwarenessMetres": 1.0,
     "detectionSeconds": 1.6,
-    "searchSeconds": 10,
+    "searchSeconds": 20,
     "loseTrackSeconds": 6,
     "gunshotRadiusMetres": 40,
     "obstructedNoiseFraction": 0.45,
@@ -32,5 +32,10 @@
     "wanderSpeedMetresPerSecond": 0.6,
     "turnDegreesPerSecond": 180,
     "hitReactionCooldownSeconds": 2,
-    "corpseSeconds": 8
+    "corpseSeconds": 8,
+    "bodies": {
+        "lieSeconds": 600,
+        "sightMetres": 10,
+        "wakeReachMetres": 1.5
+    }
 }

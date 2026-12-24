@@ -108,6 +108,7 @@ namespace Stilargo.UI.Hud
         private void BuildSettingsPage()
         {
             _settingsPage.Add(_style.CreateLabel(PauseMenu.SettingsTitle));
+            AddDifficulty();
             _style.StyleField(_moneyField);
             _settingsPage.Add(_moneyField);
             _settingsPage.Add(_style.CreateButton(PauseMenu.ApplyMoneyLabel, ApplyMoney));
@@ -181,6 +182,23 @@ namespace Stilargo.UI.Hud
             {
                 _cameraHints.Add(_style.CreateLabel($"{hint.Action}: {hint.Keys}"));
             }
+        }
+
+        private void AddDifficulty()
+        {
+            if (!_options.HasDifficulty)
+            {
+                return;
+            }
+
+            Label description = _style.CreateSmallLabel(_options.DifficultyDescription);
+            description.style.whiteSpace = WhiteSpace.Normal;
+            AddCyclingButton(() => _options.DifficultyLabel, () =>
+            {
+                _options.NextDifficulty();
+                description.text = _options.DifficultyDescription;
+            });
+            _settingsPage.Add(description);
         }
 
         private void AddAiVsAiButton()

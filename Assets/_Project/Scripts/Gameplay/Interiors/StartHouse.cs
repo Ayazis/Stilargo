@@ -6,7 +6,10 @@ using UnityEngine;
 
 namespace Stilargo.Gameplay.Interiors
 {
-    /// <summary>The built start house: its layout, where it stands, its parts and how it looks.</summary>
+    /// <summary>
+    /// A built walkable house: its layout, where it stands, its parts and how it looks. The start house, or another one
+    /// from the same generator, such as the pharmacy.
+    /// </summary>
     public sealed class StartHouse
     {
         private int _viewedFloor = -1;
@@ -23,6 +26,9 @@ namespace Stilargo.Gameplay.Interiors
         public StartHouseFrame Frame { get; }
 
         public StartHouseParts Parts { get; }
+
+        /// <summary>The sizes and times it was made with.</summary>
+        public StartHouseSettings Settings => Frame.Settings;
 
         /// <summary>The floor the cutaway opens up; negative while the house is shown whole.</summary>
         public int ViewedFloor
@@ -46,6 +52,12 @@ namespace Stilargo.Gameplay.Interiors
         public bool IsCutAwayAt(Vector3 point)
         {
             return Frame.Contains(point) && CutawayView.IsCutAway(Frame.FloorOf(point), _viewedFloor);
+        }
+
+        /// <summary>Whether a world point is on a storey of this house below the one in view.</summary>
+        public bool IsBelowViewAt(Vector3 point)
+        {
+            return Frame.Contains(point) && Frame.FloorOf(point) < _viewedFloor;
         }
 
         /// <summary>World points on the start room's floor, nearest its middle first, for the starting characters.</summary>

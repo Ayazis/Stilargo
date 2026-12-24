@@ -7,11 +7,11 @@ using Stilargo.Core.Selection;
 namespace Stilargo.Core.Interiors.Doors
 {
     /// <summary>
-    /// One soldier at a time peeks past a shut door, silently. The soldier first walks to a spot close in front of
-    /// the door and kneels there. The peek lasts while the soldier stays selected, kneeling and still, with free
-    /// hands, and the door stays shut.
+    /// One soldier at a time peeks past a door, a window or a corner, silently. The soldier first walks to a spot close
+    /// to it and kneels there. The peek lasts while the soldier stays selected, kneeling and still, with free hands, and
+    /// the place can still be peeked past.
     /// </summary>
-    public sealed class DoorPeeking
+    public sealed class Peeking
     {
         // How near the kneeling spot counts as being on it, once the soldier has stopped walking.
         private const float ArrivedMetres = 0.3f;
@@ -22,36 +22,46 @@ namespace Stilargo.Core.Interiors.Doors
         private ISelectable _peeker;
         private Posture _postureBefore;
 
-        public DoorPeeking(DoorActions actions, DoorSettings settings, VisibilityGrid fog)
+        public Peeking(DoorActions actions, DoorSettings settings, VisibilityGrid fog)
         {
             _actions = actions ?? throw new ArgumentNullException(nameof(actions));
             _settings = settings ?? throw new ArgumentNullException(nameof(settings));
             _fog = fog ?? throw new ArgumentNullException(nameof(fog));
         }
 
-        /// <summary>The door being peeked past, or walked to for it; null otherwise.</summary>
-        public Door Door { get; private set; }
+        public DoorSettings Settings => _settings;
+
+        /// <summary>What is being peeked past, or walked to for it; null otherwise.</summary>
+        public IPeekPlace Place { get; private set; }
 
         /// <summary>What the peek shows; null while nobody peeks.</summary>
         public PeekView View { get; private set; }
 
         public bool IsPeeking => View != null;
 
-        public bool CanPeek(ISelectable unit, Door door)
+        /// <summary>Who is peeking; null while nobody peeks.</summary>
+        public ISelectable Peeker => IsPeeking ? _peeker : null;
+
+        public bool CanPeek(ISelectable unit, IPeekPlace place)
         {
-            return door.IsShut && _actions.IsFree(unit);
+            return place.CanPeek && _actions.IsFree(unit);
         }
 
-        /// <summary>Starts peeking, or stops when already peeking past (or walking to) this door.</summary>
-        public void Toggle(ISelectable unit, Door door)
+        public bool IsInReach(ISelectable unit, IPeekPlace place)
         {
-            if (Door == door)
+            return GroundDistance(unit.Position, place.Centre) <= _settings.UseReachMetres;
+        }
+
+        /// <summary>Starts peeking, or stops when already peeking past (or walking to) this place.</summary>
+        public void Toggle(ISelectable unit, IPeekPlace place)
+        {
+            if (Place == place)
             {
                 Stop();
                 return;
             }
 
-            if (!CanPeek(unit, door))
+            if (!CanPeek(unit, place))
             {
                 return;
             }
@@ -59,8 +69,8 @@ namespace Stilargo.Core.Interiors.Doors
             Stop();
             unit.Orders.Stop();
             _peeker = unit;
-            Door = door;
-            Vector3 spot = KneelingSpot(unit, door);
+            Place = place;
+            Vector3 spot = place.KneelingSpot(unit.Position, _settings.PeekStandOffMetres);
             if (IsAt(unit, spot))
             {
                 Begin();
@@ -73,12 +83,12 @@ namespace Stilargo.Core.Interiors.Doors
         /// <summary>Starts or ends the peek as the soldier arrives or can't go on; call every frame.</summary>
         public void Review(ISelectable selected)
         {
-            if (Door == null)
+            if (Place == null)
             {
                 return;
             }
 
-            if (selected != _peeker || !CanPeek(_peeker, Door))
+            if (selected != _peeker || !CanPeek(_peeker, Place))
             {
                 Stop();
                 return;
@@ -106,20 +116,20 @@ namespace Stilargo.Core.Interiors.Doors
             View?.Look(look);
         }
 
-        private Vector3 KneelingSpot(ISelectable unit, Door door)
+        private static float GroundDistance(Vector3 from, Vector3 to)
         {
-            return door.Spot.InFrontOn(unit.Position, _settings.PeekStandOffMetres);
+            return Vector2.Distance(new Vector2(from.X, from.Z), new Vector2(to.X, to.Z));
         }
 
-        private bool IsAt(ISelectable unit, Vector3 spot)
+        private static bool IsAt(ISelectable unit, Vector3 spot)
         {
-            return Vector2.Distance(new Vector2(unit.Position.X, unit.Position.Z), new Vector2(spot.X, spot.Z)) <= ArrivedMetres;
+            return GroundDistance(unit.Position, spot) <= ArrivedMetres;
         }
 
         // The spot may lie where the shut door's NavMesh cut leaves no room, so the walk can end a little short of it.
         private void ArriveOrGiveUp()
         {
-            if (_actions.InReach(_peeker, Door))
+            if (IsInReach(_peeker, Place))
             {
                 Begin();
                 return;
@@ -132,14 +142,14 @@ namespace Stilargo.Core.Interiors.Doors
         {
             _postureBefore = _actions.PostureOf(_peeker);
             _actions.Choose(_peeker, Posture.Crouched);
-            _actions.ReachFor(_peeker, Door);
-            View = new PeekView(Door, _peeker.Position, _settings);
+            _actions.ReachFor(_peeker, Place.Centre);
+            View = new PeekView(Place, _peeker.Position, _settings);
             _fog.Register(View);
         }
 
         private bool IsStillPeeking()
         {
-            return _peeker.Orders.IsIdle && _actions.InReach(_peeker, Door) && _actions.PostureOf(_peeker) == Posture.Crouched;
+            return _peeker.Orders.IsIdle && IsInReach(_peeker, Place) && _actions.PostureOf(_peeker) == Posture.Crouched;
         }
 
         private void Stop()
@@ -151,7 +161,7 @@ namespace Stilargo.Core.Interiors.Doors
                 RiseAgain();
             }
 
-            Door = null;
+            Place = null;
             _peeker = null;
         }
 

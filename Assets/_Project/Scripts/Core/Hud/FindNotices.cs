@@ -64,6 +64,12 @@ namespace Stilargo.Core.Hud
                     return $"+{item.Amount} rounds";
                 case FoundKind.Planks:
                     return $"+{item.Amount} planks";
+                case FoundKind.Medicine:
+                    return "Medicine";
+                case FoundKind.Flashlight:
+                    return "Flashlight";
+                case FoundKind.Note:
+                    return "Note";
                 case FoundKind.Bandage:
                     return "Bandage";
                 case FoundKind.Bottle:

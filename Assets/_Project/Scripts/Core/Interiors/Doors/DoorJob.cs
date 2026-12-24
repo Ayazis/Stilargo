@@ -4,6 +4,7 @@ namespace Stilargo.Core.Interiors.Doors
     public enum DoorJob
     {
         Barricade,
-        TearDown
+        TearDown,
+        ForceLock
     }
 }

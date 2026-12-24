@@ -94,6 +94,48 @@ namespace Stilargo.Tests.EditMode.Animation
             Assert.AreEqual(UnitAnimationView.CrouchClipMetresPerSecond, measured, ClipSpeedTolerance);
         }
 
+        [TestCase(UnitAnimatorAsset.LimpWalkFile)]
+        [TestCase(UnitAnimatorAsset.LimpRunFile)]
+        public void TheLimpCoversTheGroundAsFastAsTheViewAssumes(string file)
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/_Project/Units/{UnitAvatars.PlayerAvatarA}.prefab");
+            AnimationClip clip = AssetDatabase.LoadAllAssetsAtPath($"Assets/_Project/Art/Animations/Mixamo/{file}.fbx").OfType<AnimationClip>()
+                .First(asset => !asset.name.StartsWith("__preview__"));
+            Gait assumed = file == UnitAnimatorAsset.LimpWalkFile ? UnitAnimationView.LimpWalk : UnitAnimationView.LimpRun;
+
+            Assert.AreEqual(assumed.MetresPerSecond, RunClipSpeed.MeasureMetresPerSecond(prefab, clip), ClipSpeedTolerance);
+            Assert.AreEqual(assumed.CycleSeconds, clip.length, ClipSpeedTolerance);
+        }
+
+        [TestCase(UnitAvatars.PlayerAvatarA)]
+        [TestCase(UnitAvatars.PlayerAvatarB)]
+        [TestCase(UnitAvatars.PlayerAvatarC)]
+        public void ClimbingCrouchesOnTheSillAndEndsStanding(string avatarName)
+        {
+            GameObject instance = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/_Project/Units/{avatarName}.prefab"));
+            try
+            {
+                Animator animator = instance.GetComponentInChildren<Animator>();
+                animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                animator.Rebind();
+                float standing = HipsAt(animator, 0f);
+                Assert.Less(HipsAt(animator, 0.5f), standing * 0.75f);
+                Assert.AreEqual(standing, HipsAt(animator, 1f), 0.03f);
+            }
+            finally
+            {
+                Object.DestroyImmediate(instance);
+            }
+        }
+
+        private static float HipsAt(Animator animator, float progress)
+        {
+            animator.SetFloat(UnitPoseState.ClimbProgressParameter, progress);
+            animator.Play(UnitPoseState.Climb, 0, 0f);
+            animator.Update(0f);
+            return animator.GetBoneTransform(HumanBodyBones.Hips).position.y - animator.transform.position.y;
+        }
+
         private static void AssertGesture(Animator animator, string state)
         {
             animator.SetFloat(SoldierActions.ProgressParameter, 0f);

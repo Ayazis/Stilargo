@@ -1,0 +1,33 @@
+{
+    "warmupSeconds": 8,
+    "settleSeconds": 2,
+    "isFogLifted": false,
+    "isHudHidden": false,
+    "isPharmacyScenario": true,
+    "soldier": {
+        "isPlaced": true,
+        "eastMetres": 24,
+        "northMetres": 203,
+        "floor": 0,
+        "headingDegrees": 0,
+        "hasFlashlight": true
+    },
+    "poses": [
+        {
+            "name": "Meadow_play",
+            "focusEastMetres": 24,
+            "focusNorthMetres": 206,
+            "heightMetres": 18,
+            "pitchDegrees": 58,
+            "yawDegrees": 0
+        },
+        {
+            "name": "Way",
+            "focusEastMetres": 19,
+            "focusNorthMetres": 220,
+            "heightMetres": 38,
+            "pitchDegrees": 55,
+            "yawDegrees": 0
+        }
+    ]
+}

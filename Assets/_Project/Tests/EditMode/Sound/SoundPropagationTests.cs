@@ -225,6 +225,18 @@ namespace Stilargo.Tests.EditMode.Sound
         }
 
         [Test]
+        public void ASoundOutOfEarshotIsNotWorkedOut()
+        {
+            int looksAtTheClock = 0;
+            var ears = new PlayerEars(_sounds, () => EastBehindDoor, () => looksAtTheClock++, 3f);
+
+            HeardSound heard = ears.Hear(EastBehindDoor + (5f * Vector3.UnitX));
+
+            Assert.AreEqual(0f, heard.Openness);
+            Assert.AreEqual(0, looksAtTheClock, "Only a new wave asks for the time.");
+        }
+
+        [Test]
         public void ASoundOutOfRangeOfTheEarsIsFullyBlocked()
         {
             var ears = new PlayerEars(_sounds, () => EastBehindDoor, () => 0f, 3f);

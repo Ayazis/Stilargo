@@ -1,6 +1,7 @@
 using System;
 using Stilargo.Core.Animation;
 using Stilargo.Core.Combat;
+using Stilargo.Gameplay.Units;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -36,6 +37,10 @@ namespace Stilargo.Gameplay.Animation
         public const float CrouchClipMetresPerSecond = 0.74f;
         private const int LocomotionLayer = 0;
 
+        /// <summary>How the limping clips cover the ground; a test measures them from the clips.</summary>
+        public static readonly Gait LimpWalk = new Gait(1.314f, 1.633f);
+        public static readonly Gait LimpRun = new Gait(2.591f, 0.633f);
+
         // Outside this range a sped-up or slowed-down run looks wrong, so the feet slip a little instead.
         private const float MinRunPlaybackRate = 0.4f;
         private const float MaxRunPlaybackRate = 1.6f;
@@ -62,6 +67,8 @@ namespace Stilargo.Gameplay.Animation
         private UnitPosePicker _picker;
         private UnitCombat _combat;
         private StrideBlend _stride;
+        private StrideBlend _limp;
+        private Func<bool> _isLimping = () => false;
         private readonly FootstepCycle _footsteps = new FootstepCycle();
         private float _lastShotTime = float.NegativeInfinity;
         private string _stateName = UnitPose.Idle.ToString();
@@ -138,6 +145,12 @@ namespace Stilargo.Gameplay.Animation
             Subscribe();
         }
 
+        /// <summary>From now on the unit limps for as long as this holds.</summary>
+        public void LimpWhile(Func<bool> isLimping)
+        {
+            _isLimping = isLimping ?? throw new ArgumentNullException(nameof(isLimping));
+        }
+
         private void Update()
         {
             if (!IsConstructed)
@@ -154,8 +167,11 @@ namespace Stilargo.Gameplay.Animation
             FadeUpperBody(pose);
             TraceTakedown();
             bool holdsRifle = _combat.IsArmed && Actions?.IsPistol != true;
-            string stateName = IsTakingDown() ? SoldierActions.Takedown
-                : sneaking ? SoldierActions.CrouchWalk : UnitPoseState.NameFor(pose, holdsRifle);
+            string stateName = IsClimbing() ? UnitPoseState.Climb
+                : IsTakingDown() ? SoldierActions.Takedown
+                : sneaking ? SoldierActions.CrouchWalk
+                : _isLimping() ? UnitPoseState.NameForLimping(pose, holdsRifle)
+                : UnitPoseState.NameFor(pose, holdsRifle);
             if (stateName == _stateName)
             {
                 return;
@@ -212,7 +228,8 @@ namespace Stilargo.Gameplay.Animation
 
         private void LateUpdate()
         {
-            if (FootPlanted == null || _stateName != nameof(UnitPose.Run) || !_animator.isInitialized)
+            bool isStriding = _stateName == nameof(UnitPose.Run) || _stateName == UnitPoseState.Limp;
+            if (FootPlanted == null || !isStriding || !_animator.isInitialized)
             {
                 _footsteps.Reset();
                 return;
@@ -221,7 +238,7 @@ namespace Stilargo.Gameplay.Animation
             AnimatorStateInfo gait = _animator.IsInTransition(LocomotionLayer)
                 ? _animator.GetNextAnimatorStateInfo(LocomotionLayer)
                 : _animator.GetCurrentAnimatorStateInfo(LocomotionLayer);
-            if (!gait.IsName(nameof(UnitPose.Run)))
+            if (!gait.IsName(_stateName))
             {
                 return;
             }
@@ -240,14 +257,24 @@ namespace Stilargo.Gameplay.Animation
             float slowest = MinRunPlaybackRate;
             if (HasUpperBodyLayer)
             {
-                _stride ??= CreateStrideBlend();
-                _animator.SetFloat(JogWeightParameter, _stride.JogWeight(speedMetresPerSecond));
+                StrideBlend stride = CurrentStride();
+                _animator.SetFloat(JogWeightParameter, stride.JogWeight(speedMetresPerSecond));
                 rate = _combat.Movement.IsSneaking ? speedMetresPerSecond / CrouchClipMetresPerSecond
-                    : _stride.PlaybackRate(speedMetresPerSecond);
+                    : stride.PlaybackRate(speedMetresPerSecond);
                 slowest = MinStepPlaybackRate;
             }
 
             _animator.SetFloat(RunSpeedParameter, Mathf.Clamp(rate, slowest, MaxRunPlaybackRate));
+        }
+
+        private StrideBlend CurrentStride()
+        {
+            if (_isLimping())
+            {
+                return _limp ??= new StrideBlend(LimpWalk, LimpRun, MaxWalkPlaybackRate);
+            }
+
+            return _stride ??= CreateStrideBlend();
         }
 
         private StrideBlend CreateStrideBlend()
@@ -285,6 +312,18 @@ namespace Stilargo.Gameplay.Animation
             float goal = state == null ? 0f : 1f;
             float step = Time.deltaTime / GestureFadeSeconds;
             _animator.SetLayerWeight(UpperBodyLayer, Mathf.MoveTowards(_animator.GetLayerWeight(UpperBodyLayer), goal, step));
+        }
+
+        // Only the soldiers have the clip; its state follows the climb instead of time.
+        private bool IsClimbing()
+        {
+            if (!HasUpperBodyLayer || !_agent.TryGetClimbProgress(out float progress))
+            {
+                return false;
+            }
+
+            _animator.SetFloat(UnitPoseState.ClimbProgressParameter, progress);
+            return true;
         }
 
         private float CurrentSpeed()

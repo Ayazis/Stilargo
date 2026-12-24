@@ -41,7 +41,7 @@ namespace Stilargo.Core.Hud
                 case InjuryState.Healthy:
                     return HealthyText;
                 case InjuryState.LightlyInjured:
-                    return LightlyInjuredText;
+                    return vitals.IsWounded ? $"{LightlyInjuredText} ({vitals.Site.ToString().ToLowerInvariant()})" : LightlyInjuredText;
                 case InjuryState.Injured:
                     return string.Format(InjuredFormat, vitals.Site.ToString().ToLowerInvariant());
                 case InjuryState.Down:
@@ -56,6 +56,12 @@ namespace Stilargo.Core.Hud
         {
             string reach = radiusMetres > 0f ? string.Format(CultureInfo.InvariantCulture, "{0:0.#} m", radiusMetres) : SilentText;
             return $"{posture} · {reach}";
+        }
+
+        /// <summary>Adds that the soldier's flashlight is on, since that gives them away.</summary>
+        public static string WithLight(string line, bool isLightOn)
+        {
+            return isLightOn ? $"{line} · light" : line;
         }
 
         public static string LevelUp(string soldierName, Skill skill, int level)

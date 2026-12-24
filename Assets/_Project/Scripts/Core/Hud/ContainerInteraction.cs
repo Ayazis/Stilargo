@@ -28,7 +28,7 @@ namespace Stilargo.Core.Hud
 
         public Vector3 NoiseOrigin => _menu.NoiseOrigin(_item);
 
-        public float NoiseMetres => CanClick && !_item.IsOpen ? _item.NoiseMetres : 0f;
+        public float NoiseMetres => CanClick && !_item.IsOpen && _menu.CanOpen(_item) ? _item.NoiseMetres : 0f;
 
         public void Click()
         {

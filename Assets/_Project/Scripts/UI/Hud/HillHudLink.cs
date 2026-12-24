@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Stilargo.UI.Hud
 {
     /// <summary>
-    /// Hands the match timer, the top bar's match lines and the AI switches to the HUD. Gameplay can't reference
+    /// Hands a scenario's goal, or the match timer, the top bar's match lines and the AI switches to the HUD. Gameplay can't reference
     /// the UI assembly, so this lives here and runs between <see cref="HillRivalInstaller"/> and <see cref="HudInstaller"/>.
     /// </summary>
     public sealed class HillHudLink : Installer
@@ -24,6 +24,15 @@ namespace Stilargo.UI.Hud
             if (_hill.Hill == null)
             {
                 throw new InvalidOperationException($"List {nameof(HillRivalInstaller)} before {nameof(HillHudLink)}.");
+            }
+
+            // The scenario has its own goal and ending; the match timer and the AI switches mean nothing in it.
+            if (_hill.Pharmacy != null)
+            {
+                _hud.UseMatchReport(_hill.Pharmacy.Report);
+                _hud.UseGoalLine(_hill.Pharmacy.Report);
+                _hud.UseScavengerTalk(_hill.Pharmacy.ScavengerTalk);
+                return;
             }
 
             _hud.UseHillStatus(new HillStatus(_hill.Referee));

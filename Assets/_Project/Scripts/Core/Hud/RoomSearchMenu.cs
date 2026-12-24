@@ -9,12 +9,12 @@ using Stilargo.Core.Selection;
 
 namespace Stilargo.Core.Hud
 {
-    /// <summary>What the one selected soldier can do in the room of the start house they are in.</summary>
+    /// <summary>What the one selected soldier can do in the room of a walkable house they are in.</summary>
     public sealed class RoomSearchMenu
     {
         private readonly UnitSelection _selection;
         private readonly HouseSearch _house;
-        private HouseDirections _directions;
+        private readonly List<HouseDirections> _directions = new List<HouseDirections>();
         private Func<Vector3, bool> _visible = point => true;
 
         public RoomSearchMenu(UnitSelection selection, HouseSearch house)
@@ -27,9 +27,10 @@ namespace Stilargo.Core.Hud
 
         public RoomSearch Room => _house.CurrentRoom(Selected);
 
+        /// <summary>Adds the stairs of one house; call once per house.</summary>
         public RoomSearchMenu WithDirections(WalkableInterior interior, Func<GridPosition, int, Vector3> point)
         {
-            _directions = new HouseDirections(interior, point);
+            _directions.Add(new HouseDirections(interior, point));
             return this;
         }
 
@@ -41,9 +42,9 @@ namespace Stilargo.Core.Hud
 
         public bool CanAct => Room != null && Selected.Orders.IsIdle;
 
-        public RoomRoute Up => CanAct ? _directions?.Up(Room) : null;
+        public RoomRoute Up => CanAct ? _directions.Select(house => house.Up(Room)).FirstOrDefault(route => route != null) : null;
 
-        public RoomRoute Down => CanAct ? _directions?.Down(Room) : null;
+        public RoomRoute Down => CanAct ? _directions.Select(house => house.Down(Room)).FirstOrDefault(route => route != null) : null;
 
         public void Go(RoomRoute route)
         {
@@ -79,7 +80,13 @@ namespace Stilargo.Core.Hud
         /// <summary>Extra advice about a container; empty when there is none.</summary>
         public string DetailText(SearchContainer item)
         {
-            return item.IsLocked ? "A key in this room opens it more quietly." : string.Empty;
+            if (!item.IsLocked)
+            {
+                return string.Empty;
+            }
+
+            string key = item.IsKeyElsewhere ? "Its key is in another room." : "A key in this room opens it more quietly.";
+            return CanOpen(item) ? key : $"{key} You are too hurt to force it.";
         }
 
         public string ButtonText(SearchContainer item)
@@ -87,6 +94,11 @@ namespace Stilargo.Core.Hud
             if (item.IsWoodPile && !item.IsOpen)
             {
                 return "Take planks";
+            }
+
+            if (item.IsInPlainSight && !item.IsOpen)
+            {
+                return "Take the bandages and the key";
             }
 
             string name = item.IsPack ? "Pack" : item.IsCupboard ? "Cupboard" : "Drawer";
@@ -102,8 +114,19 @@ namespace Stilargo.Core.Hud
                     : $"Take {LeftBehind(item.Supplies)}";
             }
 
+            if (!CanOpen(item))
+            {
+                return "Locked";
+            }
+
             string action = item.IsLocked ? "Force lock" : $"Open {name.ToLowerInvariant()}";
             return $"{action}\nNoise · {item.NoiseMetres:0.#} m";
+        }
+
+        /// <summary>False for a lock the selected soldier is too hurt to force.</summary>
+        public bool CanOpen(SearchContainer item)
+        {
+            return !item.IsLocked || _house.CanForceLocks(Selected);
         }
 
         private static string LeftBehind(ContainerSupplies gear)
@@ -116,6 +139,11 @@ namespace Stilargo.Core.Hud
             if (gear.Planks > 0)
             {
                 return $"{gear.Planks} planks";
+            }
+
+            if (gear.Note != null)
+            {
+                return "note";
             }
 
             return gear.Pocket?.ToString() ?? (gear.Pistol ? "pistol" : "knife");

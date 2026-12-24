@@ -6,7 +6,7 @@ namespace Stilargo.Core.Injuries
     /// <summary>
     /// A soldier's health and injury state. At 0 HP a soldier goes down instead of dying, then bleeds out unless
     /// rescued. Falling below the injured threshold wounds an arm or a leg, which lowers hit chance or move speed.
-    /// Light injuries heal over time. <see cref="IsAlive"/> means "can still fight": downed soldiers are out of it.
+    /// A bandage treats that wound. Light injuries heal over time. <see cref="IsAlive"/> means "can still fight": downed soldiers are out of it.
     /// </summary>
     public sealed class SoldierVitals : IDamageable, IImpairment
     {
@@ -57,6 +57,12 @@ namespace Stilargo.Core.Injuries
 
         public bool IsDown => State == InjuryState.Down;
 
+        /// <summary>True while an arm or leg is wounded; only treatment takes that away.</summary>
+        public bool IsWounded => Site != InjurySite.None;
+
+        /// <summary>True when a bandage would do something.</summary>
+        public bool NeedsTreatment => IsAlive && (IsWounded || Current < Max);
+
         public bool IsUnconscious => _unconsciousSeconds > 0f;
 
         /// <summary>Incapacitation uses the same pose and navigation shutdown as a fall, without injury or bleeding.</summary>
@@ -75,6 +81,35 @@ namespace Stilargo.Core.Injuries
             _unconsciousSeconds = durationSeconds;
             SetState(InjuryState.Down);
             Downed?.Invoke();
+        }
+
+        /// <summary>Starts a fresh soldier hurt: with this share of health left and a wound at <paramref name="site"/>.</summary>
+        public void StartHurt(float healthFraction, InjurySite site)
+        {
+            if (!(healthFraction > 0f && healthFraction < 1f))
+            {
+                throw new ArgumentOutOfRangeException(nameof(healthFraction), healthFraction, "Must be between 0 and 1.");
+            }
+
+            if (State != InjuryState.Healthy)
+            {
+                throw new InvalidOperationException($"Only a healthy soldier can start hurt, not one that is {State}.");
+            }
+
+            Site = site;
+            Current = Max * healthFraction;
+            UpdateStateFromHealth();
+        }
+
+        /// <summary>First aid with a bandage: heals and treats the wounded arm or leg.</summary>
+        public void Treat(float healing)
+        {
+            HealInShelter(healing);
+            if (IsAlive && IsWounded)
+            {
+                Site = InjurySite.None;
+                Changed?.Invoke();
+            }
         }
 
         public float HitChanceMultiplier => Site == InjurySite.Arm ? _settings.ArmInjuryHitChanceMultiplier : NoEffect;
@@ -98,6 +133,11 @@ namespace Stilargo.Core.Injuries
             {
                 GoDown();
                 return;
+            }
+
+            if (Fraction < _settings.InjuredBelowHealthFraction)
+            {
+                WoundIfUnhurt();
             }
 
             UpdateStateFromHealth();
@@ -218,7 +258,6 @@ namespace Stilargo.Core.Injuries
             float fraction = Fraction;
             if (fraction < _settings.InjuredBelowHealthFraction)
             {
-                WoundIfUnhurt();
                 SetState(InjuryState.Injured);
                 return;
             }

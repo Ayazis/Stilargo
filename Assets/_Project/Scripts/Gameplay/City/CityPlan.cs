@@ -1,4 +1,5 @@
 using System;
+using Stilargo.Core.Scenarios;
 using System.Collections.Generic;
 using Stilargo.Core.City;
 using Stilargo.Core.City.CanalTown;
@@ -64,6 +65,28 @@ namespace Stilargo.Gameplay.City
         public CityPlan WithStartHouse(StartHouseBlueprint startHouse)
         {
             StartHouse = startHouse ?? throw new ArgumentNullException(nameof(startHouse));
+            return this;
+        }
+
+        /// <summary>The scenario's second walkable house, or null for none (until <see cref="WithPharmacy"/>).</summary>
+        public StartHouseBlueprint Pharmacy { get; private set; }
+
+        /// <summary>How far the pharmacy stands from the start house at least.</summary>
+        public float PharmacyDistanceMetres { get; private set; }
+
+        public CityPlan WithPharmacy(StartHouseBlueprint pharmacy, float minDistanceMetres)
+        {
+            Pharmacy = pharmacy ?? throw new ArgumentNullException(nameof(pharmacy));
+            PharmacyDistanceMetres = minDistanceMetres;
+            return this;
+        }
+
+        /// <summary>What grows between the start house and the pharmacy; null for nothing.</summary>
+        public WaySettings Way { get; private set; }
+
+        public CityPlan WithWay(WaySettings way)
+        {
+            Way = way ?? throw new ArgumentNullException(nameof(way));
             return this;
         }
 

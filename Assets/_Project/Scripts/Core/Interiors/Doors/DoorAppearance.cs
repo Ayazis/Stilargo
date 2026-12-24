@@ -41,7 +41,13 @@ namespace Stilargo.Core.Interiors.Doors
                 throw new ArgumentOutOfRangeException(nameof(boardCount), boardCount, "Must not be negative.");
             }
 
-            return (int)Math.Ceiling(door.BarricadeFraction * boardCount);
+            return BoardsShown(door.BarricadeFraction, boardCount);
+        }
+
+        /// <summary>The same for any barricade, by the share of it that is left.</summary>
+        public static int BoardsShown(float barricadeFraction, int boardCount)
+        {
+            return (int)Math.Ceiling(barricadeFraction * boardCount);
         }
     }
 }

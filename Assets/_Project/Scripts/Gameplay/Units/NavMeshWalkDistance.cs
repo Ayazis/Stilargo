@@ -10,13 +10,20 @@ namespace Stilargo.Gameplay.Units
         private const float SampleRadiusMetres = 2f;
 
         private readonly NavMeshPath _path = new NavMeshPath();
+        private readonly int _areaMask;
+
+        /// <param name="areaMask">The NavMesh areas the walker uses, as on its agent.</param>
+        public NavMeshWalkDistance(int areaMask)
+        {
+            _areaMask = areaMask;
+        }
 
         /// <summary>Metres along the path; infinity when there is no whole path.</summary>
         public float Between(System.Numerics.Vector3 from, System.Numerics.Vector3 to)
         {
             bool isOnNavMesh = NavMesh.SamplePosition(from.ToUnity(), out NavMeshHit start, SampleRadiusMetres, NavMesh.AllAreas)
                 & NavMesh.SamplePosition(to.ToUnity(), out NavMeshHit end, SampleRadiusMetres, NavMesh.AllAreas);
-            if (!isOnNavMesh || !NavMesh.CalculatePath(start.position, end.position, NavMesh.AllAreas, _path)
+            if (!isOnNavMesh || !NavMesh.CalculatePath(start.position, end.position, _areaMask, _path)
                 || _path.status != NavMeshPathStatus.PathComplete)
             {
                 return float.PositiveInfinity;

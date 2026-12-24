@@ -87,6 +87,21 @@ namespace Stilargo.Tests.EditMode.Interiors.Layout
         }
 
         [Test]
+        public void Placement_KeepsItsDistance_AndOnlyTakesAllowedPlots()
+        {
+            Plot near = Field(0, 0);
+            Plot middle = Field(20, 0);
+            Plot far = Field(40, 0);
+            var layout = new CityLayout(new CityGrid(50, 50, 2f), Array.Empty<GridRect>(), new[] { far, near, middle });
+            var start = new GridPosition(5, 5);
+
+            Assert.AreSame(middle, new StartHousePlacement(6, 6, 2).AtLeastAway(10f).Place(layout, start, Array.Empty<Plot>()).Replaced);
+            Assert.AreSame(far, new StartHousePlacement(6, 6, 2).AtLeastAway(10f).OnlyWhere(area => area.Min.X != 20).Place(layout, start, Array.Empty<Plot>()).Replaced);
+            Assert.Throws<InvalidOperationException>(() => new StartHousePlacement(6, 6, 2).AtLeastAway(60f).Place(layout, start, Array.Empty<Plot>()));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new StartHousePlacement(6, 6, 2).AtLeastAway(-1f));
+        }
+
+        [Test]
         public void Placement_NoFieldBigEnough_Fails()
         {
             var layout = new CityLayout(new CityGrid(50, 50, 2f), Array.Empty<GridRect>(), new[] { Field(0, 0) });

@@ -96,6 +96,8 @@ namespace Stilargo.UI.Hud
             switch (kind)
             {
                 case FoundKind.Key:
+                case FoundKind.Flashlight:
+                case FoundKind.Note:
                     return HudIcon.Notice;
                 case FoundKind.Rifle:
                     return HudIcon.Rifle;
@@ -105,6 +107,7 @@ namespace Stilargo.UI.Hud
                     return HudIcon.Ammo;
                 case FoundKind.Planks:
                     return HudIcon.Planks;
+                case FoundKind.Medicine:
                 case FoundKind.Bandage:
                     return HudIcon.Bandage;
                 case FoundKind.Bottle:

@@ -1,0 +1,35 @@
+{
+    "defaultLevel": "Normal",
+    "levels": [
+        {
+            "name": "Easy",
+            "description": "You survive a hit at the start. Mutants notice you late and stay distracted long.",
+            "mutantNoticeTimeMultiplier": 1.6,
+            "mutantSightRangeMultiplier": 0.8,
+            "mutantDistractionTimeMultiplier": 1.5,
+            "mutantDamageMultiplier": 0.6,
+            "companionTimeMultiplier": 1.5,
+            "extraMutantsPerWave": -1
+        },
+        {
+            "name": "Normal",
+            "description": "One hit kills at the start.",
+            "mutantNoticeTimeMultiplier": 1,
+            "mutantSightRangeMultiplier": 1,
+            "mutantDistractionTimeMultiplier": 1,
+            "mutantDamageMultiplier": 1,
+            "companionTimeMultiplier": 1,
+            "extraMutantsPerWave": 0
+        },
+        {
+            "name": "Hard",
+            "description": "Mutants see further, notice you fast, hit harder and are soon back on guard.",
+            "mutantNoticeTimeMultiplier": 0.7,
+            "mutantSightRangeMultiplier": 1.15,
+            "mutantDistractionTimeMultiplier": 0.6,
+            "mutantDamageMultiplier": 1.5,
+            "companionTimeMultiplier": 0.75,
+            "extraMutantsPerWave": 1
+        }
+    ]
+}

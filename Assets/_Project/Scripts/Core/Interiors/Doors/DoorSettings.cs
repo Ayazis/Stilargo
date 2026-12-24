@@ -6,6 +6,8 @@ namespace Stilargo.Core.Interiors.Doors
     public sealed class DoorSettings
     {
         public const float DefaultDoorHitPoints = 40f;
+        public const float DefaultForceLockSeconds = 3f;
+        public const float DefaultForceLockNoiseMetres = 22f;
         public const float DefaultBarricadeHitPoints = 300f;
         public const float DefaultBashDamagePerSecond = 12f;
         public const float DefaultBashReachMetres = 1.6f;
@@ -263,6 +265,19 @@ namespace Stilargo.Core.Interiors.Doors
             }
 
             InsideDoorsStartClosedShare = share;
+            return this;
+        }
+
+        /// <summary>How long a soldier takes to break a locked door open.</summary>
+        public float ForceLockSeconds { get; private set; } = DefaultForceLockSeconds;
+
+        /// <summary>How far breaking a locked door open is heard.</summary>
+        public float ForceLockNoiseMetres { get; private set; } = DefaultForceLockNoiseMetres;
+
+        public DoorSettings WithLockForcing(float seconds, float noiseMetres)
+        {
+            ForceLockSeconds = Positive(seconds, nameof(seconds));
+            ForceLockNoiseMetres = Positive(noiseMetres, nameof(noiseMetres));
             return this;
         }
 

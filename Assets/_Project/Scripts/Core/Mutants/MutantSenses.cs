@@ -12,6 +12,7 @@ namespace Stilargo.Core.Mutants
     public sealed class MutantSenses : ITargetFilter
     {
         private const float DegreesToRadians = MathF.PI / 180f;
+        private const float FullTurnDegrees = 360f;
         private const float MinFacingLength = 0.0001f;
         private const float Half = 0.5f;
         private const float OutlinePrecisionMetres = 0.08f;
@@ -37,6 +38,9 @@ namespace Stilargo.Core.Mutants
 
         /// <summary>True for a while after it was shot at: it then also goes after soldiers inside buildings.</summary>
         public bool IsProvoked => _provokedSecondsLeft > 0f;
+
+        /// <summary>How wide it looks right now: all around while it is alert.</summary>
+        public float ViewAngleDegrees => IsAlert ? FullTurnDegrees : _settings.ViewAngleDegrees;
 
         /// <summary>Turns the view cone; a direction with no ground-plane part keeps the old facing.</summary>
         public void Face(Vector3 direction)
@@ -116,17 +120,15 @@ namespace Stilargo.Core.Mutants
             }
 
             float exposure = target is IStealthTarget stealth ? stealth.VisibilityMultiplier : 1f;
-            if (GroundDistance.Between(unitPosition, target.Position) > RangeFor(exposure))
-            {
-                return false;
-            }
+            return (IsProvoked || !_shelters.IsSheltered(target)) && Sees(unitPosition, target.Position, NoticeRangeMetres(exposure));
+        }
 
-            if (!IsAlert && !IsClose(unitPosition, target.Position) && !IsInViewCone(unitPosition, target.Position))
-            {
-                return false;
-            }
-
-            return (IsProvoked || !_shelters.IsSheltered(target)) && _sightLine.IsClear(unitPosition, target.Position);
+        /// <summary>Whether a point within <paramref name="rangeMetres"/> is in view: ahead or close by, with nothing in between.</summary>
+        public bool Sees(Vector3 from, Vector3 point, float rangeMetres)
+        {
+            return GroundDistance.Between(from, point) <= rangeMetres
+                && (IsAlert || IsClose(from, point) || IsInViewCone(from, point))
+                && _sightLine.IsClear(from, point);
         }
 
         /// <summary>One ray of the hover outline, clipped against the same obstacles as actual detection.</summary>
@@ -136,7 +138,7 @@ namespace Stilargo.Core.Mutants
             float cosine = MathF.Cos(angle);
             float sine = MathF.Sin(angle);
             var direction = new Vector3(_facing.X * cosine + _facing.Y * sine, 0f, _facing.Y * cosine - _facing.X * sine);
-            float far = RangeFor(exposure);
+            float far = NoticeRangeMetres(exposure);
             if (!IsAlert && cosine < _halfViewCosine)
             {
                 far = Math.Min(far, _settings.CloseAwarenessMetres);
@@ -170,7 +172,8 @@ namespace Stilargo.Core.Mutants
             return origin + direction * near;
         }
 
-        private float RangeFor(float exposure)
+        /// <summary>How far away it notices someone this visible, 1 being someone who doesn't hide.</summary>
+        public float NoticeRangeMetres(float exposure)
         {
             float range = _settings.SightRangeMetres;
             return IsAlert ? range : Math.Min(range, Math.Max(_settings.CloseAwarenessMetres, range * exposure));

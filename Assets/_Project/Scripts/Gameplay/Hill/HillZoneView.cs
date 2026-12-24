@@ -51,6 +51,11 @@ namespace Stilargo.Gameplay.Hill
             Subscribe();
         }
 
+        public void HideMarker()
+        {
+            _marker.enabled = false;
+        }
+
         private void PlaceMarker(HillZone zone)
         {
             Vector3 center = zone.Center.ToUnity();

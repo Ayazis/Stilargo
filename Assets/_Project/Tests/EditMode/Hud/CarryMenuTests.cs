@@ -63,11 +63,30 @@ namespace Stilargo.Tests.EditMode.Hud
             Assert.IsFalse(_carrier.IsCarrying);
         }
 
+        [Test]
+        public void ABody_IsCarriedAndHiddenByItsOwnWords()
+        {
+            _carrier.CanPickUp = true;
+            _carrier.HandlesBody = true;
+            _selection.Replace(new[] { _unit });
+            Assert.AreEqual("Carry body", _menu.ButtonText);
+
+            _menu.Toggle();
+            Assert.AreEqual("Put down", _menu.ButtonText);
+
+            _carrier.CanHideBody = true;
+            Assert.AreEqual("Hide in cupboard", _menu.ButtonText);
+        }
+
         private sealed class FakeCarrier : ICasualtyCarrier
         {
             public bool IsCarrying { get; private set; }
 
             public bool CanPickUp { get; set; }
+
+            public bool HandlesBody { get; set; }
+
+            public bool CanHideBody { get; set; }
 
             public void PickUp()
             {

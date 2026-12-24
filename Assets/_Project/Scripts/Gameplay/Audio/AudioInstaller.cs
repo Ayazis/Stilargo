@@ -63,7 +63,7 @@ namespace Stilargo.Gameplay.Audio
             ListenToFortifications();
             ListenToSearching(new OpeningTiming(context.Config.StartHouse));
             ListenToDoors();
-            _hill.Referee.Decided += OnMatchDecided;
+            _hill.Decision.Decided += OnMatchDecided;
         }
 
         /// <summary>
@@ -165,6 +165,10 @@ namespace Stilargo.Gameplay.Audio
 
             _combat.Doors.Happened += OnDoorHappened;
             _combat.DoorBashed += point => _player.PlayAt(SoundCue.DoorBash, point);
+            if (_combat.Windows != null)
+            {
+                _combat.Windows.Happened += (window, happening) => _player.PlayAt(DoorSoundOf(happening), window.Spot.Centre);
+            }
         }
 
         private void OnDoorHappened(Door door, DoorHappening happening)
@@ -241,7 +245,7 @@ namespace Stilargo.Gameplay.Audio
                 throw new InvalidOperationException($"{nameof(AudioInstaller)} on '{name}' needs the combat, fortification and hill installers.");
             }
 
-            if (_combat.PlayerUnits.Count == 0 || _fortification.Claim == null || _hill.Referee == null)
+            if (_combat.PlayerUnits.Count == 0 || _fortification.Claim == null || _hill.Decision == null)
             {
                 throw new InvalidOperationException(
                     $"List {nameof(CombatInstaller)}, {nameof(FortificationInstaller)} and {nameof(HillRivalInstaller)} before {nameof(AudioInstaller)}.");

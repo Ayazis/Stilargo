@@ -28,10 +28,20 @@ namespace Stilargo.Gameplay.Mutants
 
         public Vector3 Anchor => _unit.transform.position + (Vector3.up * AnchorAbovePivotMetres);
 
+        public Vector3 Position => _unit.transform.position;
+
+        /// <summary>The floor it stands on.</summary>
+        public Vector3 Feet => _wanderer.Feet;
+
+        public MutantSenses Senses => _wanderer.Mind.Senses;
+
         public MutantAlert Alert => _wanderer.Mind.Alert;
 
         public float InterestFraction => _wanderer.Mind.InterestFraction;
 
-        public bool IsShown => _unit != null && _unit.IsAlive && Alert != MutantAlert.Calm && _visibility.IsVisible(_unit.Position);
+        public bool IsShown => IsAwakeInSight && Alert != MutantAlert.Calm;
+
+        /// <summary>On its feet and visible to the player.</summary>
+        public bool IsAwakeInSight => _unit != null && _unit.IsAlive && _visibility.IsVisible(_unit.Position);
     }
 }

@@ -328,6 +328,12 @@ namespace Stilargo.UI.Hud
             VisualElement frame = CreateFrame();
             var matchBar = new MatchBar(_style, _content);
             AddTownPanel(frame, matchBar, matchBar.Refresh).style.alignSelf = Align.Center;
+            if (_content.GoalLine != null)
+            {
+                var goal = new GoalPanel(_style, _content.GoalLine);
+                AddPanel(frame, goal, goal.Refresh).style.alignSelf = Align.Center;
+            }
+
             var body = CreateBox(FlexDirection.Row);
             body.style.flexGrow = 1f;
             body.style.justifyContent = Justify.SpaceBetween;
@@ -336,6 +342,8 @@ namespace Stilargo.UI.Hud
             frame.Add(body);
             _root.Add(frame);
             AddRoomSearch();
+            AddScavengerTalk();
+            AddNotes();
 
             _resultOverlay = new ResultOverlay(_style, _content.MatchReport);
             _root.Add(_resultOverlay);
@@ -367,6 +375,40 @@ namespace Stilargo.UI.Hud
             _root.Add(anchor);
             var roomSearch = new RoomSearchPanel(_style, _content.RoomSearchMenu, _content.FindNotices);
             AddPanel(anchor, roomSearch, roomSearch.Refresh);
+        }
+
+        // Low in the middle, above where searches report their finds, so the two people stay in view.
+        private void AddNotes()
+        {
+            if (_content.Notes != null)
+            {
+                var notes = new NotePanel(_style, _content.Notes);
+                AddPanel(CreateLowerMiddle(), notes, notes.Refresh);
+            }
+        }
+
+        private void AddScavengerTalk()
+        {
+            if (_content.ScavengerTalk == null)
+            {
+                return;
+            }
+
+            var talk = new ScavengerTalkPanel(_style, _content.ScavengerTalk);
+            AddPanel(CreateLowerMiddle(), talk, talk.Refresh);
+        }
+
+        private VisualElement CreateLowerMiddle()
+        {
+            const float ShareOfScreenBelow = 22f;
+            VisualElement anchor = CreateBox(FlexDirection.Row);
+            anchor.style.position = Position.Absolute;
+            anchor.style.left = 0;
+            anchor.style.right = 0;
+            anchor.style.bottom = Length.Percent(ShareOfScreenBelow);
+            anchor.style.justifyContent = Justify.Center;
+            _root.Add(anchor);
+            return anchor;
         }
 
         private VisualElement BuildLeftColumn()
@@ -446,6 +488,7 @@ namespace Stilargo.UI.Hud
             {
                 rows.Add(new WeaponCommands(_style, _gear, _stealth, _content.FirstHouse));
                 rows.Add(new PostureCommands(_style, _stealth));
+                rows.Add(new LightCommands(_style, _stealth));
                 rows.Add(new SupplyCommands(_style, _gear, _stealth, _content.FirstHouse));
             }
 

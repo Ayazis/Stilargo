@@ -2,20 +2,23 @@ using System;
 
 namespace Stilargo.Core.Interiors.Doors
 {
-    /// <summary>One soldier's job on one door and the time it still needs.</summary>
+    /// <summary>One soldier's job on one door or window and the time it still needs.</summary>
     public sealed class DoorWork
     {
         private readonly float _totalSeconds;
 
-        public DoorWork(Door door, DoorJob job, float seconds)
+        public DoorWork(IBarricadable place, DoorJob job, float seconds)
         {
-            Door = door ?? throw new ArgumentNullException(nameof(door));
+            Place = place ?? throw new ArgumentNullException(nameof(place));
             Job = job;
             _totalSeconds = seconds > 0f ? seconds : throw new ArgumentOutOfRangeException(nameof(seconds), seconds, "Must be positive.");
             RemainingSeconds = seconds;
         }
 
-        public Door Door { get; }
+        public IBarricadable Place { get; }
+
+        /// <summary>The door being worked on; null for a window.</summary>
+        public Door Door => Place as Door;
 
         public DoorJob Job { get; }
 

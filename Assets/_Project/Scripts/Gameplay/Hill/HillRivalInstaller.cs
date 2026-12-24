@@ -12,6 +12,7 @@ using Stilargo.Core.Intel;
 using Stilargo.Core.Match;
 using Stilargo.Core.Recruitment;
 using Stilargo.Core.Rival;
+using Stilargo.Core.Scenarios;
 using Stilargo.Core.Scavenging;
 using Stilargo.Core.Territory;
 using Stilargo.Gameplay.Combat;
@@ -20,6 +21,8 @@ using Stilargo.Gameplay.Fortification;
 using Stilargo.Gameplay.Garrison;
 using Stilargo.Gameplay.Recruitment;
 using Stilargo.Gameplay.Rival;
+using Stilargo.Gameplay.Scenarios;
+using Stilargo.Gameplay.Scenarios.Playtest;
 using Stilargo.Gameplay.Units;
 using Stilargo.Gameplay.World;
 using UnityEngine;
@@ -56,6 +59,12 @@ namespace Stilargo.Gameplay.Hill
 
         /// <summary>Null until <see cref="Install"/>. Raises <see cref="MatchReferee.Decided"/> on win or lose.</summary>
         public MatchReferee Referee { get; private set; }
+
+        /// <summary>What decides win or lose: the referee, or the scenario when one runs. Null until <see cref="Install"/>.</summary>
+        public IMatchDecision Decision { get; private set; }
+
+        /// <summary>The Pharmacy scenario; null in a normal match.</summary>
+        public PharmacyScenario Pharmacy { get; private set; }
 
         /// <summary>Null until <see cref="Install"/>. Its current strategy says what the rival is doing.</summary>
         public RivalBrain Rival { get; private set; }
@@ -111,11 +120,44 @@ namespace Stilargo.Gameplay.Hill
             HillMatch match = new HillMatch(Hill, Rival, Referee);
             InstallHill(context, match, hillSettings);
             InstallAiVsAi(context, match);
-            _matchLoop.Construct(match, _combat.LivePlayerUnits, _combat.LiveEnemyUnits);
+            Decision = Referee;
+            if (context.Config.Pharmacy.IsEnabled)
+            {
+                StartPharmacy(context);
+            }
+            else
+            {
+                _matchLoop.Construct(match, _combat.LivePlayerUnits, _combat.LiveEnemyUnits);
+            }
+
             MatchReport = new MatchReport(Referee, Hill, Rival)
                 .WithOwnershipIntel(_fortifications.PlayerOwnership)
                 .WithAiVsAi(AiVsAi, AiVsAi.Commander);
-            _endPause.Construct(Referee);
+            _endPause.Construct(Decision);
+        }
+
+        // The scenario has no rival, no hill and no match clock: nothing ticks them, and the rival's soldiers are gone.
+        private void StartPharmacy(GameContext context)
+        {
+            PharmacySettings settings = context.Config.Pharmacy;
+            _combat.RetireRivals();
+            _zoneView.HideMarker();
+
+            // The marker shares this object, so a hill that is switched off has switched the scenario's home off too.
+            gameObject.SetActive(true);
+            Pharmacy = gameObject.AddComponent<PharmacyScenario>();
+            Pharmacy.Construct(settings, _world, _combat);
+            if (settings.Tutorial.IsEnabled)
+            {
+                Pharmacy.Teach(context.PlayerInput);
+            }
+
+            if (context.Config.Playtest.IsRequested)
+            {
+                gameObject.AddComponent<ScenarioPlaytest>().Construct(context.Config.Playtest, _world, _combat, Pharmacy);
+            }
+
+            Decision = Pharmacy.Run;
         }
 
         // A hill that is switched off in Hill.json has no marker, no reward and no sight bonus.

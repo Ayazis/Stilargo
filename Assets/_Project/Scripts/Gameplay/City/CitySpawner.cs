@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Stilargo.Core.Scenarios;
 using Stilargo.Core.City;
 using Stilargo.Core.City.CanalTown;
 using Stilargo.Core.City.Ground;
@@ -85,8 +86,17 @@ namespace Stilargo.Gameplay.City
         /// <summary>The Blender-built props, for street clutter placed after the town is built.</summary>
         public PropModels Props => _propModels;
 
+        /// <summary>Rows of growth nobody can see over; empty in a normal match.</summary>
+        public IReadOnlyList<GroundRect> Thickets { get; private set; } = Array.Empty<GroundRect>();
+
         /// <summary>The searchable furniture and loot of the start house.</summary>
         public FurnitureModels Furniture => _furnitureModels;
+
+        /// <summary>The door models, whose boards also go over windows.</summary>
+        public DoorModels Doors => _doorModels;
+
+        /// <summary>The kind of agent the NavMesh is baked for.</summary>
+        public int WalkerType => _navMeshSurface.agentTypeID;
 
         public StartHouseShell StartHouseShell => _startHouseShell;
 
@@ -98,6 +108,9 @@ namespace Stilargo.Gameplay.City
 
         /// <summary>The walkable start house; null when the plan has none or before the city is built.</summary>
         public StartHouse StartHouse { get; private set; }
+
+        /// <summary>The walkable pharmacy; null when the plan has none or before the city is built.</summary>
+        public StartHouse Pharmacy { get; private set; }
 
         /// <summary>
         /// Every tree, shrub and reed bed in the built town. Props are found by their instance name, which Unity
@@ -171,23 +184,25 @@ namespace Stilargo.Gameplay.City
             _canal.Build(transform, layout.Width * layout.CellSize, _propModels[PropKind.RowingBoat]);
             ShowcaseSite showcase = ShowcaseHouse.Place(layout);
             _showcaseCopyPlots = new HashSet<Plot>(_showcaseCopies.PlotsIn(layout));
-            StartHouseSite startSite = plan.StartHouse?.Placement(layout.CellSize).Place(layout, plan.Town.PlayerEntry, new[] { showcase.Replaced });
-            foreach (Plot plot in layout.Plots.Where(plot => !_canal.IsCanal(plot) && plot != showcase.Replaced && plot != startSite?.Replaced))
+            WalkableHouseSite startSite = StartHouseSiteOf(plan, showcase);
+            WalkableHouseSite pharmacySite = PharmacySiteOf(plan, showcase, startSite);
+            List<WalkableHouseSite> houses = new[] { startSite, pharmacySite }.Where(site => site != null).ToList();
+            var built = new HashSet<Plot>(houses.Select(house => house.Replaced)) { showcase.Replaced };
+            foreach (Plot plot in layout.Plots.Where(plot => !_canal.IsCanal(plot) && !built.Contains(plot)))
             {
                 SpawnPlot(plot, layout.CellSize);
             }
 
-            SpawnStreetProps(StreetPropsBeside(plan, startSite, layout.CellSize), layout.CellSize);
+            SpawnStreetProps(plan.StreetProps.Where(prop => houses.All(house => house.Allows(prop))), layout.CellSize);
             SpawnKerbs(plan);
             SpawnEntryMarkers(plan.Town, layout.CellSize);
             SpawnShowcaseHouse(showcase, layout.CellSize);
-            if (startSite != null)
-            {
-                SpawnStartHouse(plan.StartHouse, startSite, layout.CellSize);
-            }
+            StartHouse = SpawnHouse("StartHouse", startSite, layout.CellSize);
+            Pharmacy = SpawnHouse("Pharmacy", pharmacySite, layout.CellSize);
+            Thickets = PlantThickets(plan);
             FenceInMapEdges(layout);
             _navMeshSurface.BuildNavMesh();
-            ShowWornGround(plan, FlatGrounds(plan.StartHouse, startSite, showcase, layout.CellSize));
+            ShowWornGround(plan, FlatGrounds(houses, showcase, layout.CellSize));
 
             // BuildNavMesh only registers the data once the surface is enabled. The bootstrapper runs before
             // that, and installers after it place units right away, so register now. AddData is idempotent.
@@ -289,29 +304,31 @@ namespace Stilargo.Gameplay.City
             }
         }
 
+        // Only a scenario with somewhere to sneak to has them.
+        private IReadOnlyList<GroundRect> PlantThickets(CityPlan plan)
+        {
+            if (plan.Way == null || StartHouse == null || Pharmacy == null)
+            {
+                return Array.Empty<GroundRect>();
+            }
+
+            var way = new WayPlan(plan.Way, OnGround(StartHouse), OnGround(Pharmacy));
+            return new ThicketPlanter(plan.Layout, _canal.IsCanal).Plant(way.Thickets(), plan.Way.ThicketHeightMetres, (_propModels[PropKind.Shrub], _props));
+        }
+
+        private static System.Numerics.Vector2 OnGround(StartHouse house)
+        {
+            Vector3 centre = house.Frame.Centre;
+            return new System.Numerics.Vector2(centre.x, centre.z);
+        }
+
         // Floors that show from above, and the showcase house's own soil, lie just over the flat ground.
-        private static List<GroundRect> FlatGrounds(StartHouseBlueprint blueprint, StartHouseSite site, ShowcaseSite showcase, float cellSize)
+        private static List<GroundRect> FlatGrounds(IEnumerable<WalkableHouseSite> houses, ShowcaseSite showcase, float cellSize)
         {
             GridRect house = showcase.House.Area;
             var grounds = new List<GroundRect> { new GroundRect(house.Min.X * cellSize, house.Min.Y * cellSize, house.XMax * cellSize, house.YMax * cellSize) };
-            if (site != null)
-            {
-                grounds.Add(HouseGround(blueprint, HouseOrigin(blueprint, site, cellSize)));
-            }
-
+            grounds.AddRange(houses.Select(house => house.Ground));
             return grounds;
-        }
-
-        // Street trees keep their distance from the start house, or their crowns hide it.
-        private static IEnumerable<StreetProp> StreetPropsBeside(CityPlan plan, StartHouseSite site, float cellSize)
-        {
-            if (site == null)
-            {
-                return plan.StreetProps;
-            }
-
-            var clearing = new TreeClearing(HouseGround(plan.StartHouse, HouseOrigin(plan.StartHouse, site, cellSize)), plan.StartHouse.Look.TreeClearanceMetres);
-            return plan.StreetProps.Where(prop => clearing.Allows(prop, cellSize));
         }
 
         private void SpawnStreetProps(IEnumerable<StreetProp> streetProps, float cellSize)
@@ -359,14 +376,47 @@ namespace Stilargo.Gameplay.City
             _ivy.Dress(ShowcaseBuilding, BuildingVariationSettings.SeedFor(frame.Plot.Area.Min));
         }
 
-        // The walkable start house stands alone on its own patch of ground; it is part of the NavMesh bake.
-        private void SpawnStartHouse(StartHouseBlueprint blueprint, StartHouseSite site, float cellSize)
+        private static WalkableHouseSite StartHouseSiteOf(CityPlan plan, ShowcaseSite showcase)
         {
-            Vector3 origin = HouseOrigin(blueprint, site, cellSize);
-            var frame = new StartHouseFrame(origin, blueprint.Settings);
+            if (plan.StartHouse == null)
+            {
+                return null;
+            }
+
+            float cellSize = plan.Layout.CellSize;
+            StartHouseSite site = plan.StartHouse.Placement(cellSize).Place(plan.Layout, plan.Town.PlayerEntry, new[] { showcase.Replaced });
+            return new WalkableHouseSite(plan.StartHouse, site, cellSize);
+        }
+
+        // The canal may have no bridge, so the pharmacy stands on the start house's bank.
+        private static WalkableHouseSite PharmacySiteOf(CityPlan plan, ShowcaseSite showcase, WalkableHouseSite startHouse)
+        {
+            if (plan.Pharmacy == null || startHouse == null)
+            {
+                return null;
+            }
+
+            float cellSize = plan.Layout.CellSize;
+            StartHouseSite site = plan.Pharmacy.Placement(cellSize)
+                .AtLeastAway(plan.PharmacyDistanceMetres / cellSize)
+                .OnlyWhere(area => plan.Town.Canal.AreOnSameBank(area, startHouse.Replaced.Area))
+                .Place(plan.Layout, startHouse.Middle, new[] { showcase.Replaced, startHouse.Replaced });
+            return new WalkableHouseSite(plan.Pharmacy, site, cellSize);
+        }
+
+        // A walkable house stands alone on its own patch of ground; it is part of the NavMesh bake.
+        private StartHouse SpawnHouse(string houseName, WalkableHouseSite site, float cellSize)
+        {
+            if (site == null)
+            {
+                return null;
+            }
+
+            StartHouseBlueprint blueprint = site.Blueprint;
+            var frame = new StartHouseFrame(site.Origin, blueprint.Settings);
             new StartHouseGrounds(_propModels)
-                .Lay(new PlotFrame(site.Replaced, cellSize, _storeyHeight), HouseGround(blueprint, origin), _props);
-            var root = new GameObject("StartHouse").transform;
+                .Lay(new PlotFrame(site.Replaced, cellSize, _storeyHeight), site.Ground, _props);
+            var root = new GameObject(houseName).transform;
             root.SetParent(transform, false);
             var builder = new StartHouseBuilder(blueprint.Look, new StartHouseMaterials(blueprint.Look))
                 .WithFurniture(_furnitureModels)
@@ -374,23 +424,11 @@ namespace Stilargo.Gameplay.City
                 .WithShell(_startHouseShell)
                 .WithFinish(new WallFinish(new RoomPaints(blueprint.Dressing), blueprint.Wear))
                 .WithProps(blueprint.Props);
-            StartHouse = new StartHouse(blueprint.Layout, frame, builder.Build(blueprint.Layout, frame, root));
-            var dresser = new RoomDresser(_roomProps, frame, StartHouse.Parts);
+            var house = new StartHouse(blueprint.Layout, frame, builder.Build(blueprint.Layout, frame, root));
+            var dresser = new RoomDresser(_roomProps, frame, house.Parts);
             dresser.Stand(blueprint.Props);
             dresser.LightWindows(blueprint.Layout, blueprint.Look, blueprint.Dressing.WindowGlow);
-        }
-
-        // The house stands in the middle of the city cells it takes up.
-        private static Vector3 HouseOrigin(StartHouseBlueprint blueprint, StartHouseSite site, float cellSize)
-        {
-            float spareWidth = (site.House.Width * cellSize) - blueprint.Settings.WidthMetres;
-            float spareDepth = (site.House.Height * cellSize) - blueprint.Settings.DepthMetres;
-            return new Vector3((site.House.Min.X * cellSize) + (spareWidth * Half), 0f, (site.House.Min.Y * cellSize) + (spareDepth * Half));
-        }
-
-        private static GroundRect HouseGround(StartHouseBlueprint blueprint, Vector3 origin)
-        {
-            return new GroundRect(origin.x, origin.z, origin.x + blueprint.Settings.WidthMetres, origin.z + blueprint.Settings.DepthMetres);
+            return house;
         }
 
         // A building's model carries everything its old dressing added (doors, towers, flags), so only open ground is dressed.

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Stilargo.Core.Capture;
 using Stilargo.Core.City;
 using Stilargo.Core.Combat;
@@ -10,6 +11,7 @@ using Stilargo.Core.Interiors.Doors;
 using Stilargo.Core.Interiors.Dressing;
 using Stilargo.Core.Interiors.Layout;
 using Stilargo.Core.Rendering;
+using Stilargo.Core.Scenarios;
 using Stilargo.Core.Scavenging;
 using Stilargo.Gameplay.City;
 using Stilargo.Gameplay.Composition;
@@ -58,7 +60,7 @@ namespace Stilargo.Gameplay.World
         /// <summary>The fog of war on screen: the player's, or both sides' while the AI plays both. Only for visuals.</summary>
         public ShownFog ShownFog { get; private set; }
 
-        /// <summary><see cref="ShownFog"/> for units: also hides those on a floor the start house's cutaway has taken away.</summary>
+        /// <summary><see cref="ShownFog"/> for units: also hides those on a floor a house's cutaway has taken away.</summary>
         public CutawayFog UnitFog { get; private set; }
 
         /// <summary>Draws <see cref="ShownFog"/> over the picture.</summary>
@@ -77,7 +79,13 @@ namespace Stilargo.Gameplay.World
         /// <summary>The walkable start house the match opens in; null until installed.</summary>
         public StartHouse StartHouse => _citySpawner.StartHouse;
 
-        /// <summary>The start house's doors; null in AI vs AI, where the opening is skipped and every doorway stays open.</summary>
+        /// <summary>The walkable pharmacy of the scenario; null in a normal match.</summary>
+        public StartHouse Pharmacy => _citySpawner.Pharmacy;
+
+        /// <summary>Every house soldiers can walk into, the start house first; null until installed.</summary>
+        public WalkableHouses Houses { get; private set; }
+
+        /// <summary>The doors of every walkable house, the start house's first; null in AI vs AI, where the opening is skipped and every doorway stays open.</summary>
         public HouseDoors Doors { get; private set; }
 
         /// <summary>Where the city's roof tiles are, so roof turrets sit on them; null until installed.</summary>
@@ -112,16 +120,29 @@ namespace Stilargo.Gameplay.World
             _dropOffPoint.position = new Vector3(PlayerEntry.x, _dropOffPoint.position.y, PlayerEntry.z);
             List<StreetProp> streetProps = new StreetFurniturePlanner(town.StreetLife).Plan(CityLayout, _seed);
             _citySpawner.UseShowcaseCopies(config.PhotoTour.ShowcaseCopies);
-            InteriorLayout startHouse = new InteriorLayoutPlanner(config.StartHouse, config.Interiors).Plan(_seed);
             CityPlan plan = new CityPlan(CityLayout, streetProps, canalTown)
                 .WithVegetation(config.Vegetation)
                 .WithOpenGround(config.OpenGround)
                 .WithGroundWear(config.GroundWear, _seed)
                 .WithIvy(config.Ivy)
-                .WithStartHouse(new StartHouseBlueprint(startHouse, config.StartHouse, config.StartHouseLook)
-                    .WithWear(config.StartHouseWear)
-                    .WithDressing(config.RoomDressing, new RoomDressingPlanner(config.RoomDressing, config.StartHouse, config.StartHouseLook).Plan(startHouse, _seed)));
+                .WithStartHouse(HousePlanOf(config, config.StartHouse, _seed));
+            if (config.Pharmacy.IsEnabled)
+            {
+                PharmacyBuildingSettings pharmacy = config.Pharmacy.Building;
+                plan.WithPharmacy(HousePlanOf(config, pharmacy.BasedOn(config.StartHouse), pharmacy.Seed), pharmacy.MinDistanceMetres)
+                    .WithWay(config.Pharmacy.Way);
+            }
+
             _citySpawner.Construct(plan, config.Water, config.BuildingVariation);
+            Houses = new WalkableHouses(new[] { StartHouse, Pharmacy });
+        }
+
+        private static StartHouseBlueprint HousePlanOf(GameConfig config, StartHouseSettings house, int seed)
+        {
+            InteriorLayout layout = new InteriorLayoutPlanner(house, config.Interiors).Plan(seed);
+            return new StartHouseBlueprint(layout, house, config.StartHouseLook)
+                .WithWear(config.StartHouseWear)
+                .WithDressing(config.RoomDressing, new RoomDressingPlanner(config.RoomDressing, house, config.StartHouseLook).Plan(layout, seed));
         }
 
         private Vector3 GroundPointOf(GridPosition cell)
@@ -134,7 +155,9 @@ namespace Stilargo.Gameplay.World
         private void InstallFog(GameConfig config)
         {
             VisionSettings vision = config.Vision;
-            var blocker = new SubdividedSightBlocker(new CitySkyline(CityLayout, _citySpawner.StoreyHeightMetres), vision.FogCellsPerCityCell);
+            var buildings = new SubdividedSightBlocker(new CitySkyline(CityLayout, _citySpawner.StoreyHeightMetres), vision.FogCellsPerCityCell);
+            var blocker = new ThicketSightBlocker(
+                buildings, _citySpawner.Thickets, config.Pharmacy.Way.ThicketHeightMetres, CityLayout.CellSize / vision.FogCellsPerCityCell);
             VisibilityGrid = CreateFogGrid(vision.FogCellsPerCityCell, blocker);
             RivalVisibilityGrid = CreateFogGrid(vision.FogCellsPerCityCell, blocker);
             ShownFog = new ShownFog(VisibilityGrid, RivalVisibilityGrid);
@@ -142,35 +165,51 @@ namespace Stilargo.Gameplay.World
             _fogOverlay.Construct(ShownFog, vision);
             if (StartHouse != null && !config.AiVsAi.IsEnabled)
             {
-                StartHouseFrame frame = StartHouse.Frame;
-                var origin = new WorldPoint(frame.Origin.x, frame.LevelHeight(0), frame.Origin.z);
-                Doors = new HouseDoors(StartHouse.Layout, config.Doors, frame.SpotOf);
-                Doors.ShutInsideDoors(new SystemRandomSource(_seed));
-                StartHouse.Parts.BindDoors(Doors);
-                if (config.PhotoTour.IsDoorShowcase)
+                HangDoors(config);
+                foreach (StartHouse house in Houses.All)
                 {
-                    ShowcaseDoors();
+                    LookInside(house);
                 }
-
-                var sight = new InteriorSight(StartHouse.Layout, config.StartHouse, origin).WithDoors(Doors).WithHoles(StartHouse.Parts.Holes);
-                VisibilityGrid.UseInterior(sight);
-                RivalVisibilityGrid.UseInterior(sight);
-                _fogOverlay.ShowInterior(VisibilityGrid.Interior, StartHouse);
             }
 
             _fogTicker.Construct(vision.FogRefreshIntervalSeconds, VisibilityGrid, RivalVisibilityGrid);
         }
 
-        private CutawayFog CreateUnitFog()
+        // Each house rolls its own shut doors, so the pharmacy doesn't change the start house's.
+        private void HangDoors(GameConfig config)
         {
-            StartHouse house = StartHouse;
-            if (house == null)
+            Doors = new HouseDoors(Houses.All.Select(house => new DoorSite(house.Layout, house.Frame.SpotOf)).ToList(), config.Doors);
+            Doors.ShutInsideDoors(StartHouse.Layout, new SystemRandomSource(_seed));
+            if (Pharmacy != null)
             {
-                return new CutawayFog(ShownFog, point => false);
+                Doors.ShutInsideDoors(Pharmacy.Layout, new SystemRandomSource(config.Pharmacy.Building.Seed));
             }
 
-            var fog = new CutawayFog(ShownFog, point => house.IsCutAwayAt(new Vector3(point.X, point.Y, point.Z)));
-            house.ViewedFloorChanged += fog.Recheck;
+            foreach (StartHouse house in Houses.All)
+            {
+                house.Parts.BindDoors(Doors);
+            }
+
+            if (config.PhotoTour.IsDoorShowcase)
+            {
+                ShowcaseDoors();
+            }
+        }
+
+        private void LookInside(StartHouse house)
+        {
+            StartHouseFrame frame = house.Frame;
+            var origin = new WorldPoint(frame.Origin.x, frame.LevelHeight(0), frame.Origin.z);
+            var sight = new InteriorSight(house.Layout, house.Settings, origin).WithDoors(Doors).WithHoles(house.Parts.Holes);
+            VisibilityGrid.UseInterior(sight);
+            RivalVisibilityGrid.UseInterior(sight);
+            _fogOverlay.ShowInterior(VisibilityGrid.Interiors[VisibilityGrid.Interiors.Count - 1], house);
+        }
+
+        private CutawayFog CreateUnitFog()
+        {
+            var fog = new CutawayFog(ShownFog, point => Houses.IsCutAwayAt(new Vector3(point.X, point.Y, point.Z)));
+            Houses.ViewedFloorChanged += fog.Recheck;
             return fog;
         }
 

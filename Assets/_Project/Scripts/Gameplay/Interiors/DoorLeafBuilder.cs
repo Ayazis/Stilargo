@@ -18,12 +18,7 @@ namespace Stilargo.Gameplay.Interiors
         private const float Half = 0.5f;
         private const float LeafThicknessMetres = 0.05f;
         private const float LeafGapMetres = 0.03f;
-        private const float PlankThicknessMetres = 0.05f;
-        private const float PlankHeightMetres = 0.18f;
-        private const float PlankOverhangMetres = 0.2f;
-        private const float PlankTiltDegrees = 7f;
         private const float ObstacleDepthExtraMetres = 0.3f;
-        private static readonly float[] PlankHeightShares = { 0.2f, 0.5f, 0.8f };
 
         private readonly StartHouseLook _look;
         private readonly StartHouseMaterials _materials;
@@ -65,29 +60,13 @@ namespace Stilargo.Gameplay.Interiors
             visual.SetParent(root.transform, false);
             GameObject model = FitsModels ? _models.Find(doorway) : null;
             IDoorLook look = model != null
-                ? HangModel(model, visual, inward)
-                : new GreyBoxDoorLook(BuildLeaf(visual, width, height), BuildBarricade(visual, width, height, inward),
+                ? DoorRig.Hang(model, visual, inward)
+                : new GreyBoxDoorLook(BuildLeaf(visual, width, height), Planks(visual, (width, height), inward).Root,
                     Vector3.SignedAngle(along, inward, Vector3.up));
             NavMeshObstacle obstacle = AddObstacle(root, width, height);
             DoorView view = root.AddComponent<DoorView>();
             view.Construct(look, visual, obstacle);
             return view;
-        }
-
-        // Turned so the model's inside socket points into the room; its doorway then runs along the wall by itself.
-        private static DoorRig HangModel(GameObject prefab, Transform visual, Vector3 inward)
-        {
-            GameObject model = UnityEngine.Object.Instantiate(prefab, visual);
-            var rig = model.GetComponent<DoorRig>();
-            if (rig == null)
-            {
-                throw new InvalidOperationException($"Door model {prefab.name} has no {nameof(DoorRig)}; rebuild it with Stilargo → Build World Prefab.");
-            }
-
-            model.transform.localPosition = Vector3.zero;
-            float yaw = Vector3.SignedAngle(rig.LocalInside, inward, Vector3.up);
-            model.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
-            return rig;
         }
 
         // In the root's frame the doorway runs along local +Z from -width/2 to +width/2; the hinge sits at its start.
@@ -98,26 +77,15 @@ namespace Stilargo.Gameplay.Interiors
             hinge.localPosition = new Vector3(0f, 0f, -width * Half);
             float leafWidth = width - (LeafGapMetres + LeafGapMetres);
             float leafHeight = height - LeafGapMetres;
-            Box("Leaf", hinge, new Vector3(0f, leafHeight * Half, LeafGapMetres + (leafWidth * Half)),
+            GreyBox.Create("Leaf", hinge, new Vector3(0f, leafHeight * Half, LeafGapMetres + (leafWidth * Half)),
                 new Vector3(LeafThicknessMetres, leafHeight, leafWidth), _materials.LowFurniture);
             return hinge;
         }
 
-        private GameObject BuildBarricade(Transform root, float width, float height, Vector3 inward)
+        private GreyBoxPlanks Planks(Transform root, (float Width, float Height) opening, Vector3 inward)
         {
-            var barricade = new GameObject("Barricade");
-            barricade.transform.SetParent(root, false);
             float side = Vector3.Dot(inward, root.right) > 0f ? 1f : -1f;
-            float offset = side * ((_look.WallThicknessMetres * Half) + PlankThicknessMetres);
-            for (int plank = 0; plank < PlankHeightShares.Length; plank++)
-            {
-                float tilt = plank % 2 == 0 ? PlankTiltDegrees : -PlankTiltDegrees;
-                Transform board = Box("Plank", barricade.transform, new Vector3(offset, height * PlankHeightShares[plank], 0f),
-                    new Vector3(PlankThicknessMetres, PlankHeightMetres, width + PlankOverhangMetres), _materials.TallFurniture);
-                board.localRotation = Quaternion.Euler(tilt, 0f, 0f);
-            }
-
-            return barricade;
+            return new GreyBoxPlanks(root, opening, side * _look.WallThicknessMetres * Half, _materials.TallFurniture);
         }
 
         private NavMeshObstacle AddObstacle(GameObject root, float width, float height)
@@ -129,20 +97,6 @@ namespace Stilargo.Gameplay.Interiors
             obstacle.carving = true;
             obstacle.carveOnlyStationary = false;
             return obstacle;
-        }
-
-        // No collider: a door must not catch clicks meant for the floor, and the NavMesh is cut by the obstacle instead.
-        // Destroyed at once, since the editor's NavMesh check builds the house outside play mode.
-        private static Transform Box(string name, Transform parent, Vector3 localCentre, Vector3 size, Material material)
-        {
-            GameObject box = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            box.name = name;
-            UnityEngine.Object.DestroyImmediate(box.GetComponent<Collider>());
-            box.transform.SetParent(parent, false);
-            box.transform.localPosition = localCentre;
-            box.transform.localScale = size;
-            box.GetComponent<Renderer>().sharedMaterial = material;
-            return box.transform;
         }
     }
 }

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Stilargo.Core.Interiors.Doors;
 using UnityEngine;
 
@@ -37,6 +38,34 @@ namespace Stilargo.Gameplay.Interiors
                 return Mathf.Abs(toInside.x) > Mathf.Abs(toInside.z)
                     ? Vector3.right * Mathf.Sign(toInside.x)
                     : Vector3.forward * Mathf.Sign(toInside.z);
+            }
+        }
+
+        /// <summary>Hangs a door model under <paramref name="parent"/>, turned so its inside socket points along <paramref name="inward"/>.</summary>
+        public static DoorRig Hang(GameObject prefab, Transform parent, Vector3 inward)
+        {
+            GameObject model = Instantiate(prefab, parent);
+            var rig = model.GetComponent<DoorRig>();
+            if (rig == null)
+            {
+                throw new InvalidOperationException($"Door model {prefab.name} has no {nameof(DoorRig)}; rebuild it with Stilargo → Build World Prefab.");
+            }
+
+            model.transform.localPosition = Vector3.zero;
+            float yaw = Vector3.SignedAngle(rig.LocalInside, inward, Vector3.up);
+            model.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            return rig;
+        }
+
+        /// <summary>Hides the door and its frame for good, to nail the boards over something else.</summary>
+        public void KeepOnlyBoards()
+        {
+            foreach (Renderer part in GetComponentsInChildren<Renderer>(true))
+            {
+                if (!_boards.Any(board => board != null && part.transform.IsChildOf(board.transform)))
+                {
+                    part.gameObject.SetActive(false);
+                }
             }
         }
 

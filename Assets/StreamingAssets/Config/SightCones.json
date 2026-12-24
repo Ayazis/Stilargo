@@ -1,0 +1,8 @@
+{
+    "isEnabled": true,
+    "showDistanceMetres": 30,
+    "raysPerCone": 64,
+    "refreshIntervalSeconds": 0.05,
+    "opacity": 0.02,
+    "unnoticedOpacityShare": 0.35
+}

@@ -1,6 +1,7 @@
 using System;
 using Stilargo.Core.Hud;
 using Stilargo.Core.Interiors.Layout;
+using Stilargo.Gameplay.Rendering;
 using UnityEngine;
 
 namespace Stilargo.Gameplay.Interiors
@@ -11,9 +12,6 @@ namespace Stilargo.Gameplay.Interiors
     /// </summary>
     public sealed class StartHouseMaterials
     {
-        private const string LitShaderName = "HDRP/Lit";
-        private const string BaseColorProperty = "_BaseColor";
-        private const string SmoothnessProperty = "_Smoothness";
         private const float Smoothness = 0.25f;
 
         public StartHouseMaterials(StartHouseLook look)
@@ -23,18 +21,12 @@ namespace Stilargo.Gameplay.Interiors
                 throw new ArgumentNullException(nameof(look));
             }
 
-            Shader shader = Shader.Find(LitShaderName);
-            if (shader == null)
-            {
-                throw new InvalidOperationException($"Shader '{LitShaderName}' not found; add it to Always Included Shaders in Graphics settings.");
-            }
-
-            Wall = Create(shader, "StartHouseWall", look.WallColor);
-            Floor = Create(shader, "StartHouseFloor", look.FloorColor);
-            Roof = Create(shader, "StartHouseRoof", look.RoofColor);
-            Stairs = Create(shader, "StartHouseStairs", look.StairColor);
-            LowFurniture = Create(shader, "StartHouseLowFurniture", look.LowFurnitureColor);
-            TallFurniture = Create(shader, "StartHouseTallFurniture", look.TallFurnitureColor);
+            Wall = Create("StartHouseWall", look.WallColor);
+            Floor = Create("StartHouseFloor", look.FloorColor);
+            Roof = Create("StartHouseRoof", look.RoofColor);
+            Stairs = Create("StartHouseStairs", look.StairColor);
+            LowFurniture = Create("StartHouseLowFurniture", look.LowFurnitureColor);
+            TallFurniture = Create("StartHouseTallFurniture", look.TallFurnitureColor);
         }
 
         public Material Wall { get; }
@@ -49,12 +41,9 @@ namespace Stilargo.Gameplay.Interiors
 
         public Material TallFurniture { get; }
 
-        private static Material Create(Shader shader, string name, HudColor color)
+        private static Material Create(string name, HudColor color)
         {
-            var material = new Material(shader) { name = name };
-            material.SetColor(BaseColorProperty, new Color(color.R, color.G, color.B, color.A));
-            material.SetFloat(SmoothnessProperty, Smoothness);
-            return material;
+            return LitMaterial.Create(name, new Color(color.R, color.G, color.B, color.A), Smoothness);
         }
     }
 }

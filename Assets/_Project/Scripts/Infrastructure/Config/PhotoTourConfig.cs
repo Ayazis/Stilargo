@@ -30,6 +30,8 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private bool isDoorShowcase;
         [SerializeField] private string startHouseView = nameof(StartHouseView.AsPlayed);
         [SerializeField] private bool isSoundShowcase;
+        [SerializeField] private bool isPharmacyScenario;
+        [SerializeField] private TourSoldierEntry soldier = new TourSoldierEntry();
 
         // Optional: the showcase house's model also stands on this many buildings round showcaseCopiesAroundBuilding
         // (ShowcaseCopies), to measure a district of ruins. 0 leaves every building as it is.
@@ -96,6 +98,8 @@ namespace Stilargo.Infrastructure.Config
                     .WithDoorShowcase(isDoorShowcase)
                     .WithStartHouseView(ParsedView())
                     .WithSoundShowcase(isSoundShowcase)
+                    .WithPharmacyScenario(isPharmacyScenario)
+                    .WithSoldier(soldier.ToSoldier())
                     .WithShowcaseCopies(showcaseCopies == 0 ? ShowcaseCopies.None : new ShowcaseCopies(showcaseCopies, showcaseCopiesAroundBuilding));
             }
             catch (ArgumentException exception)

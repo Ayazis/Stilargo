@@ -5,15 +5,11 @@ using Stilargo.Core.Fog;
 namespace Stilargo.Core.Interiors.Doors
 {
     /// <summary>
-    /// What a soldier sees past a shut door, as if through a scope pushed under it: a wide cone from just behind the
-    /// door that can be turned to either side. Only the peeking side gains sight; the door still blocks everyone else.
-    /// The camera over the door leans to the side the view is turned to, and can be tilted and swivelled around it.
+    /// What a soldier sees past a door, a window or a corner: a wide cone from just behind it that can be turned to
+    /// either side. Only the peeking side gains sight; a shut door still blocks everyone else. The camera over it leans to the side the view is turned to, and can be tilted and swivelled around it.
     /// </summary>
     public sealed class PeekView : IVisionSource
     {
-        // Past the door's own line, which would otherwise block the view.
-        private const float EyePastDoorMetres = 0.15f;
-
         private const float FullTurnDegrees = 360f;
         private const float DegreesToRadians = MathF.PI / 180f;
 
@@ -22,20 +18,20 @@ namespace Stilargo.Core.Interiors.Doors
         private readonly Vector2 _right;
         private readonly float _halfAngleCosine;
 
-        public PeekView(Door door, Vector3 peekerPosition, DoorSettings settings)
+        public PeekView(IPeekPlace place, Vector3 peekerPosition, DoorSettings settings)
         {
-            if (door == null)
+            if (place == null)
             {
-                throw new ArgumentNullException(nameof(door));
+                throw new ArgumentNullException(nameof(place));
             }
 
             _settings = settings ?? throw new ArgumentNullException(nameof(settings));
-            Vector3 ahead = door.Spot.Across * -door.Spot.SideOf(peekerPosition);
+            Vector3 ahead = place.AheadFrom(peekerPosition);
             _straight = new Vector2(ahead.X, ahead.Z);
             _right = new Vector2(_straight.Y, -_straight.X);
             CameraPitchDegrees = settings.PeekCameraPitchDegrees;
             _halfAngleCosine = MathF.Cos(settings.PeekViewAngleDegrees / 2f * DegreesToRadians);
-            Vector3 eye = door.Spot.Centre + (ahead * EyePastDoorMetres);
+            Vector3 eye = place.Centre + (ahead * place.EyeAheadMetres);
             EyeHeightMetres = eye.Y + VisionSettings.DefaultEyeHeightMetres;
             Position = new WorldPoint(eye.X, EyeHeightMetres, eye.Z);
         }
@@ -48,6 +44,9 @@ namespace Stilargo.Core.Interiors.Doors
         public float VisionRadius => _settings.PeekRangeMetres;
 
         public float EyeHeightMetres { get; }
+
+        /// <summary>How wide the view is, from one side to the other.</summary>
+        public float ViewAngleDegrees => _settings.PeekViewAngleDegrees;
 
         /// <summary>How far the view is turned from straight through the door: positive to the peeker's right, negative to the left.</summary>
         public float TurnDegrees { get; private set; }

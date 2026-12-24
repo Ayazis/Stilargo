@@ -1,6 +1,8 @@
 {
     "outsideDoorsStartClosed": true,
     "insideDoorsStartClosedShare": 0.8,
+    "forceLockSeconds": 3,
+    "forceLockNoiseMetres": 22,
     "doorHitPoints": 40,
     "barricadeHitPoints": 300,
     "barricadesCanBreak": false,

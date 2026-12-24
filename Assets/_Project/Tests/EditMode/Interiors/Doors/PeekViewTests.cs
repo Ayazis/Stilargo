@@ -21,7 +21,7 @@ namespace Stilargo.Tests.EditMode.Interiors.Doors
         public void SetUp()
         {
             DoorSettings settings = new DoorSettings().WithPeek(6f, 100f).WithPeekTurning(40f, 90f);
-            _view = new PeekView(DoorTestKit.Inside(DoorTestKit.Doors(settings)), WestRoom, settings);
+            _view = new PeekView(new ShutDoorPeek(DoorTestKit.Inside(DoorTestKit.Doors(settings))), WestRoom, settings);
         }
 
         [Test]

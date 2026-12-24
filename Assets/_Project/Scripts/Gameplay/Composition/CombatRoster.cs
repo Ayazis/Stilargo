@@ -145,6 +145,27 @@ namespace Stilargo.Gameplay.Composition
             combatUnit.Died += () => RemoveEnemyUnit(combatUnit);
         }
 
+        /// <summary>Keeps a player unit out of the player's hands: nobody can select, target or order it.</summary>
+        public void SetAside(SelectableUnit unit, CombatUnit combatUnit)
+        {
+            LeaveFightingLists(unit, combatUnit);
+            ShowHealthBar(combatUnit, _playerVisibility);
+        }
+
+        /// <summary>Gives the player a unit that was <see cref="SetAside"/>.</summary>
+        public void BringIn(SelectableUnit unit, CombatUnit combatUnit)
+        {
+            StandPlayerUnit(unit, combatUnit);
+            ShowHealthBar(combatUnit, _ownBarVisibility);
+        }
+
+        /// <summary>Takes a rival soldier out of the match for good, as if it had never joined.</summary>
+        public void RetireEnemyUnit(CombatUnit combatUnit)
+        {
+            RemoveEnemyUnit(combatUnit);
+            _healthBars.RemoveAll(bar => bar.IsOf(combatUnit));
+        }
+
         /// <summary>Adds something enemies may shoot that is not a unit, such as the claimed house. It leaves when it dies.</summary>
         public void AddPlayerTarget(ICombatTarget target)
         {
@@ -167,6 +188,13 @@ namespace Stilargo.Gameplay.Composition
 
             _enemyTargets.Add(target);
             target.Died += () => _enemyTargets.Remove(target);
+        }
+
+        // Someone set aside is only seen where the player's soldiers look; one of their own always shows.
+        private void ShowHealthBar(CombatUnit combatUnit, IVisibilityQuery visibility)
+        {
+            _healthBars.RemoveAll(bar => bar.IsOf(combatUnit));
+            AddHealthBar(combatUnit, new HealthBarSource(combatUnit, visibility, false));
         }
 
         private void AddHealthBar(CombatUnit combatUnit, HealthBarSource bar)

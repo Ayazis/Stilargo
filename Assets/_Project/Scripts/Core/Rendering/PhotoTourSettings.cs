@@ -37,6 +37,8 @@ namespace Stilargo.Core.Rendering
             IsDoorShowcase = basis.IsDoorShowcase;
             StartHouseView = basis.StartHouseView;
             IsSoundShowcase = basis.IsSoundShowcase;
+            IsPharmacyScenario = basis.IsPharmacyScenario;
+            Soldier = basis.Soldier;
             ShowcaseCopies = basis.ShowcaseCopies;
         }
 
@@ -133,6 +135,22 @@ namespace Stilargo.Core.Rendering
         public PhotoTourSettings WithSoundShowcase(bool isShowcase)
         {
             return new PhotoTourSettings(this) { IsSoundShowcase = isShowcase };
+        }
+
+        /// <summary>True when the tour shoots the Pharmacy scenario instead of the normal match.</summary>
+        public bool IsPharmacyScenario { get; private set; }
+
+        public PhotoTourSettings WithPharmacyScenario(bool isScenario)
+        {
+            return new PhotoTourSettings(this) { IsPharmacyScenario = isScenario };
+        }
+
+        /// <summary>Where the first soldier stands for the shots; null leaves them where the match starts.</summary>
+        public TourSoldier Soldier { get; private set; }
+
+        public PhotoTourSettings WithSoldier(TourSoldier soldier)
+        {
+            return new PhotoTourSettings(this) { Soldier = soldier };
         }
 
         /// <summary>How the start house is shown: as in a match, or pinned closed or open on one floor.</summary>

@@ -38,6 +38,33 @@ namespace Stilargo.Tests.EditMode.Mutants
         }
 
         [Test]
+        public void ABesiegerWantsToGetIntoTheHouse_WhateverItHears_UnlessItSeesPrey()
+        {
+            Vector3 house = 20f * Vector3.UnitX;
+            _line.IsBlocked = true;
+            _mind.Besiege(house);
+            _mind.Hear(Vector3.UnitZ);
+            Assert.IsTrue(_mind.IsBesieging);
+            Assert.AreEqual(house, _mind.Quarry);
+
+            _line.IsBlocked = false;
+            _mind.Tick(Here, 2f);
+            Assert.AreEqual(_human.Position, _mind.Quarry);
+        }
+
+        [Test]
+        public void KeptOut_ItSeesPreyButCannotHitIt()
+        {
+            _mind.Tick(Here, 2f);
+            _mind.IsKeptOut = true;
+            Assert.IsTrue(_mind.IsChasing);
+            Assert.IsFalse(_mind.Allows(Here, _human));
+
+            _mind.IsKeptOut = false;
+            Assert.IsTrue(_mind.Allows(Here, _human));
+        }
+
+        [Test]
         public void HiddenPrey_DoesNotMoveTheRememberedSearchPoint()
         {
             Vector3 lastSeen = _human.Position;

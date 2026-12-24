@@ -47,7 +47,7 @@ namespace Stilargo.Core.Hud
         private UnitCombat Combat => Single != null && _units.TryGetValue(Single, out UnitCombat unit)
             && _vitals[Single].IsAlive ? unit : null;
         public SurvivorGear Gear => Combat?.Gear;
-        public bool CanHeal => Gear != null && Gear.Bandages > 0 && _vitals[Single].Current < _vitals[Single].Max;
+        public bool CanHeal => Gear != null && Gear.Bandages > 0 && _vitals[Single].NeedsTreatment;
         public bool CanStrike => Gear != null && Combat.NearestInReach(Single.Position) != null;
         public float StrikeLeft => Combat?.StrikeLeft ?? 0f;
         public bool AtShelter => Gear != null && _shelters != null && _shelters.IsNear(Single.Position);

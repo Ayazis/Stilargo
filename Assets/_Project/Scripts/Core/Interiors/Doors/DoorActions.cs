@@ -9,8 +9,7 @@ namespace Stilargo.Core.Interiors.Doors
 {
     /// <summary>
     /// What a soldier can do with a door. Told to open or close one out of reach, the soldier walks there and does
-    /// it; any other order cancels that. Barricading takes planks and time, works from either side like everything
-    /// else, only walks the soldier there on a click out of reach, and any move order cancels it.
+    /// it; any other order cancels that. Barricading, of a door or a window, takes planks and time, only walks the soldier there on a click out of reach, and any move order cancels it.
     /// </summary>
     public sealed class DoorActions
     {
@@ -22,6 +21,7 @@ namespace Stilargo.Core.Interiors.Doors
         private readonly Dictionary<ISelectable, DoorWork> _work = new Dictionary<ISelectable, DoorWork>();
         private readonly Dictionary<ISelectable, PendingDoorUse> _pendingUses = new Dictionary<ISelectable, PendingDoorUse>();
         private Func<Door, bool> _isDoorwayOccupied = door => false;
+        private Func<ISelectable, bool> _canForceLocks = unit => true;
 
         public DoorActions(HouseDoors doors, IReadOnlyDictionary<ISelectable, UnitCombat> combat)
         {
@@ -41,9 +41,16 @@ namespace Stilargo.Core.Interiors.Doors
             return this;
         }
 
-        public bool InReach(ISelectable unit, Door door)
+        /// <summary>Who is strong enough to break a locked door open; everybody without this.</summary>
+        public DoorActions WithForcingBy(Func<ISelectable, bool> canForceLocks)
         {
-            return door.Spot.GroundDistanceTo(unit.Position) <= Settings.UseReachMetres;
+            _canForceLocks = canForceLocks ?? throw new ArgumentNullException(nameof(canForceLocks));
+            return this;
+        }
+
+        public bool InReach(ISelectable unit, IBarricadable place)
+        {
+            return place.CanWorkFrom(unit.Position) && place.Spot.GroundDistanceTo(unit.Position) <= Settings.UseReachMetres;
         }
 
         public int PlanksCarriedBy(ISelectable unit)
@@ -58,7 +65,20 @@ namespace Stilargo.Core.Interiors.Doors
 
         public bool CanUse(ISelectable unit, Door door)
         {
-            return IsFree(unit) && (door.CanOpen || door.CanClose && !_isDoorwayOccupied(door));
+            return IsFree(unit) && (door.CanOpen || door.CanClose && !_isDoorwayOccupied(door) || CanForceLock(unit, door));
+        }
+
+        public bool CanForceLock(ISelectable unit, Door door)
+        {
+            return IsFree(unit) && door.IsLocked && _canForceLocks(unit);
+        }
+
+        private void ForceLock(ISelectable unit, Door door)
+        {
+            if (!WalkedUp(unit, door))
+            {
+                Start(unit, new DoorWork(door, DoorJob.ForceLock, Settings.ForceLockSeconds));
+            }
         }
 
         public bool CanSlam(ISelectable unit, Door door)
@@ -74,19 +94,19 @@ namespace Stilargo.Core.Interiors.Doors
                 return false;
             }
 
-            ReachFor(unit, door);
+            ReachFor(unit, door.Spot.Centre);
             NoiseMade?.Invoke(door.Spot.Centre, Settings.SlamNoiseMetres);
             return true;
         }
 
-        public bool CanBarricade(ISelectable unit, Door door)
+        public bool CanBarricade(ISelectable unit, IBarricadable place)
         {
-            return IsFree(unit) && door.CanBarricade && _combat[unit].Gear.Planks >= Settings.PlanksPerBarricade;
+            return IsFree(unit) && place.CanBarricade && _combat[unit].Gear.Planks >= Settings.PlanksPerBarricade;
         }
 
-        public bool CanTearDown(ISelectable unit, Door door)
+        public bool CanTearDown(ISelectable unit, IBarricadable place)
         {
-            return IsFree(unit) && door.IsBarricaded;
+            return IsFree(unit) && place.IsBarricaded;
         }
 
         public void Use(ISelectable unit, Door door)
@@ -97,6 +117,12 @@ namespace Stilargo.Core.Interiors.Doors
             }
 
             _pendingUses.Remove(unit);
+            if (door.IsLocked)
+            {
+                ForceLock(unit, door);
+                return;
+            }
+
             if (!CanCloseFromHere(unit, door) && WalkedUp(unit, door))
             {
                 _pendingUses[unit] = new PendingDoorUse(door, door.IsShut, unit.Orders.OrdersGiven);
@@ -106,19 +132,19 @@ namespace Stilargo.Core.Interiors.Doors
             OpenOrClose(unit, door);
         }
 
-        public void Barricade(ISelectable unit, Door door)
+        public void Barricade(ISelectable unit, IBarricadable place)
         {
-            if (CanBarricade(unit, door) && !WalkedUp(unit, door))
+            if (CanBarricade(unit, place) && !WalkedUp(unit, place))
             {
-                Start(unit, new DoorWork(door, DoorJob.Barricade, Settings.BarricadeSeconds));
+                Start(unit, new DoorWork(place, DoorJob.Barricade, Settings.BarricadeSeconds));
             }
         }
 
-        public void TearDown(ISelectable unit, Door door)
+        public void TearDown(ISelectable unit, IBarricadable place)
         {
-            if (CanTearDown(unit, door) && !WalkedUp(unit, door))
+            if (CanTearDown(unit, place) && !WalkedUp(unit, place))
             {
-                Start(unit, new DoorWork(door, DoorJob.TearDown, Settings.TearDownSeconds));
+                Start(unit, new DoorWork(place, DoorJob.TearDown, Settings.TearDownSeconds));
             }
         }
 
@@ -160,21 +186,21 @@ namespace Stilargo.Core.Interiors.Doors
             _combat[unit].Movement.Choose(posture);
         }
 
-        /// <summary>The gesture of a hand going to the door.</summary>
-        public void ReachFor(ISelectable unit, Door door)
+        /// <summary>The gesture of a hand going to a door or whatever else is at <paramref name="point"/>.</summary>
+        public void ReachFor(ISelectable unit, Vector3 point)
         {
-            _combat[unit].UseHands(HandAction.Reach, door.Spot.Centre);
+            _combat[unit].UseHands(HandAction.Reach, point);
         }
 
-        /// <summary>Out of reach, the soldier walks to the door on the side it is on, and the click does nothing else.</summary>
-        public bool WalkedUp(ISelectable unit, Door door)
+        /// <summary>Out of reach, the soldier walks up to it, to the side it is on unless only one will do, and the click does nothing else.</summary>
+        public bool WalkedUp(ISelectable unit, IBarricadable place)
         {
-            if (InReach(unit, door))
+            if (InReach(unit, place))
             {
                 return false;
             }
 
-            unit.Orders.MoveTo(door.Spot.InFrontOn(unit.Position, Settings.UseReachMetres * ApproachShareOfReach));
+            unit.Orders.MoveTo(place.StandPoint(unit.Position, Settings.UseReachMetres * ApproachShareOfReach));
             return true;
         }
 
@@ -183,7 +209,7 @@ namespace Stilargo.Core.Interiors.Doors
             bool isChanged = door.IsShut ? door.TryOpen() : door.TryClose();
             if (isChanged)
             {
-                ReachFor(unit, door);
+                ReachFor(unit, door.Spot.Centre);
                 NoiseMade?.Invoke(door.Spot.Centre, Settings.DoorNoiseMetres);
             }
         }
@@ -218,40 +244,53 @@ namespace Stilargo.Core.Interiors.Doors
         {
             _pendingUses.Remove(unit);
             _work.Add(unit, work);
-            _combat[unit].UseHands(HandAction.Force, work.Door.Spot.Centre);
-            NoiseMade?.Invoke(work.Door.Spot.Centre, Settings.BarricadeNoiseMetres);
+            _combat[unit].UseHands(HandAction.Force, work.Place.Spot.Centre);
+            NoiseMade?.Invoke(work.Place.Spot.Centre, Settings.BarricadeNoiseMetres);
         }
 
         private bool IsStillWorking(ISelectable unit, DoorWork work)
         {
-            if (!unit.Orders.IsIdle || !InReach(unit, work.Door))
+            if (!unit.Orders.IsIdle || !InReach(unit, work.Place))
             {
                 return false;
             }
 
-            return work.Job == DoorJob.Barricade
-                ? work.Door.CanBarricade && _combat[unit].Gear.Planks >= Settings.PlanksPerBarricade
-                : work.Door.IsBarricaded;
+            switch (work.Job)
+            {
+                case DoorJob.Barricade:
+                    return work.Place.CanBarricade && _combat[unit].Gear.Planks >= Settings.PlanksPerBarricade;
+                case DoorJob.ForceLock:
+                    return work.Door.IsLocked;
+                default:
+                    return work.Place.IsBarricaded;
+            }
         }
 
         private void Finish(ISelectable unit, DoorWork work)
         {
+            if (work.Job == DoorJob.ForceLock)
+            {
+                work.Door.ForceLock();
+                NoiseMade?.Invoke(work.Place.Spot.Centre, Settings.ForceLockNoiseMetres);
+                return;
+            }
+
             SurvivorGear gear = _combat[unit].Gear;
             if (work.Job == DoorJob.Barricade)
             {
                 gear.TryUsePlanks(Settings.PlanksPerBarricade);
-                work.Door.Barricade();
-                NoiseMade?.Invoke(work.Door.Spot.Centre, Settings.BarricadeNoiseMetres);
+                work.Place.Barricade();
+                NoiseMade?.Invoke(work.Place.Spot.Centre, Settings.BarricadeNoiseMetres);
                 return;
             }
 
-            int planks = work.Door.TearDownBarricade();
+            int planks = work.Place.TearDownBarricade();
             for (int plank = 0; plank < planks; plank++)
             {
                 gear.TryPack(PackItem.Plank);
             }
 
-            NoiseMade?.Invoke(work.Door.Spot.Centre, Settings.DoorNoiseMetres);
+            NoiseMade?.Invoke(work.Place.Spot.Centre, Settings.DoorNoiseMetres);
         }
     }
 }

@@ -16,12 +16,7 @@ namespace Stilargo.Gameplay.Combat
 
         public bool HasClearPath(System.Numerics.Vector3 from, System.Numerics.Vector3 to)
         {
-            if (_grid.Interior == null)
-            {
-                return true;
-            }
-
-            return _grid.Interior.Sight.IsClear(new WorldPoint(from.X, from.Y, from.Z), new WorldPoint(to.X, to.Y, to.Z));
+            return _grid.IsClearOfHouses(new WorldPoint(from.X, from.Y, from.Z), new WorldPoint(to.X, to.Y, to.Z));
         }
 
         public bool IsVisible(System.Numerics.Vector3 position)

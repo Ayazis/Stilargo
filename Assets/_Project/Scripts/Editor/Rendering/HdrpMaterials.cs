@@ -191,6 +191,14 @@ namespace Stilargo.Editor.Rendering
             material.SetColor(LitColorProperty, color);
         }
 
+        /// <summary>Makes the surface shine by itself, in nits per colour channel (linear).</summary>
+        public static void SetEmission(Material material, Color nits)
+        {
+            HDMaterial.SetUseEmissiveIntensity(material, false);
+            HDMaterial.SetEmissiveColor(material, nits);
+            HDMaterial.ValidateMaterial(material);
+        }
+
         public static void SetSmoothness(Material material, float smoothness)
         {
             material.SetFloat(SmoothnessProperty, smoothness);

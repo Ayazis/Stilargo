@@ -46,6 +46,7 @@
         { "key": "Workshop", "groundRooms": ["Workshop", "Storeroom"], "groundFill": "Workshop", "upperRooms": ["Stairwell"], "upperFill": "Office", "hasAttic": false },
         { "key": "Church", "groundRooms": ["Nave", "Vestry"], "groundFill": "Nave", "upperRooms": ["Stairwell"], "upperFill": "Storeroom", "hasAttic": false },
         { "key": "School", "groundRooms": ["Hall", "Office"], "groundFill": "Classroom", "upperRooms": ["Stairwell"], "upperFill": "Classroom", "hasAttic": false },
+        { "key": "Pharmacy", "groundRooms": ["Shop", "Kitchen", "Office"], "groundFill": "Storeroom", "upperRooms": ["Stairwell"], "upperFill": "Storeroom", "hasAttic": false },
         { "key": "Tavern", "groundRooms": ["Taproom", "Kitchen"], "groundFill": "Storeroom", "upperRooms": ["Stairwell"], "upperFill": "Bedroom", "hasAttic": false }
     ]
 }

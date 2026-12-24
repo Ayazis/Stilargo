@@ -25,10 +25,16 @@ namespace Stilargo.Core.Capture
             return HandReachSeconds + (hasLock ? _settings.UnlockSeconds : 0f);
         }
 
+        /// <summary>How long the drawer or doors move. Only a drawer slides; everything with a lock has doors.</summary>
+        public float OpenSeconds(OpeningKind opening)
+        {
+            return opening == OpeningKind.Drawer ? _settings.DrawerOpenSeconds : _settings.CupboardOpenSeconds;
+        }
+
         /// <summary>When the finds can be seen. A pack has nothing to open.</summary>
         public float RevealSeconds(OpeningKind opening)
         {
-            return opening == OpeningKind.Pack ? HandReachSeconds : PartsStartSeconds(opening) + _settings.OpenSeconds;
+            return opening == OpeningKind.Pack ? HandReachSeconds : PartsStartSeconds(opening) + OpenSeconds(opening);
         }
     }
 }

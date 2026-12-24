@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Stilargo.Core.Fog;
 using UnityEngine;
 using UnityEngine.Rendering.HighDefinition;
@@ -35,7 +36,7 @@ namespace Stilargo.Gameplay.Fog
         [SerializeField] private Color32 _outsideColor = new Color32(5, 5, 6, 255);
         [SerializeField] private Material _screenMaterial;
 
-        private InteriorFogMap _interior;
+        private readonly List<InteriorFogMap> _interiors = new List<InteriorFogMap>();
         private CustomPassVolume _volume;
         private Material _material;
         private IFogView _grid;
@@ -79,9 +80,15 @@ namespace Stilargo.Gameplay.Fog
             Repaint();
         }
 
+        /// <summary>Shows the fog inside a house while its cutaway is open; call once per house, the start house first.</summary>
         public void ShowInterior(InteriorFog fog, Interiors.StartHouse house)
         {
-            _interior = new InteriorFogMap(fog, house, _colorByState);
+            if (_interiors.Count >= InteriorFogMap.SlotCount)
+            {
+                throw new InvalidOperationException($"The fog shader shows {InteriorFogMap.SlotCount} houses from the inside; give it another slot first.");
+            }
+
+            _interiors.Add(new InteriorFogMap(fog, house, (_colorByState, _interiors.Count)));
         }
 
         /// <summary>Draws something on top of the fog, so the fog doesn't hide it.</summary>
@@ -95,21 +102,24 @@ namespace Stilargo.Gameplay.Fog
             _volume.customPasses.Add(pass ?? throw new ArgumentNullException(nameof(pass)));
         }
 
-        /// <summary>The indoor fog's state at a point, for the log; see <see cref="StartFogLog"/>.</summary>
+        /// <summary>The start house's indoor fog at a point, for the log; see <see cref="StartFogLog"/>.</summary>
         public string DescribeInteriorAt(WorldPoint point)
         {
-            if (_interior == null)
+            if (_interiors.Count == 0)
             {
                 throw new InvalidOperationException($"Call {nameof(ShowInterior)} before describing the indoor fog.");
             }
 
-            return $"{_interior.DescribeAt(point, _material)}, blend {_material.GetFloat(FogBlendId)}, "
+            return $"{_interiors[0].DescribeAt(point, _material)}, blend {_material.GetFloat(FogBlendId)}, "
                 + $"fog on {_grid.IsFogEnabled}";
         }
 
         private void LateUpdate()
         {
-            _interior?.UpdateFloor(_material, _grid);
+            foreach (InteriorFogMap interior in _interiors)
+            {
+                interior.UpdateFloor(_material, _grid);
+            }
         }
 
         private void OnEnable()
@@ -145,7 +155,11 @@ namespace Stilargo.Gameplay.Fog
 
         private void OnDestroy()
         {
-            _interior?.Dispose();
+            foreach (InteriorFogMap interior in _interiors)
+            {
+                interior.Dispose();
+            }
+
             if (_material != null)
             {
                 Destroy(_material);
@@ -201,7 +215,11 @@ namespace Stilargo.Gameplay.Fog
         // The newest state goes into the older texture, which then becomes the newest: the pass fades between them.
         private void Repaint()
         {
-            _interior?.Repaint(_material);
+            foreach (InteriorFogMap interior in _interiors)
+            {
+                interior.Repaint(_material);
+            }
+
             _grid.CopyStatesTo(_states);
             for (int i = 0; i < _states.Length; i++)
             {

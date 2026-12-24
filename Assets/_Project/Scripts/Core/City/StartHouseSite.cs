@@ -2,7 +2,7 @@ using System;
 
 namespace Stilargo.Core.City
 {
-    /// <summary>Where the start house stands: the open plot it takes over and the cells its walls enclose.</summary>
+    /// <summary>Where a walkable house stands: the open plot it takes over and the cells its walls enclose.</summary>
     public sealed class StartHouseSite
     {
         public StartHouseSite(Plot replaced, GridRect house)
@@ -21,5 +21,8 @@ namespace Stilargo.Core.City
 
         /// <summary>City cells covered by the house.</summary>
         public GridRect House { get; }
+
+        /// <summary>The city cell in the middle of the house.</summary>
+        public GridPosition Middle => new GridPosition(House.Min.X + (House.Width / 2), House.Min.Y + (House.Height / 2));
     }
 }

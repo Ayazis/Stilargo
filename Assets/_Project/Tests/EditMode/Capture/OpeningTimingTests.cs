@@ -13,13 +13,16 @@ namespace Stilargo.Tests.EditMode.Capture
         [SetUp]
         public void SetUp()
         {
-            _timing = new OpeningTiming(new StartHouseSettings().WithOpeningMotion(0.5f, 2f, 0.4f).WithHandReach(0.3f));
+            _timing = new OpeningTiming(new StartHouseSettings()
+                .WithOpenSeconds(0.5f, 0.9f)
+                .WithLootTiming(2f, 0.4f)
+                .WithHandReach(0.3f));
         }
 
         [TestCase(OpeningKind.Drawer, 0.3f, 0.8f)]
-        [TestCase(OpeningKind.Cupboard, 0.3f, 0.8f)]
-        [TestCase(OpeningKind.KeyUnlock, 0.7f, 1.2f)]
-        [TestCase(OpeningKind.Forced, 0.7f, 1.2f)]
+        [TestCase(OpeningKind.Cupboard, 0.3f, 1.2f)]
+        [TestCase(OpeningKind.KeyUnlock, 0.7f, 1.6f)]
+        [TestCase(OpeningKind.Forced, 0.7f, 1.6f)]
         public void FindsAreRevealedOnlyOnceThePartsAreOpen(OpeningKind opening, float partsStart, float reveal)
         {
             Assert.AreEqual(partsStart, _timing.PartsStartSeconds(opening), Tolerance);

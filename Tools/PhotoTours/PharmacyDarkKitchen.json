@@ -1,0 +1,41 @@
+{
+    "warmupSeconds": 8,
+    "settleSeconds": 2,
+    "isFogLifted": false,
+    "isHudHidden": false,
+    "isPharmacyScenario": true,
+    "soldier": {
+        "isPlaced": true,
+        "eastMetres": 19,
+        "northMetres": 186,
+        "floor": 0,
+        "headingDegrees": 270,
+        "hasFlashlight": true
+    },
+    "poses": [
+        {
+            "name": "DarkKitchen_play",
+            "focusEastMetres": 19,
+            "focusNorthMetres": 186,
+            "heightMetres": 14,
+            "pitchDegrees": 58,
+            "yawDegrees": 0
+        },
+        {
+            "name": "DarkKitchen_near",
+            "focusEastMetres": 19,
+            "focusNorthMetres": 186,
+            "heightMetres": 6,
+            "pitchDegrees": 45,
+            "yawDegrees": 0
+        },
+        {
+            "name": "House",
+            "focusEastMetres": 19,
+            "focusNorthMetres": 189,
+            "heightMetres": 26,
+            "pitchDegrees": 60,
+            "yawDegrees": 20
+        }
+    ]
+}

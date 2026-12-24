@@ -7,7 +7,7 @@ using Stilargo.Core.Interiors.Layout;
 
 namespace Stilargo.Core.Hud
 {
-    /// <summary>The ways up and down from a room; only the rooms with a stair landing have any.</summary>
+    /// <summary>The ways up and down from a room of one house; only the rooms with a stair landing have any.</summary>
     internal sealed class HouseDirections
     {
         private readonly WalkableInterior _interior;
@@ -21,6 +21,11 @@ namespace Stilargo.Core.Hud
 
         public RoomRoute Up(RoomSearch current)
         {
+            if (!_interior.Has(current.Floor))
+            {
+                return null;
+            }
+
             FloorLayout floor = _interior.LayoutOf(current.Floor);
             StairFlight flight = floor.StairsUp;
             return flight != null && _interior.RoomAt(floor.Index, flight.BottomLanding) == current.Room
@@ -30,6 +35,11 @@ namespace Stilargo.Core.Hud
 
         public RoomRoute Down(RoomSearch current)
         {
+            if (!_interior.Has(current.Floor))
+            {
+                return null;
+            }
+
             FloorLayout floor = _interior.LayoutOf(current.Floor);
             StairFlight flight = floor.StairsDown;
             return flight != null && _interior.RoomAt(floor.Index, flight.TopLanding) == current.Room

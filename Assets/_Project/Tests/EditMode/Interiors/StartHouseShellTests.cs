@@ -118,6 +118,29 @@ namespace Stilargo.Tests.EditMode.Interiors
             Assert.That(stairs.GetComponentInChildren<Renderer>().bounds.max.y, Is.EqualTo(flight.max.y).Within(0.02f));
         }
 
+        [Test]
+        public void OneStoreyHouse_BuildsAndLosesOnlyItsRoofWhenOpenedUp()
+        {
+            StartHouseConfig config = StartHouseConfig.Load();
+            StartHouseSettings settings = PharmacyConfig.Load().Building.BasedOn(config.ToSettings());
+            StartHouseLook look = config.ToLook(settings);
+            InteriorLayout layout = new InteriorLayoutPlanner(settings, InteriorsConfig.Load().ToSettings()).Plan(3);
+
+            StartHouseParts parts = new StartHouseBuilder(look, new StartHouseMaterials(look))
+                .WithShell(_shell)
+                .Build(layout, new StartHouseFrame(Vector3.zero, settings), _root.transform);
+
+            // New colliders have no bounds before this.
+            Physics.SyncTransforms();
+            Collider roof = _root.GetComponentsInChildren<Collider>().OrderBy(collider => collider.bounds.center.y).Last();
+            parts.ShowUpTo(0);
+
+            Assert.AreEqual(1, parts.FloorCount);
+            Assert.IsFalse(roof.enabled);
+            Assert.IsEmpty(parts.Holes.InFloor(1));
+            Assert.IsTrue(layout.Ground.Walls.Where(wall => wall.Kind == WallPieceKind.Door).All(parts.HasDoorIn));
+        }
+
         // Blender's axes flip on import, so only the real models show whether the hole is where the plan keeps the floor clear.
         [TestCase(0)]
         [TestCase(1)]

@@ -60,6 +60,9 @@ namespace Stilargo.Core.Input
         /// <summary>True on the frame the player starts or stops peeking past a door.</summary>
         bool WasPeekPressedThisFrame { get; }
 
+        /// <summary>True on the frame the player switches the flashlight on or off.</summary>
+        bool WasLightTogglePressedThisFrame { get; }
+
         /// <summary>True on the frame the player asks to open or close the pause menu.</summary>
         bool WasPauseMenuPressedThisFrame { get; }
     }
