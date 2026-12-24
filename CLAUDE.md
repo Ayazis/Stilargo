@@ -66,6 +66,10 @@ and the exe and open the shots.
 
 - Up to ten rounds per job, then show the user the result. Stop earlier when a round brings nothing clearly better.
 - Fix the cameras before round one and keep them, so rounds can be compared. Keep each round's shots under `Builds/`.
+- No 4K screenshots, in look rounds or any other work: keep and open shots at 1920x1080 at most. The exe captures at the
+  player's saved resolution (often 4K) and ignores `-screen-width`, so shrink a run's PNGs in place right after it, with
+  the command in step 5 of `.claude/agents/photo-tour.md`. Don't lower the game's own resolution for this: frame times
+  are compared at 4K.
 - Coarse to fine, as in "Look levels" below: light and value first, then materials, then detail.
 - Prefer changes that need no rebuild (`Lighting.json` and other config next to the exe).
 

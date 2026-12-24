@@ -26,7 +26,14 @@ Inputs from the caller: the tour file (for example `Tools/PhotoTours/House1Ruin.
    waiting on the GPU <c> ms` (decimal commas; older logs end after the textures). If there are none, or fewer than
    the tour has poses, say so and show the log's last 30 lines and any lines matching `exception` (case-insensitive).
 4. If a baseline log was given, read its lines the same way and match shots by name.
-5. Make review copies: every PNG in `Builds/PhotoTour/<name>/` as a 1280x720 JPEG (quality 90) in
+5. Leave no 4K screenshots behind. The game captures at its own resolution, so first shrink this run's PNGs in place to
+   1920x1080 at most (only this run's folder; don't change the game's resolution, the frame times are compared at 4K):
+
+   ```
+   python -c "import sys, pathlib; from PIL import Image; [(shot := Image.open(path).convert('RGB'), shot.thumbnail((1920, 1080), Image.LANCZOS), shot.save(path)) for path in pathlib.Path(sys.argv[1]).glob('*.png')]" Builds/PhotoTour/<name>
+   ```
+
+   Then make review copies: every PNG in `Builds/PhotoTour/<name>/` as a 1280x720 JPEG (quality 90) in
    `Builds/PhotoTour/<name>_small/`, with Python and Pillow (`python -c ...`).
 6. Crops, only when the caller asks for them (a tour run is not needed then; skip steps 1-4): the caller gives the
    source image(s) and what to cut, such as a box (x, y, w, h) per shot, or a before folder and an after folder.
