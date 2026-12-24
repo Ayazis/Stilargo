@@ -1,0 +1,48 @@
+name: Web preview to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/web-preview-pages.yml
+      - Tools/ThreePreview/**
+      - Assets/_Project/Art/**
+      - Assets/StreamingAssets/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    defaults:
+      run:
+        working-directory: Tools/ThreePreview
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            Tools/ThreePreview
+            Assets/_Project/Art
+            Assets/StreamingAssets
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: node build.mjs
+      - run: node --test preview.test.mjs match.test.mjs soundfield.test.mjs
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: Builds/Web
+      - id: deployment
+        uses: actions/deploy-pages@v4
