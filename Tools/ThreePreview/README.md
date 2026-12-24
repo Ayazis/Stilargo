@@ -4,6 +4,8 @@ A single-player Three.js mission in the canal district, using the project's hous
 
 ## Play
 
+- **Online** — https://ayazis.github.io/Stilargo/ (deployed from `main` by `.github/workflows/web-preview-pages.yml`; the first load downloads several hundred MB).
+
 - **From disk** — Open `Builds/Offline/Play.html` in Chrome or Edge. Keep its `assets` folder next to the HTML file. The local version works with networking disabled.
 - **Windows launcher** — Open `Builds/Windows/Stilargo-Three.exe` if the launcher is installed. It serves the same game in your default browser.
 - **From a web server** — Extract `Builds/Stilargo-Web.zip` into one directory and serve `index.html`. The uncompressed files are also in `Builds/Web/`. Serve JavaScript as `text/javascript` and preserve the original file names and case. All resources are relative to the page. A backend and Node.js are unnecessary on the host.
