@@ -14,6 +14,31 @@ Scratchpad for Ci and FL: heads-ups, shared-file changes, questions and handover
 
 ---
 
+### 2026-12-24 · FL via Claude (Pharmacy scenario, branch `feature/pharmacy-scenario`)
+
+- **@both The game now starts in the Pharmacy scenario** (`docs/pharmacy-scenario-plan.md`). `Pharmacy.json` `isEnabled: false` brings the normal match back. AI vs AI and photo tours (unless a tour sets `isPharmacyScenario`) always play the normal match.
+- In the scenario there is no rival, hill, match clock or territory: `HillRivalInstaller` starts `PharmacyScenario` instead of `MatchLoop`, and `RetireRivals` takes the rival soldiers out. Win and lose go through the new `IMatchDecision` (`MatchReferee` or `PharmacyRun`).
+- **Every match:** a bandage now also treats the wounded arm or leg (`SoldierVitals.Treat`). A soldier below the injured threshold is only wounded by damage, no longer while healing.
+- Doors can be locked (`Door.Lock`, key or force; `Doors.json` `forceLockSeconds`, `forceLockNoiseMetres`). Containers can hold a key to another room's cupboard or to a door.
+- **Second walkable house:** `WorldInstaller.Houses` lists them (start house first); `Doors` spans both. `FogOfWar.shader` now has two house slots, so a third house throws. `VisibilityGrid.Interior` still means the start house.
+- **Flashlight:** new `flashlight…`, `soldierGlow…` and `darkHouse…` keys in `Lighting.json` (only used in the scenario). While the view is inside, a runtime volume (priority 960) dims the sky light. New prefab `Units/Resources/Flashlight.prefab` from `Stilargo → Build Flashlight Prefab`.
+- Bodies of silently killed or knocked-out mutants stay, can be carried and hidden (`Mutants.json` `bodies`), in the scenario only.
+- **Every match:** a soldier with a leg wound limps (Mixamo clips `InjuredWalk`, `InjuredRun`, `InjuredIdle`). `UnitAnimator.controller` is regenerated with the states `Limp`, `LimpIdle` and `Climb` (**Stilargo → Rebuild Soldier Animations**; don't merge the YAML). `SoldierClimb.anim` is made by `ClimbClipAsset`.
+- **Every match:** lines of sight that pass a walkable house by are no longer checked against its walls (`InteriorSight`), which made the fog slow outdoors. The sight cone of a mutant that is already chasing is hidden.
+- **Every match:** `StartHouse.json` `openSeconds` is now `drawerOpenSeconds` (0.7) and `cupboardOpenSeconds` (1.1). The four recordings in `Audio/Furniture` for drawers and cupboards are trimmed to those times.
+- **Every match:** peeking also works round open doorways and the outside corners of a walkable house. `DoorPeeking` is now `Peeking`, on any `IPeekPlace`; its key and texts moved from `DoorMenu` to `PeekMenu`.
+- Windows, scenario only: mutants can break in, soldiers can board them up, climb through and peek past. NavMesh areas 3 (mutants) and 4 (soldiers) are taken by window links; area 2 is the ferry.
+- Tutorial hints under the goal line, scenario only (`Core/Scenarios/Tutorial`, `Pharmacy.json` `tutorial`). If a key, a click or a button's name changes, change its hint in `PharmacyTutorial` too.
+- **Every match:** a mutant that investigates a noise turns and looks round away from the nearest soldier (`AvertedLook`, `MutantWanderer`).
+- **Difficulty** Easy/Normal/Hard in the Esc settings (`Difficulty.json`, `Core/Difficulties`): multiplies mutant and scenario numbers in every match. Normal changes nothing. Separate from the red and blue AI difficulty.
+- **Every match:** mutants stay distracted for 20 s instead of 10 (`Mutants.json` `searchSeconds`), and sounds out of earshot are no longer traced (`PlayerEars`).
+- New key **L** switches the flashlight (`IPlayerInput.WasLightTogglePressedThisFrame`). In the scenario mutants notice it.
+- Scenario only: thickets between the houses block sight (`ThicketSightBlocker`) and the NavMesh; patrols, notes and extra finds in `Pharmacy.json`.
+- `Stilargo.exe -playtest <folder>` plays the scenario by itself, for finding faults (`ScenarioPlaytest`; see the plan).
+- `Lighting.json` has new `findGlow…` keys: the light over the bandages in the scenario.
+- No scene or `World.prefab` changes.
+- New shader `Art/Shaders/Resources/SightCone.shader`: faint cones on the floor showing what nearby mutants see, scenario only. Settings in `SightCones.json`.
+
 ### 2026-12-23 · FL via Claude (start house walls after a hundred years, branch `feature/improve_iter_2`)
 
 - **@Ci: `World.prefab` regenerated** (`Stilargo → Rebuild Start House Shell`; don't merge the YAML). All wall models of the start house are replaced; replaces the calm/broken/corner walls of 22 December below.

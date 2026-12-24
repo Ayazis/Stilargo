@@ -70,6 +70,35 @@ namespace Stilargo.Tests.EditMode.Interiors.Doors
         }
 
         [Test]
+        public void ALockedDoorIsForcedInTimeWithALotOfNoiseAndStaysBroken()
+        {
+            _front.Lock();
+            _unit.Position = _front.Spot.Centre;
+            Assert.IsFalse(_front.CanOpen);
+
+            _actions.Use(_unit, _front);
+            Assert.IsTrue(_front.IsLocked);
+            _actions.Tick(_doors.Settings.ForceLockSeconds);
+
+            Assert.IsFalse(_front.IsLocked);
+            Assert.AreEqual(DoorState.Broken, _front.State);
+            CollectionAssert.AreEqual(new[] { 12f, _doors.Settings.ForceLockNoiseMetres }, _noises);
+        }
+
+        [Test]
+        public void ASoldierTooWeakToForceItNeedsTheKey()
+        {
+            _actions.WithForcingBy(unit => false);
+            _front.Lock();
+            _unit.Position = _front.Spot.Centre;
+            Assert.IsFalse(_actions.CanUse(_unit, _front));
+
+            _front.Unlock();
+            _actions.Use(_unit, _front);
+            Assert.AreEqual(DoorState.Open, _front.State);
+        }
+
+        [Test]
         public void ASoldierSentToCloseADoorClosesItOnArrival()
         {
             _front.TryOpen();

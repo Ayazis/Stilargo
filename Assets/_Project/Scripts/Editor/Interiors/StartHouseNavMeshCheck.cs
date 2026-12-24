@@ -8,6 +8,7 @@ using Stilargo.Gameplay.Units;
 using Stilargo.Core.City;
 using Stilargo.Core.Interiors.Dressing;
 using Stilargo.Core.Interiors.Layout;
+using Stilargo.Core.Scenarios;
 using Stilargo.Gameplay.Composition;
 using Stilargo.Gameplay.Interiors;
 using Stilargo.Infrastructure.Config;
@@ -20,8 +21,8 @@ using UnityEngine.AI;
 namespace Stilargo.Editor.Interiors
 {
     /// <summary>
-    /// Builds the start house from the shipped config in an empty, unsaved scene, bakes its NavMesh the way the city
-    /// does, and checks that a character in the start room can walk to every room on every floor. The layout's own
+    /// Builds the start house, and after it the pharmacy, from the shipped config in an empty, unsaved scene, bakes its
+    /// NavMesh the way the city does, and checks that a character in the start room can walk to every room on every floor. The layout's own
     /// cell rules ignore how wide a character is; this catches doorways or gaps the NavMesh closes.
     /// Batch: <c>-executeMethod Stilargo.Editor.Interiors.StartHouseNavMeshCheck.RunAndExit</c>.
     /// </summary>
@@ -51,26 +52,28 @@ namespace Stilargo.Editor.Interiors
 
         private static int CheckAllSeeds()
         {
+            GameConfig config = GameConfigLoader.Load();
             int failures = 0;
             for (int seed = 0; seed < SeedCount; seed++)
             {
                 Debug.Log($"{LogPrefix} Seed {seed}:");
-                failures += Check(seed);
+                failures += Check(config, config.StartHouse, seed);
             }
 
-            return failures;
+            PharmacyBuildingSettings pharmacy = config.Pharmacy.Building;
+            Debug.Log($"{LogPrefix} Pharmacy:");
+            return failures + Check(config, pharmacy.BasedOn(config.StartHouse), pharmacy.Seed);
         }
 
-        private static int Check(int seed)
+        private static int Check(GameConfig config, StartHouseSettings house, int seed)
         {
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            GameConfig config = GameConfigLoader.Load();
-            InteriorLayout layout = new InteriorLayoutPlanner(config.StartHouse, config.Interiors).Plan(seed);
-            var frame = new StartHouseFrame(Vector3.zero, config.StartHouse);
+            InteriorLayout layout = new InteriorLayoutPlanner(house, config.Interiors).Plan(seed);
+            var frame = new StartHouseFrame(Vector3.zero, house);
             var surface = new GameObject("NavMeshCheck").AddComponent<NavMeshSurface>();
             surface.collectObjects = CollectObjects.Children;
             CitySpawner spawner = ShippedCitySpawner();
-            var props = new RoomDressingPlanner(config.RoomDressing, config.StartHouse, config.StartHouseLook).Plan(layout, seed);
+            var props = new RoomDressingPlanner(config.RoomDressing, house, config.StartHouseLook).Plan(layout, seed);
             StartHouseParts parts = new StartHouseBuilder(config.StartHouseLook, new StartHouseMaterials(config.StartHouseLook))
                 .WithFurniture(spawner.Furniture)
                 .WithShell(spawner.StartHouseShell)
@@ -82,7 +85,7 @@ namespace Stilargo.Editor.Interiors
             Physics.SyncTransforms();
             surface.BuildNavMesh();
             Vector3 start = frame.CellCentre(layout.StartCells()[0], 0);
-            var placement = new ContainerPlacement(config.StartHouse, (cell, level) => frame.CellCentre(cell, level).ToNumerics());
+            var placement = new ContainerPlacement(house, (cell, level) => frame.CellCentre(cell, level).ToNumerics());
             int failures = 0;
             foreach (FloorLayout floor in layout.Floors)
             {

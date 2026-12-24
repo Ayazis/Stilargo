@@ -11,7 +11,7 @@ namespace Stilargo.Core.Match
     /// wins only with a larger share of the buildings than the rival; a tie goes to the rival. The player also loses
     /// once they own no building and have no unit left alive. The first result is final.
     /// </summary>
-    public sealed class MatchReferee
+    public sealed class MatchReferee : IMatchDecision
     {
         private readonly TerritoryShare _territory;
         private readonly HouseClaim _playerHouses;

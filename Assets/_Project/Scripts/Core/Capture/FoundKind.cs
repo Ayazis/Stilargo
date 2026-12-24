@@ -11,6 +11,9 @@ namespace Stilargo.Core.Capture
         Rounds,
         Planks,
         Bandage,
-        Bottle
+        Bottle,
+        Medicine,
+        Flashlight,
+        Note
     }
 }

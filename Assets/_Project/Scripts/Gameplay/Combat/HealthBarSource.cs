@@ -30,6 +30,11 @@ namespace Stilargo.Gameplay.Combat
 
         public bool IsHostile { get; }
 
+        public bool IsOf(CombatUnit unit)
+        {
+            return _unit == unit;
+        }
+
         public Vector3 Anchor => _unit.transform.position + (Vector3.up * AnchorAbovePivotMetres);
 
         public float HealthFraction => _unit.HealthFraction;

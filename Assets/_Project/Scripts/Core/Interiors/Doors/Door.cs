@@ -1,4 +1,5 @@
 using System;
+using System.Numerics;
 using Stilargo.Core.Interiors.Layout;
 
 namespace Stilargo.Core.Interiors.Doors
@@ -7,9 +8,10 @@ namespace Stilargo.Core.Interiors.Doors
     /// The leaf in one doorway. People open and close it; mutants can't, but they can bash a shut door until it
     /// breaks. An outside door can also be barricaded, which takes the blows first.
     /// </summary>
-    public sealed class Door
+    public sealed class Door : IWayIn, IBarricadable
     {
         private readonly DoorSettings _settings;
+        private readonly Barricade _barricade;
 
         public Door(WallPiece doorway, int floor, DoorSpot spot, DoorSettings settings)
         {
@@ -22,6 +24,7 @@ namespace Stilargo.Core.Interiors.Doors
             Floor = floor >= 0 ? floor : throw new ArgumentOutOfRangeException(nameof(floor), floor, "Must not be negative.");
             Spot = spot;
             _settings = settings ?? throw new ArgumentNullException(nameof(settings));
+            _barricade = new Barricade(settings.BarricadeHitPoints, settings);
             Health = settings.DoorHitPoints;
         }
 
@@ -42,11 +45,11 @@ namespace Stilargo.Core.Interiors.Doors
 
         public float Health { get; private set; }
 
-        public float BarricadeHealth { get; private set; }
+        public float BarricadeHealth => _barricade.Health;
 
-        public bool IsBarricaded => BarricadeHealth > 0f;
+        public bool IsBarricaded => _barricade.IsUp;
 
-        public float BarricadeFraction => BarricadeHealth / _settings.BarricadeHitPoints;
+        public float BarricadeFraction => _barricade.Fraction;
 
         public float HealthFraction => Health / _settings.DoorHitPoints;
 
@@ -56,14 +59,53 @@ namespace Stilargo.Core.Interiors.Doors
         /// <summary>Only a shut door stops people and sight; an open or broken one lets both through.</summary>
         public bool IsShut => State == DoorState.Closed;
 
-        /// <summary>A barricade that mutants can't break keeps the door and everything behind it safe.</summary>
-        public bool IsImpenetrable => IsBarricaded && !_settings.BarricadesCanBreak;
+        /// <summary>An open or broken door lets mutants through too.</summary>
+        public bool KeepsMutantsOut => IsShut;
 
-        public bool CanOpen => IsShut && !IsBarricaded;
+        /// <summary>A barricade that mutants can't break keeps the door and everything behind it safe.</summary>
+        public bool IsImpenetrable => _barricade.IsImpenetrable;
+
+        /// <summary>A locked door needs its key, or force.</summary>
+        public bool IsLocked { get; private set; }
+
+        public bool CanOpen => IsShut && !IsBarricaded && !IsLocked;
 
         public bool CanClose => State == DoorState.Open;
 
         public bool CanBarricade => IsOutside && IsShut && !IsBarricaded;
+
+        /// <summary>Shuts the door and locks it, before anyone has come near it.</summary>
+        public void Lock()
+        {
+            TryClose();
+            if (!IsShut)
+            {
+                throw new InvalidOperationException("A broken door can't be locked.");
+            }
+
+            IsLocked = true;
+            Changed?.Invoke();
+        }
+
+        /// <summary>Whoever has the key opens the door like any other from now on.</summary>
+        public void Unlock()
+        {
+            IsLocked = false;
+            Changed?.Invoke();
+        }
+
+        /// <summary>Breaks a locked door open; it never shuts again.</summary>
+        public void ForceLock()
+        {
+            if (!IsLocked)
+            {
+                throw new InvalidOperationException("Only a locked door is forced.");
+            }
+
+            IsLocked = false;
+            Health = 0f;
+            SetState(DoorState.Broken, DoorHappening.Broke);
+        }
 
         public bool TryOpen()
         {
@@ -81,6 +123,17 @@ namespace Stilargo.Core.Interiors.Doors
             return CanClose && SetState(DoorState.Closed, DoorHappening.Slammed);
         }
 
+        /// <summary>The planks can be nailed on from either side.</summary>
+        public bool CanWorkFrom(Vector3 point)
+        {
+            return true;
+        }
+
+        public Vector3 StandPoint(Vector3 point, float distanceMetres)
+        {
+            return Spot.InFrontOn(point, distanceMetres);
+        }
+
         public void Barricade()
         {
             if (!CanBarricade)
@@ -88,7 +141,7 @@ namespace Stilargo.Core.Interiors.Doors
                 throw new InvalidOperationException("Only a shut, unbarricaded outside door can be barricaded.");
             }
 
-            BarricadeHealth = _settings.BarricadeHitPoints;
+            _barricade.PutUp();
             Changed?.Invoke();
             Happened?.Invoke(this, DoorHappening.Barricaded);
         }
@@ -96,13 +149,7 @@ namespace Stilargo.Core.Interiors.Doors
         /// <summary>Takes the barricade down and returns the planks that are still whole: all of them only if it was never hit.</summary>
         public int TearDownBarricade()
         {
-            if (!IsBarricaded)
-            {
-                throw new InvalidOperationException("There is no barricade to tear down.");
-            }
-
-            int planks = (int)Math.Floor(_settings.PlanksPerBarricade * BarricadeFraction);
-            BarricadeHealth = 0f;
+            int planks = _barricade.TakeDown();
             Changed?.Invoke();
             Happened?.Invoke(this, DoorHappening.BarricadeTornDown);
             return planks;
@@ -122,9 +169,7 @@ namespace Stilargo.Core.Interiors.Doors
             }
 
             bool wasBarricaded = IsBarricaded;
-            float onBarricade = Math.Min(BarricadeHealth, damage);
-            BarricadeHealth -= onBarricade;
-            Health = Math.Max(0f, Health - (damage - onBarricade));
+            Health = Math.Max(0f, Health - _barricade.Absorb(damage));
             if (Health <= 0f)
             {
                 SetState(DoorState.Broken, DoorHappening.Broke);

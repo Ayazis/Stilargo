@@ -14,6 +14,7 @@ namespace Stilargo.Tests.EditMode.Hud
         [TestCase(FoundKind.Planks, 2, "+2 planks")]
         [TestCase(FoundKind.Bandage, 1, "Bandage")]
         [TestCase(FoundKind.Bottle, 1, "Bottle")]
+        [TestCase(FoundKind.Flashlight, 1, "Flashlight")]
         [TestCase(FoundKind.Nothing, 0, "Empty")]
         public void EveryFindHasItsOwnShortText(FoundKind kind, int amount, string text)
         {

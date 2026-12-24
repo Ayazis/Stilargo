@@ -22,6 +22,7 @@ namespace Stilargo.UI.Hud
         Ammo,
         Rifle,
         Pistol,
-        Knockout
+        Knockout,
+        Light
     }
 }

@@ -26,6 +26,8 @@ namespace Stilargo.UI.Hud
 
         private IHillStatus _hillStatus = new NoHillStatus();
         private IMatchReport _matchReport = new NoMatchReport();
+        private IGoalLine _goalLine;
+        private ScavengerTalk _scavengerTalk;
         private IAiVsAiToggle _aiVsAi;
         private IAiProfileToggle _rivalAi;
         private IAiProfileToggle _playerAi;
@@ -39,6 +41,18 @@ namespace Stilargo.UI.Hud
         public void UseMatchReport(IMatchReport matchReport)
         {
             _matchReport = matchReport ?? throw new ArgumentNullException(nameof(matchReport));
+        }
+
+        /// <summary>Shows a scenario's goal at the top of the screen; without it there is no such line.</summary>
+        public void UseGoalLine(IGoalLine goalLine)
+        {
+            _goalLine = goalLine ?? throw new ArgumentNullException(nameof(goalLine));
+        }
+
+        /// <summary>Shows the talk with a scenario's scavenger while a soldier stands close to them.</summary>
+        public void UseScavengerTalk(ScavengerTalk talk)
+        {
+            _scavengerTalk = talk ?? throw new ArgumentNullException(nameof(talk));
         }
 
         /// <summary>Puts the AI-versus-AI switch on the settings page; without it the page has no such button.</summary>
@@ -78,11 +92,22 @@ namespace Stilargo.UI.Hud
             {
                 content = content.WithRoomSearch(_combat.RoomSearchMenu)
                     .WithFindNotices(new FindNotices(_combat.HouseSearch, context.Config.Hud))
-                    .WithKnifeFoundNotice(new KnifeFoundNotice(_combat.HouseSearch));
-                if (context.Config.Hud.HidesTownInFirstHouse)
+                    .WithKnifeFoundNotice(_combat.KnifeFoundNotice)
+                    .WithNotes(new NoteReader(_combat.HouseSearch));
+                if (context.Config.Pharmacy.IsEnabled || context.Config.Hud.HidesTownInFirstHouse)
                 {
-                    content = content.WithFirstHouse(CreateFirstHousePhase());
+                    content = content.WithFirstHouse(CreateFirstHousePhase(context.Config.Pharmacy.IsEnabled));
                 }
+            }
+
+            if (_goalLine != null)
+            {
+                content = content.WithGoalLine(_goalLine);
+            }
+
+            if (_scavengerTalk != null)
+            {
+                content = content.WithScavengerTalk(_scavengerTalk);
             }
 
             var pauseMenu = new PauseMenu(_world.Wallet, new ApplicationQuitter(), new SceneRestarter());
@@ -102,10 +127,16 @@ namespace Stilargo.UI.Hud
             ShowFrameRate(context.Config.Performance);
         }
 
-        private FirstHousePhase CreateFirstHousePhase()
+        // A scenario plays in the town but not for it, so there the phase never ends.
+        private FirstHousePhase CreateFirstHousePhase(bool isScenario)
         {
+            if (isScenario)
+            {
+                return new FirstHousePhase(() => true, () => false);
+            }
+
             return new FirstHousePhase(
-                () => _combat.LivePlayerUnits.All(soldier => _combat.IsIndoors(soldier.Position.ToUnity())),
+                () => _combat.LivePlayerUnits.All(soldier => _combat.IsInStartHouse(soldier.Position.ToUnity())),
                 () => _fortification.FortifyMenu.IsClaimed);
         }
 
@@ -122,6 +153,11 @@ namespace Stilargo.UI.Hud
         private GameOptions CreateOptions(GameContext context)
         {
             var options = new GameOptions(context.CameraControls, _world.VisibilityGrid);
+            if (context.Config.Difficulty != null)
+            {
+                options.WithDifficulty(context.Config.Difficulty);
+            }
+
             if (context.Graphics != null)
             {
                 options.WithGraphics(new GraphicsMenu(context.Graphics));

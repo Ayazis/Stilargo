@@ -34,6 +34,7 @@ namespace Stilargo.Infrastructure.Input
         private const string CrouchToggleActionName = "CrouchToggle";
         private const string ProneToggleActionName = "ProneToggle";
         private const string PeekActionName = "Peek";
+        private const string LightToggleActionName = "LightToggle";
         private const string PauseMenuActionName = "PauseMenu";
 
         private const string Vector2ControlType = "Vector2";
@@ -62,6 +63,7 @@ namespace Stilargo.Infrastructure.Input
         private readonly InputAction _crouchToggle;
         private readonly InputAction _proneToggle;
         private readonly InputAction _peek;
+        private readonly InputAction _lightToggle;
         private readonly InputAction _pauseMenu;
         private readonly float _scrollUnitsPerNotch;
         private readonly CameraControlChoice _controls;
@@ -91,6 +93,7 @@ namespace Stilargo.Infrastructure.Input
             _crouchToggle.AddBinding(InputBindingPaths.KeyRightCtrl);
             _proneToggle = _actionMap.AddAction(ProneToggleActionName, InputActionType.Button, InputBindingPaths.KeyZ);
             _peek = _actionMap.AddAction(PeekActionName, InputActionType.Button, InputBindingPaths.KeyV);
+            _lightToggle = _actionMap.AddAction(LightToggleActionName, InputActionType.Button, InputBindingPaths.KeyL);
             _pauseMenu = _actionMap.AddAction(PauseMenuActionName, InputActionType.Button, InputBindingPaths.KeyEscape);
             _scrollUnitsPerNotch = ResolveScrollUnitsPerNotch();
         }
@@ -135,6 +138,8 @@ namespace Stilargo.Infrastructure.Input
         public bool WasProneTogglePressedThisFrame => _proneToggle.WasPressedThisFrame();
 
         public bool WasPeekPressedThisFrame => _peek.WasPressedThisFrame();
+
+        public bool WasLightTogglePressedThisFrame => _lightToggle.WasPressedThisFrame();
 
         public bool WasPauseMenuPressedThisFrame => _pauseMenu.WasPressedThisFrame();
 

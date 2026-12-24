@@ -8,11 +8,15 @@ using Stilargo.Core.Economy;
 using Stilargo.Core.Interiors;
 using Stilargo.Core.Interiors.Doors;
 using Stilargo.Core.Interiors.Layout;
+using Stilargo.Core.Scenarios;
 using Stilargo.Core.Selection;
 
 namespace Stilargo.Core.Capture
 {
-    /// <summary>Approaching a container never opens it. The player commits to making noise at arm's reach.</summary>
+    /// <summary>
+    /// The containers of every house that can be walked into. Approaching a container never opens it. The player commits to
+    /// making noise at arm's reach. Unless a member says otherwise, rooms and floors are those of the start house.
+    /// </summary>
     public sealed class HouseSearch
     {
         private readonly Dictionary<InteriorRoom, RoomSearch> _rooms = new Dictionary<InteriorRoom, RoomSearch>();
@@ -28,6 +32,7 @@ namespace Stilargo.Core.Capture
         private RoomSearch _start;
         private Func<ISelectable, InteriorRoom> _occupiedRoom;
         private IReadOnlyDictionary<ISelectable, UnitCombat> _combat;
+        private Func<ISelectable, bool> _canForceLocks = unit => true;
 
         public HouseSearch(CaptureSettings capture, IRandomSource random)
         {
@@ -43,8 +48,17 @@ namespace Stilargo.Core.Capture
         /// <summary>A soldier took a knife from a container.</summary>
         public event Action KnifeFound;
 
+        /// <summary>Raised with what a found note says, when the finds are reported.</summary>
+        public event Action<string> NoteFound;
+
         /// <summary>A search gave a soldier something (the knife aside); an empty first opening reports <see cref="FoundKind.Nothing"/>.</summary>
         public event Action<IReadOnlyList<FoundItem>> ItemsFound;
+
+        /// <summary>Reports something picked up outside any container the way a search reports its finds.</summary>
+        public void Announce(FoundItem find)
+        {
+            ItemsFound?.Invoke(new[] { find });
+        }
 
         public IEnumerable<RoomSearch> Rooms => _rooms.Values;
 
@@ -59,36 +73,107 @@ namespace Stilargo.Core.Capture
             foreach (InteriorFloor floor in interior.Building.Floors)
             {
                 FloorLayout layout = interior.LayoutOf(floor);
-                var floorRooms = new List<RoomSearch>();
                 _layouts.Add(layout);
-                _roomsByFloor.Add(floorRooms);
-                for (int index = 0; index < floor.Rooms.Count; index++)
-                {
-                    var room = new RoomSearch(floor, index, _placement.InRoom(layout, index));
-                    floorRooms.Add(room);
-                    bool isStart = room.Room == startingRoom;
-                    if (isStart)
-                    {
-                        _start = room;
-                    }
-                    room.PlaceCash(isStart ? _startingCash : _money.Roll(room.Room.Kind));
-                    if (_random.NextFloat() < settings.RifleChancePerRoom)
-                    {
-                        room.PlaceRifle();
-                    }
+                _roomsByFloor.Add(AddRooms(floor, layout, (_placement, settings.RifleChancePerRoom, startingRoom)));
+            }
 
-                    _rooms.Add(room.Room, room);
-                }
+            _start = _rooms[startingRoom];
+            return this;
+        }
+
+        /// <summary>
+        /// Adds another house: every room holds money, and <paramref name="stock"/> is spread at random over all its
+        /// containers. The start house's own supplies never end up in it.
+        /// </summary>
+        public HouseSearch AlsoStock(WalkableInterior interior, HouseStock stock, ContainerPlacement placement)
+        {
+            if (interior == null || stock == null || placement == null)
+            {
+                throw new ArgumentNullException(interior == null ? nameof(interior) : stock == null ? nameof(stock) : nameof(placement));
+            }
+
+            List<SearchContainer> containers = interior.Building.Floors
+                .SelectMany(floor => AddRooms(floor, interior.LayoutOf(floor), (placement, 0f, null)))
+                .SelectMany(room => room.Containers)
+                .OrderBy(_ => _random.NextFloat())
+                .ToList();
+            List<PackItem> items = Enumerable.Repeat(PackItem.Bandage, stock.Bandages)
+                .Concat(Enumerable.Repeat(PackItem.Bottle, stock.Bottles))
+                .Concat(Enumerable.Repeat(PackItem.Plank, stock.Planks))
+                .ToList();
+            if (items.Count > containers.Count)
+            {
+                throw new InvalidOperationException($"A house with {containers.Count} containers can't hold {items.Count} things; stock it with less.");
+            }
+
+            for (int index = 0; index < items.Count; index++)
+            {
+                containers[index].Supplies.Pocket = items[index];
             }
 
             return this;
+        }
+
+        /// <summary>The rooms on the ground floor of any stocked house, in the order of their numbers.</summary>
+        public IReadOnlyList<RoomSearch> GroundRoomsOf(WalkableInterior interior)
+        {
+            return (interior ?? throw new ArgumentNullException(nameof(interior))).Building.Floors[0].Rooms.Select(room => _rooms[room]).ToList();
+        }
+
+        /// <summary>
+        /// Hides a scenario's extra find in the first piece of furniture of its room that has nothing of that kind yet.
+        /// </summary>
+        public HouseSearch WithHidden(WalkableInterior interior, HiddenFind find)
+        {
+            IReadOnlyList<InteriorFloor> floors = (interior ?? throw new ArgumentNullException(nameof(interior))).Building.Floors;
+            if (find.Floor >= floors.Count || find.RoomNumber > floors[find.Floor].Rooms.Count)
+            {
+                throw new InvalidOperationException($"There is no room {find.RoomNumber} on floor {find.Floor} to hide something in.");
+            }
+
+            RoomSearch room = _rooms[floors[find.Floor].Rooms[find.RoomNumber - 1]];
+            ContainerSupplies supplies = room.Containers
+                .Where(item => !item.IsPack && !item.IsLocked)
+                .Select(item => item.Supplies)
+                .FirstOrDefault(place => IsFreeFor(place, find))
+                ?? throw new InvalidOperationException($"Room {find.RoomNumber} on floor {find.Floor} has no furniture left to hide something in.");
+            supplies.Note = find.Note ?? supplies.Note;
+            supplies.Pocket = find.Item ?? supplies.Pocket;
+            supplies.Rounds += find.Rounds;
+            return this;
+        }
+
+        private static bool IsFreeFor(ContainerSupplies place, HiddenFind find)
+        {
+            return find.Note != null ? place.Note == null : !find.Item.HasValue || !place.Pocket.HasValue;
+        }
+
+        private IEnumerable<RoomSearch> StartHouseRooms => _roomsByFloor.SelectMany(floor => floor);
+
+        private List<RoomSearch> AddRooms(InteriorFloor floor, FloorLayout layout, (ContainerPlacement Placement, float RifleChance, InteriorRoom StartingRoom) house)
+        {
+            var added = new List<RoomSearch>();
+            for (int index = 0; index < floor.Rooms.Count; index++)
+            {
+                var room = new RoomSearch(floor, index, house.Placement.InRoom(layout, index));
+                room.PlaceCash(room.Room == house.StartingRoom ? _startingCash : _money.Roll(room.Room.Kind));
+                if (_random.NextFloat() < house.RifleChance)
+                {
+                    room.PlaceRifle();
+                }
+
+                _rooms.Add(room.Room, room);
+                added.Add(room);
+            }
+
+            return added;
         }
 
         public HouseSearch WithSupplies()
         {
             _start.Drawer.Supplies.Knife = true;
             _start.Drawer.Supplies.Pocket = PackItem.Bottle;
-            var otherRooms = _rooms.Values.Where(room => room != _start).ToList();
+            var otherRooms = StartHouseRooms.Where(room => room != _start).ToList();
             if (otherRooms.Count == 0)
             {
                 return this;
@@ -97,13 +182,89 @@ namespace Stilargo.Core.Capture
             foreach (RoomSearch room in otherRooms)
             {
                 room.Drawer.Supplies.Pocket = PackItem.Bandage;
-                foreach (SearchContainer item in room.Containers.Where(item => item != room.Drawer))
-                {
-                    item.Supplies.Pocket = PackItem.Bottle;
-                }
+                PutBottlesBesideDrawer(room);
             }
 
             return this;
+        }
+
+        /// <summary>
+        /// Instead of <see cref="WithSupplies"/>: bandages and knife lie only in the ground-floor rooms named. The
+        /// bandages lie in plain sight; the knife's cupboard is locked, with its key beside them. Bottles lie where they always do.
+        /// </summary>
+        public HouseSearch WithFixedFinds(FixedFinds finds)
+        {
+            if (finds == null)
+            {
+                throw new ArgumentNullException(nameof(finds));
+            }
+
+            RoomSearch bandageRoom = GroundRoom(finds.BandageRoomNumber);
+            RoomSearch knifeRoom = GroundRoom(finds.KnifeRoomNumber);
+            SearchContainer cupboard = knifeRoom.Containers.FirstOrDefault(item => item.IsCupboard)
+                ?? throw new InvalidOperationException($"Ground-floor room {finds.KnifeRoomNumber} has no cupboard to lock the knife in; choose another room.");
+            _start.Drawer.Supplies.Pocket = PackItem.Bottle;
+            foreach (RoomSearch room in StartHouseRooms.Where(room => room != _start))
+            {
+                PutBottlesBesideDrawer(room);
+            }
+
+            SearchContainer furniture = ContainerPlacement.FurthestFromDoors(_layouts[0], finds.BandageRoomNumber - 1, bandageRoom.Containers);
+            SearchContainer bandages = _placement.OnTopOf(furniture);
+            bandages.Supplies.Pocket = PackItem.Bandage;
+            bandages.HoldKeyTo(cupboard);
+            bandageRoom.Add(bandages);
+            cupboard.Supplies.Pocket = null;
+            cupboard.Supplies.Knife = true;
+            return this;
+        }
+
+        /// <summary>Locks a door and hides its key in one container.</summary>
+        public HouseSearch WithDoorKeyIn(SearchContainer container, Door door)
+        {
+            if (container == null)
+            {
+                throw new ArgumentNullException(nameof(container));
+            }
+
+            container.DoorKey = door ?? throw new ArgumentNullException(nameof(door));
+            door.Lock();
+            return this;
+        }
+
+        /// <summary>Puts a scenario's medicine in one container.</summary>
+        public HouseSearch WithMedicineIn(SearchContainer container)
+        {
+            (container ?? throw new ArgumentNullException(nameof(container))).Supplies.Medicine = true;
+            return this;
+        }
+
+        /// <summary>Who is strong enough to force a lock; everybody without this.</summary>
+        public HouseSearch WithForcingBy(Func<ISelectable, bool> canForceLocks)
+        {
+            _canForceLocks = canForceLocks ?? throw new ArgumentNullException(nameof(canForceLocks));
+            return this;
+        }
+
+        public bool CanForceLocks(ISelectable unit)
+        {
+            return _canForceLocks(unit);
+        }
+
+        private RoomSearch GroundRoom(int number)
+        {
+            List<RoomSearch> ground = _roomsByFloor[0];
+            return number <= ground.Count
+                ? ground[number - 1]
+                : throw new InvalidOperationException($"The ground floor has no room {number}; it has {ground.Count}.");
+        }
+
+        private static void PutBottlesBesideDrawer(RoomSearch room)
+        {
+            foreach (SearchContainer item in room.Containers.Where(item => item != room.Drawer))
+            {
+                item.Supplies.Pocket = PackItem.Bottle;
+            }
         }
 
         /// <summary>
@@ -117,7 +278,7 @@ namespace Stilargo.Core.Capture
                 throw new ArgumentNullException(nameof(doors));
             }
 
-            List<SearchContainer> chests = _rooms.Values.Where(room => room != _start)
+            List<SearchContainer> chests = StartHouseRooms.Where(room => room != _start)
                 .SelectMany(room => room.Containers)
                 .Where(item => item.Supplies.Pocket == PackItem.Bottle)
                 .ToList();
@@ -224,6 +385,11 @@ namespace Stilargo.Core.Capture
                 return;
             }
 
+            if (item.IsLocked && !_canForceLocks(unit))
+            {
+                return;
+            }
+
             UnitCombat combat = _combat[unit];
             if (item.IsOpen)
             {
@@ -238,6 +404,7 @@ namespace Stilargo.Core.Capture
             float noise = item.NoiseMetres;
             OpeningKind opening = item.Opening;
             room.Open(item);
+            item.HandOverKey();
             if (room.IsComplete)
             {
                 RoomsSearched++;
@@ -278,6 +445,12 @@ namespace Stilargo.Core.Capture
             if (supplies.TookKnife)
             {
                 Report(opening, () => KnifeFound?.Invoke());
+            }
+
+            if (supplies.TookNote != null)
+            {
+                string note = supplies.TookNote;
+                Report(opening, () => NoteFound?.Invoke(note));
             }
         }
 

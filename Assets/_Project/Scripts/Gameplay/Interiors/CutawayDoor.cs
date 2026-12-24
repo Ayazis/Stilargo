@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Stilargo.Gameplay.Interiors
 {
     /// <summary>
-    /// An outside door, cut down with the wall it hangs in, so the doorway reads as a stub too and a barricade stays
+    /// An outside door, or the planks over a window, cut down with the wall it hangs in, so the doorway reads as a stub too and a barricade stays
     /// in sight. The door is squashed from the floor up; its NavMesh obstacle is not part of what is squashed.
     /// </summary>
     public sealed class CutawayDoor : ICutawayPart

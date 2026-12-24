@@ -10,6 +10,9 @@ Shader "Stilargo/FogOfWar"
         _InteriorFog("Cutaway Fog", 2D) = "black" {}
         _PreviousInteriorFog("Previous Cutaway Fog", 2D) = "black" {}
         _InteriorBounds("Cutaway Origin and Size", Vector) = (0, 0, 0, 0)
+        _InteriorFog2("Second Cutaway Fog", 2D) = "black" {}
+        _PreviousInteriorFog2("Previous Second Cutaway Fog", 2D) = "black" {}
+        _InteriorBounds2("Second Cutaway Origin and Size", Vector) = (0, 0, 0, 0)
         _PreviousFogMap("Previous Fog Map", 2D) = "black" {}
         _FogBlend("Blend From Previous (0-1)", Range(0, 1)) = 1
         _EdgeSoftnessMetres("Edge Softness (m)", Float) = 1.5
@@ -29,6 +32,9 @@ Shader "Stilargo/FogOfWar"
     TEXTURE2D(_InteriorFog);
     TEXTURE2D(_PreviousInteriorFog);
     float4 _InteriorBounds;
+    TEXTURE2D(_InteriorFog2);
+    TEXTURE2D(_PreviousInteriorFog2);
+    float4 _InteriorBounds2;
     TEXTURE2D(_PreviousFogMap);
     SAMPLER(sampler_FogMap);
     float4 _FogMapWorldSize;
@@ -62,6 +68,26 @@ Shader "Stilargo/FogOfWar"
         return sum / SOFT_WEIGHT_SUM;
     }
 
+    // Bounds are a house's south-west corner and its size; a house shown whole has none.
+    bool IsInsideCutaway(float2 positionXZ, float4 bounds)
+    {
+        float2 local = positionXZ - bounds.xy;
+        return bounds.z > 0 && all(local >= 0) && all(local <= bounds.zw);
+    }
+
+    // The cutaway uploads a prefiltered mask for the current floor.
+    float4 SampleCutaway(TEXTURE2D_PARAM(fogMap, fogSampler), TEXTURE2D(previousFogMap), float2 uv)
+    {
+        float4 interior = SAMPLE_TEXTURE2D_LOD(fogMap, fogSampler, uv, 0);
+        if (_FogBlend < 1)
+        {
+            float4 previousInterior = SAMPLE_TEXTURE2D_LOD(previousFogMap, fogSampler, uv, 0);
+            interior = lerp(previousInterior, interior, _FogBlend);
+        }
+
+        return interior;
+    }
+
     float4 FullScreenPass(Varyings varyings) : SV_Target
     {
         UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(varyings);
@@ -84,19 +110,16 @@ Shader "Stilargo/FogOfWar"
             return _OutsideColor;
         }
 
-        // The cutaway uploads a prefiltered mask for the current floor.
-        float2 local = positionWS.xz - _InteriorBounds.xy;
-        if (_InteriorBounds.z > 0 && all(local >= 0) && all(local <= _InteriorBounds.zw))
+        if (IsInsideCutaway(positionWS.xz, _InteriorBounds))
         {
-            float2 interiorUv = local / _InteriorBounds.zw;
-            float4 interior = SAMPLE_TEXTURE2D_LOD(_InteriorFog, sampler_FogMap, interiorUv, 0);
-            if (_FogBlend < 1)
-            {
-                float4 previousInterior = SAMPLE_TEXTURE2D_LOD(_PreviousInteriorFog, sampler_FogMap, interiorUv, 0);
-                interior = lerp(previousInterior, interior, _FogBlend);
-            }
+            float2 interiorUv = (positionWS.xz - _InteriorBounds.xy) / _InteriorBounds.zw;
+            return SampleCutaway(TEXTURE2D_ARGS(_InteriorFog, sampler_FogMap), _PreviousInteriorFog, interiorUv);
+        }
 
-            return interior;
+        if (IsInsideCutaway(positionWS.xz, _InteriorBounds2))
+        {
+            float2 interiorUv = (positionWS.xz - _InteriorBounds2.xy) / _InteriorBounds2.zw;
+            return SampleCutaway(TEXTURE2D_ARGS(_InteriorFog2, sampler_FogMap), _PreviousInteriorFog2, interiorUv);
         }
 
         float2 radiusUv = _EdgeSoftnessMetres / _FogMapWorldSize.xy;

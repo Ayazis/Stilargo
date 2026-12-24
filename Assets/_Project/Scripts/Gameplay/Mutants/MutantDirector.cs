@@ -26,6 +26,7 @@ namespace Stilargo.Gameplay.Mutants
     {
         // Group members stand in a small ring around the spawn point instead of on top of each other.
         private const float GroupSpacingMetres = 1.5f;
+        private const float SiegeSpawnSearchMetres = 15f;
         private const float FullTurnRadians = 2f * Mathf.PI;
 
         private MutantSpawnSetup _setup;
@@ -39,6 +40,13 @@ namespace Stilargo.Gameplay.Mutants
 
         /// <summary>Whether any living mutant is after someone it saw.</summary>
         public bool IsAnyHunting => _listeners.Any(mutant => mutant != null && mutant.Target.IsAlive && mutant.Mind.IsHuntingPrey);
+
+        /// <summary>Whether a living mutant this near to a point is after someone it saw.</summary>
+        public bool IsAnyHuntingWithin(float metres, Vector3 point)
+        {
+            return _listeners.Any(mutant => mutant != null && mutant.Target.IsAlive && mutant.Mind.IsHuntingPrey
+                && Vector3.Distance(mutant.transform.position, point) <= metres);
+        }
 
         /// <summary>Raised for every mutant once its body is ready.</summary>
         public event Action<CombatUnit> Spawned;
@@ -100,14 +108,63 @@ namespace Stilargo.Gameplay.Mutants
             {
                 if (posts.TryChooseRoute(floor, out var route))
                 {
-                    var guard = new MutantWander(Settings, _random, route.home.ToNumerics()).PatrolTo(route.post.ToNumerics());
-                    CombatUnit sentry = SpawnMutant(route.home, guard);
-                    sentry.transform.rotation = posts.FacingAwayFromArrival(route.home);
+                    PostSentry(posts, route.home, route.post);
                     guarded = guarded ?? (route.floor, route.room);
                 }
             }
 
             return guarded;
+        }
+
+        /// <summary>One sentry in a room picked by a scenario, both counted from 0, instead of <see cref="GuardHouse"/>.</summary>
+        public void GuardRoom(StartHouse house, int floor, int room)
+        {
+            var posts = new HousePatrols(house, Settings.HousePatrolMetres, _random);
+            if (!posts.TryRouteIn(house.Layout.Floors[floor], room, out var route))
+            {
+                throw new InvalidOperationException($"Room {room + 1} on floor {floor} has no spot for a sentry to stand.");
+            }
+
+            PostSentry(posts, route.home, route.post);
+        }
+
+        /// <summary>A group that appears on open ground near <paramref name="from"/> and besieges <paramref name="target"/>.</summary>
+        public IReadOnlyList<CombatUnit> SendAgainst(System.Numerics.Vector3 target, Vector3 from, int count)
+        {
+            Vector3 ground = GroundNear(from);
+            var sent = new List<CombatUnit>();
+            for (int member = 0; member < count; member++)
+            {
+                var wander = new MutantWander(Settings, _random, ground.ToNumerics());
+                CombatUnit attacker = SpawnMutant(ground + RingOffset(member, count), wander);
+                attacker.GetComponent<MutantWanderer>().Mind.Besiege(target);
+                sent.Add(attacker);
+            }
+
+            return sent;
+        }
+
+        /// <summary>One mutant that walks up and down between two places for the whole match.</summary>
+        public void PostPatrol(Vector3 from, Vector3 to)
+        {
+            Vector3 home = GroundNear(from);
+            var beat = new MutantWander(Settings, _random, home.ToNumerics()).PatrolTo(GroundNear(to).ToNumerics());
+            SpawnMutant(home, beat);
+        }
+
+        /// <summary>The walkable point nearest to <paramref name="point"/>; fails when there is none anywhere near.</summary>
+        public Vector3 GroundNear(Vector3 point)
+        {
+            return NavMesh.SamplePosition(point, out NavMeshHit ground, SiegeSpawnSearchMetres, NavMesh.AllAreas)
+                ? ground.position
+                : throw new InvalidOperationException($"No ground to stand on within {SiegeSpawnSearchMetres:0} m of {point}.");
+        }
+
+        private void PostSentry(HousePatrols posts, Vector3 home, Vector3 post)
+        {
+            var guard = new MutantWander(Settings, _random, home.ToNumerics()).PatrolTo(post.ToNumerics());
+            CombatUnit sentry = SpawnMutant(home, guard);
+            sentry.transform.rotation = posts.FacingAwayFromArrival(home);
         }
 
         private void Update()

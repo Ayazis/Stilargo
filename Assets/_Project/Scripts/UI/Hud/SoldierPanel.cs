@@ -59,7 +59,7 @@ namespace Stilargo.UI.Hud
             }
 
             _name.text = soldier.Name;
-            _footsteps.text = HudText.Footsteps(CurrentPosture(), _orders.FootstepRadius);
+            _footsteps.text = HudText.WithLight(HudText.Footsteps(CurrentPosture(), _orders.FootstepRadius), _orders.IsLightOn);
             HudStyle.SetVisible(_skills, !_firstHouse.IsActive);
             if (!_firstHouse.IsActive)
             {

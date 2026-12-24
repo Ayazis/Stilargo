@@ -15,6 +15,7 @@ namespace Stilargo.Core.Mutants
         private readonly PreySense _nearest;
         private readonly IReadOnlyList<ICombatTarget> _prey;
         private float _searchRemaining;
+        private Vector3? _besieged;
 
         public MutantMind(MutantSenses senses, MutantSettings settings, IReadOnlyList<ICombatTarget> prey)
         {
@@ -41,20 +42,52 @@ namespace Stilargo.Core.Mutants
 
         /// <summary>
         /// True while the mutant saw prey recently. Noises alone never make it so: a mutant that only heard someone
-        /// goes to look, but doesn't tear a door down for them.
+        /// goes to look, but doesn't tear a door down for them. A besieger always does.
         /// </summary>
-        public bool IsTrackingPrey => SecondsSinceSeen <= _settings.LoseTrackSeconds;
+        public bool IsTrackingPrey => _besieged.HasValue || SecondsSinceSeen <= _settings.LoseTrackSeconds;
+
+        public bool IsBesieging => _besieged.HasValue;
+
+        /// <summary>
+        /// Where a hunting mutant wants to get: to the prey it sees, else to the house it besieges whatever it hears on
+        /// the way, else to where it searches.
+        /// </summary>
+        public Vector3 Quarry => IsChasing || !_besieged.HasValue ? SearchPoint : _besieged.Value;
+
+        /// <summary>While true something shut stands between it and its prey: it knows where they are but can't hit them.</summary>
+        public bool IsKeptOut { get; set; }
 
         /// <summary>Whether the mutant is after someone it saw: chasing, or searching shortly after losing sight.</summary>
         public bool IsHuntingPrey => IsChasing || IsSearching && IsTrackingPrey;
 
         public bool Allows(Vector3 unitPosition, ICombatTarget target)
         {
-            return IsChasing && Senses.Allows(unitPosition, target);
+            return IsChasing && !IsKeptOut && Senses.Allows(unitPosition, target);
+        }
+
+        /// <summary>
+        /// From now on the mutant knows its prey is at <paramref name="point"/>: whenever it has nothing else to go after
+        /// it heads there and breaks the doors in its way, until <see cref="StopBesieging"/>.
+        /// </summary>
+        public void Besiege(Vector3 point)
+        {
+            _besieged = point;
+            Remember(point);
+        }
+
+        public void StopBesieging()
+        {
+            _besieged = null;
+            _searchRemaining = 0f;
         }
 
         public void Tick(Vector3 position, float deltaSeconds)
         {
+            if (_besieged.HasValue && !IsChasing && !IsSearching)
+            {
+                Remember(_besieged.Value);
+            }
+
             Senses.Tick(deltaSeconds);
             ICombatTarget visible = Senses.Spot(position, _prey);
             if (visible == null)
@@ -93,6 +126,12 @@ namespace Stilargo.Core.Mutants
                 Suspicion = Math.Max(Suspicion, _settings.NoiseSuspicion);
                 Remember(source);
             }
+        }
+
+        /// <summary>Something that is not right lies at <paramref name="point"/>, e.g. a body; the mutant goes to look as it does for a sound.</summary>
+        public void Notice(Vector3 point)
+        {
+            Hear(point);
         }
 
         /// <summary>

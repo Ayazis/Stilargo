@@ -1,4 +1,5 @@
 using System;
+using Stilargo.Core.Difficulties;
 using Stilargo.Core.Camera;
 using Stilargo.Core.Capture;
 using Stilargo.Core.City;
@@ -20,6 +21,7 @@ using Stilargo.Core.Interiors.Layout;
 using Stilargo.Core.Match;
 using Stilargo.Core.Recruitment;
 using Stilargo.Core.Rival;
+using Stilargo.Core.Scenarios;
 using Stilargo.Core.Selection;
 using Stilargo.Core.Intel;
 using Stilargo.Core.Injuries;
@@ -491,6 +493,42 @@ namespace Stilargo.Gameplay.Composition
         public GameConfig WithPhotoTour(PhotoTourSettings photoTour)
         {
             PhotoTour = photoTour ?? throw new ArgumentNullException(nameof(photoTour));
+            return this;
+        }
+
+        /// <summary>The difficulty this match was set up with, and the pick for the next; null until <see cref="WithDifficulty"/> is called.</summary>
+        public DifficultyChoice Difficulty { get; private set; }
+
+        public GameConfig WithDifficulty(DifficultyChoice difficulty)
+        {
+            Difficulty = difficulty ?? throw new ArgumentNullException(nameof(difficulty));
+            return this;
+        }
+
+        /// <summary>On when the exe is started with <c>-playtest</c>; off otherwise.</summary>
+        public PlaytestSettings Playtest { get; private set; } = PlaytestSettings.Off;
+
+        public GameConfig WithPlaytest(PlaytestSettings playtest)
+        {
+            Playtest = playtest ?? throw new ArgumentNullException(nameof(playtest));
+            return this;
+        }
+
+        /// <summary>From <c>SightCones.json</c>; defaults until <see cref="WithSightCones"/> is called.</summary>
+        public SightConeSettings SightCones { get; private set; } = new SightConeSettings();
+
+        public GameConfig WithSightCones(SightConeSettings sightCones)
+        {
+            SightCones = sightCones ?? throw new ArgumentNullException(nameof(sightCones));
+            return this;
+        }
+
+        /// <summary>From <c>Pharmacy.json</c>; switched off until <see cref="WithPharmacy"/> is called.</summary>
+        public PharmacySettings Pharmacy { get; private set; } = new PharmacySettings().SwitchedTo(false);
+
+        public GameConfig WithPharmacy(PharmacySettings pharmacy)
+        {
+            Pharmacy = pharmacy ?? throw new ArgumentNullException(nameof(pharmacy));
             return this;
         }
 

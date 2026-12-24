@@ -31,7 +31,8 @@ namespace Stilargo.Core.Interiors.Layout
         public const int DefaultMaxFurnitureCells = 4;
         public const int DefaultMinFurnitureDepthCells = 1;
         public const int DefaultMaxFurnitureDepthCells = 1;
-        public const float DefaultOpenSeconds = 0.5f;
+        public const float DefaultDrawerOpenSeconds = 0.7f;
+        public const float DefaultCupboardOpenSeconds = 1.1f;
         public const float DefaultLootShowSeconds = 2f;
         public const float DefaultUnlockSeconds = 0.35f;
         public const float DefaultHandReachSeconds = 0.3f;
@@ -108,8 +109,11 @@ namespace Stilargo.Core.Interiors.Layout
 
         public int MaxFurnitureDepthCells { get; private set; } = DefaultMaxFurnitureDepthCells;
 
-        /// <summary>How long a drawer or door takes to open.</summary>
-        public float OpenSeconds { get; private set; } = DefaultOpenSeconds;
+        /// <summary>How long a drawer slides; as long as its recordings.</summary>
+        public float DrawerOpenSeconds { get; private set; } = DefaultDrawerOpenSeconds;
+
+        /// <summary>How long cupboard doors swing; as long as their recordings.</summary>
+        public float CupboardOpenSeconds { get; private set; } = DefaultCupboardOpenSeconds;
 
         /// <summary>How long found loot stays visible in the open piece before it is gone.</summary>
         public float LootShowSeconds { get; private set; } = DefaultLootShowSeconds;
@@ -207,9 +211,15 @@ namespace Stilargo.Core.Interiors.Layout
             return this;
         }
 
-        public StartHouseSettings WithOpeningMotion(float openSeconds, float lootShowSeconds, float unlockSeconds)
+        public StartHouseSettings WithOpenSeconds(float drawer, float cupboard)
         {
-            OpenSeconds = RequirePositive(openSeconds, nameof(openSeconds));
+            DrawerOpenSeconds = RequirePositive(drawer, nameof(drawer));
+            CupboardOpenSeconds = RequirePositive(cupboard, nameof(cupboard));
+            return this;
+        }
+
+        public StartHouseSettings WithLootTiming(float lootShowSeconds, float unlockSeconds)
+        {
             LootShowSeconds = RequirePositive(lootShowSeconds, nameof(lootShowSeconds));
             UnlockSeconds = RequirePositive(unlockSeconds, nameof(unlockSeconds));
             return this;
@@ -230,6 +240,12 @@ namespace Stilargo.Core.Interiors.Layout
 
             TemplateKey = templateKey;
             return this;
+        }
+
+        /// <summary>A copy to change into another house of the same make, leaving this one as it is.</summary>
+        public StartHouseSettings Copy()
+        {
+            return (StartHouseSettings)MemberwiseClone();
         }
 
         /// <summary>

@@ -12,11 +12,16 @@ using Stilargo.Tests.EditMode.Orders;
 
 namespace Stilargo.Tests.EditMode.Interiors.Doors
 {
-    public sealed class DoorPeekingTests
+    public sealed class PeekingTests
     {
         private static readonly Vector3 AtInsideDoor = new Vector3(3.3f, 0f, 2.5f);
         private static readonly WorldPoint EastRoom = new WorldPoint(6.5f, 2.5f);
         private static readonly WorldPoint EastRoomCorner = new WorldPoint(4.5f, 5.5f);
+
+        private const float DoorWidthMetres = 1f;
+
+        // The house's south-east corner.
+        private readonly CornerPeek _corner = new CornerPeek(new Vector3(8f, 0f, 0f), -Vector3.UnitZ, Vector3.UnitX);
 
         private Door _inside;
         private Door _front;
@@ -24,6 +29,8 @@ namespace Stilargo.Tests.EditMode.Interiors.Doors
         private FakeSelectable _unit;
         private UnitCombat _combat;
         private UnitSelection _selection;
+        private Peeking _peeking;
+        private PeekMenu _peeks;
         private DoorMenu _menu;
         private int _noises;
 
@@ -46,7 +53,13 @@ namespace Stilargo.Tests.EditMode.Interiors.Doors
             actions.NoiseMade += (point, radius) => _noises++;
             _selection = new UnitSelection();
             _selection.Add(new[] { _unit });
-            _menu = new DoorMenu(_selection, doors, actions).WithPeeking(new DoorPeeking(actions, settings, _fog));
+            _peeking = new Peeking(actions, settings, _fog);
+            var places = new PeekPlaces();
+            places.AddDoor(_front, DoorWidthMetres);
+            places.AddDoor(_inside, DoorWidthMetres);
+            places.Add(_corner);
+            _peeks = new PeekMenu(_selection, _peeking, places);
+            _menu = new DoorMenu(_selection, doors, actions).WithPeeking(_peeks);
         }
 
         private bool Sees(WorldPoint point)
@@ -56,18 +69,30 @@ namespace Stilargo.Tests.EditMode.Interiors.Doors
         }
 
         [Test]
+        public void ThePeekerIsKnownOnlyWhilePeeking()
+        {
+            Assert.IsNull(_peeking.Peeker);
+
+            _peeks.Toggle(_menu.PeekPlaceOf(_inside));
+            Assert.AreSame(_unit, _peeking.Peeker);
+
+            _peeks.Toggle(_menu.PeekPlaceOf(_inside));
+            Assert.IsNull(_peeking.Peeker);
+        }
+
+        [Test]
         public void PeekingShowsTheRoomBehindTheShutDoorSilentlyAndOneWay()
         {
             Assert.IsFalse(Sees(EastRoom));
-            _menu.TogglePeek(null);
-            Assert.IsTrue(_menu.IsPeeking);
+            _peeks.Toggle(null);
+            Assert.IsTrue(_peeks.IsPeeking);
             Assert.IsTrue(Sees(EastRoom));
             Assert.IsTrue(_inside.IsShut);
             Assert.AreEqual(0, _noises);
             Assert.IsFalse(_fog.HasLineOfSight(EastRoom, new WorldPoint(3f, 2.5f), 1.7f), "Mutants don't see back through the door.");
 
-            _menu.TogglePeek(null);
-            Assert.IsFalse(_menu.IsPeeking);
+            _peeks.Toggle(null);
+            Assert.IsFalse(_peeks.IsPeeking);
             Assert.IsFalse(Sees(EastRoom));
         }
 
@@ -77,7 +102,7 @@ namespace Stilargo.Tests.EditMode.Interiors.Doors
             var westRoom = new WorldPoint(1.5f, 2.5f);
             _unit.Position = new Vector3(4.7f, 0f, 2.5f);
             Assert.IsFalse(Sees(westRoom));
-            _menu.TogglePeek(null);
+            _peeks.Toggle(null);
             Assert.IsTrue(Sees(westRoom));
         }
 
@@ -85,7 +110,7 @@ namespace Stilargo.Tests.EditMode.Interiors.Doors
         public void FromTheStreetThePeekShowsTheHall()
         {
             _unit.Position = new Vector3(1.5f, 0f, -0.7f);
-            _menu.TogglePeek(null);
+            _peeks.Toggle(null);
             Assert.IsTrue(Sees(new WorldPoint(1.5f, 3f)));
         }
 
@@ -109,17 +134,17 @@ namespace Stilargo.Tests.EditMode.Interiors.Doors
         [Test]
         public void SteeringBringsTheRoomsCornerIntoView()
         {
-            _menu.TogglePeek(_inside);
+            _peeks.Toggle(_menu.PeekPlaceOf(_inside));
             Assert.IsFalse(Sees(EastRoomCorner));
-            _menu.TickPeek(new PeekLook(-40f, 0f, 0f));
+            _peeks.Tick(new PeekLook(-40f, 0f, 0f));
             Assert.IsTrue(Sees(EastRoomCorner));
         }
 
         [Test]
         public void OutOfReachTheSoldierOnlyWalksToTheDoorPointedAt()
         {
-            _menu.TogglePeek(_front);
-            Assert.IsFalse(_menu.IsPeeking);
+            _peeks.Toggle(_menu.PeekPlaceOf(_front));
+            Assert.IsFalse(_peeks.IsPeeking);
             Assert.AreEqual(1, _unit.FakeOrders.MoveTargets.Count);
             Assert.IsTrue(_front.IsShut);
         }
@@ -128,33 +153,33 @@ namespace Stilargo.Tests.EditMode.Interiors.Doors
         public void TheSoldierFirstWalksToTheSpotJustInFrontOfTheDoor()
         {
             _unit.Position = new Vector3(2.5f, 0f, 2.5f);
-            _menu.TogglePeek(_inside);
-            Assert.IsFalse(_menu.IsPeeking);
+            _peeks.Toggle(_menu.PeekPlaceOf(_inside));
+            Assert.IsFalse(_peeks.IsPeeking);
             Assert.AreEqual(1, _unit.FakeOrders.MoveTargets.Count);
             Assert.AreEqual(3.3f, _unit.FakeOrders.MoveTargets[0].X, 0.001f);
 
-            _menu.TickPeek(default);
-            Assert.IsFalse(_menu.IsPeeking, "Still walking.");
+            _peeks.Tick(default);
+            Assert.IsFalse(_peeks.IsPeeking, "Still walking.");
 
             _unit.Position = _unit.FakeOrders.MoveTargets[0];
             _unit.FakeOrders.MoveTargets.Clear();
-            _menu.TickPeek(default);
-            Assert.IsTrue(_menu.IsPeeking);
+            _peeks.Tick(default);
+            Assert.IsTrue(_peeks.IsPeeking);
         }
 
         [Test]
         public void PeekingKneelsTheSoldierAndPutsHimBackAsHeWas()
         {
-            _menu.TogglePeek(_inside);
+            _peeks.Toggle(_menu.PeekPlaceOf(_inside));
             Assert.AreEqual(Posture.Crouched, _combat.Movement.Current);
-            _menu.TogglePeek(_inside);
+            _peeks.Toggle(_menu.PeekPlaceOf(_inside));
             Assert.AreEqual(Posture.Standing, _combat.Movement.Current);
         }
 
         [Test]
         public void StandingUpEndsThePeekAndLyingDownIsLeftAlone()
         {
-            _menu.TogglePeek(_inside);
+            _peeks.Toggle(_menu.PeekPlaceOf(_inside));
             _combat.Movement.Choose(Posture.Prone);
             AssertEnded();
             Assert.AreEqual(Posture.Prone, _combat.Movement.Current);
@@ -163,7 +188,7 @@ namespace Stilargo.Tests.EditMode.Interiors.Doors
         [Test]
         public void AMoveOrderEndsThePeek()
         {
-            _menu.TogglePeek(_inside);
+            _peeks.Toggle(_menu.PeekPlaceOf(_inside));
             _unit.Orders.MoveTo(DoorTestKit.Hall);
             AssertEnded();
         }
@@ -171,7 +196,7 @@ namespace Stilargo.Tests.EditMode.Interiors.Doors
         [Test]
         public void OpeningTheDoorEndsThePeek()
         {
-            _menu.TogglePeek(_inside);
+            _peeks.Toggle(_menu.PeekPlaceOf(_inside));
             _menu.Use(_inside);
             AssertEnded();
         }
@@ -179,18 +204,62 @@ namespace Stilargo.Tests.EditMode.Interiors.Doors
         [Test]
         public void DeselectingTheSoldierEndsThePeek()
         {
-            _menu.TogglePeek(_inside);
+            _peeks.Toggle(_menu.PeekPlaceOf(_inside));
             _selection.Remove(_unit);
             AssertEnded();
         }
 
         [Test]
-        public void AnOpenDoorHasNothingToPeekPast()
+        public void AtAnOpenDoorTheSoldierKneelsBesideTheOpening()
         {
             _inside.TryOpen();
-            Assert.IsEmpty(_menu.PeekText(_inside));
-            _menu.TogglePeek(_inside);
-            Assert.IsFalse(_menu.IsPeeking);
+            StringAssert.Contains("Peek round the doorway", _menu.PeekText(_inside));
+            _peeks.Toggle(_menu.PeekPlaceOf(_inside));
+            Vector3 spot = _unit.FakeOrders.MoveTargets[0];
+            Assert.Less(spot.X, 4f, "On the soldier's own side of the wall.");
+            Assert.Greater(System.Math.Abs(spot.Z - 2.5f), DoorWidthMetres / 2f, "Out of the opening.");
+
+            _unit.Position = spot;
+            _unit.FakeOrders.Arrive();
+            _peeks.Tick(default);
+            Assert.IsTrue(_peeks.IsPeeking);
+            Assert.IsTrue(Sees(EastRoom));
+        }
+
+        [Test]
+        public void ShuttingTheDoorEndsAPeekRoundItsFrame()
+        {
+            _inside.TryOpen();
+            _unit.Position = _menu.PeekPlaceOf(_inside).KneelingSpot(AtInsideDoor, 0.7f);
+            _peeks.Toggle(_menu.PeekPlaceOf(_inside));
+            Assert.IsTrue(_peeks.IsPeeking);
+            _inside.TryClose();
+            AssertEnded();
+        }
+
+        [Test]
+        public void RoundACornerTheOtherSideOfTheHouseComesIntoView()
+        {
+            var eastStreet = new WorldPoint(9.5f, 4.5f);
+            _unit.Position = new Vector3(7.6f, 0f, -0.7f);
+            Assert.IsFalse(Sees(eastStreet));
+            _peeks.Toggle(null);
+            Assert.AreSame(_corner, _peeks.Place);
+            Assert.IsTrue(Sees(eastStreet));
+        }
+
+        [Test]
+        public void ACornerIsPeekedRoundFromTheWallTheSoldierIsAt()
+        {
+            Vector3 fromSouth = _corner.KneelingSpot(new Vector3(6f, 0f, -1f), 0.7f);
+            Assert.Less(fromSouth.X, 8f);
+            Assert.Less(fromSouth.Z, 0f);
+            Assert.Greater(_corner.AheadFrom(fromSouth).Z, 0f);
+
+            Vector3 fromEast = _corner.KneelingSpot(new Vector3(9f, 0f, 2f), 0.7f);
+            Assert.Greater(fromEast.X, 8f);
+            Assert.Greater(fromEast.Z, 0f);
+            Assert.Less(_corner.AheadFrom(fromEast).X, 0f);
         }
 
         [Test]
@@ -198,14 +267,14 @@ namespace Stilargo.Tests.EditMode.Interiors.Doors
         {
             var interaction = new DoorInteraction(_menu, _inside);
             StringAssert.Contains("V · Peek", interaction.ClickText);
-            _menu.TogglePeek(_inside);
+            _peeks.Toggle(_menu.PeekPlaceOf(_inside));
             StringAssert.Contains("A/D", interaction.ClickText);
         }
 
         private void AssertEnded()
         {
-            _menu.TickPeek(default);
-            Assert.IsFalse(_menu.IsPeeking);
+            _peeks.Tick(default);
+            Assert.IsFalse(_peeks.IsPeeking);
         }
     }
 }

@@ -45,6 +45,16 @@ namespace Stilargo.Core.Capture
 
         private static void AddSupplies(ContainerSupplies supplies, List<FoundItem> finds)
         {
+            if (supplies.TookMedicine)
+            {
+                finds.Add(new FoundItem(FoundKind.Medicine, 1));
+            }
+
+            if (supplies.TookNote != null)
+            {
+                finds.Add(new FoundItem(FoundKind.Note, 1));
+            }
+
             if (supplies.TookPistol)
             {
                 finds.Add(new FoundItem(FoundKind.Pistol, 1));

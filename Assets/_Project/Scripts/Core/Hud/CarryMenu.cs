@@ -5,11 +5,13 @@ using Stilargo.Core.Selection;
 
 namespace Stilargo.Core.Hud
 {
-    /// <summary>The carry button: shown when the one selected soldier can pick up a downed teammate or is carrying one.</summary>
+    /// <summary>The carry button: shown when the one selected soldier can pick up a downed teammate or a body, or is carrying one.</summary>
     public sealed class CarryMenu
     {
         private const string PickUpText = "Carry wounded";
+        private const string PickUpBodyText = "Carry body";
         private const string PutDownText = "Put down";
+        private const string HideText = "Hide in cupboard";
 
         private readonly UnitSelection _selection;
         private readonly IReadOnlyDictionary<ISelectable, ICasualtyCarrier> _carrierByUnit;
@@ -34,7 +36,17 @@ namespace Stilargo.Core.Hud
             get
             {
                 ICasualtyCarrier carrier = SelectedCarrier();
-                return carrier != null && carrier.IsCarrying ? PutDownText : PickUpText;
+                if (carrier == null)
+                {
+                    return PickUpText;
+                }
+
+                if (carrier.IsCarrying)
+                {
+                    return carrier.CanHideBody ? HideText : PutDownText;
+                }
+
+                return carrier.HandlesBody ? PickUpBodyText : PickUpText;
             }
         }
 

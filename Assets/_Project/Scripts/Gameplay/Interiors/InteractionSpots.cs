@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Stilargo.Core.Capture;
 using Stilargo.Core.Hud;
 using Stilargo.Core.Interiors.Doors;
@@ -9,7 +10,7 @@ using UnityEngine;
 
 namespace Stilargo.Gameplay.Interiors
 {
-    /// <summary>Gathers everything in the start house that can be pointed at, each on its own model.</summary>
+    /// <summary>Gathers everything in one house that can be pointed at, each on its own model.</summary>
     public sealed class InteractionSpots
     {
         private const float BoxWidthMetres = 1f;
@@ -29,7 +30,7 @@ namespace Stilargo.Gameplay.Interiors
 
         public InteractionSpots AddDoors(DoorMenu menu)
         {
-            foreach (Door door in menu.Doors.All)
+            foreach (Door door in menu.Doors.All.Where(door => _house.Parts.HasDoorIn(door.Doorway)))
             {
                 GameObject leaves = _house.Parts.DoorIn(door.Doorway).Visual.gameObject;
                 _spots.Add(InteractionSpot.OnModel(new DoorInteraction(menu, door), leaves));
@@ -42,7 +43,7 @@ namespace Stilargo.Gameplay.Interiors
         {
             foreach (RoomSearch room in search.Rooms)
             {
-                foreach (SearchContainer item in room.Containers)
+                foreach (SearchContainer item in room.Containers.Where(item => _house.Frame.Contains(item.Centre.ToUnity())))
                 {
                     var interaction = new ContainerInteraction(menu, item);
                     _spots.Add(views.TryGetModel(item, out GameObject model)

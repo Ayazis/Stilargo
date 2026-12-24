@@ -1,0 +1,92 @@
+{
+    "isEnabled": true,
+    "startHealthFraction": 0.3,
+    "bandageRoomNumber": 3,
+    "knifeRoomNumber": 4,
+    "companionRoomNumber": 3,
+    "companionSecondsPerStage": 240,
+    "mutantInspectSeconds": 8,
+    "way": {
+        "clearOfHousesMetres": 13,
+        "thicketSpacingMetres": 8,
+        "thicketLengthMetres": 5,
+        "thicketDepthMetres": 1.5,
+        "thicketHeightMetres": 2.2,
+        "patrolCount": 3,
+        "patrolBeatMetres": 12
+    },
+    "hiddenFinds": [
+        {
+            "house": "StartHouse",
+            "floor": 0,
+            "roomNumber": 2,
+            "note": "We boarded up what we could, then the planks ran out. They come when they hear us, and they follow a light like moths. Keep the doors shut and the lamp off."
+        },
+        {
+            "house": "StartHouse",
+            "floor": 1,
+            "roomNumber": 4,
+            "note": "Day nine. The fever is back and the bandages do nothing for it. The pharmacy still had the right pills, but the old man locked them in his storeroom."
+        },
+        {
+            "house": "Pharmacy",
+            "floor": 0,
+            "roomNumber": 1,
+            "note": "To my replacement: the front rooms get robbed every week, so I moved the storeroom key. It is in a drawer in the room beside the storeroom. Don't force that door, the whole street hears it."
+        },
+        { "house": "StartHouse", "floor": 1, "roomNumber": 5, "item": "Bandage" },
+        { "house": "StartHouse", "floor": 1, "roomNumber": 1, "item": "Plank" },
+        { "house": "Pharmacy", "floor": 0, "roomNumber": 2, "rounds": 3 },
+        { "house": "Pharmacy", "floor": 0, "roomNumber": 1, "rounds": 3 }
+    ],
+    "flashlight": {
+        "visibilityMultiplier": 1.6,
+        "noticeRangeMetres": 9,
+        "noticeSeconds": 0.6
+    },
+    "tutorial": {
+        "isEnabled": true,
+        "optionalHintSeconds": 20
+    },
+    "storeroom": {
+        "roomNumber": 4,
+        "keyRoomNumber": 3,
+        "medicineNoiseMetres": 45
+    },
+    "scavenger": {
+        "roomNumber": 2,
+        "meetingMetres": 4,
+        "tradeSupplies": 2,
+        "alarmNoiseMetres": 25
+    },
+    "siege": {
+        "waveCount": 2,
+        "mutantsPerWave": 3,
+        "secondsBetweenWaves": 30,
+        "holdSeconds": 100,
+        "spawnDistanceMetres": 30,
+        "barricadeHitPoints": 3000
+    },
+    "windows": {
+        "hitPoints": 25,
+        "barricadeHitPoints": 700,
+        "climberShare": 0.34,
+        "climbSeconds": 2,
+        "climbNoiseMetres": 5,
+        "boardedDetourMetres": 4,
+        "crowdDetourMetres": 3
+    },
+    "building": {
+        "seed": 3,
+        "widthCells": 24,
+        "depthCells": 20,
+        "storeys": 1,
+        "minRoomCells": 8,
+        "maxRoomCells": 15,
+        "minDistanceFromStartHouseMetres": 40,
+        "interiorTemplate": "Pharmacy",
+        "bandageCount": 2,
+        "bottleCount": 3,
+        "plankCount": 3
+    }
+}

@@ -1,4 +1,5 @@
 using System;
+using Stilargo.Core.Animation;
 using Stilargo.Core.Combat;
 using Stilargo.Core.Mutants;
 using Stilargo.Core.Orders;
@@ -20,6 +21,9 @@ namespace Stilargo.Gameplay.Mutants
         private const float DestinationSnapMetres = 4f;
         private const float SearchRepathMetres = 0.75f;
         private const float FullTurnDegrees = 360f;
+
+        // Slow enough to be seen coming.
+        private const float LookDegreesPerSecond = 35f;
         // A corner the mutant is already standing at doesn't draw it anywhere; it follows the sound further back.
         private const float IgnoredCornerMetres = 2f;
 
@@ -31,8 +35,11 @@ namespace Stilargo.Gameplay.Mutants
         private MutantSettings _settings;
         private float _paceMetresPerSecond;
         private Vector3? _investigating;
+        private Vector3? _detour;
         private Transform _feet;
         private float _heldUntil;
+        private float _inspectedSeconds;
+        private AvertedLook _look;
 
         public MutantMind Mind => _mind;
         public Vector3 Feet => _feet.position;
@@ -91,6 +98,33 @@ namespace Stilargo.Gameplay.Mutants
             _investigating = null;
         }
 
+        /// <summary>Walks to <paramref name="point"/>, whatever it is after, until <see cref="EndDetour"/>; call again when it got stuck.</summary>
+        public void TakeDetour(Vector3 point)
+        {
+            _detour = point;
+            bool isThere = Vector3.ProjectOnPlane(point - transform.position, Vector3.up).magnitude <= SearchRepathMetres;
+            if (_unit.Orders.IsIdle && !isThere)
+            {
+                _investigating = null;
+            }
+        }
+
+        /// <summary>Goes back to chasing or searching by itself.</summary>
+        public void EndDetour()
+        {
+            if (_detour.HasValue)
+            {
+                _detour = null;
+                _investigating = null;
+            }
+        }
+
+        /// <summary>Lets go of the house it was sent at and shambles around where it is now.</summary>
+        public void StopBesieging()
+        {
+            _mind.StopBesieging();
+        }
+
         public void Hear(SoundWave sound)
         {
             if (_unit != null && _unit.IsAlive && sound.Reaches(_unit.Position))
@@ -107,6 +141,7 @@ namespace Stilargo.Gameplay.Mutants
             _settings = settings ?? throw new ArgumentNullException(nameof(settings));
             _agent = GetComponent<NavMeshAgent>();
             _paceMetresPerSecond = settings.MoveSpeedMetresPerSecond;
+            _look = new AvertedLook(settings.ViewAngleDegrees, settings.SearchSeconds);
         }
 
         private void Update()
@@ -116,6 +151,8 @@ namespace Stilargo.Gameplay.Mutants
                 return;
             }
 
+            // Only a turn towards a noise is made by hand; see TurnAwayFromSoldier.
+            _agent.updateRotation = true;
             UpdateSenses();
             _mind.Tick(_unit.Position, Time.deltaTime);
             if (Time.time < _heldUntil)
@@ -124,6 +161,13 @@ namespace Stilargo.Gameplay.Mutants
             }
 
             IUnitOrders orders = _unit.Orders;
+            if (_detour.HasValue)
+            {
+                SetPace(_settings.MoveSpeedMetresPerSecond);
+                TryHeadFor(orders, _detour.Value);
+                return;
+            }
+
             if (_mind.IsChasing)
             {
                 _investigating = null;
@@ -166,18 +210,68 @@ namespace Stilargo.Gameplay.Mutants
         {
             float speed = Mathf.Lerp(_settings.WanderSpeedMetresPerSecond, _settings.MoveSpeedMetresPerSecond, _mind.Suspicion);
             SetPace(speed);
-            Vector3 point = _mind.SearchPoint.ToUnity();
-            if (!_investigating.HasValue || Vector3.Distance(_investigating.Value, point) > SearchRepathMetres)
+            if (TryHeadFor(orders, _mind.SearchPoint.ToUnity()) || !orders.IsIdle)
             {
-                _investigating = point;
-                TryWalkTo(orders, point);
+                _inspectedSeconds = 0f;
+                TurnAwayFromSoldier();
                 return;
             }
 
-            if (orders.IsIdle)
+            // Someone it has seen is looked for at once; only a noise is worth bending over.
+            _inspectedSeconds += Time.deltaTime;
+            if (_mind.IsTrackingPrey)
             {
                 transform.Rotate(Vector3.up, FullTurnDegrees * Time.deltaTime / _settings.SearchSeconds);
             }
+            else if (_inspectedSeconds >= _settings.InspectSeconds && TryFindSoldier(out float towardsSoldier))
+            {
+                float goal = _look.BearingAt(_inspectedSeconds - _settings.InspectSeconds, towardsSoldier);
+                Face(AvertedLook.Turn(Bearing, goal, towardsSoldier, LookDegreesPerSecond * Time.deltaTime));
+            }
+        }
+
+        // The NavMesh agent always takes the shortest turn, which may sweep its view over the soldier who made the noise.
+        private void TurnAwayFromSoldier()
+        {
+            Vector3 wanted = Vector3.ProjectOnPlane(_agent.desiredVelocity, Vector3.up);
+            bool isTurning = !_mind.IsTrackingPrey && !_agent.isOnOffMeshLink
+                && TurningStride.MustTurnFirst(transform.forward.ToNumerics(), wanted.ToNumerics());
+            if (!isTurning || !TryFindSoldier(out float towardsSoldier))
+            {
+                return;
+            }
+
+            _agent.updateRotation = false;
+            float goal = AvertedLook.BearingOf(wanted.ToNumerics());
+            Face(AvertedLook.Turn(Bearing, goal, towardsSoldier, _settings.TurnDegreesPerSecond * Time.deltaTime));
+            _agent.velocity = TurningStride.CarriedVelocity(transform.forward.ToNumerics(), _agent.velocity.ToNumerics()).ToUnity();
+        }
+
+        private float Bearing => transform.eulerAngles.y;
+
+        private void Face(float bearing)
+        {
+            transform.rotation = Quaternion.Euler(0f, bearing, 0f);
+        }
+
+        private bool TryFindSoldier(out float bearing)
+        {
+            bool isFound = _mind.TryFindNearestPrey(_unit.Position, out System.Numerics.Vector3 soldier);
+            bearing = AvertedLook.BearingOf(soldier - _unit.Position);
+            return isFound;
+        }
+
+        // False when it is already on its way there, or has arrived.
+        private bool TryHeadFor(IUnitOrders orders, Vector3 point)
+        {
+            if (_investigating.HasValue && Vector3.Distance(_investigating.Value, point) <= SearchRepathMetres)
+            {
+                return false;
+            }
+
+            _investigating = point;
+            TryWalkTo(orders, point);
+            return true;
         }
 
         // Scaled by the ratio, not assigned: injuries and suppression have already slowed the agent's speed.

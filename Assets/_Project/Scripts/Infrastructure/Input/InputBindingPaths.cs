@@ -29,6 +29,7 @@ namespace Stilargo.Infrastructure.Input
         public const string Key3 = "<Keyboard>/3";
         public const string KeyF = "<Keyboard>/f";
         public const string KeyZ = "<Keyboard>/z";
+        public const string KeyL = "<Keyboard>/l";
         public const string KeyX = "<Keyboard>/x";
         public const string KeyV = "<Keyboard>/v";
         public const string KeyC = "<Keyboard>/c";

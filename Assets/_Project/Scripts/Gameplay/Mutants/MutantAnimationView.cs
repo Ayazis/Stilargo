@@ -85,7 +85,7 @@ namespace Stilargo.Gameplay.Mutants
                 _prey = null;
             }
 
-            float speed = _agent.enabled ? _agent.velocity.magnitude : 0f;
+            float speed = CurrentSpeed();
             _animator.SetFloat(WalkSpeedParameter, PlaybackRate(speed, _walkClipMetresPerSecond));
             var input = new MutantPoseInput
             {
@@ -102,6 +102,17 @@ namespace Stilargo.Gameplay.Mutants
 
             _animator.speed = reacting ? _hitClipSeconds / HitReaction.StaggerSeconds : 1f;
             Show(_picker.Pick(input));
+        }
+
+        // On a window sill the crossing moves the body, so the agent itself has no speed.
+        private float CurrentSpeed()
+        {
+            if (_agent.TryGetClimbProgress(out _))
+            {
+                return _walkClipMetresPerSecond;
+            }
+
+            return _agent.enabled ? _agent.velocity.magnitude : 0f;
         }
 
         private static float PlaybackRate(float speed, float clipSpeed)

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Stilargo.Core.Capture;
 using Stilargo.Core.Interiors.Layout;
 using Stilargo.Gameplay.Units;
@@ -8,12 +9,14 @@ using UnityEngine;
 namespace Stilargo.Gameplay.Interiors
 {
     /// <summary>
-    /// Ties each container of a house search to what stands in the start house, and plays its opening. Without
+    /// Ties each container of a house search that is in one house to what stands there, and plays its opening. Without
     /// furniture models the boxes stay as they are and nothing is shown.
     /// </summary>
     public sealed class SearchViews
     {
         private const float PackHeightMetres = 0.3f;
+        private const float KeyBesideCaseMetres = 0.34f;
+        private const float QuarterTurnDegrees = 90f;
         private const float ForeverSeconds = float.PositiveInfinity;
 
         private readonly StartHouse _house;
@@ -42,7 +45,7 @@ namespace Stilargo.Gameplay.Interiors
         {
             foreach (RoomSearch room in (search ?? throw new ArgumentNullException(nameof(search))).Rooms)
             {
-                foreach (SearchContainer item in room.Containers)
+                foreach (SearchContainer item in room.Containers.Where(item => _house.Frame.Contains(item.Centre.ToUnity())))
                 {
                     Add(item);
                 }
@@ -63,7 +66,7 @@ namespace Stilargo.Gameplay.Interiors
         /// <summary>Opens everything to look at, with loot that stays; for photo tours. The search itself is untouched.</summary>
         public void ShowAllOpen()
         {
-            var motion = new OpeningMotion(0f, _settings.OpenSeconds, ForeverSeconds);
+            var motion = new OpeningMotion(0f, _settings.CupboardOpenSeconds, ForeverSeconds);
             foreach (KeyValuePair<SearchContainer, SearchView> view in _views)
             {
                 bool isCupboard = view.Key.IsCupboard;
@@ -73,6 +76,12 @@ namespace Stilargo.Gameplay.Interiors
 
         private void Add(SearchContainer item)
         {
+            if (item.IsInPlainSight)
+            {
+                AddFirstAidCase(item);
+                return;
+            }
+
             if (item.IsPack)
             {
                 AddPack(item);
@@ -84,6 +93,40 @@ namespace Stilargo.Gameplay.Interiors
                 float height = item.IsCupboard ? _look.TallFurnitureMetres : _look.LowFurnitureMetres;
                 AddView(item, rig.gameObject, new LootDisplay(_models, rig.transform, rig, height));
             }
+        }
+
+        // Turned like the furniture it lies on, with the key it comes with beside it.
+        private void AddFirstAidCase(SearchContainer item)
+        {
+            Vector3 point = item.Centre.ToUnity();
+            Quaternion rotation = Quaternion.identity;
+            if (item.LiesOn != null)
+            {
+                bool hasModel = _house.Parts.TryGetFurniture(item.LiesOn, out FurnitureRig rig);
+                point.y = hasModel ? TopOf(rig) : point.y + HeightOf(item.LiesOn);
+                rotation = item.LiesOn.Area.Width >= item.LiesOn.Area.Height ? Quaternion.identity : Quaternion.Euler(0f, QuarterTurnDegrees, 0f);
+            }
+
+            GameObject model = FirstAidCase.Create(_house.Parts.Root, point, rotation);
+            if (_models.Key != null)
+            {
+                Transform key = UnityEngine.Object.Instantiate(_models.Key, model.transform).transform;
+                key.SetPositionAndRotation(point + (rotation * Vector3.right * KeyBesideCaseMetres), rotation);
+            }
+
+            _house.Parts.Add(_house.Frame.FloorOf(item.Centre.ToUnity()), model);
+            model.AddComponent<TakenFindView>().Construct(item, _settings.HandReachSeconds);
+            AddView(item, model, new LootDisplay(_models, model.transform, null, 0f));
+        }
+
+        private float HeightOf(FurniturePiece piece)
+        {
+            return piece.Height == FurnitureHeight.Tall ? _look.TallFurnitureMetres : _look.LowFurnitureMetres;
+        }
+
+        private static float TopOf(FurnitureRig rig)
+        {
+            return rig.GetComponentsInChildren<Renderer>().Max(part => part.bounds.max.y);
         }
 
         private void AddPack(SearchContainer item)
@@ -115,8 +158,8 @@ namespace Stilargo.Gameplay.Interiors
                 return;
             }
 
-            float partsStartSeconds = new OpeningTiming(_settings).PartsStartSeconds(opening);
-            var motion = new OpeningMotion(partsStartSeconds, _settings.OpenSeconds, _settings.LootShowSeconds);
+            var timing = new OpeningTiming(_settings);
+            var motion = new OpeningMotion(timing.PartsStartSeconds(opening), timing.OpenSeconds(opening), _settings.LootShowSeconds);
             view.Open(new Findings(item.MoneyFound > 0, item.FoundKey, item.FoundRifle), opening, motion);
         }
     }

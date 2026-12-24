@@ -6,7 +6,7 @@ using Stilargo.Core.Interiors.Layout;
 
 namespace Stilargo.Gameplay.Interiors
 {
-    /// <summary>What the city needs to place and build the start house: its layout, settings, look and the player's entry it stands near.</summary>
+    /// <summary>What the city needs to place and build a walkable house: its layout, settings, look, wear and props.</summary>
     public sealed class StartHouseBlueprint
     {
         public StartHouseBlueprint(InteriorLayout layout, StartHouseSettings settings, StartHouseLook look)

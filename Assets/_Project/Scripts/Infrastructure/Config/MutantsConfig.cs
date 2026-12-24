@@ -46,6 +46,8 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private float hitReactionCooldownSeconds = MutantSettings.DefaultHitReactionCooldownSeconds;
         [SerializeField] private float corpseSeconds = MutantSettings.DefaultCorpseSeconds;
 
+        [SerializeField] private MutantBodiesEntry bodies = new MutantBodiesEntry();
+
         public static MutantSettings Load()
         {
             return ConfigFile.Read<MutantsConfig>(FileName).ToSettings();
@@ -73,7 +75,8 @@ namespace Stilargo.Infrastructure.Config
                     .WithKnockOutDuration(knockOutSeconds)
                     .WithLoseTrack(loseTrackSeconds)
                     .WithIdleMovement(wanderSpeedMetresPerSecond, turnDegreesPerSecond)
-                    .WithFeedback(hitReactionCooldownSeconds, corpseSeconds);
+                    .WithFeedback(hitReactionCooldownSeconds, corpseSeconds)
+                    .WithBodies(bodies.ToSettings());
             }
             catch (ArgumentException exception)
             {

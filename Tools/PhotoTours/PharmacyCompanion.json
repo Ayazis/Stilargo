@@ -1,0 +1,33 @@
+{
+    "warmupSeconds": 8,
+    "settleSeconds": 2,
+    "isFogLifted": false,
+    "isHudHidden": false,
+    "isPharmacyScenario": true,
+    "soldier": {
+        "isPlaced": true,
+        "eastMetres": 17,
+        "northMetres": 186.5,
+        "floor": 1,
+        "headingDegrees": 180,
+        "hasFlashlight": true
+    },
+    "poses": [
+        {
+            "name": "Companion_play",
+            "focusEastMetres": 19.5,
+            "focusNorthMetres": 186,
+            "heightMetres": 14,
+            "pitchDegrees": 58,
+            "yawDegrees": 0
+        },
+        {
+            "name": "Companion_near",
+            "focusEastMetres": 19.5,
+            "focusNorthMetres": 186,
+            "heightMetres": 6,
+            "pitchDegrees": 45,
+            "yawDegrees": 0
+        }
+    ]
+}

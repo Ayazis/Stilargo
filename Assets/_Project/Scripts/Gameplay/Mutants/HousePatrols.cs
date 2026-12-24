@@ -57,6 +57,17 @@ namespace Stilargo.Gameplay.Mutants
             return TryChooseRoute(_house.Layout.Ground, out route);
         }
 
+        /// <summary>The patrol of one room of <paramref name="floor"/>, counted from 0; false when it has no spot to stand.</summary>
+        public bool TryRouteIn(FloorLayout floor, int roomIndex, out (Vector3 home, Vector3 post, int floor, int room) route)
+        {
+            if (roomIndex < 0 || roomIndex >= floor.Rooms.Count)
+            {
+                throw new ArgumentOutOfRangeException(nameof(roomIndex), roomIndex, $"Floor {floor.Index} has {floor.Rooms.Count} rooms.");
+            }
+
+            return TryFindRoomPatrol(floor, floor.Rooms[roomIndex], roomIndex, out route);
+        }
+
         /// <summary>A random room's patrol on <paramref name="ground"/>, or false when no room there has a spot to stand.</summary>
         public bool TryChooseRoute(FloorLayout ground, out (Vector3 home, Vector3 post, int floor, int room) route)
         {

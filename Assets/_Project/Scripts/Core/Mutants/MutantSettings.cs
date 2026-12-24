@@ -195,6 +195,16 @@ namespace Stilargo.Core.Mutants
             return this;
         }
 
+        /// <summary>How long a mutant bends over the spot a noise came from before it looks round; none in a normal match.</summary>
+        public float InspectSeconds { get; private set; }
+
+        public MutantSettings WithInspecting(float seconds)
+        {
+            RequireNonNegative(seconds, nameof(seconds));
+            InspectSeconds = seconds;
+            return this;
+        }
+
         public const float DefaultLoseTrackSeconds = 6f;
 
         /// <summary>How long after it last saw prey a mutant still counts as tracking it, e.g. enough to bash a door after it.</summary>
@@ -272,6 +282,26 @@ namespace Stilargo.Core.Mutants
 
         /// <summary>How long a dead mutant lies before it sinks away.</summary>
         public float CorpseSeconds { get; private set; } = DefaultCorpseSeconds;
+
+        /// <summary>What happens around the bodies of silently felled mutants.</summary>
+        public BodySettings Bodies { get; private set; } = new BodySettings();
+
+        /// <summary>Set the sight range first: a body on the ground is never noticed from further away than a standing human.</summary>
+        public MutantSettings WithBodies(BodySettings bodies)
+        {
+            if (bodies == null)
+            {
+                throw new ArgumentNullException(nameof(bodies));
+            }
+
+            if (bodies.SightMetres > SightRangeMetres)
+            {
+                throw new ArgumentOutOfRangeException(nameof(bodies), bodies.SightMetres, $"Bodies can't be seen from beyond the sight range of {SightRangeMetres:0.#} m.");
+            }
+
+            Bodies = bodies;
+            return this;
+        }
 
         public MutantSettings WithIdleMovement(float wanderSpeedMetresPerSecond, float turnDegreesPerSecond)
         {

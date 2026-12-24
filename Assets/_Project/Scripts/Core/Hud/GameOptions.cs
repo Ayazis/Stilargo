@@ -1,15 +1,19 @@
 using System;
 using System.Collections.Generic;
+using Stilargo.Core.Difficulties;
 using Stilargo.Core.Fog;
 using Stilargo.Core.Input;
 
 namespace Stilargo.Core.Hud
 {
-    /// <summary>The play options the settings page changes: the camera preset, whether the fog of war is on and whether the AI commands the player's side.</summary>
+    /// <summary>The play options the settings page changes: the difficulty, the camera preset, whether the fog of war is on and whether the AI commands the player's side.</summary>
     public sealed class GameOptions
     {
+        public const string DifficultyRestartNote = "Restart to play on it.";
+
         private readonly CameraControlChoice _cameraControls;
         private readonly VisibilityGrid _fog;
+        private DifficultyChoice _difficulty;
         private IAiVsAiToggle _aiVsAi;
         private IAiProfileToggle _rivalAi;
         private IAiProfileToggle _playerAi;
@@ -25,6 +29,31 @@ namespace Stilargo.Core.Hud
         public IReadOnlyList<ControlHint> CameraHints => CameraControlHints.For(_cameraControls.Current);
 
         public string FogLabel => _fog.IsFogEnabled ? "Fog of war: on" : "Fog of war: off";
+
+        public bool HasDifficulty => _difficulty != null;
+
+        public string DifficultyLabel => $"Difficulty: {RequireDifficulty().Picked.Name}";
+
+        /// <summary>What the picked difficulty means, and that it takes a restart when this match is played on another.</summary>
+        public string DifficultyDescription => RequireDifficulty().NeedsRestart
+            ? $"{_difficulty.Picked.Description} {DifficultyRestartNote}"
+            : _difficulty.Picked.Description;
+
+        public GameOptions WithDifficulty(DifficultyChoice difficulty)
+        {
+            _difficulty = difficulty ?? throw new ArgumentNullException(nameof(difficulty));
+            return this;
+        }
+
+        public void NextDifficulty()
+        {
+            RequireDifficulty().PickNext();
+        }
+
+        private DifficultyChoice RequireDifficulty()
+        {
+            return _difficulty ?? throw new InvalidOperationException("This match has no difficulties.");
+        }
 
         /// <summary>The graphics page of the Esc menu; null when the match has none.</summary>
         public GraphicsMenu Graphics { get; private set; }

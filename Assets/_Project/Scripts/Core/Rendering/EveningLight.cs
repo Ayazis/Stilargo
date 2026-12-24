@@ -46,6 +46,12 @@ namespace Stilargo.Core.Rendering
         /// <summary>The light a soldier carries inside the start house.</summary>
         public LampLight Lantern { get; private set; } = LampLight.Off;
 
+        /// <summary>What lights a dark house instead of the lantern, in a scenario with a flashlight.</summary>
+        public FlashlightLight Flashlight { get; private set; } = FlashlightLight.Default;
+
+        /// <summary>How dark a scenario makes the house.</summary>
+        public HouseDarkness Darkness { get; private set; } = HouseDarkness.Default;
+
         /// <summary>Brightness of the lamps' own glass.</summary>
         public float BulbNits { get; private set; }
 
@@ -65,6 +71,13 @@ namespace Stilargo.Core.Rendering
         {
             Lamps = lamps ?? throw new ArgumentNullException(nameof(lamps));
             Lantern = lantern ?? throw new ArgumentNullException(nameof(lantern));
+            return this;
+        }
+
+        public EveningLight WithDarkHouse(FlashlightLight flashlight, HouseDarkness darkness)
+        {
+            Flashlight = flashlight ?? throw new ArgumentNullException(nameof(flashlight));
+            Darkness = darkness ?? throw new ArgumentNullException(nameof(darkness));
             return this;
         }
 

@@ -35,7 +35,8 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private int maxFurnitureCells = StartHouseSettings.DefaultMaxFurnitureCells;
         [SerializeField] private int minFurnitureDepthCells = StartHouseSettings.DefaultMinFurnitureDepthCells;
         [SerializeField] private int maxFurnitureDepthCells = StartHouseSettings.DefaultMaxFurnitureDepthCells;
-        [SerializeField] private float openSeconds = StartHouseSettings.DefaultOpenSeconds;
+        [SerializeField] private float drawerOpenSeconds = StartHouseSettings.DefaultDrawerOpenSeconds;
+        [SerializeField] private float cupboardOpenSeconds = StartHouseSettings.DefaultCupboardOpenSeconds;
         [SerializeField] private float lootShowSeconds = StartHouseSettings.DefaultLootShowSeconds;
         [SerializeField] private float unlockSeconds = StartHouseSettings.DefaultUnlockSeconds;
         [SerializeField] private float handReachSeconds = StartHouseSettings.DefaultHandReachSeconds;
@@ -80,7 +81,8 @@ namespace Stilargo.Infrastructure.Config
                     .WithFurnitureCount(minFurniturePerRoom, maxFurniturePerRoom)
                     .WithFurnitureSize(minFurnitureCells, maxFurnitureCells, tallFurnitureShare)
                     .WithFurnitureDepth(minFurnitureDepthCells, maxFurnitureDepthCells)
-                    .WithOpeningMotion(openSeconds, lootShowSeconds, unlockSeconds)
+                    .WithOpenSeconds(drawerOpenSeconds, cupboardOpenSeconds)
+                    .WithLootTiming(lootShowSeconds, unlockSeconds)
                     .WithHandReach(handReachSeconds)
                     .WithTemplate(interiorTemplate)
                     .Validated();

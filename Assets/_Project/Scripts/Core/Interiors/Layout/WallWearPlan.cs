@@ -117,7 +117,8 @@ namespace Stilargo.Core.Interiors.Layout
                 && along >= AlongOf(piece.Line.Start, axis) && along < AlongOf(piece.Line.End, axis));
         }
 
-        // Only the top storey lies open to the sky, and the start house always has a storey above the ground.
+        // Only the top storey lies open to the sky. In a house of one storey the ground-floor walls stay whole under the
+        // fallen roof: there are no crumbled models of them.
         private bool IsUnderOpenSky(FloorLayout floor, WallLine cell)
         {
             return floor.Index > 0 && floor.StairsUp == null && _roof.IsOver(floor.Footprint, cell);

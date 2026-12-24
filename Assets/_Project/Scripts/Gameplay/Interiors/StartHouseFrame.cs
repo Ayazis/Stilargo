@@ -8,7 +8,7 @@ using UnityEngine;
 namespace Stilargo.Gameplay.Interiors
 {
     /// <summary>
-    /// Places the start house's layout grid in the world: layout cell (0, 0) at <see cref="Origin"/>, X east, Y north,
+    /// Places a walkable house's layout grid in the world: layout cell (0, 0) at <see cref="Origin"/>, X east, Y north,
     /// one storey per floor. Floor surfaces sit a little above the ground so the ground floor does not flicker against
     /// the ground it stands on.
     /// </summary>
@@ -27,6 +27,8 @@ namespace Stilargo.Gameplay.Interiors
 
         /// <summary>The house's south-west corner on the ground.</summary>
         public Vector3 Origin { get; }
+
+        public StartHouseSettings Settings => _settings;
 
         public float CellMetres => _settings.CellMetres;
 

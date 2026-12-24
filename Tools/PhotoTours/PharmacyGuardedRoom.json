@@ -1,0 +1,33 @@
+{
+    "warmupSeconds": 8,
+    "settleSeconds": 2,
+    "isFogLifted": false,
+    "isHudHidden": false,
+    "isPharmacyScenario": true,
+    "soldier": {
+        "isPlaced": true,
+        "eastMetres": 25,
+        "northMetres": 190.5,
+        "floor": 0,
+        "headingDegrees": 0,
+        "hasFlashlight": true
+    },
+    "poses": [
+        {
+            "name": "GuardedRoom_play",
+            "focusEastMetres": 25,
+            "focusNorthMetres": 190.5,
+            "heightMetres": 14,
+            "pitchDegrees": 58,
+            "yawDegrees": 0
+        },
+        {
+            "name": "GuardedRoom_near",
+            "focusEastMetres": 25,
+            "focusNorthMetres": 190.5,
+            "heightMetres": 6,
+            "pitchDegrees": 45,
+            "yawDegrees": 0
+        }
+    ]
+}

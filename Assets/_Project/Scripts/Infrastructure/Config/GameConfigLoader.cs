@@ -1,4 +1,7 @@
 using System;
+using Stilargo.Core.Difficulties;
+using Stilargo.Core.Mutants;
+using Stilargo.Core.Scenarios;
 using Stilargo.Core.Interiors.Layout;
 using Stilargo.Gameplay.Composition;
 
@@ -30,6 +33,7 @@ namespace Stilargo.Infrastructure.Config
                 .WithSound(SoundConfig.Load())
                 .WithSoundTravel(SoundWavesConfig.Load())
                 .WithMutants(MutantsConfig.Load())
+                .WithSightCones(SightConesConfig.Load())
                 .WithDoors(DoorsConfig.Load())
                 .WithHighlight(HighlightConfig.Load())
                 .WithGarrison(GarrisonConfig.Load())
@@ -58,9 +62,15 @@ namespace Stilargo.Infrastructure.Config
                 .WithGroundWear(GroundWearConfig.Load())
                 .WithSkyline(SkylineConfig.Load())
                 .WithGraphicsPresets(GraphicsConfig.Load())
-                .WithPhotoTour(PhotoTourConfig.Load());
+                .WithPhotoTour(PhotoTourConfig.Load())
+                .WithPharmacy(PharmacyConfig.Load())
+                .WithPlaytest(PlaytestArguments.Parse(Environment.GetCommandLineArgs()));
             RequireLevelsWithinSkillCap(config);
             PinTourLighting(config);
+            LeaveOutPharmacyWhereItDoesNotFit(config);
+            SetDifficulty(config);
+            AdaptToPharmacy(config);
+            SoftenPlaytest(config.Mutants, config.Playtest);
             return config;
         }
 
@@ -80,6 +90,51 @@ namespace Stilargo.Infrastructure.Config
             catch (ArgumentException exception)
             {
                 throw new InvalidOperationException($"{PhotoTourConfig.FileName} is invalid: lightingPresetName '{presetName}' is not a preset in {LightingConfig.FileName}.", exception);
+            }
+        }
+
+        // Two AIs can't play the scenario, and photo tours compare builds in the normal match unless they ask for it.
+        private static void LeaveOutPharmacyWhereItDoesNotFit(GameConfig config)
+        {
+            bool isUnwantedOnTour = config.PhotoTour.IsRequested && !config.PhotoTour.IsPharmacyScenario;
+            if (config.AiVsAi.IsEnabled || isUnwantedOnTour)
+            {
+                config.WithPharmacy(config.Pharmacy.SwitchedTo(false));
+            }
+        }
+
+        // Before the scenario hands its numbers to the mutants. Photo tours and self-played runs compare builds, so they ignore
+        // what the player picked.
+        private static void SetDifficulty(GameConfig config)
+        {
+            bool isComparison = config.PhotoTour.IsRequested || config.Playtest.IsRequested;
+            IDifficultyStore store = isComparison ? new NoSavedDifficulty() : (IDifficultyStore)new DifficultyFile();
+            var difficulty = new DifficultyChoice(DifficultyConfig.Load(), store);
+            DifficultyAdjustment.Apply(difficulty.Current, config.Mutants);
+            DifficultyAdjustment.Apply(difficulty.Current, config.Pharmacy);
+            config.WithDifficulty(difficulty);
+        }
+
+        // So one unlucky hit doesn't end a run that is meant to try every step.
+        private static void SoftenPlaytest(MutantSettings mutants, PlaytestSettings playtest)
+        {
+            if (playtest.IsRequested)
+            {
+                mutants.WithBody(mutants.MaxHealth, mutants.MoveSpeedMetresPerSecond, Math.Max(mutants.AttackRangeMetres, mutants.SightRangeMetres * playtest.SightShare));
+                mutants.WithAttack(mutants.AttackRangeMetres, mutants.DamagePerHit * playtest.DamageShare, mutants.SecondsBetweenAttacks);
+            }
+        }
+
+        // In a match barricades hold for good; the scenario's siege needs them to give. Its mutants can also be lured for
+        // longer, since one hit ends the run early on.
+        private static void AdaptToPharmacy(GameConfig config)
+        {
+            if (config.Pharmacy.IsEnabled)
+            {
+                config.Doors
+                    .WithStrength(config.Doors.DoorHitPoints, config.Pharmacy.Siege.BarricadeHitPoints)
+                    .WithBarricadesBreaking(true);
+                config.Mutants.WithInspecting(config.Pharmacy.MutantInspectSeconds);
             }
         }
 

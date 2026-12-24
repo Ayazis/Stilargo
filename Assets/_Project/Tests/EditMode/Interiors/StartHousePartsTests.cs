@@ -52,6 +52,20 @@ namespace Stilargo.Tests.EditMode.Interiors
             Assert.IsFalse(upper.enabled);
         }
 
+        [Test]
+        public void DimLights_IsAShareOfTheFirstBrightness()
+        {
+            Light light = WindowLight(0);
+            float full = light.intensity;
+
+            _parts.DimLights(0.5f);
+            _parts.DimLights(0.5f);
+            Assert.AreEqual(full * 0.5f, light.intensity, 0.001f);
+
+            _parts.DimLights(1f);
+            Assert.AreEqual(full, light.intensity, 0.001f);
+        }
+
         private DecalProjector Stain(int floor)
         {
             GameObject stain = Child("Stain");

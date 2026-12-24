@@ -11,7 +11,7 @@ using UnityEngine;
 namespace Stilargo.Gameplay.Interiors
 {
     /// <summary>
-    /// Opens the start house up for the camera while any of the player's living soldiers is inside: the roof and every floor above
+    /// Opens a walkable house up for the camera while any of the player's living soldiers is inside: the roof and every floor above
     /// theirs are hidden, and the outer walls of their floor that face the camera are cut down to a low stub. With
     /// nobody inside the house is shown whole, unless a soldier peeks in from the street. Only redraws when the floor or the camera's side changes.
     /// </summary>
@@ -24,7 +24,7 @@ namespace Stilargo.Gameplay.Interiors
         private float _cutawayWallMetres;
         private Transform _camera;
         private IReadOnlyList<ICombatTarget> _watched;
-        private DoorPeeking _peeking;
+        private Peeking _peeking;
         private StartHouseView _view = StartHouseView.AsPlayed;
         private int _shownFloor = int.MinValue;
         private int _shownSides = -1;
@@ -49,7 +49,7 @@ namespace Stilargo.Gameplay.Interiors
         }
 
         /// <summary>Also opens the house up for a soldier outside who peeks in, or the view would stay behind the walls.</summary>
-        public void WatchPeeking(DoorPeeking peeking)
+        public void WatchPeeking(Peeking peeking)
         {
             _peeking = peeking ?? throw new ArgumentNullException(nameof(peeking));
         }
@@ -98,7 +98,7 @@ namespace Stilargo.Gameplay.Interiors
 
         private int ViewedFloor()
         {
-            int lowest = IsPeekedInto() ? _peeking.Door.Floor : int.MaxValue;
+            int lowest = IsPeekedInto() ? _peeking.Place.Floor : int.MaxValue;
             foreach (ICombatTarget soldier in _watched)
             {
                 if (soldier == null || !soldier.IsAlive)

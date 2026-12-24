@@ -34,6 +34,26 @@ namespace Stilargo.Core.City.CanalTown
         /// <summary>Width of each bridge (and the street it carries) in cells.</summary>
         public int BridgeWidthCells { get; }
 
+        /// <summary>
+        /// Whether two areas lie wholly on the same bank, so nobody has to cross the canal between them. An area on the
+        /// canal or its quays is on neither bank.
+        /// </summary>
+        public bool AreOnSameBank(GridRect first, GridRect second)
+        {
+            CanalBank? bank = BankOf(first);
+            return bank.HasValue && bank == BankOf(second);
+        }
+
+        private CanalBank? BankOf(GridRect area)
+        {
+            if (area.Min.Y >= NorthEdgeY)
+            {
+                return CanalBank.North;
+            }
+
+            return area.YMax <= SouthEdgeY ? CanalBank.South : (CanalBank?)null;
+        }
+
         public FerrySettings Ferries { get; private set; } = new FerrySettings();
 
         public Canal WithFerries(FerrySettings ferries)

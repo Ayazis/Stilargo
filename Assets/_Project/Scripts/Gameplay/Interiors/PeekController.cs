@@ -9,27 +9,27 @@ using UnityEngine;
 namespace Stilargo.Gameplay.Interiors
 {
     /// <summary>
-    /// The peek key at the start house's doors. While a soldier peeks, the camera hangs over the door looking down
+    /// The peek key at doors, windows and corners. While a soldier peeks, the camera hangs over the place looking down
     /// at the kneeling soldier, and the camera controls move, tilt and swivel the peek instead of the free camera.
     /// </summary>
     public sealed class PeekController : MonoBehaviour
     {
         private IPlayerInput _input;
         private RtsCameraRig _cameraRig;
-        private DoorMenu _doors;
+        private PeekMenu _peeks;
         private PeekSteering _steering;
         private HouseInteractions _interactions;
         private bool _isCameraHeld;
 
-        public void Construct(IPlayerInput input, RtsCameraRig cameraRig, DoorMenu doors)
+        public void Construct(IPlayerInput input, RtsCameraRig cameraRig, PeekMenu peeks)
         {
             _input = input ?? throw new ArgumentNullException(nameof(input));
             _cameraRig = cameraRig != null ? cameraRig : throw new ArgumentNullException(nameof(cameraRig));
-            _doors = doors ?? throw new ArgumentNullException(nameof(doors));
-            _steering = new PeekSteering(_doors.Doors.Settings);
+            _peeks = peeks ?? throw new ArgumentNullException(nameof(peeks));
+            _steering = new PeekSteering(_peeks.Settings);
         }
 
-        /// <summary>A door under the pointer goes before the nearest one.</summary>
+        /// <summary>A place under the pointer goes before the nearest one.</summary>
         public void UsePointer(HouseInteractions interactions)
         {
             _interactions = interactions ?? throw new ArgumentNullException(nameof(interactions));
@@ -44,13 +44,13 @@ namespace Stilargo.Gameplay.Interiors
 
             if (_input.WasPeekPressedThisFrame)
             {
-                _doors.TogglePeek(PointedDoor());
+                _peeks.Toggle(PointedPlace());
             }
 
-            _doors.TickPeek(_steering.Read(_input, _cameraRig.OrbitSettings, Time.deltaTime));
-            _cameraRig.HoldMoveSeconds = _doors.Doors.Settings.PeekCameraMoveSeconds;
-            _cameraRig.IsKeyboardPanOn = !_doors.IsPeeking;
-            HoldCameraOverDoor();
+            _peeks.Tick(_steering.Read(_input, _cameraRig.OrbitSettings, Time.deltaTime));
+            _cameraRig.HoldMoveSeconds = _peeks.Settings.PeekCameraMoveSeconds;
+            _cameraRig.IsKeyboardPanOn = !_peeks.IsPeeking;
+            HoldCameraOverPlace();
         }
 
         private void OnDisable()
@@ -58,21 +58,21 @@ namespace Stilargo.Gameplay.Interiors
             ReleaseCamera();
         }
 
-        // Up the screen is through the door, so the soldier sits at the bottom of the view with the door above.
-        private void HoldCameraOverDoor()
+        // Up the screen is the way the soldier looks, so they sit at the bottom of the view with the place above.
+        private void HoldCameraOverPlace()
         {
-            PeekView view = _doors.PeekView;
+            PeekView view = _peeks.View;
             if (view == null)
             {
                 ReleaseCamera();
                 return;
             }
 
-            DoorSettings settings = _doors.Doors.Settings;
-            System.Numerics.Vector3 door = _doors.PeekedDoor.Spot.Centre;
+            DoorSettings settings = _peeks.Settings;
+            System.Numerics.Vector3 place = _peeks.Place.Centre;
             float yaw = (Mathf.Atan2(view.Straight.X, view.Straight.Y) * Mathf.Rad2Deg) + view.CameraSwivelDegrees;
             var lean = new Vector3(view.CameraOffset.X, 0f, view.CameraOffset.Y);
-            _cameraRig.Hold(door.ToUnity() + lean, door.Y + settings.PeekCameraHeightMetres, view.CameraPitchDegrees, yaw);
+            _cameraRig.Hold(place.ToUnity() + lean, place.Y + settings.PeekCameraHeightMetres, view.CameraPitchDegrees, yaw);
             _isCameraHeld = true;
         }
 
@@ -85,9 +85,9 @@ namespace Stilargo.Gameplay.Interiors
             }
         }
 
-        private Door PointedDoor()
+        private IPeekPlace PointedPlace()
         {
-            return _interactions?.Hovered?.Interaction is DoorInteraction pointed ? pointed.Door : null;
+            return _interactions?.Hovered?.Interaction is IPeekable pointed ? pointed.PeekPlace : null;
         }
     }
 }

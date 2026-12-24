@@ -9,6 +9,10 @@ namespace Stilargo.Tests.EditMode.Rival
         /// <summary>Set by the test when the unit stands next to a downed teammate.</summary>
         public bool CanPickUp { get; set; }
 
+        public bool HandlesBody => false;
+
+        public bool CanHideBody => false;
+
         public void PickUp()
         {
             if (CanPickUp)

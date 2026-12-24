@@ -2,13 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Stilargo.Core.City.CanalTown;
+using Stilargo.Gameplay.Units;
 using UnityEngine;
 using UnityEngine.AI;
 
 namespace Stilargo.Gameplay.City
 {
     /// <summary>A moving rowing boat and its fixed bidirectional path between the two quays.</summary>
-    public sealed class CanalFerry : MonoBehaviour
+    public sealed class CanalFerry : MonoBehaviour, IOffMeshCrossing
     {
         // Jump is the built-in off-mesh area. Mutants exclude it from their walking mask.
         private const int LinkArea = 2;
@@ -53,38 +54,35 @@ namespace Stilargo.Gameplay.City
             NavMesh.SetLinkOwner(_link, this);
         }
 
-        public void WaitForBoat(NavMeshAgent agent, Action disembark)
+        /// <summary>The agent waits on the quay until the boat takes it across.</summary>
+        public void Carry(NavMeshAgent agent, Action arrive)
         {
             if (_arrivals.ContainsKey(agent))
             {
                 return;
             }
 
-            _arrivals.Add(agent, disembark);
+            _arrivals.Add(agent, arrive);
             _ferry.Join(agent, Origin(agent));
         }
 
-        public bool Aboard(NavMeshAgent agent)
+        /// <summary>Waiting passengers can turn back. Riders already on the water finish the trip first.</summary>
+        public bool CanTurnBack(NavMeshAgent agent, System.Numerics.Vector3? destination)
         {
-            return _ferry.Passengers.Contains(agent);
+            return !_ferry.Passengers.Contains(agent) && (!destination.HasValue || BankOf(destination.Value.Z) == Origin(agent));
         }
 
-        public bool IsOnOriginBank(NavMeshAgent agent, float destinationZ)
+        public float? ClimbProgress(NavMeshAgent agent)
         {
-            return BankOf(destinationZ) == Origin(agent);
+            return null;
         }
 
         /// <summary>A cancelled waiter or a downed rider must stay reachable on dry land.</summary>
-        public static void PutAshore(NavMeshAgent agent)
+        public void PutDown(NavMeshAgent agent)
         {
-            if (!(agent.currentOffMeshLinkData.owner is CanalFerry ferry))
-            {
-                return;
-            }
-
-            ferry._ferry.Remove(agent);
-            ferry._arrivals.Remove(agent);
-            Vector3 bank = ferry.BankOf(agent.transform.position.z) == CanalBank.North ? ferry._north : ferry._south;
+            _ferry.Remove(agent);
+            _arrivals.Remove(agent);
+            Vector3 bank = BankOf(agent.transform.position.z) == CanalBank.North ? _north : _south;
             agent.updatePosition = true;
             if (!agent.Warp(bank))
             {

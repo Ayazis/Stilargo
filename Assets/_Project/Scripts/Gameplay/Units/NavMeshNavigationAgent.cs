@@ -1,6 +1,5 @@
 using System;
 using Stilargo.Core.Orders;
-using Stilargo.Gameplay.City;
 using UnityEngine.AI;
 
 namespace Stilargo.Gameplay.Units
@@ -25,7 +24,7 @@ namespace Stilargo.Gameplay.Units
             _agent.autoTraverseOffMeshLink = false;
         }
 
-        /// <summary>Keep move orders queued while the ferry carries the agent, including combat-initiated trips.</summary>
+        /// <summary>Keep move orders queued while a crossing carries the agent, including combat-initiated trips.</summary>
         public bool IsCrossing()
         {
             if (!_agent.enabled || !_agent.isOnOffMeshLink)
@@ -34,9 +33,9 @@ namespace Stilargo.Gameplay.Units
             }
 
             OffMeshLinkData link = _agent.currentOffMeshLinkData;
-            if (link.owner is CanalFerry ferry)
+            if (link.owner is IOffMeshCrossing crossing)
             {
-                ferry.WaitForBoat(_agent, Disembark);
+                crossing.Carry(_agent, Disembark);
             }
             else
             {
@@ -73,15 +72,14 @@ namespace Stilargo.Gameplay.Units
 
         private bool DeferUntilLanding(System.Numerics.Vector3? destination)
         {
-            if (!_agent.enabled || !_agent.isOnOffMeshLink || !(_agent.currentOffMeshLinkData.owner is CanalFerry ferry))
+            if (!_agent.enabled || !_agent.isOnOffMeshLink || !(_agent.currentOffMeshLinkData.owner is IOffMeshCrossing crossing))
             {
                 return false;
             }
 
-            // Waiting passengers can turn back. Riders already on the water finish the trip first.
-            if (!ferry.Aboard(_agent) && (!destination.HasValue || ferry.IsOnOriginBank(_agent, destination.Value.Z)))
+            if (crossing.CanTurnBack(_agent, destination))
             {
-                CanalFerry.PutAshore(_agent);
+                crossing.PutDown(_agent);
                 _hasNewOrder = false;
                 return false;
             }

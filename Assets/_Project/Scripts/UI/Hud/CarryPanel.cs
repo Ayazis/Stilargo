@@ -4,7 +4,7 @@ using UnityEngine.UIElements;
 
 namespace Stilargo.UI.Hud
 {
-    /// <summary>The carry button; hidden unless the one selected soldier can pick up or put down a downed teammate.</summary>
+    /// <summary>The carry button; hidden unless the one selected soldier can pick up or put down a downed teammate or a body.</summary>
     internal sealed class CarryPanel : VisualElement
     {
         private readonly CarryMenu _menu;

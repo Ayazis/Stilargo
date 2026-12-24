@@ -16,17 +16,25 @@ namespace Stilargo.Gameplay.Interiors
     /// </summary>
     public sealed class HouseInteractions : IWorldClickHandler, IPointerCommandHandler
     {
-        private readonly IReadOnlyList<InteractionSpot> _spots;
+        private readonly List<InteractionSpot> _spots;
         private readonly float _paddingMetres;
 
         public HouseInteractions(IReadOnlyList<InteractionSpot> spots, float paddingMetres)
         {
-            _spots = spots ?? throw new ArgumentNullException(nameof(spots));
+            _spots = new List<InteractionSpot>(spots ?? throw new ArgumentNullException(nameof(spots)));
             _paddingMetres = paddingMetres;
         }
 
+        public IReadOnlyList<InteractionSpot> Spots => _spots;
+
         /// <summary>What the pointer is over; null for nothing.</summary>
         public InteractionSpot Hovered { get; private set; }
+
+        /// <summary>Adds something that came into the house later.</summary>
+        public void Add(InteractionSpot spot)
+        {
+            _spots.Add(spot ?? throw new ArgumentNullException(nameof(spot)));
+        }
 
         public bool Hover(Ray pointerRay)
         {

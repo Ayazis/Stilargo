@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Stilargo.Core.Combat;
 using Stilargo.Core.Fog;
 using Stilargo.Core.Mutants;
@@ -31,6 +32,7 @@ namespace Stilargo.Gameplay.Orders
         private SurvivorGear _bottle;
         private string _message;
         private float _messageTime;
+        private bool _needsKnifeToKnockOut;
 
         public StealthOrders(UnitSelection selection, IReadOnlyDictionary<ISelectable, UnitCombat> soldiers, StealthSettings settings)
         {
@@ -54,9 +56,41 @@ namespace Stilargo.Gameplay.Orders
             _visibility = visibility ?? throw new ArgumentNullException(nameof(visibility));
         }
 
+        /// <summary>From now on bare hands can't knock a mutant out.</summary>
+        public void RequireKnifeToKnockOut()
+        {
+            _needsKnifeToKnockOut = true;
+        }
+
         public bool HasSelection => _selection.Selected.Count > 0;
         public bool CanDistract => Single != null && _soldiers.TryGetValue(Single, out UnitCombat soldier)
             && soldier.CanUseHands && _actions.RemainingSeconds <= 0f;
+
+        /// <summary>Whether any selected soldier carries a flashlight.</summary>
+        public bool HasFlashlight => Bearers().Any();
+
+        /// <summary>Whether any selected soldier's flashlight is switched on, also outdoors, where it doesn't shine.</summary>
+        public bool IsLightSwitchedOn => Bearers().Any(gear => gear.IsLightOn);
+
+        /// <summary>Switches the selected soldiers' flashlights off when any is on, otherwise on.</summary>
+        public void ToggleLight()
+        {
+            bool isOn = IsLightSwitchedOn;
+            foreach (SurvivorGear gear in Bearers())
+            {
+                gear.SwitchLight(!isOn);
+            }
+        }
+
+        private IEnumerable<SurvivorGear> Bearers()
+        {
+            return _selection.Selected
+                .Select(unit => _soldiers.TryGetValue(unit, out UnitCombat soldier) ? soldier.Gear : null)
+                .Where(gear => gear != null && gear.HasFlashlight);
+        }
+
+        /// <summary>Whether the selected soldier's flashlight shines; outdoors it never does.</summary>
+        public bool IsLightOn => Single is Component bearer && bearer != null && bearer.TryGetComponent(out CombatUnit unit) && unit.IsShining;
         public bool IsAiming => _thrower != null && Single == _thrower;
         public bool IsAimingBottle => IsAiming && _bottle != null;
         public bool CanKnockOut => FindTarget() != null;
@@ -124,6 +158,9 @@ namespace Stilargo.Gameplay.Orders
         /// <summary>True when <see cref="Hint"/> is about what just happened or is being aimed, not general advice.</summary>
         public bool IsHintNews => _messageTime > 0f || IsAiming;
 
+        private bool IsKnifeCarried => Single != null && _soldiers.TryGetValue(Single, out UnitCombat soldier)
+            && soldier.Gear != null && soldier.Gear.HasKnife;
+
         public string Hint
         {
             get
@@ -138,8 +175,13 @@ namespace Stilargo.Gameplay.Orders
                     return $"Right-click visible ground within {_settings.ThrowRange:0.#} m.";
                 }
 
-                return IsActive(Posture.Standing)
-                    ? "Crouch or go prone to sneak and hold fire."
+                if (IsActive(Posture.Standing))
+                {
+                    return "Crouch or go prone to sneak and hold fire.";
+                }
+
+                return _needsKnifeToKnockOut && !IsKnifeCarried
+                    ? "Holding fire. Without a knife you can't take a mutant out: sneak past or lure it away."
                     : $"Holding fire. Knock out a calm mutant from behind within {_settings.KnockOutReach:0.#} m.";
             }
         }
@@ -307,6 +349,8 @@ namespace Stilargo.Gameplay.Orders
 
             ISelectable unit = Single;
             _thrower = null;
+            // A light in its back would give the soldier away.
+            _soldiers[unit].Gear.SwitchLight(false);
             var pursuit = new TakedownPursuit(unit, _soldiers[unit], mutant, _settings);
             pursuit.Missed += () => ReportEnd(TakedownState.Noticed);
             _pursuits[unit] = pursuit;
@@ -444,7 +488,8 @@ namespace Stilargo.Gameplay.Orders
         private CombatUnit FindTarget()
         {
             ISelectable unit = Single;
-            if (unit == null || !_soldiers.TryGetValue(unit, out UnitCombat soldier) || !soldier.CanUseHands)
+            if (unit == null || !_soldiers.TryGetValue(unit, out UnitCombat soldier) || !soldier.CanUseHands
+                || _needsKnifeToKnockOut && !soldier.Gear.HasKnife)
             {
                 return null;
             }

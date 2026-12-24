@@ -37,6 +37,12 @@ namespace Stilargo.Core.Interiors.Layout
 
         public InteriorRoom StartingRoom => RoomAt(0, _layout.StartCells()[0]);
 
+        /// <summary>Whether the floor is one of this house.</summary>
+        public bool Has(InteriorFloor floor)
+        {
+            return _floors.ContainsKey(floor);
+        }
+
         public FloorLayout LayoutOf(InteriorFloor floor)
         {
             return _floors[floor];

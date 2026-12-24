@@ -24,6 +24,37 @@ namespace Stilargo.Tests.EditMode.Injuries
         }
 
         [Test]
+        public void StartHurt_LimpsAndDoesNotHealUntilTreated()
+        {
+            SoldierVitals vitals = Vitals(ArmRoll);
+            vitals.StartHurt(0.3f, InjurySite.Leg);
+            vitals.Tick(10f, 1f);
+
+            Assert.AreEqual(30f, vitals.Current, Tolerance);
+            Assert.AreEqual(InjuryState.Injured, vitals.State);
+            Assert.AreEqual(0.7f, vitals.MoveSpeedMultiplier, Tolerance);
+
+            vitals.Treat(24f);
+
+            Assert.AreEqual(54f, vitals.Current, Tolerance);
+            Assert.IsFalse(vitals.IsWounded);
+            Assert.AreEqual(1f, vitals.MoveSpeedMultiplier, Tolerance);
+        }
+
+        [Test]
+        public void Treat_KeepsAWeakSoldierUnwoundedUntilTheNextHit()
+        {
+            SoldierVitals vitals = Vitals(ArmRoll);
+            vitals.StartHurt(0.1f, InjurySite.Leg);
+            vitals.Treat(5f);
+            vitals.HealInShelter(5f);
+            Assert.IsFalse(vitals.IsWounded);
+
+            vitals.TakeDamage(1f);
+            Assert.AreEqual(InjurySite.Arm, vitals.Site);
+        }
+
+        [Test]
         public void KnockOut_PreservesHealthAndWakesWithoutBleeding()
         {
             SoldierVitals vitals = Vitals(ArmRoll);

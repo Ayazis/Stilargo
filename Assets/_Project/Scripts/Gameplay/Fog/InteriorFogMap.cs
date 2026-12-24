@@ -6,12 +6,21 @@ using MaskColor = System.Numerics.Vector4;
 
 namespace Stilargo.Gameplay.Fog
 {
-    /// <summary>Paints the cutaway's current storey from the indoor visibility samples.</summary>
+    /// <summary>
+    /// Paints the current storey of one house's cutaway from its indoor visibility samples. The fog shader has a slot for
+    /// each of two houses, because both can be open at once.
+    /// </summary>
     internal sealed class InteriorFogMap : IDisposable
     {
-        private static readonly int BoundsId = Shader.PropertyToID("_InteriorBounds");
-        private static readonly int TextureId = Shader.PropertyToID("_InteriorFog");
-        private static readonly int PreviousTextureId = Shader.PropertyToID("_PreviousInteriorFog");
+        /// <summary>The number of houses FogOfWar.shader can show from the inside.</summary>
+        public const int SlotCount = 2;
+
+        // The first slot has the plain names; the second has its number behind them.
+        private static readonly string[] SlotSuffixes = { string.Empty, "2" };
+
+        private readonly int _boundsId;
+        private readonly int _textureId;
+        private readonly int _previousTextureId;
         private readonly InteriorFog _fog;
         private readonly StartHouse _house;
         private Texture2D _texture;
@@ -23,11 +32,15 @@ namespace Stilargo.Gameplay.Fog
         private readonly FogMaskFeather _feather;
         private int _floor = -1;
 
-        public InteriorFogMap(InteriorFog fog, StartHouse house, Color32[] palette)
+        public InteriorFogMap(InteriorFog fog, StartHouse house, (Color32[] Palette, int Slot) paint)
         {
+            string suffix = SlotSuffixes[paint.Slot];
+            _boundsId = Shader.PropertyToID("_InteriorBounds" + suffix);
+            _textureId = Shader.PropertyToID("_InteriorFog" + suffix);
+            _previousTextureId = Shader.PropertyToID("_PreviousInteriorFog" + suffix);
             _fog = fog ?? throw new ArgumentNullException(nameof(fog));
             _house = house ?? throw new ArgumentNullException(nameof(house));
-            _palette = Array.ConvertAll(palette, color => new MaskColor(color.r, color.g, color.b, color.a));
+            _palette = Array.ConvertAll(paint.Palette, color => new MaskColor(color.r, color.g, color.b, color.a));
             _texture = CreateTexture();
             _previousTexture = CreateTexture();
             _states = new VisibilityState[fog.Width * fog.Depth];
@@ -47,7 +60,7 @@ namespace Stilargo.Gameplay.Fog
             _floor = floor;
             InteriorSight sight = _fog.Sight;
             var bounds = new Vector4(sight.Origin.X, sight.Origin.Z, sight.Width, sight.Depth);
-            material.SetVector(BoundsId, _floor < 0 ? Vector4.zero : bounds);
+            material.SetVector(_boundsId, _floor < 0 ? Vector4.zero : bounds);
             if (_floor < 0)
             {
                 return;
@@ -55,8 +68,8 @@ namespace Stilargo.Gameplay.Fog
 
             // Both inputs show the new floor immediately. The next refresh can fade within that floor.
             Paint();
-            material.SetTexture(TextureId, _texture);
-            material.SetTexture(PreviousTextureId, _texture);
+            material.SetTexture(_textureId, _texture);
+            material.SetTexture(_previousTextureId, _texture);
         }
 
         public void Repaint(Material material)
@@ -68,8 +81,8 @@ namespace Stilargo.Gameplay.Fog
 
             (_texture, _previousTexture) = (_previousTexture, _texture);
             Paint();
-            material.SetTexture(TextureId, _texture);
-            material.SetTexture(PreviousTextureId, _previousTexture);
+            material.SetTexture(_textureId, _texture);
+            material.SetTexture(_previousTextureId, _previousTexture);
         }
 
         /// <summary>What the fog pass is given for a point in the house, to compare with what the soldiers see there.</summary>
@@ -78,10 +91,10 @@ namespace Stilargo.Gameplay.Fog
             InteriorSight sight = _fog.Sight;
             float u = (point.X - sight.Origin.X) / sight.Width;
             float v = (point.Z - sight.Origin.Z) / sight.Depth;
-            Texture bound = material.GetTexture(TextureId);
+            Texture bound = material.GetTexture(_textureId);
             return $"soldier floor {sight.FloorAt(point)}, viewed floor {_house.ViewedFloor}, painted floor {_floor}, "
                 + $"seen state {_fog.StateAt(point)}, painted colour {_texture.GetPixelBilinear(u, v)}, "
-                + $"newest texture bound {bound == _texture}, bounds {material.GetVector(BoundsId)}";
+                + $"newest texture bound {bound == _texture}, bounds {material.GetVector(_boundsId)}";
         }
 
         private void Paint()

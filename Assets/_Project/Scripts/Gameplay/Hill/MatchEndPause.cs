@@ -10,7 +10,7 @@ namespace Stilargo.Gameplay.Hill
         private const float PausedTimeScale = 0f;
         private const float NormalTimeScale = 1f;
 
-        private MatchReferee _referee;
+        private IMatchDecision _decision;
         private bool _isSubscribed;
 
         private void OnEnable()
@@ -29,14 +29,14 @@ namespace Stilargo.Gameplay.Hill
             Time.timeScale = NormalTimeScale;
         }
 
-        public void Construct(MatchReferee referee)
+        public void Construct(IMatchDecision decision)
         {
-            if (_referee != null)
+            if (_decision != null)
             {
                 throw new InvalidOperationException($"{nameof(MatchEndPause)} is already constructed.");
             }
 
-            _referee = referee ?? throw new ArgumentNullException(nameof(referee));
+            _decision = decision ?? throw new ArgumentNullException(nameof(decision));
             Subscribe();
         }
 
@@ -47,12 +47,12 @@ namespace Stilargo.Gameplay.Hill
 
         private void Subscribe()
         {
-            if (_referee == null || _isSubscribed)
+            if (_decision == null || _isSubscribed)
             {
                 return;
             }
 
-            _referee.Decided += Pause;
+            _decision.Decided += Pause;
             _isSubscribed = true;
         }
 
@@ -63,7 +63,7 @@ namespace Stilargo.Gameplay.Hill
                 return;
             }
 
-            _referee.Decided -= Pause;
+            _decision.Decided -= Pause;
             _isSubscribed = false;
         }
     }

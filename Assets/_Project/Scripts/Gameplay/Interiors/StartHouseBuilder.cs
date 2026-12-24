@@ -11,7 +11,7 @@ using UnityEngine;
 namespace Stilargo.Gameplay.Interiors
 {
     /// <summary>
-    /// Builds the start house from its layout. The underlying boxes keep their colliders for clicks and navigation.
+    /// Builds a walkable house from its layout. The underlying boxes keep their colliders for clicks and navigation.
     /// </summary>
     public sealed class StartHouseBuilder
     {
@@ -247,6 +247,7 @@ namespace Stilargo.Gameplay.Interiors
             GameObject window = _shell.FitWindow(_root, opening, (piece.Outward, floor));
             if (window != null)
             {
+                _parts.AddWindow(piece, window);
                 _parts.AddOuterWall(new CutawayWindow(window, floor, piece.Outward, opening.max.y));
             }
 

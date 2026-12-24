@@ -12,6 +12,7 @@ using Stilargo.Core.Hud;
 using Stilargo.Core.Interiors;
 using Stilargo.Core.Interiors.Doors;
 using Stilargo.Core.Interiors.Layout;
+using Stilargo.Core.Scenarios;
 using Stilargo.Core.Selection;
 using Stilargo.Tests.EditMode.Combat;
 using Stilargo.Tests.EditMode.Interiors;
@@ -174,6 +175,95 @@ namespace Stilargo.Tests.EditMode.Capture
 
             CollectionAssert.IsEmpty(found);
             StringAssert.Contains("Bottle", _menu.ButtonText(_drawer));
+        }
+
+        [Test]
+        public void FixedFindsLockTheKnifeAwayUntilTheBandagesAreFound()
+        {
+            HouseSearch house = HouseWithThreeRooms(out Dictionary<int, InteriorRoom> rooms);
+            var gear = new SurvivorGear(new GearSettings());
+            _combat.Carry(gear);
+            bool isStrong = false;
+            house.WithFixedFinds(new FixedFinds(2, 3)).WithForcingBy(unit => isStrong).Watch(
+                new Dictionary<ISelectable, UnitCombat> { { _unit, _combat } }, unit => _occupied, _wallet);
+            _menu = new RoomSearchMenu(_selection, house);
+
+            _occupied = rooms[3];
+            SearchContainer cupboard = _menu.Room.Containers.Single(item => item.IsCupboard);
+            Open(cupboard);
+            Assert.IsFalse(cupboard.IsOpen);
+            Assert.AreEqual("Locked", _menu.ButtonText(cupboard));
+            StringAssert.Contains("another room", _menu.DetailText(cupboard));
+
+            _occupied = rooms[2];
+            SearchContainer bandages = _menu.Room.Containers.Single(item => item.Supplies.Pocket == PackItem.Bandage);
+            Assert.IsTrue(bandages.IsInPlainSight);
+            Assert.AreEqual(FurnitureHeight.Low, bandages.LiesOn.Height);
+            Assert.AreEqual(new GridPosition(20, 14), bandages.LiesOn.Area.Min);
+            StringAssert.StartsWith("Take the bandages", _menu.ButtonText(bandages));
+            Open(bandages);
+            Assert.IsTrue(bandages.FoundKey);
+            Assert.IsTrue(bandages.IsEmpty);
+            Assert.AreEqual(1, gear.Bandages);
+
+            _occupied = rooms[3];
+            Open(cupboard);
+            Assert.IsTrue(gear.HasKnife);
+        }
+
+        [Test]
+        public void AHiddenNoteIsReadOnceAndTakesNoSpace()
+        {
+            HouseSearch house = HouseWithThreeRooms(out Dictionary<int, InteriorRoom> rooms, out WalkableInterior interior);
+            var gear = new SurvivorGear(new GearSettings());
+            _combat.Carry(gear);
+            house.WithHidden(interior, HiddenFind.OfNote(false, 0, 2, "Mind the door."))
+                .WithHidden(interior, HiddenFind.OfRounds(false, 0, 2, 3))
+                .Watch(new Dictionary<ISelectable, UnitCombat> { { _unit, _combat } }, unit => _occupied, _wallet);
+            _menu = new RoomSearchMenu(_selection, house);
+            var notes = new NoteReader(house);
+            _occupied = rooms[2];
+
+            Open(_menu.Room.Containers.First(item => !item.IsLocked));
+            Assert.AreEqual("Mind the door.", notes.Text);
+            Assert.AreEqual(3, gear.Reserve);
+            Assert.AreEqual(0, gear.Packed);
+            notes.PutAway();
+            Assert.IsFalse(notes.IsOpen);
+            Assert.Throws<InvalidOperationException>(() => house.WithHidden(interior, HiddenFind.OfNote(false, 0, 9, "Nowhere.")));
+        }
+
+        private HouseSearch HouseWithThreeRooms(out Dictionary<int, InteriorRoom> rooms)
+        {
+            return HouseWithThreeRooms(out rooms, out _);
+        }
+
+        // Three rooms side by side, the middle one with doors to both; its far drawer is the one at the top.
+        private HouseSearch HouseWithThreeRooms(out Dictionary<int, InteriorRoom> rooms, out WalkableInterior interior)
+        {
+            var kind = new RoomKind("Hall", "Hall");
+            var areas = new[] { 0, 16, 32 }.Select(x => new GridRect(new GridPosition(x, 0), 16, 16)).ToList();
+            var footprint = new GridRect(new GridPosition(0, 0), 48, 16);
+            List<LayoutRoom> laid = areas.Select(area => new LayoutRoom(area, kind)).ToList();
+            var ground = new FloorLayout(0, footprint, laid)
+                .WithWalls(new[]
+                {
+                    new WallPiece(new WallLine(new GridPosition(16, 2), 3, WallAxis.AlongY), WallPieceKind.Door),
+                    new WallPiece(new WallLine(new GridPosition(32, 2), 3, WallAxis.AlongY), WallPieceKind.Door)
+                })
+                .WithFurniture(new[]
+                {
+                    new FurniturePiece(new GridRect(new GridPosition(4, 14), 2, 1), FurnitureHeight.Low),
+                    new FurniturePiece(new GridRect(new GridPosition(18, 0), 2, 1), FurnitureHeight.Low),
+                    new FurniturePiece(new GridRect(new GridPosition(20, 14), 2, 1), FurnitureHeight.Low),
+                    new FurniturePiece(new GridRect(new GridPosition(26, 15), 2, 1), FurnitureHeight.Tall),
+                    new FurniturePiece(new GridRect(new GridPosition(40, 15), 2, 1), FurnitureHeight.Tall)
+                });
+            var door = new WallPiece(new WallLine(new GridPosition(0, 0), 2, WallAxis.AlongX), WallPieceKind.Door);
+            interior = new WalkableInterior(new InteriorLayout(new[] { ground }, door, laid[0]), InteriorTestKit.Settings().FloorNames);
+            rooms = interior.Building.Floors[0].Rooms.Select((room, index) => (room, index)).ToDictionary(pair => pair.index + 1, pair => pair.room);
+            return new HouseSearch(new CaptureSettings(), new FakeRandomSource(0.5f))
+                .Stock(interior, new StartHouseSettings().WithRifleChance(0f), Point);
         }
 
         [Test]

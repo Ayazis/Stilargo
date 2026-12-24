@@ -25,6 +25,39 @@ namespace Stilargo.Core.Capture
             return new SearchContainer(null, centre, _settings) { Approach = centre, IsWoodPile = true };
         }
 
+        /// <summary>A place in plain sight on top of a piece of furniture.</summary>
+        public SearchContainer OnTopOf(SearchContainer furniture)
+        {
+            return new SearchContainer(null, furniture.Centre, _settings, furniture.Piece) { Approach = furniture.Approach, IsInPlainSight = true };
+        }
+
+        /// <summary>
+        /// The furniture furthest from the room's doors. Low furniture goes first: a cupboard creaks loud enough to wake
+        /// a guard anywhere in the room.
+        /// </summary>
+        public static SearchContainer FurthestFromDoors(FloorLayout floor, int index, IReadOnlyList<SearchContainer> containers)
+        {
+            GridRect room = floor.Rooms[index].Area;
+            List<Vector2> doors = floor.Walls
+                .Where(wall => wall.Kind == WallPieceKind.Door && wall.Line.Borders(room))
+                .Select(wall => (Corner(wall.Line.Start) + Corner(wall.Line.End)) / 2f)
+                .ToList();
+            return containers
+                .OrderBy(item => item.IsCupboard)
+                .ThenByDescending(item => item.Piece == null || doors.Count == 0 ? 0f : doors.Min(door => Vector2.Distance(door, Middle(item.Piece.Area))))
+                .First();
+        }
+
+        private static Vector2 Corner(GridPosition corner)
+        {
+            return new Vector2(corner.X, corner.Y);
+        }
+
+        private static Vector2 Middle(GridRect area)
+        {
+            return Corner(area.Min) + (new Vector2(area.Width, area.Height) / 2f);
+        }
+
         public IReadOnlyList<SearchContainer> InRoom(FloorLayout floor, int index)
         {
             LayoutRoom room = floor.Rooms[index];

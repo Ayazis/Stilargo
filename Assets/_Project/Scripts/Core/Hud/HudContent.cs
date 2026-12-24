@@ -60,6 +60,26 @@ namespace Stilargo.Core.Hud
         /// <summary>While it is active only what matters inside the first house is shown.</summary>
         public FirstHousePhase FirstHouse { get; private set; } = FirstHousePhase.Over();
 
+        /// <summary>The scenario's goal at the top of the screen; null in a normal match.</summary>
+        public IGoalLine GoalLine { get; private set; }
+
+        /// <summary>The talk with the scenario's scavenger; null in a normal match.</summary>
+        public ScavengerTalk ScavengerTalk { get; private set; }
+
+        public HudContent WithScavengerTalk(ScavengerTalk talk)
+        {
+            HudContent copy = (HudContent)MemberwiseClone();
+            copy.ScavengerTalk = talk ?? throw new ArgumentNullException(nameof(talk));
+            return copy;
+        }
+
+        public HudContent WithGoalLine(IGoalLine goalLine)
+        {
+            HudContent copy = (HudContent)MemberwiseClone();
+            copy.GoalLine = goalLine ?? throw new ArgumentNullException(nameof(goalLine));
+            return copy;
+        }
+
         public HudContent WithFirstHouse(FirstHousePhase phase)
         {
             HudContent copy = (HudContent)MemberwiseClone();
@@ -85,6 +105,16 @@ namespace Stilargo.Core.Hud
         {
             HudContent copy = (HudContent)MemberwiseClone();
             copy.KnifeFoundNotice = notice ?? throw new ArgumentNullException(nameof(notice));
+            return copy;
+        }
+
+        /// <summary>The notes found in the houses; null without the opening.</summary>
+        public NoteReader Notes { get; private set; }
+
+        public HudContent WithNotes(NoteReader notes)
+        {
+            HudContent copy = (HudContent)MemberwiseClone();
+            copy.Notes = notes ?? throw new ArgumentNullException(nameof(notes));
             return copy;
         }
 

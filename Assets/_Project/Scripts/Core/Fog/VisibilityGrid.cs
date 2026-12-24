@@ -15,6 +15,7 @@ namespace Stilargo.Core.Fog
         // Parallel lists: the memo at index i remembers what the source at index i can see.
         private readonly List<IVisionSource> _sources = new List<IVisionSource>();
         private readonly List<SightMemo> _memos = new List<SightMemo>();
+        private readonly List<InteriorFog> _interiors = new List<InteriorFog>();
         private SightLines _sightLines;
 
         public VisibilityGrid(int width, int height, float cellSize)
@@ -42,11 +43,16 @@ namespace Stilargo.Core.Fog
 
         public event Action Refreshed;
 
-        public InteriorFog Interior { get; private set; }
+        /// <summary>The fog inside each house that can be walked into, the start house first.</summary>
+        public IReadOnlyList<InteriorFog> Interiors => _interiors;
 
+        /// <summary>The fog inside the start house; null without one.</summary>
+        public InteriorFog Interior => _interiors.Count > 0 ? _interiors[0] : null;
+
+        /// <summary>Adds a house that can be walked into; call once per house, the start house first.</summary>
         public void UseInterior(InteriorSight sight)
         {
-            Interior = new InteriorFog(sight);
+            _interiors.Add(new InteriorFog(sight));
         }
 
         public int Width { get; }
@@ -128,7 +134,11 @@ namespace Stilargo.Core.Fog
             }
 
             DemoteVisibleCells();
-            Interior?.BeginRefresh();
+            foreach (InteriorFog interior in _interiors)
+            {
+                interior.BeginRefresh();
+            }
+
             for (int i = 0; i < _sources.Count; i++)
             {
                 RevealAround(_sources[i], _memos[i]);
@@ -166,9 +176,10 @@ namespace Stilargo.Core.Fog
         /// <summary>Positions outside the grid count as not visible, so off-map objects stay hidden.</summary>
         public bool IsVisible(WorldPoint position)
         {
-            if (IsFogEnabled && Interior != null && Interior.Sight.Contains(position))
+            InteriorFog house = IsFogEnabled ? HouseAt(position) : null;
+            if (house != null)
             {
-                return Interior.StateAt(position) == VisibilityState.Visible;
+                return house.StateAt(position) == VisibilityState.Visible;
             }
 
             int x = ToCell(position.X);
@@ -187,7 +198,39 @@ namespace Stilargo.Core.Fog
         /// </summary>
         public bool HasLineOfSight(WorldPoint from, WorldPoint to, float eyeHeightMetres)
         {
-            return (Interior == null || Interior.Sight.IsClear(from, to)) && IsClearOutdoors(from, to, eyeHeightMetres);
+            return IsClearOfHouses(from, to) && IsClearOutdoors(from, to, eyeHeightMetres);
+        }
+
+        /// <summary>Whether no wall, shut door or tall furniture of a walkable house stands between the two points.</summary>
+        public bool IsClearOfHouses(WorldPoint from, WorldPoint to)
+        {
+            return IsClearOfHousesBut(null, from, to);
+        }
+
+        private bool IsClearOfHousesBut(InteriorFog skipped, WorldPoint from, WorldPoint to)
+        {
+            foreach (InteriorFog interior in _interiors)
+            {
+                if (interior != skipped && !interior.Sight.IsClear(from, to))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private InteriorFog HouseAt(WorldPoint point)
+        {
+            foreach (InteriorFog interior in _interiors)
+            {
+                if (interior.Sight.Contains(point))
+                {
+                    return interior;
+                }
+            }
+
+            return null;
         }
 
         /// <summary>Whether an obstacle at least this tall stands at a point outdoors.</summary>
@@ -247,10 +290,10 @@ namespace Stilargo.Core.Fog
                 memo.LookFrom(origin, _sightLines.EyeLevelOf(source.EyeHeightMetres), reach);
             }
 
-            // From inside the house only its own walls count; the city's obstacles don't.
-            bool isIndoors = Interior != null && Interior.Sight.Contains(center);
-            Interior?.Reveal(center, radius, point => source.Covers(point)
-                && (isIndoors || CanSee(memo, new FogCell(ToCell(point.X), ToCell(point.Z)))));
+            foreach (InteriorFog interior in _interiors)
+            {
+                RevealIn(interior, source, (center, radius), memo);
+            }
 
             for (int y = minY; y <= maxY; y++)
             {
@@ -267,7 +310,7 @@ namespace Stilargo.Core.Fog
                         && (dx * dx) + dzSquared <= radiusSquared
                         && source.Covers(target)
                         && CanSee(memo, new FogCell(x, y))
-                        && CanSeePastHouse(center, target))
+                        && CanSeePastHouses(center, target))
                     {
                         _states[index] = VisibilityState.Visible;
                     }
@@ -275,21 +318,28 @@ namespace Stilargo.Core.Fog
             }
         }
 
-        // Only the city facade uses the coarse cells inside the footprint. In cutaway view the fine map takes over.
-        private bool CanSeePastHouse(WorldPoint source, WorldPoint target)
+        // From inside a house only its own walls count; the city's obstacles don't.
+        private void RevealIn(InteriorFog interior, IVisionSource source, (WorldPoint Center, float Radius) eye, SightMemo memo)
         {
-            if (Interior == null)
+            bool isInside = interior.Sight.Contains(eye.Center);
+            interior.Reveal(eye.Center, eye.Radius, point => source.Covers(point)
+                && (isInside || (CanSee(memo, new FogCell(ToCell(point.X), ToCell(point.Z))) && IsClearOfHousesBut(interior, eye.Center, point))));
+        }
+
+        // Only the city facade uses the coarse cells inside a footprint. In cutaway view the fine map takes over.
+        private bool CanSeePastHouses(WorldPoint source, WorldPoint target)
+        {
+            foreach (InteriorFog interior in _interiors)
             {
-                return true;
+                InteriorSight sight = interior.Sight;
+                bool isClear = sight.Contains(target) ? !sight.Contains(source) : sight.IsClear(source, target);
+                if (!isClear)
+                {
+                    return false;
+                }
             }
 
-            InteriorSight sight = Interior.Sight;
-            if (sight.Contains(target))
-            {
-                return !sight.Contains(source);
-            }
-
-            return sight.IsClear(source, target);
+            return true;
         }
 
         // The farthest the scanned area reaches from the source's cell along either axis.

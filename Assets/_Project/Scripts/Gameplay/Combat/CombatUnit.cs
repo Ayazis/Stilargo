@@ -40,6 +40,7 @@ namespace Stilargo.Gameplay.Combat
         private float _appliedSpeedMultiplier = NoEffect;
         private float _bleedMultiplier = NoEffect;
         private float _jogSpeedMultiplier = NoEffect;
+        private float _lightVisibility = NoEffect;
 
         /// <summary>Raised once, when the unit bled out; it is destroyed right after.</summary>
         public event Action Died;
@@ -68,12 +69,12 @@ namespace Stilargo.Gameplay.Combat
         /// <summary>False while the agent is off: garrisoned, downed or not yet constructed.</summary>
         public bool CanWalk => _agent != null && _agent.enabled;
 
-        /// <summary>True while its own legs can be moving it: not down, garrisoned or riding the ferry.</summary>
+        /// <summary>True while its own legs can be moving it: not down, garrisoned, riding the ferry or climbing through a window.</summary>
         public bool IsOnFoot => IsAlive && CanWalk && !_agent.isOnOffMeshLink;
 
         public System.Numerics.Vector3 Position => transform.position.ToNumerics();
 
-        public float VisibilityMultiplier => IsConstructed ? _combat.Movement.VisibilityMultiplier : NoEffect;
+        public float VisibilityMultiplier => IsConstructed ? _combat.Movement.VisibilityMultiplier * _lightVisibility : NoEffect;
 
         public float NoiseRadiusMetres => IsAlive && CanWalk && _agent.isOnNavMesh
             ? _combat.Movement.Footsteps(_agent.velocity.magnitude, _agent.speed / _appliedSpeedMultiplier)
@@ -88,10 +89,25 @@ namespace Stilargo.Gameplay.Combat
 
         public bool IsDown => IsConstructed && _vitals.IsDown;
 
+        /// <summary>While true a downed unit neither bleeds out nor wakes up.</summary>
+        public bool HoldsCondition { get; set; }
+
+        /// <summary>False for a casualty who has to stay where they lie.</summary>
+        public bool CanBeCarried { get; private set; } = true;
+
+        /// <summary>Lays the unit down, unable to stand until <see cref="Rescue"/>, and too weak to be carried.</summary>
+        public void LieIll()
+        {
+            CanBeCarried = false;
+            _vitals.KnockOut(float.MaxValue);
+        }
+
         /// <summary>True while a teammate carries this downed unit.</summary>
         public bool IsCarried { get; private set; }
 
         private bool IsConstructed => _combat != null;
+
+        private bool IsJogging => _orders != null && _orders.IsJogging;
 
         private bool AreOrdersBusy => _orders != null && !_orders.IsIdle;
 
@@ -167,6 +183,15 @@ namespace Stilargo.Gameplay.Combat
             _jogSpeedMultiplier = multiplier;
         }
 
+        /// <summary>Whether a light the unit carries gives it away right now.</summary>
+        public bool IsShining => _lightVisibility > NoEffect;
+
+        /// <summary>How much more visible the light it carries makes the unit; 1 without one.</summary>
+        public void SetLightVisibility(float multiplier)
+        {
+            _lightVisibility = multiplier;
+        }
+
         /// <summary>How fast this downed unit bleeds; lowered while a teammate gives first aid.</summary>
         public void SetBleedMultiplier(float multiplier)
         {
@@ -222,7 +247,11 @@ namespace Stilargo.Gameplay.Combat
 
             if (_vitals.IsDown)
             {
-                _vitals.Tick(Time.deltaTime, _bleedMultiplier);
+                if (!HoldsCondition)
+                {
+                    _vitals.Tick(Time.deltaTime, _bleedMultiplier);
+                }
+
                 return;
             }
 
@@ -244,7 +273,7 @@ namespace Stilargo.Gameplay.Combat
         private void ApplyModifiers()
         {
             float hitChance = NoEffect;
-            float speed = _combat.Movement.SpeedMultiplier(_orders != null && _orders.IsJogging ? _jogSpeedMultiplier : NoEffect);
+            float speed = _combat.Movement.SpeedMultiplier(IsJogging ? _jogSpeedMultiplier : NoEffect);
             foreach (IImpairment impairment in _impairments)
             {
                 hitChance *= impairment.HitChanceMultiplier;
@@ -294,7 +323,7 @@ namespace Stilargo.Gameplay.Combat
                 return;
             }
 
-            // ResetPath would instantly finish a crossing. Let the boat own movement until disembarkation.
+            // ResetPath would instantly finish a crossing. Let the boat or window own movement until it is over.
             if (_agent.isOnOffMeshLink)
             {
                 return;
@@ -346,9 +375,9 @@ namespace Stilargo.Gameplay.Combat
         private void OnDowned()
         {
             _combat.Interrupt();
-            if (_agent.enabled && _agent.isOnOffMeshLink)
+            if (_agent.enabled && _agent.isOnOffMeshLink && _agent.currentOffMeshLinkData.owner is IOffMeshCrossing crossing)
             {
-                City.CanalFerry.PutAshore(_agent);
+                crossing.PutDown(_agent);
             }
 
             // Listeners (garrison, lists) act while the agent is still on, so a garrisoned unit can step out first.
@@ -366,6 +395,7 @@ namespace Stilargo.Gameplay.Combat
         private void OnRescued()
         {
             IsCarried = false;
+            CanBeCarried = true;
             EnsureAgentOnNavMesh();
             _anchor = Position;
             Rescued?.Invoke();

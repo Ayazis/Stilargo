@@ -64,6 +64,13 @@ namespace Stilargo.Core.Interiors.Layout
             return crossesColumn && from.Y >= Start.Y && from.Y < Start.Y + Length;
         }
 
+        /// <summary>True when the first cell on either side of the line belongs to <paramref name="room"/>.</summary>
+        public bool Borders(GridRect room)
+        {
+            var before = Axis == WallAxis.AlongX ? new GridPosition(Start.X, Start.Y - 1) : new GridPosition(Start.X - 1, Start.Y);
+            return room.Contains(Start) || room.Contains(before);
+        }
+
         /// <summary>
         /// The offset along this line where <paramref name="corner"/> lies strictly between its ends, or -1 when it
         /// does not lie on the line's inside.

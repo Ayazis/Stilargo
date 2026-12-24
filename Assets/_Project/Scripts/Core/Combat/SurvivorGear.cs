@@ -25,6 +25,12 @@ namespace Stilargo.Core.Combat
         public bool HasRifle { get; private set; }
         public bool HasPistol { get; private set; }
         public bool HasKnife { get; private set; }
+
+        /// <summary>A flashlight lights the way by itself; it takes no slot and no space in the pack.</summary>
+        public bool HasFlashlight { get; private set; }
+
+        /// <summary>Whether the flashlight is switched on; it only shines indoors.</summary>
+        public bool IsLightOn { get; private set; }
         public bool HasFirearm => HasRifle || HasPistol;
         public int Bandages { get; private set; }
         public int Bottles { get; private set; }
@@ -71,6 +77,17 @@ namespace Stilargo.Core.Combat
         public void TakeKnife()
         {
             HasKnife = true;
+        }
+
+        public void TakeFlashlight()
+        {
+            HasFlashlight = true;
+            IsLightOn = true;
+        }
+
+        public void SwitchLight(bool isOn)
+        {
+            IsLightOn = isOn && HasFlashlight;
         }
 
         public void Equip(Equipment weapon)
@@ -184,6 +201,21 @@ namespace Stilargo.Core.Combat
             return true;
         }
 
+        /// <summary>Hands over this many things from the pack: bottles first, then planks, bandages last.</summary>
+        public void GiveAway(int count)
+        {
+            if (count < 0 || count > Packed)
+            {
+                throw new ArgumentOutOfRangeException(nameof(count), count, $"The pack holds {Packed} things.");
+            }
+
+            int bottles = Math.Min(Bottles, count);
+            int planks = Math.Min(Planks, count - bottles);
+            Bottles -= bottles;
+            Planks -= planks;
+            Bandages -= count - bottles - planks;
+        }
+
         /// <summary>Uses <paramref name="count"/> planks at once, or none when there are too few.</summary>
         public bool TryUsePlanks(int count)
         {
@@ -203,13 +235,13 @@ namespace Stilargo.Core.Combat
 
         public bool TryBandage(SoldierVitals vitals)
         {
-            if (Bandages == 0 || !vitals.IsAlive || vitals.Current >= vitals.Max)
+            if (Bandages == 0 || !vitals.NeedsTreatment)
             {
                 return false;
             }
 
             Bandages--;
-            vitals.HealInShelter(Settings.BandageHeal);
+            vitals.Treat(Settings.BandageHeal);
             Bandaged?.Invoke();
             return true;
         }
