@@ -203,7 +203,7 @@ export function finish(renderer,camera) {
         uniforms.pixel.value.set(1/x,1/y);
     }
     const previous = new T.Matrix4();
-    function render({scene,sun,water,controls,inside,fog}) {
+    function render({scene,sun,water,controls,inside,fog,waves}) {
         camera.updateMatrixWorld();
         uniforms.focus.value = camera.position.distanceTo(controls.target);
         const refresh = water.forceUpdate || !previous.equals(camera.matrixWorld);
@@ -233,6 +233,15 @@ export function finish(renderer,camera) {
         renderer.render(glowPass,screenCamera);
         renderer.setRenderTarget(null);
         renderer.render(finalPass,screenCamera);
+        if (waves) overlay(waves);
+    }
+    // Drawn after the fog of war, so noises from unexplored rooms still show.
+    function overlay(waves) {
+        waves.uniforms.depth.value = frame.depthTexture;
+        waves.uniforms.pixel.value.copy(uniforms.pixel.value);
+        renderer.autoClear = false;
+        renderer.render(waves.scene,camera);
+        renderer.autoClear = true;
     }
     return {resize,render};
 }

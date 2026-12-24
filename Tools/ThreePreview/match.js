@@ -2,8 +2,14 @@ import {plan,distance,landings,roomAt,roomsByDoor,homeZ} from './plan.js';
 import {navigation} from './navigation.js';
 import {inView,peekAcross,peekSource,steerPeek} from './visibility.js';
 
-const gear = {supplies:'Bandage + bottle',rifle:'Rifle + 24 rounds',ammo:'16 rounds',medical:'2 bandages',deed:'House deed'};
-const speeds = ['Walk','Jog','Crouch'];
+const gear = {kit:'Field knife, bandage + bottle',supplies:'Bandage + bottle',rifle:'Rifle + 24 rounds',ammo:'16 rounds',medical:'2 bandages',deed:'House deed'};
+const speeds = ['Walk','Run','Crouch'];
+const [walking,running,crouching] = [0,1,2];
+// Unity's ContactTiming: the length of the stab and how far into it the blade lands.
+const takedownSeconds = 2.15;
+const takedownContact = .26;
+const takedownArrivalSlackMetres = .35;
+const repathSeconds = .3;
 export const facing = (a,b) => Math.atan2(b.x-a.x,b.z-a.z);
 const position = ({x,z,floor}) => ({x,z,floor});
 const actor = (x,z,floor,hp) => ({
@@ -65,9 +71,12 @@ export function match(rules) {
     function sound(cue,from) {
         game.events.push({kind:'sound',cue,from:position(from)});
     }
+    function ripple(from,radius) {
+        game.events.push({kind:'noise',from:position(from),radius});
+    }
     function noise(unit,radius) {
         if (!radius) return;
-        game.events.push({kind:'noise',from:position(unit),radius});
+        ripple(unit,radius);
         for (const e of game.enemies) {
             if (e.hp<=0 || !near(e,unit,radius)) continue;
             if (!nav.clearWay(e,unit) && distance(e,unit)>radius*m.obstructedNoiseFraction) continue;
@@ -82,8 +91,10 @@ export function match(rules) {
             if (game.peek.active) unit.mode = game.peek.previousMode;
             game.peek = null;
         }
+        if (unit.action?.kind==='Takedown') unit.action.target.held = 0;
         unit.path = [];
         unit.action = null;
+        unit.stalking = null;
     }
     function stopPeek() {
         if (game.peek) stop(game.peek.unit);
@@ -118,14 +129,38 @@ export function match(rules) {
         return sources.some(source=>inView(source,point,nav.visible));
     }
     function action(unit,kind,target,seconds) {
-        unit.action = {kind,target,seconds,left:seconds};
+        unit.action = {kind,target,seconds,left:seconds,walking:true};
     }
+    function announce(door) {
+        noise(door,Doors.doorNoiseMetres);
+        sound(door.open?'DoorOpen':'DoorClose',door);
+    }
+    // The door being peeked through, when the order is for something in the room behind it.
+    function doorInTheWay(target) {
+        const peek = game.peek;
+        if (!peek?.active || target.kind==='door' || target.floor!==peek.door.floor) return null;
+        return roomAt(target)===roomAt(peek.eye) ? peek.door : null;
+    }
+    // A click into the peeked room throws the door open and rushes in.
     function order(target) {
+        if (game.end || game.paused || selected().hp<=0) return false;
+        const door = doorInTheWay(target);
+        if (!door) return carryOut(target);
+        door.open = true;
+        if (!carryOut(target)) {
+            door.open = false;
+            return false;
+        }
+        announce(door);
+        const hostile = target.kind==='mutant' || target.kind==='rival';
+        if (!hostile) selected().mode = running;
+        return true;
+    }
+    function carryOut(target) {
         const u = selected();
-        if (game.end || game.paused || u.hp<=0) return false;
         if (target.floor!==u.floor) return say('Use the stairs to switch floors.');
         if (target.kind==='door' && target.outer && target.open) {
-            return order({x:target.x,z:target.z+(roomAt(u)>=0?1.5:-1.5),floor:target.floor});
+            return carryOut({x:target.x,z:target.z+(roomAt(u)>=0?1.5:-1.5),floor:target.floor});
         }
         if (target.kind==='site' && !game.secured) return say('Secure the house first.');
         if (target.kind==='chest' && target.searched) return say('Already searched.');
@@ -138,11 +173,11 @@ export function match(rules) {
                 u.auto = true;
                 return true;
             }
+            return stalk(u,target);
         }
         const actions = {
-            door:['Door',Doors.swingSeconds,1.15],chest:['Search',StartHouse.openSeconds+StartHouse.lootShowSeconds,1.25],
-            stairs:['Stairs',2.2,.26],site:['Claim',rules.Capture.searchSecondsPerRoom,1.12],
-            mutant:['Takedown',.65,1.45],rival:['Takedown',.65,1.45]
+            door:['Door',0,1.15],chest:['Search',openingSeconds(target),1.25],
+            stairs:['Stairs',2.2,.26],site:['Claim',rules.Capture.searchSecondsPerRoom,1.12]
         };
         const spec = actions[target.kind];
         const path = nav.route(u,target,spec?.[2]??.69);
@@ -154,6 +189,65 @@ export function match(rules) {
         game.events.push({kind:'order',from:target});
         return true;
     }
+    const openingDelay = chest => StartHouse.handReachSeconds+(chest.tall?StartHouse.unlockSeconds:0);
+    function openingSeconds(target) {
+        return target.kind==='chest' ? openingDelay(target)+StartHouse.openSeconds : 0;
+    }
+    // How far the drawer or doors of a chest have moved: 0 shut, 1 open.
+    function openness(chest) {
+        if (chest.searched) return 1;
+        const action = game.units.map(u=>u.action).find(a=>a?.kind==='Search' && a.target===chest && !a.walking);
+        if (!action) return 0;
+        const elapsed = action.seconds-action.left-openingDelay(chest);
+        return Math.max(0,Math.min(1,elapsed/StartHouse.openSeconds));
+    }
+    function stalk(u,target) {
+        if (!u.knife) return say('You need a knife for a silent takedown. Search the bedroom drawer.');
+        if (target.suspicion>=1) return say('It has noticed you. No silent takedown now.');
+        stop(u);
+        u.focus = null;
+        u.mode = crouching;
+        u.stalking = target;
+        u.repath = 0;
+        u.stalled = 0;
+        return true;
+    }
+    // Sneak to a point behind the victim and strike as soon as there is an opening.
+    function pursue(u,dt) {
+        const victim = u.stalking;
+        if (victim.hp<=0) return stop(u);
+        if (victim.suspicion>=1) {
+            stop(u);
+            return say('Opening lost. It became alert.');
+        }
+        const ahead = {x:Math.sin(victim.yaw),z:Math.cos(victim.yaw)};
+        const behind = (u.x-victim.x)*ahead.x+(u.z-victim.z)*ahead.z<0;
+        if (behind && near(u,victim,c.takedownStandOffMetres+takedownArrivalSlackMetres) && nav.clearWay(u,victim)) {
+            stop(u);
+            u.yaw = facing(u,victim);
+            victim.held = takedownSeconds;
+            victim.path = [];
+            return action(u,'Takedown',victim,takedownSeconds);
+        }
+        u.repath -= dt;
+        if (u.repath>0) return;
+        u.repath = repathSeconds;
+        const spot = {x:victim.x-ahead.x*c.takedownStandOffMetres,z:victim.z-ahead.z*c.takedownStandOffMetres,floor:victim.floor};
+        u.path = nav.route(u,spot) ?? nav.route(u,{...position(victim),kind:victim.kind},1.2) ?? [];
+        u.stalled = u.path.length?0:u.stalled+repathSeconds;
+        if (u.stalled>c.takedownGiveUpSeconds) {
+            stop(u);
+            say('No way behind it.');
+        }
+    }
+    function strike(a) {
+        const elapsed = a.seconds-a.left;
+        const victim = a.target;
+        if (victim.hp<=0 || elapsed<a.seconds*takedownContact) return;
+        victim.takenDown = true;
+        sound('KnifeStrike',victim);
+        hurt(victim,victim.hp);
+    }
     function reload(u) {
         if (u.reloading>0) return false;
         if (!u.armed || !u.reserve || u.ammo===c.rifleMagazine) return say('No reload available.');
@@ -162,13 +256,20 @@ export function match(rules) {
         sound('RifleReload',u);
         return true;
     }
+    function jog() {
+        const u = selected();
+        if (game.paused || game.end || u.stalking) return;
+        stopPeek();
+        u.mode = running;
+    }
     function command(key,point) {
         const u = selected();
         if (game.paused || game.end) return;
         if (key==='stop') {stop(u);u.focus=null;}
-        if (key==='pace') {
+        if (key==='pace' || key==='run' || key==='crouch') {
             if (game.peek?.unit===u) stopPeek();
-            u.mode = (u.mode+1)%speeds.length;
+            const toggled = key==='run'?running:crouching;
+            u.mode = key==='pace' ? (u.mode+1)%speeds.length : u.mode===toggled?walking:toggled;
         }
         if (key==='fire') u.auto = !u.auto;
         if (key==='reload') reload(u);
@@ -201,7 +302,7 @@ export function match(rules) {
     }
     function hurt(target,damage) {
         target.hp = Math.max(0,target.hp-damage);
-        if (target.kind==='mutant') sound(target.hp?'MutantHurt':'MutantDeath',target);
+        if (target.kind==='mutant' && !target.takenDown) sound(target.hp?'MutantHurt':'MutantDeath',target);
         target.hit = .25;
         if (target.hp) return;
         stop(target);
@@ -241,8 +342,7 @@ export function match(rules) {
                     if (person.path.some(p=>near(p,t,.42))) stop(person);
                 }
             }
-            noise(t,Doors.doorNoiseMetres);
-            sound(t.open?'DoorOpen':'DoorClose',t);
+            announce(t);
         }
         if (kind==='Search' && !t.searched) {
             t.searched = true;
@@ -250,15 +350,14 @@ export function match(rules) {
             if (t.loot==='deed') game.deed = true;
             if (t.loot==='ammo') u.reserve = Math.min(c.reserveLimit,u.reserve+16);
             if (t.loot==='medical') game.meds += 2;
-            if (t.loot==='supplies') {game.meds++;game.bottles++;}
+            if (t.loot==='supplies' || t.loot==='kit') {game.meds++;game.bottles++;}
+            if (t.loot==='kit') {
+                u.knife = true;
+                game.events.push({kind:'knife'});
+            }
             noise(u,t.tall?StartHouse.cupboardNoiseMetres:StartHouse.drawerNoiseMetres);
             sound(t.tall?'CupboardCreak':'DrawerSlide',u);
             say('Found '+gear[t.loot]);
-        }
-        if (kind==='Takedown' && t.hp>0) {
-            if (!canSee(u,t,c.knockOutReachMetres) || t.suspicion>=1) return say('Takedown failed. Get behind an unaware enemy.');
-            sound('PunchStrike',t);
-            hurt(t,t.hp);
         }
         if (kind==='Claim' && !t.held) {
             if (nearbyThreat(u)) return say('Clear nearby threats before claiming.');
@@ -273,6 +372,7 @@ export function match(rules) {
         shooter.attack = stats.weaponCooldownSeconds;
         game.events.push({kind:'shot',from:position(shooter),to:position(target)});
         sound(shooter.kind==='rival'?'EnemyRifleShot':'RifleShot',shooter);
+        if (shooter.kind==='rival') ripple(shooter,m.gunshotRadiusMetres);
         hurt(target,stats.weaponDamage);
     }
     function soldier(u,dt) {
@@ -285,6 +385,7 @@ export function match(rules) {
             }
         }
         if (atBase(u) && !nearbyThreat(u)) u.hp = Math.min(u.max,u.hp+rules.Healing.houseHealFractionPerSecond*u.max*dt);
+        if (u.stalking) pursue(u,dt);
         if (u.path.length) {
             const pace = [c.playerMoveSpeedMetresPerSecond,c.playerJogSpeedMetresPerSecond,c.playerMoveSpeedMetresPerSecond*c.crouchSpeedMultiplier];
             const before = position(u);
@@ -298,7 +399,9 @@ export function match(rules) {
         } else if (u.action) {
             const a = u.action;
             if (a.target!==u) u.yaw = facing(u,a.target);
+            a.walking = false;
             a.left -= dt;
+            if (a.kind==='Takedown') strike(a);
             if (a.left<=0) finishAction(u);
             return;
         }
@@ -322,6 +425,10 @@ export function match(rules) {
     }
     function enemy(e,dt) {
         const rival = e.kind==='rival';
+        if (e.held>0) {
+            e.held -= dt;
+            return;
+        }
         const candidates = living().filter(u=>canSee(e,u,(rival?c.enemy.sightRangeMetres:m.sightRangeMetres)*(u.mode===2?c.crouchVisibilityMultiplier:1)));
         const target = candidates.filter(u=>rival || e.suspicion>=1 || distance(e,u)<m.closeAwarenessMetres ||
             Math.cos(facing(e,u)-e.yaw)>Math.cos(m.viewAngleDegrees*Math.PI/360)).sort((a,b)=>distance(a,e)-distance(b,e))[0];
@@ -330,7 +437,10 @@ export function match(rules) {
         if (target) {
             const wasAlert = e.suspicion>=1;
             e.suspicion = Math.min(1,e.suspicion+dt*(target.mode===2?.5:1)/m.detectionSeconds);
-            if (!rival && !wasAlert && e.suspicion>=1) sound('MutantAlert',e);
+            if (!rival && !wasAlert && e.suspicion>=1) {
+                sound('MutantAlert',e);
+                ripple(e,c.jogNoiseMetres);
+            }
             e.yaw = facing(e,target);
             e.last = {x:target.x,z:target.z,floor:target.floor};
             e.alert = m.loseTrackSeconds;
@@ -358,7 +468,17 @@ export function match(rules) {
                 }
             }
         }
+        const before = position(e);
         travel(e,rival?1.4:m.moveSpeedMetresPerSecond,dt);
+        footfall(e,distance(before,e));
+    }
+    // Heard, not seen: these only draw and play, so mutants are not drawn to each other's steps.
+    function footfall(e,metres) {
+        e.stride = (e.stride??0)+metres;
+        if (e.stride<(rules.Audio?.soundscape.mutantStrideMetres??.9)) return;
+        e.stride = 0;
+        ripple(e,c.walkNoiseMetres);
+        sound('MutantFootstep',e);
     }
     function reveal() {
         for (const u of living()) {
@@ -416,5 +536,5 @@ export function match(rules) {
     }
     reveal();
     return Object.assign(game,{tick,order,command,selectedUnit:selected,goal,say,togglePeek,stopPeek,lookPeek,
-        visionSources,sees,pace:()=>speeds[selected().mode]});
+        visionSources,sees,jog,openness,pace:()=>speeds[selected().mode]});
 }

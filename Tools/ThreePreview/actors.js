@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {image} from './materials.js';
-import {elevation,landings,stair} from './plan.js';
+import {distance,elevation,landings,stair} from './plan.js';
+import {knifeMesh} from './knife.js';
 
 async function asset(pack,data) {
     const geometry = new T.BufferGeometry();
@@ -16,6 +17,27 @@ async function asset(pack,data) {
     }));
     for (const clip of Object.values(pack.clips)) clip.frames = new Float32Array(data,...clip.data);
     return {...pack,materials,geometry};
+}
+
+const blendSeconds = .18;
+const paces = [['walk','unarmedWalk'],['run','unarmedRun'],['crouchWalk','crouchWalk']];
+
+function mutantMotion(unit) {
+    if (unit.hp<=0) return unit.takenDown?'takedown':'fall';
+    if (unit.attack>0) return 'attack';
+    return unit.path.length?'move':'idle';
+}
+
+function soldierMotion(unit) {
+    const gear = unit.armed?0:1;
+    if (unit.action?.kind==='Stairs' && !unit.path.length) return paces[0][gear];
+    if (unit.path.length) return paces[unit.mode??0][gear];
+    if (unit.action?.kind==='Takedown') return 'strike';
+    if (unit.action?.kind==='Search') return unit.action.target.tall?(unit.armed?'idle':'unarmedIdle'):'crouch';
+    if (unit.attack>0) return unit.armed?'aim':'strike';
+    if (unit.reloading>0) return 'reload';
+    if (unit.mode===2) return 'crouch';
+    return unit.armed?'idle':'unarmedIdle';
 }
 
 function person(pack,rifle,rival) {
@@ -43,39 +65,63 @@ function person(pack,rifle,rival) {
     shadow.rotation.x = -Math.PI/2;
     shadow.position.y = .047;
     group.add(body,grip,shadow);
+    const hand = new T.Group();
+    hand.scale.setScalar(.01);
+    const socket = new T.Group();
+    socket.matrixAutoUpdate = false;
+    hand.add(socket);
+    group.add(hand);
+    const placement = new T.Matrix4();
+    if (pack.hand) {
+        socket.add(knifeMesh());
+        placement.makeScale(100,100,100).setPosition(...pack.hand.palm);
+    }
     const right = new T.Vector3(),left = new T.Vector3();
-    let elapsed = 0,previous;
-    function animate(unit,dt) {
-        const walking = unit.path.length>0;
-        const mutant = unit.kind==='mutant';
-        let motion = walking?'move':'idle';
-        if (unit.mode===2 && !walking) motion = 'crouch';
-        if (unit.reloading>0 && !walking) motion = 'reload';
-        if (unit.action?.kind==='Stairs') motion = 'move';
-        if (unit.attack>0) motion = mutant?'attack':unit.armed?'aim':'strike';
-        if (unit.hp<=0 && mutant) motion = 'fall';
-        if (motion!==previous) elapsed = 0;
-        previous = motion;
-        const clip = pack.clips[motion];
-        const speed = walking && !mutant ? [.55,1,.41][unit.mode] : 1;
-        elapsed += dt*speed;
-        const frame = motion==='fall' ? Math.min(clip.count-1,elapsed/clip.duration*clip.count) :
-            elapsed/clip.duration*clip.count%clip.count;
-        const stride = 16*bones.length+6;
+    const stride = 16*bones.length+6;
+    const pose = new Float32Array(stride),from = new Float32Array(stride);
+    let elapsed = 0,blended = blendSeconds,previous,last;
+    function playbackRate(clip,unit,dt) {
+        const moved = last ? distance(last,unit) : 0;
+        last = {x:unit.x,z:unit.z};
+        if (!clip.speed || !unit.path.length || !dt) return 1;
+        return T.MathUtils.clamp(moved/dt/clip.speed,.4,2);
+    }
+    function sample(clip,once) {
+        const progress = elapsed/clip.duration*clip.count;
+        const frame = once ? Math.min(clip.count-1,progress) : progress%clip.count;
         const start = Math.floor(frame)*stride;
         const end = (Math.floor(frame)+1)%clip.count*stride;
         const t = frame%1;
+        const weight = Math.min(1,blended/blendSeconds);
+        for (let k=0;k<stride;k++) {
+            const value = clip.frames[start+k]*(1-t)+clip.frames[end+k]*t;
+            pose[k] = from[k]+(value-from[k])*weight;
+        }
+    }
+    function animate(unit,dt) {
+        const walking = unit.path.length>0;
+        const mutant = unit.kind==='mutant';
+        const motion = mutant ? mutantMotion(unit) : soldierMotion(unit);
+        if (motion!==previous) {
+            elapsed = 0;
+            if (previous) {from.set(pose);blended = 0;}
+            previous = motion;
+        }
+        const clip = pack.clips[motion];
+        const stabbing = !mutant && unit.action?.kind==='Takedown';
+        elapsed += dt*(mutant?1:stabbing?clip.duration/unit.action.seconds:playbackRate(clip,unit,dt));
+        blended += dt;
+        sample(clip,stabbing || motion==='fall' || motion==='takedown');
         for (let i=0;i<bones.length;i++) {
             const elements = bones[i].matrixWorld.elements;
-            for (let j=0;j<16;j++) {
-                const k = i*16+j;
-                elements[j] = clip.frames[start+k]*(1-t)+clip.frames[end+k]*t;
-            }
+            for (let j=0;j<16;j++) elements[j] = pose[i*16+j];
         }
-        grip.visible = !!unit.armed;
+        grip.visible = !!unit.armed && !stabbing;
+        hand.visible = stabbing;
+        if (stabbing) socket.matrix.multiplyMatrices(bones[pack.hand.bone].matrixWorld,placement);
         if (grip.visible) {
-            right.fromArray(clip.frames,start+stride-6);
-            left.fromArray(clip.frames,start+stride-3);
+            right.fromArray(pose,stride-6);
+            left.fromArray(pose,stride-3);
             grip.position.copy(right);
             grip.quaternion.setFromUnitVectors(forward,left.sub(right).normalize());
             gun.position.set(0,.075,.09);

@@ -61,3 +61,10 @@ body:not(.tour) canvas{cursor:crosshair}
     #sites button{padding:4px;margin-top:3px}
     #message{bottom:165px}
 }
+
+#found{position:fixed;right:3%;top:110px;display:block;width:290px;padding:18px 20px;background:#101718ee;border:1px solid #fff3;border-left:3px solid #ecd7ae;border-radius:6px;pointer-events:auto;line-height:1.5}
+#found[hidden]{display:none}
+#found h2{margin:0 0 8px;font:normal 21px Georgia,serif}
+#found h3{font-size:13px;margin:14px 0 4px;color:#ffe7bd}
+#found ol{margin:0;padding-left:18px}
+#found button{margin-left:auto;background:#ecd7ae;color:#25241d}

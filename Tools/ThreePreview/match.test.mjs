@@ -203,3 +203,28 @@ test('a solo player can secure both floors, recruit and claim the entire distric
     assert.equal(game.end,'Canal district secured');
     assert.ok(sites.every(site=>site.held));
 });
+
+test('clicking into a peeked room opens the door and runs in',()=>{
+    const {game,player,advance} = scenario();
+    const door = game.layout.doors[0];
+    game.togglePeek(door);
+    advance(2);
+    assert.ok(game.peek?.active,game.notice);
+    assert.ok(game.order({x:-6,z:-37,floor:0}));
+    assert.equal(game.peek,null);
+    assert.ok(door.open);
+    assert.equal(game.pace(),'Run');
+    advance(3);
+    assert.equal(roomAt(player),0);
+});
+
+test('clicking your own room while peeking leaves the door shut',()=>{
+    const {game,advance} = scenario();
+    const door = game.layout.doors[0];
+    game.togglePeek(door);
+    advance(2);
+    assert.ok(game.order({x:-6,z:-31,floor:0}));
+    assert.equal(game.peek,null);
+    assert.equal(door.open,false);
+    assert.equal(game.pace(),'Walk');
+});

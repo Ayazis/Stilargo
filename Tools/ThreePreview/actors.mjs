@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {FBXLoader} from 'three/addons/loaders/FBXLoader.js';
-import {copyFileSync,readFileSync,writeFileSync} from 'node:fs';
+import {copyFileSync,existsSync,readFileSync,writeFileSync} from 'node:fs';
 
 const art = '../../Assets/_Project/Art/';
 const joint = (root,name) => root.getObjectByName('mixamorig'+name);
@@ -15,10 +15,15 @@ for (const [part,target] of Object.entries(limbs)) {
 }
 
 function readRig(path) {
-    const bytes = readFileSync(art+path+'.fbx');
+    const bytes = readFileSync(path+'.fbx');
     const rig = new FBXLoader().parse(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),'');
     rig.updateMatrixWorld(true);
     return rig;
+}
+
+// Clips the Unity project doesn't import live next to the preview.
+function clipPath(name) {
+    return existsSync('animations/'+name+'.fbx') ? 'animations/'+name : art+'Animations/Mixamo/'+name;
 }
 
 function bindings(target,source) {
@@ -43,9 +48,21 @@ function bindings(target,source) {
     return links;
 }
 
+// How fast the clip carries its hips, in metres per second. Playback follows it so feet do not slide.
+function groundSpeed(source,mixer,clip) {
+    const hips = seconds => {
+        mixer.setTime(seconds);
+        source.updateMatrixWorld(true);
+        return position(joint(source,'Hips'));
+    };
+    const start = hips(0);
+    const travelled = hips(clip.duration*.999).sub(start).setY(0);
+    return travelled.length()*.01/(clip.duration*.999);
+}
+
 function sampleClip(rig,clipName) {
     const {root,skin,mutant,attribute} = rig;
-    const source = readRig('Animations/Mixamo/'+clipName);
+    const source = readRig(clipPath(clipName));
     const clip = source.animations[0];
     const mixer = new T.AnimationMixer(source);
     mixer.clipAction(clip).play();
@@ -79,13 +96,23 @@ function sampleClip(rig,clipName) {
     }
     for (const {bone,rest} of links) bone.quaternion.copy(rest);
     root.updateMatrixWorld(true);
-    return {duration:clip.duration,count,data:attribute(frames)};
+    return {duration:clip.duration,count,speed:groundSpeed(source,mixer,clip),data:attribute(frames)};
+}
+
+// Where the right palm sits in the bind pose, so a held item can follow the hand bone.
+function handSocket(skin) {
+    const {bones,boneInverses} = skin.skeleton;
+    const index = bones.findIndex(bone=>bone.name==='Bip01_R_Hand');
+    const at = i => new T.Vector3().setFromMatrixPosition(boneInverses[i].clone().invert());
+    const wrist = at(index);
+    const palm = wrist.clone().sub(at(bones.indexOf(bones[index].parent))).setLength(8).add(wrist);
+    return {bone:index,palm:palm.toArray()};
 }
 
 function character(folder,output,attribute) {
     const mutant = folder==='Warzombie';
     const dir = 'Models/Units/'+folder+'/';
-    const root = readRig(dir+folder);
+    const root = readRig(art+dir+folder);
     let skin;
     root.traverse(o=>{if(o.isSkinnedMesh) skin=o;});
     const geo = skin.geometry.clone().applyMatrix4(skin.bindMatrix);
@@ -102,10 +129,12 @@ function character(folder,output,attribute) {
     }
     const groups = geo.groups.length ? geo.groups : [{start:0,count:geo.attributes.position.count,materialIndex:0}];
     const clips = {};
-    const motions = mutant ? {idle:'Zombie/ZombieIdle',move:'Zombie/ZombieWalk',attack:'Zombie/ZombieAttack',fall:'Zombie/ZombieDeath'} :
-        {idle:'RifleIdle',move:'RifleRun',aim:'RifleAim',crouch:'RifleCrouch',reload:'RifleReload',strike:'TakedownStab'};
+    const motions = mutant ? {idle:'Zombie/ZombieIdle',move:'Zombie/ZombieWalk',attack:'Zombie/ZombieAttack',fall:'Zombie/ZombieDeath',takedown:'Zombie/ZombieTakedown'} :
+        {idle:'RifleIdle',walk:'RifleWalk',run:'RifleRun',crouchWalk:'RifleCrouchWalk',aim:'RifleAim',
+            crouch:'RifleCrouch',reload:'RifleReload',strike:'TakedownStab',
+            unarmedIdle:'UnarmedIdle',unarmedWalk:'UnarmedWalk',unarmedRun:'UnarmedRun'};
     for (const [key,name] of Object.entries(motions)) clips[key] = sampleClip({root,skin,attribute,mutant},name);
-    return {names,groups,attributes,clips,bones:skin.skeleton.bones.length};
+    return {names,groups,attributes,clips,bones:skin.skeleton.bones.length,hand:mutant?undefined:handSocket(skin)};
 }
 
 export function exportActors(output,attribute) {

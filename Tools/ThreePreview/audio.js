@@ -2,8 +2,8 @@ import {distance} from './plan.js';
 import {loadAsset} from './source.js';
 
 export const cues = [
-    'RifleShot','EnemyRifleShot','RifleReload','FootstepIndoor','FootstepOutdoor','PunchStrike',
-    'MutantAlert','MutantAttack','MutantHurt','MutantDeath','Bandage','BottleShatter','Claim',
+    'RifleShot','EnemyRifleShot','RifleReload','FootstepIndoor','FootstepOutdoor','PunchStrike','KnifeStrike',
+    'MutantAlert','MutantAttack','MutantHurt','MutantDeath','MutantFootstep','Bandage','BottleShatter','Claim',
     'DrawerSlide','CupboardCreak','DoorOpen','DoorClose'
 ];
 

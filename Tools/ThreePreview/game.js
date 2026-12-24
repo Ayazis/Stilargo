@@ -5,13 +5,20 @@ import {house} from './house.js';
 import {characters} from './actors.js';
 import {fogView} from './fog.js';
 import {gameAudio} from './audio.js';
+import {soundField} from './soundfield.js';
+import {soundWaves} from './soundwaves.js';
 
 const byId = id => document.getElementById(id);
 const text = (id,value) => {
     const node = byId(id);
     if (node.textContent!==value) node.textContent=value;
 };
-const shortcuts = {KeyC:'pace',KeyF:'fire',KeyR:'reload',KeyB:'heal',KeyT:'throw',KeyX:'stop',KeyN:'recruit',KeyM:'buy'};
+const shortcuts = {KeyC:'pace',ShiftLeft:'run',ShiftRight:'run',ControlLeft:'crouch',ControlRight:'crouch',KeyF:'fire',KeyR:'reload',KeyB:'heal',KeyT:'throw',KeyX:'stop',KeyN:'recruit',KeyM:'buy'};
+
+// Louder noises carry further than the camera shows.
+const longestDrawnMetres = 24;
+const doubleClickSeconds = .35;
+const doubleClickPixels = 14;
 
 function ring(scene,color) {
     const mesh = new T.Mesh(new T.RingGeometry(.515,.545,64),new T.MeshBasicMaterial({
@@ -24,6 +31,8 @@ function ring(scene,color) {
 }
 
 function markers(game,camera,activate) {
+    // As in Unity, a double click runs.
+    const run = ()=>game.jog();
     const buttons = new Map(),v = new T.Vector3();
     function draw(key,caption,style,height) {
         v.set(key.x,elevation(key)+height,key.z).project(camera);
@@ -40,6 +49,7 @@ function markers(game,camera,activate) {
         if (!button) {
             button = document.createElement('button');
             button.onclick = ()=>activate(key);
+            button.ondblclick = run;
             byId('markers').append(button);
             buttons.set(key,button);
         }
@@ -93,13 +103,13 @@ function markers(game,camera,activate) {
     };
 }
 
-function feedback(world,game,audio) {
+function feedback(world,game,{audio,waves,settings}) {
     const selection = ring(world.scene,0x92efe1);
     const effects = [];
     function add(event) {
         const {from,to,kind} = event;
         const shot = kind==='shot';
-        const color = shot ? 0xffc15c : kind==='noise'?0xffbe78:0xb6fff2;
+        const color = shot ? 0xffc15c : 0xb6fff2;
         const point = p=>new T.Vector3(p.x,elevation(p)+1.2,p.z);
         const object = shot ? new T.Line(new T.BufferGeometry().setFromPoints([point(from),point(to)]),
             new T.LineBasicMaterial({color,transparent:true})) : ring(world.scene,color);
@@ -107,26 +117,36 @@ function feedback(world,game,audio) {
         else object.position.set(from.x,elevation(from)+.14,from.z);
         effects.push({object,event,age:0,life:shot?.14:.74});
     }
+    function ripple({from,radius}) {
+        const listener = game.selectedUnit();
+        if (from.floor!==listener.floor) return;
+        const drawn = Math.min(radius,longestDrawnMetres);
+        const field = soundField(game.nav.soundBarriers(from,drawn),{...from,radius:drawn},settings);
+        if (field.reaches(listener)) waves.add(field,from.floor);
+    }
     return (dt,tour) => {
         for (const {object} of effects) object.visible = !tour;
+        waves.scene.visible = !tour;
         selection.visible = false;
         if (tour) return;
         const u = game.selectedUnit();
+        waves.update(dt,u.floor);
         selection.position.set(u.x,elevation(u)+.095,u.z);
         selection.visible = u.hp>0 && u.action?.kind!=='Stairs';
         for (const event of game.events.splice(0)) {
-            if (event.kind==='sound') void audio.play(event,world.controls.getAzimuthalAngle());
-            else if (event.from.floor===u.floor && (event.kind==='noise'
-                ? distance(u,event.from)<=event.radius*(game.nav.clearWay(u,event.from)?1:.4)
-                : event.kind==='order' || (game.sees(event.from) && game.sees(event.to)))) add(event);
+            if (event.kind==='knife') byId('found').hidden = false;
+            else if (event.kind==='sound') void audio.play(event,world.controls.getAzimuthalAngle());
+            else if (event.kind==='noise') ripple(event);
+            else if (event.from.floor===u.floor &&
+                (event.kind==='order' || (game.sees(event.from) && game.sees(event.to)))) add(event);
         }
         for (let i=effects.length-1;i>=0;i--) {
             const effect = effects[i];
             const {object,life,event} = effect;
             effect.age += dt;
             const t = effect.age/life;
-            object.material.opacity = (1-t)*(event.kind==='noise'?.44:1);
-            if (event.kind!=='shot') object.scale.setScalar(event.radius?event.radius*2*t:1.3-t);
+            object.material.opacity = 1-t;
+            if (event.kind!=='shot') object.scale.setScalar(1.3-t);
             if (t>=1) {
                 world.scene.remove(object);
                 object.geometry.dispose();
@@ -143,9 +163,10 @@ export async function play(world,context,assets) {
     const game = match(rules);
     const audio = gameAudio(rules.Audio,game);
     const fog = fogView(game);
-    const drawHouse = house(world,game);
+    const drawHouse = house(world,game,rules.StartHouse.lootShowSeconds);
     const animate = await characters(world,assets.actors,assets.data);
-    const effects = feedback(world,game,audio);
+    world.waves = soundWaves(rules.SoundWaves);
+    const effects = feedback(world,game,{audio,waves:world.waves,settings:rules.SoundWaves});
     const keyStates = new Set();
     const canvas = renderer.domElement;
     const ray = new T.Raycaster();
@@ -266,10 +287,10 @@ export async function play(world,context,assets) {
         const remain = Math.max(0,Math.ceil(rules.Match.timeLimitSeconds-game.time));
         text('clock',Math.floor(remain/60)+':'+String(remain%60).padStart(2,'0'));
         const task = u.action;
-        const status = game.peek?.active?'Peeking · A/D look · W/S tilt · Q/E swivel · Esc exit':
-            game.peek?'Approaching door to peek':u.path.length?'Moving':task?task.kind+' · '+task.left.toFixed(1)+'s':'';
+        const status = game.peek?.active?'Peeking · A/D look · W/S tilt · Q/E swivel · Click inside to rush in · Esc exit':
+            game.peek?'Approaching door to peek':u.stalking?'Closing in for a takedown':u.path.length?'Moving':task?task.kind+' · '+task.left.toFixed(1)+'s':'';
         text('message',game.end?'':aiming?'Select a distraction point within 10 m':status || (game.noticeTime>0?game.notice:''));
-        text('stats',u.name+'   '+Math.ceil(u.hp)+' HP   /   '+(u.armed?'Rifle   '+u.ammo+' + '+u.reserve:'Unarmed'));
+        text('stats',u.name+'   '+Math.ceil(u.hp)+' HP   /   '+(u.armed?'Rifle   '+u.ammo+' + '+u.reserve:'Unarmed')+(u.knife?'   /   Knife':''));
         const labels = {
             pace:'C  '+game.pace(),fire:'F  '+(u.mode===2?'Silent':u.auto?'Auto fire':'Hold fire'),reload:u.reloading?'Reload '+u.reloading.toFixed(1)+'s':'R  Reload',
             heal:'B  Heal '+game.meds,throw:'T  Lure '+game.bottles,stop:'X  Stop',
@@ -308,7 +329,7 @@ export async function play(world,context,assets) {
         byId('menu').hidden = !value;
         text('headline',game.end||'Match paused');
         text('summary',game.end ? game.kills+' hostiles down  ·  '+game.layout.sites.filter(s=>s.held).length+' sites held' :
-            'Select a door to open it or choose Peek to look through it silently. Search containers for equipment. Crouch to stay silent and click an unaware enemy for a takedown. Use the stairs to switch floors. Claim all three sites before time runs out.');
+            'Select a door to open it or choose Peek to look through it silently. Search containers for equipment. Shift runs, Ctrl crouches to stay silent; with the knife, click an unaware enemy for a takedown. Use the stairs to switch floors. Claim all three sites before time runs out.');
         byId('resume').hidden = !!game.end;
     }
     function setTour(value) {
@@ -328,6 +349,7 @@ export async function play(world,context,assets) {
         }
         lastView = '';
     }
+    byId('dismiss').onclick = ()=>{byId('found').hidden = true;};
     byId('restart').onclick = ()=>location.reload();
     byId('pause').onclick = ()=>pause(true);
     byId('resume').onclick = ()=>pause(false);
@@ -339,6 +361,7 @@ export async function play(world,context,assets) {
         if (e.repeat || (e.code==='Space' && e.target.matches?.('button:focus-visible'))) return;
         if (e.code==='Escape') {
             if (tour) setTour(false);
+            else if (!byId('found').hidden) byId('found').hidden = true;
             else if (aiming) aiming=false;
             else if (game.peek) game.stopPeek();
             else if (!game.end) pause(!game.paused);
@@ -357,6 +380,13 @@ export async function play(world,context,assets) {
     });
     canvas.addEventListener('contextmenu',e=>e.preventDefault());
     canvas.addEventListener('pointerdown',e=>{press = [e.clientX,e.clientY];});
+    let lastClick = {time:-Infinity,x:0,y:0};
+    function isDoubleClick({timeStamp,clientX,clientY}) {
+        const double = timeStamp-lastClick.time<doubleClickSeconds*1000 &&
+            Math.hypot(clientX-lastClick.x,clientY-lastClick.y)<=doubleClickPixels;
+        lastClick = {time:double?-Infinity:timeStamp,x:clientX,y:clientY};
+        return double;
+    }
     canvas.addEventListener('pointerup',e=>{
         if (tour || game.paused || !press || Math.hypot(e.clientX-press[0],e.clientY-press[1])>5) return;
         press=null;
@@ -370,6 +400,7 @@ export async function play(world,context,assets) {
             item.floor===u.floor && distance(item,point)<.78 && (item.kind==='door'?
                 !item.open && roomsByDoor(item).some(n=>game.known.has(n)) : !item.searched && game.sees(item)));
         activate(aiming?point:e.button===2 && obj?.kind==='door'?{kind:'peek',door:obj}:obj??point);
+        if (e.button===0 && isDoubleClick(e)) game.jog();
     });
     function pan(dt) {
         const x = Number(keyStates.has('KeyD'))-Number(keyStates.has('KeyA'));

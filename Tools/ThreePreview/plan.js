@@ -70,7 +70,7 @@ export function plan() {
         prop(floor,'Toolbox',[1.9,1.05,.44,.22]);
         prop(floor,'Cooker',[7.48,-6.48,.6,.7]);
     }
-    chest(0,[-4.45, .55],'supplies');
+    chest(0,[-4.45, .55],'kit');
     chest(0,[-4.55,-6.55],'rifle');
     chest(0,[-1.68,6.45,Math.PI],'ammo');
     chest(0,[4.27,-6.55],'medical');
