@@ -1245,3 +1245,7 @@ Upstairs in the start house people now walk closer along the holes in the floor,
 
 Esc → Lighting opens a page at the right with the presets, a time-of-day slider and a slider per lighting value; the game stands still but the camera moves. "Save and use from now on" writes `LightingLook.json` in the player's AppData folder, which then overrides `presetName`; photo tours ignore it. The shipped presets look as before.
 `Lighting.json`: new `timeOfDay` section, and presets may set `overcastSkyLux` (a scanned grey sky instead of the blue one), `saturationPercent`, `contrastPercent`, `warmthPercent` and `goldenTintPercent`; left out, they keep the current look. `AtmosphereAssets.asset` holds the sky (**Stilargo → Rebuild Overcast Sky**). **Contract:** `MatchLighting.Construct` takes `LightingOptions` (on `GameContext.Lighting`) instead of a preset. No scene, prefab, volume profile or ProjectSettings change.
+
+### 2026-12-24 · Claude for FL (web preview on GitHub Pages)
+
+`.github/workflows/web-preview-pages.yml` publishes the Three.js preview to https://ayazis.github.io/Stilargo/ whenever `main` changes it, its art or `StreamingAssets`. Config and art changes therefore go public on merge.
