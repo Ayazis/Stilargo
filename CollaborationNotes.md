@@ -1269,3 +1269,7 @@ The look of the contest is in the game. **`Lighting.json` now starts with the ne
 `Water.json`: `isCanalMirrored` and `canalMirror...` keys. The canal is now a drawn mirror (`CanalMirror`, a second camera that only runs while water is in view) instead of an HDRP water surface; `false` brings that back. Ponds are still HDRP water. New `SurfaceWear.json`: damp, puddles and paving brightness.
 **Shared materials changed:** quay, bridge and dressed stone (`Stone`, `StoneDark`, `StoneGrime`, `Ashlar`) use the scans `rock_pitted_mossy` and `brick_moss_001`; these, the baked house sheets, `Glass`, `LampGlow` and `Cobble` use `Stilargo/HDRP/Weathered`, and `WornGround.mat` uses the new `Stilargo/HDRP/WeatheredGround`. This shows by day too. **Stilargo → Rebuild Surface Wear** and **Rebuild Evening Assets** make them again; no models or prefabs change.
 **Contracts:** `SceneLights` takes `AtmosphereAssets`; `CitySpawner` has `StreetLamps()`, `Bridges()` and `CanalWater`. `AtmosphereAssets.asset` holds the dusk sky and the canal material. New tour `Tools/PhotoTours/BlueHour.json`. No scene, prefab, volume profile or ProjectSettings change.
+
+### 2026-12-24 · Claude for FL (web preview on GitHub Pages)
+
+`.github/workflows/web-preview-pages.yml` publishes the Three.js preview to https://ayazis.github.io/Stilargo/ whenever `main` changes it, its art or `StreamingAssets`. Config and art changes therefore go public on merge.
