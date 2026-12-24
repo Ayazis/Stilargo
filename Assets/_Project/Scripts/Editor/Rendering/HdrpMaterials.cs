@@ -17,6 +17,11 @@ namespace Stilargo.Editor.Rendering
 
         public const string LeafFlutterShaderName = "Stilargo/HDRP/LeafFlutter";
 
+        public const string WeatheredShaderName = "Stilargo/HDRP/Weathered";
+        public const string WeatheredGroundShaderName = "Stilargo/HDRP/WeatheredGround";
+
+        private const string WearKeywordPrefix = "_WEAR_";
+        private const string ReceivesSsrProperty = "_ReceivesSSR";
         private const string MotionVectorsPass = "MotionVectors";
         private const string LitColorProperty = "_BaseColor";
         private const string UnlitColorProperty = "_UnlitColor";
@@ -337,6 +342,48 @@ namespace Stilargo.Editor.Rendering
         {
             SwapShader(leafCards, LeafFlutterShaderName);
             leafCards.SetShaderPassEnabled(MotionVectorsPass, true);
+        }
+
+        /// <summary>
+        /// Swaps a finished opaque material to <see cref="WeatheredShaderName"/>, HDRP/Lit with wear painted by world
+        /// position. Do this last, like <see cref="MakeFluttering"/>.
+        /// </summary>
+        public static void MakeWeathered(Material material, SurfaceWear wear)
+        {
+            if (wear == SurfaceWear.None)
+            {
+                return;
+            }
+
+            SwapShader(material, WeatheredShaderName);
+            material.EnableKeyword(WearKeywordPrefix + wear.ToString().ToUpperInvariant());
+        }
+
+        /// <summary>
+        /// Swaps the town's layered ground to HDRP/LayeredLit with puddles by world position. Do this last, like
+        /// <see cref="MakeWeathered"/>.
+        /// </summary>
+        public static void MakeWeatheredGround(Material layered)
+        {
+            SwapShader(layered, WeatheredGroundShaderName);
+        }
+
+        /// <summary>Puts a weathered or fluttering material back on HDRP/Lit, so it can be changed and validated again.</summary>
+        public static void MakePlain(Material material)
+        {
+            foreach (string wear in Enum.GetNames(typeof(SurfaceWear)))
+            {
+                material.DisableKeyword(WearKeywordPrefix + wear.ToUpperInvariant());
+            }
+
+            SwapShader(material, LitShaderName);
+        }
+
+        /// <summary>Leaves the reflections to probes, for flat mirrors such as water that a planar probe serves better.</summary>
+        public static void StopScreenSpaceReflections(Material material)
+        {
+            material.SetFloat(ReceivesSsrProperty, 0f);
+            HDMaterial.ValidateMaterial(material);
         }
 
         /// <summary>Puts a fluttering material back on HDRP/Lit, so its settings can be changed and validated again.</summary>

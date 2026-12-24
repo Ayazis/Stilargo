@@ -368,6 +368,15 @@ namespace Stilargo.Gameplay.Composition
             return this;
         }
 
+        /// <summary>From <c>SurfaceWear.json</c>; defaults until <see cref="WithSurfaceWear"/> is called.</summary>
+        public SurfaceWearSettings SurfaceWear { get; private set; } = SurfaceWearSettings.Default;
+
+        public GameConfig WithSurfaceWear(SurfaceWearSettings surfaceWear)
+        {
+            SurfaceWear = surfaceWear ?? throw new ArgumentNullException(nameof(surfaceWear));
+            return this;
+        }
+
         /// <summary>From <c>Water.json</c>; defaults until <see cref="WithWater"/> is called.</summary>
         public WaterSettings Water { get; private set; } = new WaterSettings();
 

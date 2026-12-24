@@ -9,6 +9,7 @@ using Stilargo.Core.Rendering;
 using Stilargo.Gameplay.Interiors;
 using Unity.AI.Navigation;
 using UnityEngine;
+using UnityEngine.Rendering.HighDefinition;
 
 namespace Stilargo.Gameplay.City
 {
@@ -104,7 +105,27 @@ namespace Stilargo.Gameplay.City
         /// </summary>
         public List<Transform> SwayingPlants()
         {
-            var names = new HashSet<string>(SwayingKinds.Select(kind => _propModels[kind].name + CloneSuffix));
+            return CopiesOf(SwayingKinds.Select(kind => _propModels[kind]));
+        }
+
+        /// <summary>Every street lamp in the built town.</summary>
+        public List<Transform> StreetLamps()
+        {
+            return CopiesOf(new[] { _propModels[PropKind.StreetLamp] });
+        }
+
+        /// <summary>The canal's bridges.</summary>
+        public List<Transform> Bridges()
+        {
+            return CopiesOf(new[] { _canalModels.Bridge });
+        }
+
+        /// <summary>The canal's HDRP water surface; null before the city is built.</summary>
+        public WaterSurface CanalWater => _canal?.Water;
+
+        private List<Transform> CopiesOf(IEnumerable<GameObject> prefabs)
+        {
+            var names = new HashSet<string>(prefabs.Select(prefab => prefab.name + CloneSuffix));
             return GetComponentsInChildren<Transform>().Where(child => names.Contains(child.name)).ToList();
         }
 

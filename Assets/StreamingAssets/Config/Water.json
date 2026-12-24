@@ -13,5 +13,11 @@
     "canalAgitationRepetitionSizeMetres": 60,
     "canalCurrentSpeedKilometresPerHour": 0.5,
     "canalRippleWindSpeedKilometresPerHour": 4,
-    "pondRippleWindSpeedKilometresPerHour": 2.5
+    "pondRippleWindSpeedKilometresPerHour": 2.5,
+    "isCanalMirrored": true,
+    "canalMirrorResolutionPercent": 33,
+    "canalMirrorDrawDistanceMetres": 160,
+    "canalMirrorStrength": 0.5,
+    "canalMirrorRippleStrength": 1,
+    "canalMirrorColorLinear": [0.028, 0.055, 0.055]
 }

@@ -4,6 +4,7 @@ using System.Linq;
 using Stilargo.Core.City;
 using Stilargo.Core.City.CanalTown;
 using UnityEngine;
+using UnityEngine.Rendering.HighDefinition;
 
 namespace Stilargo.Gameplay.City
 {
@@ -47,6 +48,9 @@ namespace Stilargo.Gameplay.City
         /// <summary>North bank of the canal in world metres (z).</summary>
         public float NorthBank => _canal.Water.YMax * _cellSize;
 
+        /// <summary>The HDRP water surface; null until <see cref="Build"/> has run.</summary>
+        public WaterSurface Water { get; private set; }
+
         /// <summary>Connect the two walking surfaces once the bake is registered.</summary>
         public void LaunchFerries(int agentType)
         {
@@ -85,7 +89,7 @@ namespace Stilargo.Gameplay.City
             var centre = new Vector3(mapWidthMetres * Half, 0f, (SouthBank + NorthBank) * Half);
             _water.Bed(new PropFactory(root), centre + (Vector3.down * (_models.BedDepthMetres + (BedThicknessMetres * Half))),
                 new Vector3(mapWidthMetres, BedThicknessMetres, width));
-            _water.Canal(root, new Rect(0f, SouthBank, mapWidthMetres, width), -_models.WaterDepthMetres);
+            Water = _water.Canal(root, new Rect(0f, SouthBank, mapWidthMetres, width), -_models.WaterDepthMetres);
         }
 
         // Quay segments along one bank, left out where a bridge street meets the water.

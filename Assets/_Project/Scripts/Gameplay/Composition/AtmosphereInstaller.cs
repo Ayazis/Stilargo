@@ -34,6 +34,8 @@ namespace Stilargo.Gameplay.Composition
             RequireReferences();
             GameConfig config = context.Config;
             InstallLighting(config.Lighting, context.Lighting);
+            SurfaceWearView.Apply(config.SurfaceWear);
+            InstallCanalMirror(config.Water.CanalMirror);
             InstallStreetDetail(config.StreetDetail);
             InstallBuildingWear(config.BuildingWear);
             InstallWind(config.Wind);
@@ -64,12 +66,31 @@ namespace Stilargo.Gameplay.Composition
             }
 
             Debug.Log($"Match lighting: {lighting.PresetName}.");
-            gameObject.AddComponent<MatchLighting>().Construct(lighting, settings.IsScreenSpaceGlobalIlluminationEnabled, new SceneLights(_sun, _bounceFill, _assets.OvercastSky));
+            gameObject.AddComponent<MatchLighting>().Construct(lighting, settings.IsScreenSpaceGlobalIlluminationEnabled, new SceneLights(_sun, _bounceFill, _assets));
+            new GameObject("Town Lamps").AddComponent<TownLamps>().Construct(lighting, LampPlaces.In(_world.City));
             if (settings.AreBlockReflectionProbesEnabled)
             {
                 var probes = new GameObject("Block Reflection Probes").AddComponent<BlockReflectionProbes>();
                 probes.Construct(_world.CityLayout, settings.ProbeHeightMetres, settings.ProbeBlendDistanceMetres);
             }
+        }
+
+        // Takes the place of the HDRP water surface the town was built with, at the same spot.
+        private void InstallCanalMirror(CanalMirrorSettings settings)
+        {
+            if (!settings.IsOn)
+            {
+                return;
+            }
+
+            Transform water = _world.City.CanalWater.transform;
+            water.gameObject.SetActive(false);
+            Vector3 centre = water.position;
+            Vector3 size = water.localScale;
+            var area = new Rect(centre.x - (size.x * 0.5f), centre.z - (size.z * 0.5f), size.x, size.z);
+            var mirror = new GameObject("Canal Mirror");
+            mirror.transform.position = centre;
+            mirror.AddComponent<CanalMirror>().Construct(settings, _camera, _assets.CanalMirror, area);
         }
 
         private void InstallGraphics(GraphicsOptions graphics)

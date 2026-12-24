@@ -59,6 +59,7 @@ namespace Stilargo.Editor.World
                 new SurfaceLayer(DirtTextures, DirtTint, DirtScanMetresPerTile) { MaxSmoothness = DirtMaxSmoothness },
                 new SurfaceLayer(GrassTextures, WornGrassTint, GrassMetresPerTile)
             });
+            HdrpMaterials.MakeWeatheredGround(layered);
             string path = $"{Root}/WornGround.mat";
             Material existing = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (existing == null)
@@ -72,6 +73,19 @@ namespace Stilargo.Editor.World
             existing.shaderKeywords = layered.shaderKeywords;
             EditorUtility.SetDirty(existing);
             return existing;
+        }
+
+        /// <summary>Puts the puddle shader on the worn ground as it is, without reading its scans again.</summary>
+        internal static void RefreshGroundWear()
+        {
+            var ground = AssetDatabase.LoadAssetAtPath<Material>($"{Root}/WornGround.mat");
+            if (ground == null)
+            {
+                throw new InvalidOperationException($"{Root}/WornGround.mat is missing. Run Stilargo → Rebuild Ground.");
+            }
+
+            HdrpMaterials.MakeWeatheredGround(ground);
+            EditorUtility.SetDirty(ground);
         }
 
         public static Material GroundMaterial()

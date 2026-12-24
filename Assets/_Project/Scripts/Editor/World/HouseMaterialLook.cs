@@ -1,3 +1,4 @@
+using Stilargo.Editor.Rendering;
 using UnityEngine;
 
 namespace Stilargo.Editor.World
@@ -23,6 +24,7 @@ namespace Stilargo.Editor.World
             ParallaxCentimetres = 0f;
             IsWorn = false;
             Opacity = Opaque;
+            Wear = SurfaceWear.None;
         }
 
         private HouseMaterialLook(HouseMaterialLook basis, SurfaceMapping mapping, float parallaxCentimetres)
@@ -32,6 +34,13 @@ namespace Stilargo.Editor.World
             ParallaxCentimetres = parallaxCentimetres;
             IsWorn = basis.IsWorn;
             Opacity = basis.Opacity;
+            Wear = basis.Wear;
+        }
+
+        private HouseMaterialLook(HouseMaterialLook basis, SurfaceWear wear)
+            : this(basis, basis.Mapping, basis.ParallaxCentimetres)
+        {
+            Wear = wear;
         }
 
         private HouseMaterialLook(HouseMaterialLook basis, bool isWorn)
@@ -155,6 +164,14 @@ namespace Stilargo.Editor.World
         public float Opacity { get; }
 
         public bool IsSeeThrough => Opacity < Opaque;
+
+        /// <summary>What the wear shader paints over it by its place in the world, such as damp at a wall's foot.</summary>
+        public SurfaceWear Wear { get; }
+
+        public HouseMaterialLook Wearing(SurfaceWear wear)
+        {
+            return new HouseMaterialLook(this, wear);
+        }
 
         /// <summary>The same look with weathering over it, for old brick, stone and wood.</summary>
         public HouseMaterialLook Worn()

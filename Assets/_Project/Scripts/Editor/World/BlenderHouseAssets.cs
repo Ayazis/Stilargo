@@ -16,6 +16,7 @@ namespace Stilargo.Editor.World
     public sealed class BlenderHouseAssets
     {
         private const string WorldRoot = "Assets/_Project/World";
+        private const string TextureRoot = "Assets/_Project/Art/Textures";
         private const string WearDetailMap = "wear_detail";
 
         // Model points below this height count as standing on the ground when the footprint is measured.
@@ -75,6 +76,38 @@ namespace Stilargo.Editor.World
         {
             EnsureFolder();
             RemapMaterials();
+        }
+
+        /// <summary>
+        /// Puts the wear shader, and the scan it goes over, on the materials that have one, without touching the model's
+        /// import settings, its prefab or the textures. Materials that don't exist yet are left to a full build.
+        /// </summary>
+        /// <returns>How many materials were changed.</returns>
+        public int RefreshWear()
+        {
+            int refreshed = 0;
+            foreach (KeyValuePair<string, HouseMaterialLook> look in _looks)
+            {
+                Material material = AssetDatabase.LoadAssetAtPath<Material>($"{MaterialRoot}/{look.Key}.mat");
+                if (look.Value.Wear == SurfaceWear.None || material == null)
+                {
+                    continue;
+                }
+
+                HdrpMaterials.MakePlain(material);
+                if (look.Value.Mapping == SurfaceMapping.Projected && look.Value.IsTextured)
+                {
+                    HdrpMaterials.SetLitColor(material, look.Value.Color);
+                    SurfaceTextures scan = SurfaceTextures.LoadAsImported($"{TextureRoot}/{look.Value.TextureSet}/", look.Value.TextureSet, ".jpg");
+                    HdrpMaterials.ApplyTriplanarTextures(material, scan, look.Value.MetresPerTile);
+                }
+
+                HdrpMaterials.MakeWeathered(material, look.Value.Wear);
+                EditorUtility.SetDirty(material);
+                refreshed++;
+            }
+
+            return refreshed;
         }
 
         public GameObject LoadOrCreatePrefab()
@@ -190,6 +223,7 @@ namespace Stilargo.Editor.World
                     HdrpMaterials.MakeTransparent(material, look.Value.Opacity);
                 }
 
+                HdrpMaterials.MakeWeathered(material, look.Value.Wear);
                 importer.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), look.Key), material);
             }
 
@@ -303,6 +337,7 @@ namespace Stilargo.Editor.World
                 AssetDatabase.CreateAsset(material, path);
             }
 
+            HdrpMaterials.MakePlain(material);
             HdrpMaterials.SetLitColor(material, look.Color);
             HdrpMaterials.SetSmoothness(material, look.Smoothness);
             EditorUtility.SetDirty(material);
