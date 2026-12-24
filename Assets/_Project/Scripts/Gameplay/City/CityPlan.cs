@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Stilargo.Core.City;
 using Stilargo.Core.City.CanalTown;
+using Stilargo.Core.City.Ground;
 using Stilargo.Gameplay.Interiors;
 
 namespace Stilargo.Gameplay.City
@@ -25,6 +26,28 @@ namespace Stilargo.Gameplay.City
 
         /// <summary>How densely parks and gardens are planted; the defaults until <see cref="WithVegetation"/>.</summary>
         public VegetationSettings Vegetation { get; private set; } = new VegetationSettings();
+
+        /// <summary>What stands on the open ground; the defaults until <see cref="WithOpenGround"/>.</summary>
+        public OpenGroundSettings OpenGround { get; private set; } = new OpenGroundSettings();
+
+        public CityPlan WithOpenGround(OpenGroundSettings openGround)
+        {
+            OpenGround = openGround ?? throw new ArgumentNullException(nameof(openGround));
+            return this;
+        }
+
+        /// <summary>How the ground is worn; the defaults until <see cref="WithGroundWear"/>.</summary>
+        public GroundWearSettings GroundWear { get; private set; } = new GroundWearSettings();
+
+        /// <summary>Varies the ground from town to town.</summary>
+        public int GroundSeed { get; private set; }
+
+        public CityPlan WithGroundWear(GroundWearSettings groundWear, int seed)
+        {
+            GroundWear = groundWear ?? throw new ArgumentNullException(nameof(groundWear));
+            GroundSeed = seed;
+            return this;
+        }
 
         /// <summary>The isolated start house to build, or null for none (until <see cref="WithStartHouse"/>).</summary>
         public StartHouseBlueprint StartHouse { get; private set; }

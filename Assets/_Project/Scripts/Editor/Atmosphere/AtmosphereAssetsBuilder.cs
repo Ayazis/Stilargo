@@ -28,6 +28,12 @@ namespace Stilargo.Editor.Atmosphere
         private const string SkyPath = "Assets/_Project/Art/Skies/overcast_soil_puresky/overcast_soil_puresky.hdr";
         private const int SkyFacePixels = 512;
 
+        // The blue hour: that sky's clouds under a painted dusk gradient (Tools/LookContest/make_skies.py).
+        private const string DuskSkyPath = "Assets/_Project/Art/Skies/canal_bluehour/canal_bluehour.hdr";
+
+        // Not mirror-smooth: the drawn mirror gives the reflections, this spreads the lamps' glints.
+        private const float CanalSmoothness = 0.78f;
+
         // Measured in the file: the upper half's luminance, weighted by the cosine to straight up and summed over the sky.
         private const float SkyLux = 4.67f;
 
@@ -53,6 +59,7 @@ namespace Stilargo.Editor.Atmosphere
                 Save(HdrpMaterials.CreateParticle(LoadDecalTexture("DustPuff")), "DustPuff"),
                 Save(HillMaterial(), "DistantHills"));
             AssignSky(assets);
+            AssignEvening(assets);
             EditorUtility.SetDirty(assets);
             AssetDatabase.SaveAssets();
             return assets;
@@ -77,12 +84,46 @@ namespace Stilargo.Editor.Atmosphere
             Debug.Log($"Rebuilt overcast sky, complete: {assets.IsComplete}");
         }
 
+        /// <summary>
+        /// Gives the existing assets the dusk sky and the mirroring canal, leaving their other materials alone (batch:
+        /// <c>-executeMethod Stilargo.Editor.Atmosphere.AtmosphereAssetsBuilder.RebuildEvening</c>).
+        /// </summary>
+        [MenuItem("Stilargo/Rebuild Evening Assets")]
+        public static void RebuildEvening()
+        {
+            AtmosphereAssets assets = AssetDatabase.LoadAssetAtPath<AtmosphereAssets>(AssetPath);
+            if (assets == null)
+            {
+                throw new InvalidOperationException($"{AssetPath} is missing. Run Stilargo → Build Atmosphere Assets.");
+            }
+
+            AssignEvening(assets);
+            EditorUtility.SetDirty(assets);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"Rebuilt evening assets, complete: {assets.IsComplete}");
+        }
+
+        private static void AssignEvening(AtmosphereAssets assets)
+        {
+            Material water = HdrpMaterials.CreateLit(Color.black);
+            HdrpMaterials.SetSmoothness(water, CanalSmoothness);
+            HdrpMaterials.StopScreenSpaceReflections(water);
+            HdrpMaterials.MakeWeathered(water, SurfaceWear.Water);
+            assets.AssignEvening(LoadSky(DuskSkyPath, "Run Tools/LookContest/make_skies.py."), Save(water, "CanalMirror"));
+        }
+
         private static void AssignSky(AtmosphereAssets assets)
         {
-            var importer = AssetImporter.GetAtPath(SkyPath) as TextureImporter;
+            Cubemap sky = LoadSky(SkyPath, "Download it from https://polyhaven.com/a/overcast_soil_puresky.");
+            assets.OvercastSky.Assign(sky, SkyLux);
+        }
+
+        private static Cubemap LoadSky(string path, string howToGetIt)
+        {
+            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
             if (importer == null)
             {
-                throw new InvalidOperationException($"{SkyPath} is missing. Download it from https://polyhaven.com/a/overcast_soil_puresky.");
+                throw new InvalidOperationException($"{path} is missing. {howToGetIt}");
             }
 
             if (importer.textureShape != TextureImporterShape.TextureCube || importer.maxTextureSize != SkyFacePixels)
@@ -93,7 +134,7 @@ namespace Stilargo.Editor.Atmosphere
                 importer.SaveAndReimport();
             }
 
-            assets.OvercastSky.Assign(AssetDatabase.LoadAssetAtPath<Cubemap>(SkyPath), SkyLux);
+            return AssetDatabase.LoadAssetAtPath<Cubemap>(path);
         }
 
         /// <summary>The asset if it exists, built otherwise.</summary>

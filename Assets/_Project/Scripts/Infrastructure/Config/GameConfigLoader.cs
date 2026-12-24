@@ -46,6 +46,7 @@ namespace Stilargo.Infrastructure.Config
                 .WithPerformance(PerformanceConfig.Load())
                 .WithShadows(ShadowsConfig.Load())
                 .WithWater(WaterConfig.Load())
+                .WithSurfaceWear(SurfaceWearConfig.Load())
                 .WithLighting(LightingConfig.Load())
                 .WithBuildingVariation(BuildingVariationConfig.Load())
                 .WithWind(WindConfig.Load())
@@ -53,6 +54,8 @@ namespace Stilargo.Infrastructure.Config
                 .WithStreetDetail(StreetDetailConfig.Load())
                 .WithBuildingWear(BuildingWearConfig.Load())
                 .WithVegetation(VegetationConfig.Load())
+                .WithOpenGround(OpenGroundConfig.Load())
+                .WithGroundWear(GroundWearConfig.Load())
                 .WithSkyline(SkylineConfig.Load())
                 .WithGraphicsPresets(GraphicsConfig.Load())
                 .WithPhotoTour(PhotoTourConfig.Load());

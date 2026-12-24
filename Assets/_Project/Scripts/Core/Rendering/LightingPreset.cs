@@ -64,6 +64,18 @@ namespace Stilargo.Core.Rendering
             return this;
         }
 
+        /// <summary>Lamps, lit windows, dusk sky and haze; null for a daylight preset.</summary>
+        public EveningLight Evening { get; private set; }
+
+        public bool IsEvening => Evening != null;
+
+        /// <param name="evening">Null makes it daylight again.</param>
+        public LightingPreset WithEvening(EveningLight evening)
+        {
+            Evening = evening;
+            return this;
+        }
+
         public LightingPreset WithGrade(ColorGrade grade)
         {
             Grade = grade ?? throw new ArgumentNullException(nameof(grade));

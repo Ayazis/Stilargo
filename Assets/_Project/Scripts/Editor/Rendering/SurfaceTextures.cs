@@ -107,6 +107,23 @@ namespace Stilargo.Editor.Rendering
             return new SurfaceTextures(albedo, normal, mask);
         }
 
+        /// <summary>
+        /// Loads a set exactly as it is imported now, for tools that must not touch the game's import settings. Maps that
+        /// don't exist are left null; the albedo is required.
+        /// </summary>
+        public static SurfaceTextures LoadAsImported(string folder, string name, string extension)
+        {
+            Texture2D albedo = AssetDatabase.LoadAssetAtPath<Texture2D>($"{folder}{name}_albedo{extension}");
+            if (albedo == null)
+            {
+                throw new InvalidOperationException($"No texture at {folder}{name}_albedo{extension}.");
+            }
+
+            var normal = AssetDatabase.LoadAssetAtPath<Texture2D>($"{folder}{name}_normal{extension}");
+            var mask = AssetDatabase.LoadAssetAtPath<Texture2D>($"{folder}{name}_mask.png");
+            return new SurfaceTextures(albedo, normal, mask);
+        }
+
         private static bool Exists(string path)
         {
             return AssetImporter.GetAtPath(path) != null;

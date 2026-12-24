@@ -13,11 +13,9 @@ namespace Stilargo.Infrastructure.Config
     {
         public const string FileName = "Water.json";
 
-        private const int ChannelCount = 3;
-
         // JsonUtility maps field names to JSON keys, so these fields are named like the keys instead of _camelCase.
-        [SerializeField] private float[] scatteringColorLinear = ChannelsOf(WaterSettings.DefaultScatteringColor);
-        [SerializeField] private float[] refractionColorLinear = ChannelsOf(WaterSettings.DefaultRefractionColor);
+        [SerializeField] private float[] scatteringColorLinear = LinearColorArray.Of(WaterSettings.DefaultScatteringColor);
+        [SerializeField] private float[] refractionColorLinear = LinearColorArray.Of(WaterSettings.DefaultRefractionColor);
         [SerializeField] private float absorptionDistanceMetres = WaterSettings.DefaultAbsorptionDistanceMetres;
         [SerializeField] private float maxRefractionDistanceMetres = WaterSettings.DefaultMaxRefractionDistanceMetres;
         [SerializeField] private float smoothness = WaterSettings.DefaultSmoothness;
@@ -32,6 +30,13 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private float canalRippleWindSpeedKilometresPerHour = WaterSettings.DefaultCanalRippleWindSpeedKilometresPerHour;
         [SerializeField] private float pondRippleWindSpeedKilometresPerHour = WaterSettings.DefaultPondRippleWindSpeedKilometresPerHour;
 
+        [SerializeField] private bool isCanalMirrored;
+        [SerializeField] private int canalMirrorResolutionPercent = CanalMirrorSettings.DefaultResolutionPercent;
+        [SerializeField] private float canalMirrorDrawDistanceMetres = CanalMirrorSettings.DefaultDrawDistanceMetres;
+        [SerializeField] private float canalMirrorStrength = CanalMirrorSettings.DefaultStrength;
+        [SerializeField] private float canalMirrorRippleStrength = CanalMirrorSettings.DefaultRippleStrength;
+        [SerializeField] private float[] canalMirrorColorLinear = LinearColorArray.Of(CanalMirrorSettings.DefaultColor);
+
         public static WaterSettings Load()
         {
             return ConfigFile.Read<WaterConfig>(FileName).ToSettings();
@@ -42,14 +47,15 @@ namespace Stilargo.Infrastructure.Config
             try
             {
                 return new WaterSettings()
-                    .WithColors(ColorOf(scatteringColorLinear, nameof(scatteringColorLinear)), ColorOf(refractionColorLinear, nameof(refractionColorLinear)))
+                    .WithColors(LinearColorArray.ToColor(scatteringColorLinear, nameof(scatteringColorLinear)), LinearColorArray.ToColor(refractionColorLinear, nameof(refractionColorLinear)))
                     .WithClarity(absorptionDistanceMetres, maxRefractionDistanceMetres)
                     .WithSmoothness(smoothness, farSmoothness)
                     .WithAmbientScattering(ambientScattering)
                     .WithRippleFade(rippleFadeStartMetres, rippleFadeDistanceMetres)
                     .WithTessellation(maxTessellationFactor)
                     .WithCanalAgitation(canalAgitationWindSpeedKilometresPerHour, canalAgitationRepetitionSizeMetres, canalCurrentSpeedKilometresPerHour)
-                    .WithRippleWinds(canalRippleWindSpeedKilometresPerHour, pondRippleWindSpeedKilometresPerHour);
+                    .WithRippleWinds(canalRippleWindSpeedKilometresPerHour, pondRippleWindSpeedKilometresPerHour)
+                    .WithCanalMirror(isCanalMirrored ? MirrorOf() : CanalMirrorSettings.Off);
             }
             catch (ArgumentException exception)
             {
@@ -57,19 +63,10 @@ namespace Stilargo.Infrastructure.Config
             }
         }
 
-        private static float[] ChannelsOf(LinearColor color)
+        private CanalMirrorSettings MirrorOf()
         {
-            return new[] { color.R, color.G, color.B };
-        }
-
-        private static LinearColor ColorOf(float[] channels, string key)
-        {
-            if (channels == null || channels.Length != ChannelCount)
-            {
-                throw new ArgumentException($"'{key}' must be an [r, g, b] array of three numbers between 0 and 1.", key);
-            }
-
-            return new LinearColor(channels[0], channels[1], channels[2]);
+            return new CanalMirrorSettings(canalMirrorResolutionPercent, canalMirrorDrawDistanceMetres)
+                .WithLook(canalMirrorStrength, canalMirrorRippleStrength, LinearColorArray.ToColor(canalMirrorColorLinear, nameof(canalMirrorColorLinear)));
         }
     }
 }

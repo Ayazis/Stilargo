@@ -35,6 +35,7 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private float warmthPercent = ColorGrade.DefaultWarmthPercent;
         [SerializeField] private float goldenTintPercent = ColorGrade.DefaultGoldenTintPercent;
         [SerializeField] private bool isLeftOutOfRandom;
+        [SerializeField] private EveningLightEntry evening = new EveningLightEntry();
 
         public static LightingPresetEntry From(LightingPreset preset)
         {
@@ -62,7 +63,8 @@ namespace Stilargo.Infrastructure.Config
                 contrastPercent = preset.Grade.ContrastPercent,
                 warmthPercent = preset.Grade.WarmthPercent,
                 goldenTintPercent = preset.Grade.GoldenTintPercent,
-                isLeftOutOfRandom = !preset.IsPickedAtRandom
+                isLeftOutOfRandom = !preset.IsPickedAtRandom,
+                evening = EveningLightEntry.From(preset.Evening)
             };
         }
 
@@ -71,7 +73,8 @@ namespace Stilargo.Infrastructure.Config
             var sun = new SunLight(sunPitchDegrees, sunYawDegrees, sunTemperatureKelvin, sunIlluminanceLux).WithShadowSoftness(sunShadowSoftness);
             LightingPreset preset = new LightingPreset(name, sun, new FillLight(fillIlluminanceLux, fillTemperatureKelvin), exposureCompensationEv)
                 .WithAtmosphere(AtmosphereOf())
-                .WithGrade(new ColorGrade(saturationPercent, contrastPercent, warmthPercent).WithGoldenTint(goldenTintPercent));
+                .WithGrade(new ColorGrade(saturationPercent, contrastPercent, warmthPercent).WithGoldenTint(goldenTintPercent))
+                .WithEvening(evening.ToEvening());
             return isLeftOutOfRandom ? preset.LeftOutOfRandom() : preset;
         }
 

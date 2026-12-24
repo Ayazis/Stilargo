@@ -80,6 +80,15 @@ namespace Stilargo.Core.Rendering
 
         public float PondRippleWindSpeedKilometresPerHour { get; private set; } = DefaultPondRippleWindSpeedKilometresPerHour;
 
+        /// <summary>The canal as a drawn mirror instead of an HDRP water surface; ponds stay HDRP water.</summary>
+        public CanalMirrorSettings CanalMirror { get; private set; } = CanalMirrorSettings.Off;
+
+        public WaterSettings WithCanalMirror(CanalMirrorSettings mirror)
+        {
+            CanalMirror = mirror ?? throw new ArgumentNullException(nameof(mirror));
+            return this;
+        }
+
         public WaterSettings WithColors(LinearColor scattering, LinearColor refraction)
         {
             ScatteringColor = scattering;

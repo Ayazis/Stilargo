@@ -29,6 +29,12 @@ namespace Stilargo.Editor.World
         private const float BrickMetresPerTile = 1.4f;
         private const string StoneTextures = "beige_wall_001";
         private const float StoneMetresPerTile = 2f;
+
+        // Quays, bridges and dressed stone: old, pitted and mossy (Poly Haven, CC0). The stone scan is orange, so its
+        // tints pull it to grey.
+        private const string MossyStoneTextures = "rock_pitted_mossy";
+        private const string MossyBrickTextures = "brick_moss_001";
+        private const string RuinStoneTextures = "worn_rock_natural_01";
         private const float RubbleMetresPerTile = 1.2f;
         private const string CobbleTextures = "cobblestone_pavement";
         private const float CobbleMetresPerTile = 2f;
@@ -39,6 +45,8 @@ namespace Stilargo.Editor.World
         private const string PlaneBarkTextures = "bark_platanus";
         private const string PineBarkTextures = "pine_bark";
         private const float BarkMetresPerTile = 1.2f;
+        private const string StreetGroundScript = "Tools/Art/build_street_ground.py";
+        private const string CoverPieceScript = "Tools/Art/build_cover_pieces.py";
         private const string TreeScript = "Tools/Art/build_trees.py";
         private const string LeafCardTextures = "leaf_cards";
         private const string PlaneLeafCardTextures = "plane_leaf_cards";
@@ -55,7 +63,7 @@ namespace Stilargo.Editor.World
         /// Models rebuilt on the Blender building kit (<c>Tools/Art/kit</c>, docs/asset-rollout-plan.md): baked into
         /// sheets of their own, so they use <see cref="BakedBuildingLooks"/> and keep their materials beside the prefab.
         /// </summary>
-        private static readonly HashSet<string> KitBakedModels = new HashSet<string>
+        internal static readonly HashSet<string> KitBakedModels = new HashSet<string>
         {
             "RowHouse", "RowHouseNarrowA", "RowHouseNarrowB", "RowHouseMidA", "RowHouseMidB", "RowHouseMidShop",
             "RowHouseWideA", "RowHouseWideB", "RowHouseWideShop", "CornerHouse", "Townhouse", "Tavern", "DetachedHome",
@@ -105,6 +113,16 @@ namespace Stilargo.Editor.World
             ("Reeds", "Tools/Art/build_pond.py"),
             ("LilyPads", "Tools/Art/build_pond.py"),
             ("RowingBoat", "Tools/Art/build_rowing_boat.py"),
+            ("CoverKerbStone", CoverPieceScript),
+            ("CoverWallStub", CoverPieceScript),
+            ("CoverRubbleHeap", CoverPieceScript),
+            ("CoverSunkenBlock", CoverPieceScript),
+            ("CoverSoilBank", CoverPieceScript),
+            ("CoverToppledPost", CoverPieceScript),
+            ("KerbWorn", StreetGroundScript),
+            ("KerbSunken", StreetGroundScript),
+            ("KerbBroken", StreetGroundScript),
+            ("KerbBuried", StreetGroundScript),
             ("Fountain", "Tools/Art/build_fountain.py"),
             ("Well", "Tools/Art/build_fountain.py"),
             ("SquareInlay", "Tools/Art/build_square_props.py"),
@@ -155,13 +173,15 @@ namespace Stilargo.Editor.World
             { "PlasterRose", HouseMaterialLook.Scanned(new Color(0.9f, 0.7f, 0.62f), DamagedPlasterTextures, PlasterMetresPerTile).Worn() },
             { "PlasterTerracotta", HouseMaterialLook.Scanned(new Color(0.85f, 0.56f, 0.4f), DamagedPlasterTextures, PlasterMetresPerTile).Worn() },
             { "PlasterSand", HouseMaterialLook.Scanned(new Color(0.95f, 0.9f, 0.8f), SmoothPlasterTextures, PlasterMetresPerTile).Worn() },
-            { "Ashlar", HouseMaterialLook.Scanned(new Color(0.9f, 0.86f, 0.78f), StoneTextures, StoneMetresPerTile) },
+            { "Ashlar", HouseMaterialLook.Scanned(new Color(1f, 1f, 0.97f), MossyBrickTextures, 2.7f).Wearing(SurfaceWear.Quay) },
             { "Rubble", HouseMaterialLook.Scanned(new Color(0.7f, 0.64f, 0.55f), StoneTextures, RubbleMetresPerTile) },
             { "Brick", HouseMaterialLook.Scanned(new Color(0.9f, 0.88f, 0.86f), BrickTextures, BrickMetresPerTile) },
             { "Mortar", HouseMaterialLook.Plastered(new Color(0.6f, 0.55f, 0.47f), 0.1f) },
-            { "Stone", HouseMaterialLook.Scanned(new Color(0.95f, 0.93f, 0.88f), StoneTextures, StoneMetresPerTile) },
-            { "StoneDark", HouseMaterialLook.Scanned(new Color(0.84f, 0.8f, 0.72f), StoneTextures, StoneMetresPerTile) },
-            { "StoneGrime", HouseMaterialLook.Scanned(new Color(0.7f, 0.65f, 0.56f), StoneTextures, StoneMetresPerTile) },
+            { "Stone", HouseMaterialLook.Scanned(new Color(0.68f, 0.74f, 0.82f), MossyStoneTextures, 2.1f).Wearing(SurfaceWear.Quay) },
+            { "StoneDark", HouseMaterialLook.Scanned(new Color(0.54f, 0.59f, 0.65f), MossyStoneTextures, 2.6f).Wearing(SurfaceWear.Quay) },
+            // The ruin pieces in the streets; the scan is yellowish, so the tint pulls it to the cobbles' grey-brown.
+            { "RuinStone", HouseMaterialLook.Scanned(new Color(0.71f, 0.79f, 0.97f), RuinStoneTextures, StoneMetresPerTile) },
+            { "StoneGrime", HouseMaterialLook.Scanned(new Color(0.46f, 0.5f, 0.53f), MossyStoneTextures, 1.9f).Wearing(SurfaceWear.Quay) },
             { "Moss", HouseMaterialLook.Plastered(new Color(0.3f, 0.32f, 0.17f), 0.1f) },
             { "RoofTileA", HouseMaterialLook.Weathered(new Color(0.6f, 0.27f, 0.14f), 0.25f) },
             { "RoofTileB", HouseMaterialLook.Weathered(new Color(0.64f, 0.3f, 0.16f), 0.25f) },
@@ -170,7 +190,7 @@ namespace Stilargo.Editor.World
             { "TileLichen", HouseMaterialLook.Weathered(new Color(0.54f, 0.36f, 0.24f), 0.15f) },
             { "RoofUnder", HouseMaterialLook.Painted(new Color(0.12f, 0.08f, 0.06f), 0.1f) },
             { "Zinc", HouseMaterialLook.Weathered(new Color(0.55f, 0.57f, 0.58f), 0.55f) },
-            { "Glass", HouseMaterialLook.Painted(new Color(0.04f, 0.05f, 0.06f), 0.92f) },
+            { "Glass", HouseMaterialLook.Painted(new Color(0.04f, 0.05f, 0.06f), 0.92f).Wearing(SurfaceWear.Window) },
             { "Frame", HouseMaterialLook.Scanned(new Color(1f, 0.98f, 0.94f), PaintedWoodTextures, WoodMetresPerTile) },
             { "Shutter", HouseMaterialLook.Scanned(new Color(0.54f, 0.62f, 0.34f), PaintedWoodTextures, WoodMetresPerTile) },
             { "ShutterFaded", HouseMaterialLook.Scanned(new Color(0.76f, 0.83f, 0.59f), PaintedWoodTextures, WoodMetresPerTile) },
@@ -196,9 +216,9 @@ namespace Stilargo.Editor.World
             { "FlowerWhite", HouseMaterialLook.Painted(new Color(0.8f, 0.8f, 0.76f), 0.3f) },
             { "Leaf", HouseMaterialLook.Painted(new Color(0.12f, 0.25f, 0.07f), 0.3f) },
             { "Plaque", HouseMaterialLook.Painted(new Color(0.8f, 0.79f, 0.75f), 0.4f) },
-            { "LampGlow", HouseMaterialLook.Painted(new Color(0.9f, 0.7f, 0.4f), 0.8f) },
+            { "LampGlow", HouseMaterialLook.Painted(new Color(0.9f, 0.7f, 0.4f), 0.8f).Wearing(SurfaceWear.Lamp) },
             { "Straw", HouseMaterialLook.Weathered(new Color(0.62f, 0.52f, 0.3f), 0.1f) },
-            { "Cobble", HouseMaterialLook.Scanned(new Color(0.85f, 0.82f, 0.76f), CobbleTextures, CobbleMetresPerTile) },
+            { "Cobble", HouseMaterialLook.Scanned(new Color(0.85f, 0.82f, 0.76f), CobbleTextures, CobbleMetresPerTile).Wearing(SurfaceWear.Street) },
             { "Rope", HouseMaterialLook.Painted(new Color(0.55f, 0.45f, 0.3f), 0.1f) },
             { "BoatPaint", HouseMaterialLook.Weathered(new Color(0.2f, 0.32f, 0.3f), 0.35f) },
             { "Reed", HouseMaterialLook.Painted(new Color(0.35f, 0.4f, 0.18f), 0.2f) },
@@ -211,11 +231,11 @@ namespace Stilargo.Editor.World
             { "Greens", HouseMaterialLook.Painted(new Color(0.2f, 0.4f, 0.1f), 0.3f) },
             { "Bark", HouseMaterialLook.ScannedOnModel(new Color(0.9f, 0.88f, 0.82f), PlaneBarkTextures, BarkMetresPerTile) },
             { "BarkDark", HouseMaterialLook.ScannedOnModel(new Color(0.85f, 0.8f, 0.75f), PineBarkTextures, BarkMetresPerTile) },
-            { FoliageCards.LeafSlot, HouseMaterialLook.LeafCards(new Color(0.62f, 0.7f, 0.46f), LeafCardTextures) },
-            { FoliageCards.LightLeafSlot, HouseMaterialLook.LeafCards(new Color(0.74f, 0.74f, 0.46f), LeafCardTextures) },
-            // The atlas is rendered in the leaves' final colours, so it needs no tint.
-            { TreeCards.PlaneSlot, HouseMaterialLook.FlutteringLeafCards(Color.white, PlaneLeafCardTextures) },
-            { FoliageCards.PineSlot, HouseMaterialLook.LeafCards(new Color(0.58f, 0.64f, 0.52f), LeafCardTextures) },
+            { FoliageCards.LeafSlot, HouseMaterialLook.LeafCards(new Color(0.46f, 0.5f, 0.37f), LeafCardTextures) },
+            { FoliageCards.LightLeafSlot, HouseMaterialLook.LeafCards(new Color(0.53f, 0.53f, 0.38f), LeafCardTextures) },
+            // The atlas is rendered in summer green; the tint darkens and greys it for the abandoned town.
+            { TreeCards.PlaneSlot, HouseMaterialLook.FlutteringLeafCards(new Color(0.66f, 0.66f, 0.62f), PlaneLeafCardTextures) },
+            { FoliageCards.PineSlot, HouseMaterialLook.LeafCards(new Color(0.46f, 0.5f, 0.42f), LeafCardTextures) },
             { FoliageCards.WheatSlot, HouseMaterialLook.LeafCards(new Color(0.95f, 0.92f, 0.86f), WheatCardTextures) },
             { "Foliage", HouseMaterialLook.Painted(new Color(0.18f, 0.3f, 0.08f), 0.25f) },
             { "FoliageLight", HouseMaterialLook.Painted(new Color(0.3f, 0.4f, 0.12f), 0.25f) },

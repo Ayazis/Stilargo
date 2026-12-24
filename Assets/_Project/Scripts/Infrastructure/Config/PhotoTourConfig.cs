@@ -35,6 +35,7 @@ namespace Stilargo.Infrastructure.Config
         // (ShowcaseCopies), to measure a district of ruins. 0 leaves every building as it is.
         [SerializeField] private int showcaseCopies;
         [SerializeField] private int showcaseCopiesAroundBuilding;
+        [SerializeField] private TourVisionPointEntry[] visionPoints = Array.Empty<TourVisionPointEntry>();
         [SerializeField] private PhotoPoseEntry[] poses = Array.Empty<PhotoPoseEntry>();
 
         public static PhotoTourSettings Load()
@@ -90,6 +91,7 @@ namespace Stilargo.Infrastructure.Config
                     .WithLightingPreset(lightingPresetName)
                     .WithGraphicsPreset(graphicsPresetName)
                     .WithHudHidden(isHudHidden)
+                    .WithVisionPoints(visionPoints.Select(point => point.ToPoint()))
                     .WithStartHouseOpened(isStartHouseOpened)
                     .WithDoorShowcase(isDoorShowcase)
                     .WithStartHouseView(ParsedView())

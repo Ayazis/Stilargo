@@ -59,7 +59,6 @@ namespace Stilargo.Editor.Scenes
         private const string EnemyMarkerMaterialPath = MaterialsFolder + "/Greybox_EnemyMarker.mat";
         private const string PlayerTracerMaterialPath = MaterialsFolder + "/Greybox_PlayerTracer.mat";
         private const string EnemyTracerMaterialPath = MaterialsFolder + "/Greybox_EnemyTracer.mat";
-        private const string CoverMaterialPath = MaterialsFolder + "/Greybox_Cover.mat";
         private const string GarrisonSlotMaterialPath = MaterialsFolder + "/Greybox_GarrisonSlot.mat";
         private const string CoverGarrisonName = "Cover And Garrisons";
         private const string CoverPointViewField = "_coverPointView";
@@ -67,7 +66,6 @@ namespace Stilargo.Editor.Scenes
         private const string ViewMaterialField = "_material";
 
         // Muted sandbag burlap and a calm teal marker; both inside the PBR albedo range.
-        private static readonly Color CoverColor = new Color(138f / 255f, 125f / 255f, 99f / 255f);
         private static readonly Color GarrisonSlotColor = new Color(63f / 255f, 167f / 255f, 176f / 255f);
 
         private const string EnemyName = "Enemy";
@@ -433,11 +431,6 @@ namespace Stilargo.Editor.Scenes
             return pathObject.AddComponent<WaypointPathView>();
         }
 
-        private static Material LoadOrCreateLitMaterial(string path, Color color)
-        {
-            return LoadOrCreateMaterial(path, () => HdrpMaterials.CreateLit(color));
-        }
-
         private static Material LoadOrCreateUnlitMaterial(string path, Color color)
         {
             return LoadOrCreateMaterial(path, () => HdrpMaterials.CreateUnlit(color));
@@ -543,7 +536,6 @@ namespace Stilargo.Editor.Scenes
             var installer = holder.AddComponent<CoverGarrisonInstaller>();
             var coverView = holder.AddComponent<CoverPointView>();
             var slotView = holder.AddComponent<GarrisonSlotMarkerView>();
-            SerializedFields.Assign(coverView, ViewMaterialField, LoadOrCreateLitMaterial(CoverMaterialPath, CoverColor));
             SerializedFields.Assign(slotView, ViewMaterialField, LoadOrCreateUnlitMaterial(GarrisonSlotMaterialPath, GarrisonSlotColor));
 
             SerializedFields.Assign(installer, WorldField, world);

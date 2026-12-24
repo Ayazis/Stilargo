@@ -327,7 +327,7 @@ namespace Stilargo.Gameplay.Composition
             }
 
             _roster = roster;
-            WatchStartHouse(roster);
+            WatchStartHouse(roster, context.Lighting);
 
             _selectionController.Construct(context.PlayerInput, _camera, roster.SelectableUnits);
             roster.AttachSelection(_selectionController.Selection);
@@ -671,13 +671,14 @@ namespace Stilargo.Gameplay.Composition
         }
 
         // Every player soldier, recruits included, opens the start house up when inside it.
-        private void WatchStartHouse(CombatRoster roster)
+        private void WatchStartHouse(CombatRoster roster, LightingOptions lighting)
         {
             if (_startHouseCutaway != null)
             {
                 _startHouseCutaway.Watch(roster.PlayerUnits);
                 System.Numerics.Vector3 start = roster.PlayerUnits[0].Position;
                 _world.VisibilityGrid.Interior.StartInRoom(new WorldPoint(start.X, start.Y, start.Z));
+                gameObject.AddComponent<RoomLantern>().Construct(lighting, _world.StartHouse, roster.PlayerUnits, _camera.transform);
                 gameObject.AddComponent<StartFogLog>().Construct(_world.FogOverlay, _units[0].transform, _cameraRig);
             }
         }
@@ -819,6 +820,11 @@ namespace Stilargo.Gameplay.Composition
             if (settings.IsFogLifted)
             {
                 _world.VisibilityGrid.DisableFog();
+            }
+
+            foreach (TourVisionPoint point in settings.VisionPoints)
+            {
+                _world.VisibilityGrid.Register(new StaticVisionSource(new WorldPoint(point.EastMetres, point.NorthMetres), point.RadiusMetres));
             }
 
             _cameraRig.gameObject.AddComponent<PhotoTour>().Construct(settings, _cameraRig, _world.CityLayout);

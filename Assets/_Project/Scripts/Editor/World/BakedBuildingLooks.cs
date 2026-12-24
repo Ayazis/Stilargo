@@ -75,14 +75,14 @@ namespace Stilargo.Editor.World
             string roofSheet = model + RoofSheetSuffix;
             return new Dictionary<string, HouseMaterialLook>
             {
-                { houseSheet, HouseMaterialLook.Baked(houseSheet) },
+                { houseSheet, HouseMaterialLook.Baked(houseSheet).Wearing(SurfaceWear.Foot) },
                 { roofSheet, HouseMaterialLook.Baked(roofSheet) },
-                { "Glass", HouseMaterialLook.Glazed(GlassTint, GlassSmoothness, GlassOpacity) },
-                { "LampGlow", HouseMaterialLook.Painted(LampGlowColour, LampGlowSmoothness) },
+                { "Glass", HouseMaterialLook.Glazed(GlassTint, GlassSmoothness, GlassOpacity).Wearing(SurfaceWear.Window) },
+                { "LampGlow", HouseMaterialLook.Painted(LampGlowColour, LampGlowSmoothness).Wearing(SurfaceWear.Lamp) },
                 { "PlantPink", HouseMaterialLook.ScannedFoliage(PlantTextures) },
                 { "PlantRed", HouseMaterialLook.ScannedFoliage(RedPlantTextures) },
                 { "RoofUnder", HouseMaterialLook.Painted(RoofDeckColour, RoofDeckSmoothness) },
-                { "PartyWall", HouseMaterialLook.Plastered(PartyWallColour, PartyWallSmoothness) },
+                { "PartyWall", HouseMaterialLook.Plastered(PartyWallColour, PartyWallSmoothness).Wearing(SurfaceWear.Foot) },
             };
         }
 

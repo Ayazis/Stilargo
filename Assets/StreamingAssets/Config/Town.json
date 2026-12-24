@@ -26,7 +26,7 @@
     "streetLife": {
         "lampSpacingCells": 7,
         "treeSpacingCells": 8,
-        "clutterChance": 0.12
+        "clutterChance": 0
     },
     "canalTown": {
         "mapWidthCells": 136,

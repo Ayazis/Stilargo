@@ -50,18 +50,32 @@ The user plays the game as a Windows exe, not in the Unity editor. When a featur
 
 ## Visual fidelity (photoreal target)
 
-- Pipeline is HDRP (`Assets/_Project/Settings/HdrpPipeline.asset`). Create materials only through `HdrpMaterials` (`HDRP/Lit`, `HDRP/Unlit`); never URP, Built-in or legacy shaders.
-- Linear color space, physical units: 1 unit = 1 m, PBR-valid albedo (no pure black/white), lights in lux/lumen with color temperature (Kelvin). The sun is ~100,000 lux and exposure is automatic.
+- Pipeline is HDRP (`Assets/_Project/Settings/HdrpPipeline.asset`). Create materials through `HdrpMaterials`; never URP, Built-in or legacy shaders. Custom HDRP shaders in `Art/Shaders` are fine for surfaces (wear, moss, damp, puddles) and finishing effects (haze, bloom, grading) where the standard ones can't give the look. Log new ones in `CollaborationNotes.md`.
+- Linear color space, 1 unit = 1 m, PBR-valid albedo (no pure black/white). Real-world light values (lux, lumen, Kelvin, a ~100,000 lux sun, automatic exposure) are the starting point, not the goal: tune sun, sky, fill, exposure and grade by eye from shots.
 - Project-wide rendering comes from `Stilargo → Apply Photoreal Rendering Settings` (`Editor/Rendering/PhotorealRenderingSetup.cs`). It writes the pipeline asset and `Settings/PhotorealVolumeProfile.asset` (physically based sky, exposure, fog, SSAO, SSR, contact shadows, ACES). Change settings there, not by hand.
 - Scene builders use `PhotorealSceneDefaults` for the camera (TAA), the sun and the global volume.
 - Code-generated placeholder materials must be easy to swap for authored PBR assets.
 - Don't change Graphics/Quality/Player settings or volume profiles without logging it in `CollaborationNotes.md`.
-- Claude can't judge looks from code: after a visual change, build and ask the user to check it in the exe.
+- Claude can't judge looks from code: after a visual change, take shots and look at them (see "Look rounds"), then build and ask the user to check it in the exe.
+
+## Look rounds
+
+For look work (light, materials, shaders, finishing effects, composition) one agent does the whole loop itself: change,
+take shots, look at them, adjust. That is the main session, or a single agent that gets the whole loop. It may run Unity
+and the exe and open the shots.
+
+- Up to ten rounds per job, then show the user the result. Stop earlier when a round brings nothing clearly better.
+- Fix the cameras before round one and keep them, so rounds can be compared. Keep each round's shots under `Builds/`.
+- Coarse to fine, as in "Look levels" below: light and value first, then materials, then detail.
+- Prefer changes that need no rebuild (`Lighting.json` and other config next to the exe).
+
+The routing table and "One run per job" below hold for all other art work.
 
 ## Art work: route stages to agents
 
 The main session orchestrates, talks with the user and makes the calls; each stage runs in a project agent
-(`.claude/agents/`) on a model and effort that suits it. Don't do these stages in the main session yourself.
+(`.claude/agents/`) on a model and effort that suits it. Don't do these stages in the main session yourself, except in
+look rounds.
 
 | Stage | Agent | Model / effort |
 | --- | --- | --- |
@@ -83,9 +97,9 @@ numbers. The exception is `art-reviewer`: it is a pure eye. It gets 1 image plus
 causes: `photo-tour` makes the small copies and cuts crops and side-by-side images before the call, and
 `art-diagnoser` only measures one narrow question with the links the caller names (max 8 calls). The main session
 forms the hypothesis and asks the user before any deeper investigation. Never use `general-purpose` (or any agent not in the table) for art stages: it runs on the main model
-without the lean rules. It reads an agent's report, and opens a single image only to show the user. It never runs `Unity.exe`,
-`blender.exe` or `Stilargo.exe` itself: those runs belong to `unity-build`/`unity-tests`, `blender-builder` and
-`photo-tour`.
+without the lean rules. Outside look rounds it reads an agent's report, opens a single image only to show the user, and
+never runs `Unity.exe`, `blender.exe` or `Stilargo.exe` itself: those runs belong to `unity-build`/`unity-tests`,
+`blender-builder` and `photo-tour`.
 
 **Look levels, coarse to fine.** L1 massing, silhouette, colour/value balance and light at game camera distance; L2
 materials; L3 detail (props, edges, wear, plants). Work and review in that order: no L2 work while L1 fails, no L3
@@ -103,7 +117,7 @@ Every task-list item names its agent in brackets, one agent per item, for exampl
 
 An item that names no agent is only for talking with the user or deciding; anything else gets routed.
 
-**One run per job, no loops.** When the user gives a job, the whole workflow runs once: plan (the user approves) →
+**One run per job, no loops (look rounds excepted).** When the user gives a job, the whole workflow runs once: plan (the user approves) →
 scout → build in Blender → build exe → tour → show the result to the user. No review step and no automatic rework
 passes in that run. If the user doesn't like the result, they say so; only then `art-reviewer` judges the shots, and
 the main session turns its verdict into suggested improvements. The user approves them before another run starts.

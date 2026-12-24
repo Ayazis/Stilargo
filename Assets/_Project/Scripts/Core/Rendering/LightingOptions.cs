@@ -160,7 +160,8 @@ namespace Stilargo.Core.Rendering
 
             return new LightingPreset(name, sun, fill, _values[LightingDial.Exposure])
                 .WithAtmosphere(ComposeAtmosphere())
-                .WithGrade(ComposeGrade());
+                .WithGrade(ComposeGrade())
+                .WithEvening(_basis.Evening);
         }
 
         private ColorGrade ComposeGrade()

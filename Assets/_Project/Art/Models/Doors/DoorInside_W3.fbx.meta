@@ -222,6 +222,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: PlaneLeafCard
+    second: {fileID: 2100000, guid: a13eb43a61ecf304bab7565d799386c6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Plaque
     second: {fileID: 2100000, guid: 538339c98432fe646977a70bb87542f5, type: 2}
   - first:
@@ -289,6 +294,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: Rubble
     second: {fileID: 2100000, guid: c4628134b33f2eb48860d25c6b56ab4c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: RuinStone
+    second: {fileID: 2100000, guid: a047bc555d0b6604a8715b8d39c1b579, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule

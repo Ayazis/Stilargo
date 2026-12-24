@@ -24,3 +24,5 @@ MonoBehaviour:
   _overcastSky:
     _image: {fileID: 8900000, guid: e8f2098e2c6b7924f8ce8594482716a6, type: 3}
     _lux: 4.67
+  _duskSky: {fileID: 8900000, guid: 686671b9cb6a93347a90ee5380a687af, type: 3}
+  _canalMirror: {fileID: 2100000, guid: 641adb392cfa4ab409cdaf0a70af93b2, type: 2}

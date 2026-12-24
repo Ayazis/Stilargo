@@ -28,6 +28,7 @@ namespace Stilargo.Gameplay.Rendering
         private WhiteBalance _whiteBalance;
         private SplitToning _splitToning;
         private OvercastSkyVolume _overcastSky;
+        private EveningVolume _evening;
 
         public void Construct(LightingOptions options, bool isScreenSpaceGlobalIlluminationEnabled, SceneLights lights)
         {
@@ -40,6 +41,7 @@ namespace Stilargo.Gameplay.Rendering
             _lights = lights ?? throw new ArgumentNullException(nameof(lights));
             CreateOverrideVolume(isScreenSpaceGlobalIlluminationEnabled);
             _overcastSky = new OvercastSkyVolume(_profile, _lights.OvercastSky);
+            _evening = new EveningVolume(transform, _lights.DuskSky);
             Subscribe();
             Apply();
         }
@@ -62,6 +64,7 @@ namespace Stilargo.Gameplay.Rendering
             if (_profile != null)
             {
                 Destroy(_profile);
+                _evening.Dispose();
             }
         }
 
@@ -92,6 +95,7 @@ namespace Stilargo.Gameplay.Rendering
             _colors.contrast.Override(look.Grade.ContrastPercent);
             _whiteBalance.temperature.Override(look.Grade.WarmthPercent);
             GoldenTint.Apply(_splitToning, look.Grade.GoldenTintPercent / ColorGrade.MaxPercent);
+            _evening.Apply(look.Evening);
         }
 
         private static void ApplySun(Light sun, SunLight settings)

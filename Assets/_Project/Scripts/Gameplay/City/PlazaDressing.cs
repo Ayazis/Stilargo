@@ -5,8 +5,8 @@ using UnityEngine;
 namespace Stilargo.Gameplay.City
 {
     /// <summary>
-    /// A paved square, after the church-square concept art: plane trees, stone benches, planters, lamps and a café
-    /// terrace, with a compass-rose inlay in the middle of a big open square. Units cross the paving freely.
+    /// A paved square, after the church-square concept art: the props from <c>OpenGround.json</c>, a café
+    /// terrace while people live here, and a compass-rose inlay in the middle of a big open square. Units cross the paving freely.
     /// </summary>
     internal sealed class PlazaDressing : IPlotDressing
     {
@@ -17,18 +17,16 @@ namespace Stilargo.Gameplay.City
         private const float SpotMarginMetres = 1.5f;
         private const float TerraceMinAreaSquareMetres = 80f;
 
-        private static readonly PropKind[] Furniture =
-        {
-            PropKind.PlaneTree, PropKind.StoneBench, PropKind.Planter, PropKind.StreetLamp, PropKind.PlaneTree, PropKind.StoneBench,
-        };
-
-        private readonly LandmarkMaterials _materials;
         private readonly PropModels _models;
         private readonly TreePlanter _trees;
+        private readonly IReadOnlyList<PropKind> _furniture;
 
-        public PlazaDressing(LandmarkMaterials materials, PropModels models, TreePlanter trees)
+        /// <summary>Whether a big square gets a café terrace.</summary>
+        public bool HasCafeTerrace { get; set; }
+
+        public PlazaDressing(PropModels models, TreePlanter trees, IReadOnlyList<PropKind> furniture)
         {
-            _materials = materials ?? throw new ArgumentNullException(nameof(materials));
+            _furniture = furniture ?? throw new ArgumentNullException(nameof(furniture));
             _models = models ?? throw new ArgumentNullException(nameof(models));
             _trees = trees ?? throw new ArgumentNullException(nameof(trees));
         }
@@ -36,7 +34,6 @@ namespace Stilargo.Gameplay.City
         public void Dress(PlotFrame frame, PropFactory props)
         {
             System.Random random = PlotRandom.For(frame.Plot);
-            GroundCover.Lay(props, frame, PavingHeightMetres, _materials.Stone);
             bool hasInlay = Mathf.Min(frame.Width, frame.Depth) >= InlayMinSizeMetres;
             if (hasInlay)
             {
@@ -44,13 +41,13 @@ namespace Stilargo.Gameplay.City
             }
 
             var spots = new Queue<Vector3>(PropScatter.Spots(frame, SpotSpacingMetres, SpotMarginMetres, random));
-            if (frame.Width * frame.Depth >= TerraceMinAreaSquareMetres && spots.Count > 0)
+            if (HasCafeTerrace && frame.Width * frame.Depth >= TerraceMinAreaSquareMetres && spots.Count > 0)
             {
                 props.Model(_models[PropKind.CafeTerrace], spots.Dequeue(), PropScatter.SquareHeading(random));
             }
 
             int index = 0;
-            while (spots.Count > 0)
+            while (spots.Count > 0 && _furniture.Count > 0)
             {
                 Vector3 spot = spots.Dequeue();
                 if (hasInlay && Vector3.Distance(spot, frame.GroundCentre) < InlayClearanceMetres)
@@ -58,7 +55,7 @@ namespace Stilargo.Gameplay.City
                     continue;
                 }
 
-                Furnish(props, Furniture[index % Furniture.Length], spot, random);
+                Furnish(props, _furniture[index % _furniture.Count], spot, random);
                 index++;
             }
         }

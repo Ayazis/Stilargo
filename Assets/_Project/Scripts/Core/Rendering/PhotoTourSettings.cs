@@ -32,6 +32,7 @@ namespace Stilargo.Core.Rendering
             LightingPresetName = basis.LightingPresetName;
             GraphicsPresetName = basis.GraphicsPresetName;
             IsHudHidden = basis.IsHudHidden;
+            VisionPoints = basis.VisionPoints;
             IsStartHouseOpened = basis.IsStartHouseOpened;
             IsDoorShowcase = basis.IsDoorShowcase;
             StartHouseView = basis.StartHouseView;
@@ -105,6 +106,14 @@ namespace Stilargo.Core.Rendering
         public PhotoTourSettings WithHudHidden(bool isHudHidden)
         {
             return new PhotoTourSettings(this) { IsHudHidden = isHudHidden };
+        }
+
+        /// <summary>Spots kept explored during the tour; none unless <see cref="WithVisionPoints"/> is called.</summary>
+        public IReadOnlyList<TourVisionPoint> VisionPoints { get; private set; } = Array.Empty<TourVisionPoint>();
+
+        public PhotoTourSettings WithVisionPoints(IEnumerable<TourVisionPoint> points)
+        {
+            return new PhotoTourSettings(this) { VisionPoints = (points ?? throw new ArgumentNullException(nameof(points))).ToArray() };
         }
 
         /// <summary>True when the start house's furniture is shown opened, with its loot.</summary>

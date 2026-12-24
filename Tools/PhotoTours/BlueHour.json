@@ -1,0 +1,18 @@
+{
+    "warmupSeconds": 20,
+    "settleSeconds": 4,
+    "isFogLifted": true,
+    "isHudHidden": true,
+    "lightingPresetName": "blueHour",
+    "graphicsPresetName": "High",
+    "startHouseView": "ground",
+    "poses": [
+        { "name": "start_room", "focusEastMetres": 26.75, "focusNorthMetres": 183.25, "heightMetres": 9, "pitchDegrees": 61, "yawDegrees": 0 },
+        { "name": "start_house", "focusEastMetres": 19, "focusNorthMetres": 189, "heightMetres": 26, "pitchDegrees": 60, "yawDegrees": 20 },
+        { "name": "canal_low", "focusEastMetres": 150, "focusNorthMetres": 116, "heightMetres": 4, "pitchDegrees": 9, "yawDegrees": 90 },
+        { "name": "canal", "focusEastMetres": 150, "focusNorthMetres": 116, "heightMetres": 8, "pitchDegrees": 20, "yawDegrees": 90 },
+        { "name": "canal_play", "focusEastMetres": 150, "focusNorthMetres": 118, "heightMetres": 26, "pitchDegrees": 50, "yawDegrees": 30 },
+        { "name": "town_default", "focusEastMetres": 110, "focusNorthMetres": 95, "heightMetres": 35, "pitchDegrees": 55, "yawDegrees": 20 },
+        { "name": "town_low", "focusEastMetres": 110, "focusNorthMetres": 95, "heightMetres": 20, "pitchDegrees": 30, "yawDegrees": 20 }
+    ]
+}

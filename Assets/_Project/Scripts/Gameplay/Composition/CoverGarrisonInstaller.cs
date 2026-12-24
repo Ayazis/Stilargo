@@ -80,7 +80,7 @@ namespace Stilargo.Gameplay.Composition
             CoverSettings settings = CoverSettings.Default;
             IReadOnlyList<CoverPoint> points = new CoverPointGenerator(settings).Generate(_world.CityLayout);
             Cover = new CoverMap(points, settings);
-            _coverPointView.Construct(points);
+            _coverPointView.Construct(points, _world.City.Props);
 
             foreach (SelectableUnit unit in _units)
             {

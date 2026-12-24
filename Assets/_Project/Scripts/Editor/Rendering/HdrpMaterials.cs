@@ -17,6 +17,11 @@ namespace Stilargo.Editor.Rendering
 
         public const string LeafFlutterShaderName = "Stilargo/HDRP/LeafFlutter";
 
+        public const string WeatheredShaderName = "Stilargo/HDRP/Weathered";
+        public const string WeatheredGroundShaderName = "Stilargo/HDRP/WeatheredGround";
+
+        private const string WearKeywordPrefix = "_WEAR_";
+        private const string ReceivesSsrProperty = "_ReceivesSSR";
         private const string MotionVectorsPass = "MotionVectors";
         private const string LitColorProperty = "_BaseColor";
         private const string UnlitColorProperty = "_UnlitColor";
@@ -30,7 +35,12 @@ namespace Stilargo.Editor.Rendering
         private const float MappingInWorldSpace = 0f;
         private const float MappingInObjectSpace = 1f;
         private const float UvBaseUv0 = 0f;
+        private const float UvBasePlanar = 4f;
         private const float UvBaseTriplanar = 5f;
+        private const string LayeredLitShaderName = "HDRP/LayeredLit";
+        private const string LayerCountProperty = "_LayerCount";
+        private const int MinLayers = 2;
+        private const int MaxLayers = 4;
         private const string HeightMapProperty = "_HeightMap";
         private const string HeightParametrizationProperty = "_HeightMapParametrization";
         private const string ParallaxAmplitudeProperty = "_HeightPoMAmplitude";
@@ -56,6 +66,7 @@ namespace Stilargo.Editor.Rendering
         // Registered in the default volume profile's diffusion profile list, so materials may use it.
         private const string FoliageDiffusionProfilePath =
             "Packages/com.unity.render-pipelines.high-definition/Runtime/RenderPipelineResources/FoliageDiffusionProfile.asset";
+        private const string SmoothnessRemapMaxProperty = "_SmoothnessRemapMax";
         private const string DetailMapProperty = "_DetailMap";
         private const string DetailAlbedoScaleProperty = "_DetailAlbedoScale";
         private const string DetailNormalScaleProperty = "_DetailNormalScale";
@@ -69,6 +80,40 @@ namespace Stilargo.Editor.Rendering
             var material = new Material(RequireShader(LitShaderName));
             ApplyLit(material, color);
             return material;
+        }
+
+        /// <summary>
+        /// Ground of two to four scans laid flat over the world, blended by a mask: the first layer lies at the bottom,
+        /// red, green and blue bring in the next ones, each over those before it. For the town's ground only.
+        /// </summary>
+        public static Material CreateLayeredGround(SurfaceLayer[] layers)
+        {
+            if (layers == null || layers.Length < MinLayers || layers.Length > MaxLayers)
+            {
+                throw new ArgumentException($"A layered material needs {MinLayers} to {MaxLayers} layers.", nameof(layers));
+            }
+
+            var material = new Material(RequireShader(LayeredLitShaderName));
+            material.SetFloat(LayerCountProperty, layers.Length);
+            for (int index = 0; index < layers.Length; index++)
+            {
+                ApplyLayer(material, layers[index], index);
+            }
+
+            HDMaterial.ValidateMaterial(material);
+            return material;
+        }
+
+        private static void ApplyLayer(Material material, SurfaceLayer layer, int index)
+        {
+            SurfaceTextures textures = SurfaceTextures.Load(layer.TextureSet);
+            material.SetColor(LitColorProperty + index, layer.Tint);
+            material.SetTexture(BaseColorMapProperty + index, textures.Albedo);
+            material.SetTexture(NormalMapProperty + index, textures.Normal);
+            material.SetTexture(MaskMapProperty + index, textures.Mask);
+            material.SetFloat(SmoothnessRemapMaxProperty + index, layer.MaxSmoothness);
+            material.SetFloat(UvBaseProperty + index, UvBasePlanar);
+            material.SetFloat(TexWorldScaleProperty + index, 1f / layer.MetresPerTile);
         }
 
         public const string DecalShaderName = "HDRP/Decal";
@@ -92,7 +137,8 @@ namespace Stilargo.Editor.Rendering
             material.SetFloat("_AffectMetal", 0f);
             material.SetFloat("_AffectSmoothness", wetSmoothness > 0f ? 1f : 0f);
             material.SetFloat(SmoothnessProperty, wetSmoothness);
-            material.SetFloat("_MaskBlendSrc", 1f);
+            // The shine follows the picture's alpha; taken from the mask map, which decals here lack, it fills the whole square.
+            material.SetFloat("_MaskBlendSrc", 0f);
             HDMaterial.ValidateMaterial(material);
             return material;
         }
@@ -148,6 +194,21 @@ namespace Stilargo.Editor.Rendering
         public static void SetSmoothness(Material material, float smoothness)
         {
             material.SetFloat(SmoothnessProperty, smoothness);
+            HDMaterial.ValidateMaterial(material);
+        }
+
+        /// <summary>
+        /// Scales the smoothness of the mask map so its shiniest spot gets <paramref name="smoothness"/>, for scans that
+        /// mirror the sky too much.
+        /// </summary>
+        public static void LimitSmoothness(Material material, float smoothness)
+        {
+            if (!(smoothness >= 0f && smoothness <= 1f))
+            {
+                throw new ArgumentOutOfRangeException(nameof(smoothness), smoothness, "Smoothness must lie between 0 and 1.");
+            }
+
+            material.SetFloat(SmoothnessRemapMaxProperty, smoothness);
             HDMaterial.ValidateMaterial(material);
         }
 
@@ -281,6 +342,48 @@ namespace Stilargo.Editor.Rendering
         {
             SwapShader(leafCards, LeafFlutterShaderName);
             leafCards.SetShaderPassEnabled(MotionVectorsPass, true);
+        }
+
+        /// <summary>
+        /// Swaps a finished opaque material to <see cref="WeatheredShaderName"/>, HDRP/Lit with wear painted by world
+        /// position. Do this last, like <see cref="MakeFluttering"/>.
+        /// </summary>
+        public static void MakeWeathered(Material material, SurfaceWear wear)
+        {
+            if (wear == SurfaceWear.None)
+            {
+                return;
+            }
+
+            SwapShader(material, WeatheredShaderName);
+            material.EnableKeyword(WearKeywordPrefix + wear.ToString().ToUpperInvariant());
+        }
+
+        /// <summary>
+        /// Swaps the town's layered ground to HDRP/LayeredLit with puddles by world position. Do this last, like
+        /// <see cref="MakeWeathered"/>.
+        /// </summary>
+        public static void MakeWeatheredGround(Material layered)
+        {
+            SwapShader(layered, WeatheredGroundShaderName);
+        }
+
+        /// <summary>Puts a weathered or fluttering material back on HDRP/Lit, so it can be changed and validated again.</summary>
+        public static void MakePlain(Material material)
+        {
+            foreach (string wear in Enum.GetNames(typeof(SurfaceWear)))
+            {
+                material.DisableKeyword(WearKeywordPrefix + wear.ToUpperInvariant());
+            }
+
+            SwapShader(material, LitShaderName);
+        }
+
+        /// <summary>Leaves the reflections to probes, for flat mirrors such as water that a planar probe serves better.</summary>
+        public static void StopScreenSpaceReflections(Material material)
+        {
+            material.SetFloat(ReceivesSsrProperty, 0f);
+            HDMaterial.ValidateMaterial(material);
         }
 
         /// <summary>Puts a fluttering material back on HDRP/Lit, so its settings can be changed and validated again.</summary>

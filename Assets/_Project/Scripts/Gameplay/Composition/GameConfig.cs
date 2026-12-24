@@ -2,6 +2,7 @@ using System;
 using Stilargo.Core.Camera;
 using Stilargo.Core.Capture;
 using Stilargo.Core.City;
+using Stilargo.Core.City.Ground;
 using Stilargo.Core.Combat;
 using Stilargo.Core.Economy;
 using Stilargo.Core.Fog;
@@ -367,6 +368,15 @@ namespace Stilargo.Gameplay.Composition
             return this;
         }
 
+        /// <summary>From <c>SurfaceWear.json</c>; defaults until <see cref="WithSurfaceWear"/> is called.</summary>
+        public SurfaceWearSettings SurfaceWear { get; private set; } = SurfaceWearSettings.Default;
+
+        public GameConfig WithSurfaceWear(SurfaceWearSettings surfaceWear)
+        {
+            SurfaceWear = surfaceWear ?? throw new ArgumentNullException(nameof(surfaceWear));
+            return this;
+        }
+
         /// <summary>From <c>Water.json</c>; defaults until <see cref="WithWater"/> is called.</summary>
         public WaterSettings Water { get; private set; } = new WaterSettings();
 
@@ -418,6 +428,24 @@ namespace Stilargo.Gameplay.Composition
         public GameConfig WithStreetDetail(StreetDetailSettings streetDetail)
         {
             StreetDetail = streetDetail ?? throw new ArgumentNullException(nameof(streetDetail));
+            return this;
+        }
+
+        /// <summary>From <c>GroundWear.json</c>; defaults until <see cref="WithGroundWear"/> is called.</summary>
+        public GroundWearSettings GroundWear { get; private set; } = new GroundWearSettings();
+
+        public GameConfig WithGroundWear(GroundWearSettings groundWear)
+        {
+            GroundWear = groundWear ?? throw new ArgumentNullException(nameof(groundWear));
+            return this;
+        }
+
+        /// <summary>From <c>OpenGround.json</c>; defaults until <see cref="WithOpenGround"/> is called.</summary>
+        public OpenGroundSettings OpenGround { get; private set; } = new OpenGroundSettings();
+
+        public GameConfig WithOpenGround(OpenGroundSettings openGround)
+        {
+            OpenGround = openGround ?? throw new ArgumentNullException(nameof(openGround));
             return this;
         }
 
