@@ -1,0 +1,98 @@
+{
+    "warmupSeconds": 25,
+    "settleSeconds": 2.5,
+    "isFogLifted": true,
+    "isHudHidden": true,
+    "lightingPresetName": "ashenOvercast",
+    "graphicsPresetName": "High",
+    "poses": [
+        {
+            "name": "front_21",
+            "buildingIndex": 21,
+            "subject": "front",
+            "heightMetres": 11,
+            "pitchDegrees": 48,
+            "yawDegrees": 25
+        },
+        {
+            "name": "front_37",
+            "buildingIndex": 37,
+            "subject": "front",
+            "heightMetres": 11,
+            "pitchDegrees": 48,
+            "yawDegrees": 25
+        },
+        {
+            "name": "front_83",
+            "buildingIndex": 83,
+            "subject": "front",
+            "heightMetres": 11,
+            "pitchDegrees": 48,
+            "yawDegrees": 25
+        },
+        {
+            "name": "front_99",
+            "buildingIndex": 99,
+            "subject": "front",
+            "heightMetres": 11,
+            "pitchDegrees": 48,
+            "yawDegrees": 25
+        },
+        {
+            "name": "meadow",
+            "focusEastMetres": 30,
+            "focusNorthMetres": 40,
+            "heightMetres": 16,
+            "pitchDegrees": 45,
+            "yawDegrees": 30
+        },
+        {
+            "name": "front_83_near",
+            "buildingIndex": 83,
+            "subject": "front",
+            "heightMetres": 6,
+            "pitchDegrees": 38,
+            "yawDegrees": -20
+        },
+        {
+            "name": "front_99_near",
+            "buildingIndex": 99,
+            "subject": "front",
+            "heightMetres": 6,
+            "pitchDegrees": 38,
+            "yawDegrees": 20
+        },
+        {
+            "name": "front_21_near",
+            "buildingIndex": 21,
+            "subject": "front",
+            "heightMetres": 6,
+            "pitchDegrees": 38,
+            "yawDegrees": 15
+        },
+        {
+            "name": "quay_wrecks",
+            "focusEastMetres": 165,
+            "focusNorthMetres": 112,
+            "heightMetres": 9,
+            "pitchDegrees": 40,
+            "yawDegrees": -30
+        },
+        {
+            "name": "quay_play",
+            "focusEastMetres": 165,
+            "focusNorthMetres": 116,
+            "heightMetres": 18,
+            "pitchDegrees": 50,
+            "yawDegrees": 0
+        },
+        {
+            "name": "meadow_near",
+            "focusEastMetres": 34,
+            "focusNorthMetres": 48,
+            "heightMetres": 7,
+            "pitchDegrees": 35,
+            "yawDegrees": 30
+        }
+    ]
+}

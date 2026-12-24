@@ -48,6 +48,8 @@ namespace Stilargo.Gameplay.City
         /// <summary>North bank of the canal in world metres (z).</summary>
         public float NorthBank => _canal.Water.YMax * _cellSize;
 
+        public float LengthMetres => _canal.Water.Width * _cellSize;
+
         /// <summary>The HDRP water surface; null until <see cref="Build"/> has run.</summary>
         public WaterSurface Water { get; private set; }
 

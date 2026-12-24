@@ -1,0 +1,86 @@
+{
+    "warmupSeconds": 25,
+    "settleSeconds": 2,
+    "isFogLifted": true,
+    "isHudHidden": true,
+    "lightingPresetName": "ashenOvercast",
+    "poses": [
+        {
+            "name": "crane",
+            "focusEastMetres": 90.0,
+            "focusNorthMetres": 98.5,
+            "heightMetres": 11.0,
+            "pitchDegrees": 50.0
+        },
+        {
+            "name": "boat",
+            "focusEastMetres": 60.0,
+            "focusNorthMetres": 125.5,
+            "heightMetres": 10.0,
+            "pitchDegrees": 50.0
+        },
+        {
+            "name": "bus",
+            "focusEastMetres": 115.2,
+            "focusNorthMetres": 83.0,
+            "heightMetres": 14.0,
+            "pitchDegrees": 52.0
+        },
+        {
+            "name": "lorry",
+            "focusEastMetres": 204.4,
+            "focusNorthMetres": 7.0,
+            "heightMetres": 12.0,
+            "pitchDegrees": 52.0
+        },
+        {
+            "name": "barge",
+            "focusEastMetres": 42.0,
+            "focusNorthMetres": 121.6,
+            "heightMetres": 12.0,
+            "pitchDegrees": 48.0
+        },
+        {
+            "name": "nest",
+            "focusEastMetres": 52.6,
+            "focusNorthMetres": 110.2,
+            "heightMetres": 19.0,
+            "pitchDegrees": 38.0
+        },
+        {
+            "name": "crow",
+            "focusEastMetres": 63.2,
+            "focusNorthMetres": 72.1,
+            "heightMetres": 17.2,
+            "pitchDegrees": 35.0
+        },
+        {
+            "name": "greenhouse",
+            "focusEastMetres": 232.6,
+            "focusNorthMetres": 233.7,
+            "heightMetres": 11.0,
+            "pitchDegrees": 50.0
+        },
+        {
+            "name": "rake",
+            "focusEastMetres": 147.6,
+            "focusNorthMetres": 11.6,
+            "heightMetres": 10.0,
+            "pitchDegrees": 50.0
+        },
+        {
+            "name": "dome",
+            "focusEastMetres": 223.0,
+            "focusNorthMetres": 143.0,
+            "heightMetres": 10.0,
+            "pitchDegrees": 50.0
+        },
+        {
+            "name": "grass",
+            "focusEastMetres": 45.0,
+            "focusNorthMetres": 139.3,
+            "heightMetres": 4.0,
+            "pitchDegrees": 45.0
+        }
+    ]
+}

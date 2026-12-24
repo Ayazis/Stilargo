@@ -7,6 +7,7 @@ using Stilargo.Core.City.CanalTown;
 using Stilargo.Core.City.Ground;
 using Stilargo.Core.Interiors.Layout;
 using Stilargo.Core.Rendering;
+using Stilargo.Gameplay.City.Remains;
 using Stilargo.Gameplay.Interiors;
 using Unity.AI.Navigation;
 using UnityEngine;
@@ -136,6 +137,26 @@ namespace Stilargo.Gameplay.City
         /// <summary>The canal's HDRP water surface; null before the city is built.</summary>
         public WaterSurface CanalWater => _canal?.Water;
 
+        /// <summary>Each placed building's walls on the map, by its plot's minimum corner; without those that measured none.</summary>
+        public IReadOnlyDictionary<GridPosition, Footprint> WallsByPlot()
+        {
+            var walls = new Dictionary<GridPosition, Footprint>();
+            foreach (KeyValuePair<GridPosition, GameObject> building in _buildingModelsByPlot)
+            {
+                if (building.Value.TryGetComponent(out BuildingFootprint footprint))
+                {
+                    walls[building.Key] = footprint.InWorld();
+                }
+            }
+
+            return walls;
+        }
+
+        /// <summary>The canal from bank to bank, in metres; only after <see cref="Construct"/> has run.</summary>
+        public GroundRect CanalArea => new GroundRect(0f, _canal.SouthBank, _canal.LengthMetres, _canal.NorthBank);
+
+        public float CanalWaterLevelMetres => -_canalModels.WaterDepthMetres;
+
         private List<Transform> CopiesOf(IEnumerable<GameObject> prefabs)
         {
             var names = new HashSet<string>(prefabs.Select(prefab => prefab.name + CloneSuffix));
@@ -197,6 +218,7 @@ namespace Stilargo.Gameplay.City
             SpawnKerbs(plan);
             SpawnEntryMarkers(plan.Town, layout.CellSize);
             SpawnShowcaseHouse(showcase, layout.CellSize);
+            _roomProps.ExtendWith(RemainsCatalogue.Load());
             StartHouse = SpawnHouse("StartHouse", startSite, layout.CellSize);
             Pharmacy = SpawnHouse("Pharmacy", pharmacySite, layout.CellSize);
             Thickets = PlantThickets(plan);

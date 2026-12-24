@@ -22,6 +22,14 @@ namespace Stilargo.Tests.EditMode.Rendering
             Object.DestroyImmediate(_mesh);
         }
 
+        [TestCase("PlantGrowth", true, TestName = "Remains_KeepTheirPlantsAtADistance")]
+        [TestCase("PlantPink", false, TestName = "HouseFlowers_KeepTheirOrdinaryLevels")]
+        [TestCase("RustedMetal", false, TestName = "OtherSlots_AreNoPlants")]
+        public void IsWildPlant_KnowsTheSlot(string slotName, bool isPlant)
+        {
+            Assert.AreEqual(isPlant, WildPlants.IsWildPlant(slotName));
+        }
+
         [TestCase("WeedGrass", true)]
         [TestCase("WeedFern", true)]
         [TestCase("WeedBramble", true)]

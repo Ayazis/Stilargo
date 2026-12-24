@@ -123,6 +123,24 @@ namespace Stilargo.Tests.EditMode.Interiors.Dressing
         }
 
         [Test]
+        public void Plan_FloorPropsStandClearOfTheWalls()
+        {
+            int found = 0;
+            ForEverySeed((layout, pieces) =>
+            {
+                foreach (DressingPiece piece in pieces.Where(piece => piece.Prop.Place == PropPlace.Floor))
+                {
+                    found++;
+                    GridRect room = layout.Floors[piece.Floor].RoomAt(piece.Area.Min).Area;
+                    bool isClear = piece.Area.Min.X > room.Min.X && piece.Area.Min.Y > room.Min.Y && piece.Area.XMax < room.XMax && piece.Area.YMax < room.YMax;
+                    Assert.IsTrue(isClear, Describe(piece));
+                }
+            });
+
+            Assert.Greater(found, 0, "The shipped rooms have something on the floor.");
+        }
+
+        [Test]
         public void Plan_RadiatorsStandCentredUnderAWindow()
         {
             ForEverySeed((layout, pieces) =>

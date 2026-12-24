@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Stilargo.Gameplay.City.Remains;
 using UnityEngine;
 
 namespace Stilargo.Gameplay.Interiors
@@ -10,6 +11,14 @@ namespace Stilargo.Gameplay.Interiors
         private const float KeyLiftMetres = 0.04f;
         private const float KeyAsideMetres = 0.1f;
         private const float LyingDegrees = 90f;
+
+        // Beside the cash in the middle and the key on its right: metres to the right and forward of the loot's place.
+        private static readonly IReadOnlyDictionary<SmallFind, (string Model, Vector2 Aside)> SmallModels = new Dictionary<SmallFind, (string, Vector2)>
+        {
+            { SmallFind.Bandage, ("BandageRoll", new Vector2(-0.16f, 0.05f)) },
+            { SmallFind.Knife, ("KnifeOld", new Vector2(-0.05f, -0.09f)) },
+            { SmallFind.Pistol, ("PistolService", new Vector2(0.2f, -0.03f)) },
+        };
 
         private readonly FurnitureModels _models;
         private readonly Transform _owner;
@@ -48,6 +57,11 @@ namespace Stilargo.Gameplay.Interiors
                 Place(_models.Key, LootPoint + aside, _owner.rotation).SetParent(LootParent, true);
             }
 
+            foreach (SmallFind find in findings.Small)
+            {
+                ShowSmall(find);
+            }
+
             if (findings.HasRifle)
             {
                 ShowRifle();
@@ -62,6 +76,13 @@ namespace Stilargo.Gameplay.Interiors
             }
 
             _shown.Clear();
+        }
+
+        private void ShowSmall(SmallFind find)
+        {
+            (string model, Vector2 aside) = SmallModels[find];
+            Vector3 point = LootPoint + (_owner.right * aside.x) + (_owner.forward * aside.y);
+            Place(RemainsCatalogue.Load().Find(model).Prefab, point, _owner.rotation).SetParent(LootParent, true);
         }
 
         // The cupboard's socket holds the rifle as modelled; without one it lies on top, placed by its bounds.

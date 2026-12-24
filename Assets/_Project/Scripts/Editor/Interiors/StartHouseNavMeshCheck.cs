@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Stilargo.Editor.World;
 using Stilargo.Gameplay.City;
+using Stilargo.Gameplay.City.Remains;
 using Stilargo.Core.Capture;
 using Stilargo.Gameplay.Units;
 using Stilargo.Core.City;
@@ -120,7 +121,9 @@ namespace Stilargo.Editor.Interiors
                 throw new InvalidOperationException($"No {WorldPrefabBuilder.PrefabPath}. Run Stilargo → Build World Prefab.");
             }
 
-            return world.GetComponentInChildren<CitySpawner>();
+            CitySpawner spawner = world.GetComponentInChildren<CitySpawner>();
+            spawner.RoomProps.ExtendWith(RemainsCatalogue.Load());
+            return spawner;
         }
 
         private static int CountWalkableFurniture(FloorLayout floor, StartHouseFrame frame)

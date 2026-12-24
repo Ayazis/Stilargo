@@ -1,4 +1,5 @@
 using System;
+using Stilargo.Gameplay.City.Remains;
 using UnityEngine;
 
 namespace Stilargo.Gameplay.Interiors
@@ -14,6 +15,8 @@ namespace Stilargo.Gameplay.Interiors
         [SerializeField] private GameObject _loosePlanks;
         [SerializeField] private GameObject _toolbox;
 
+        private RemainsCatalogue _remains;
+
         /// <summary>A pile of planks to fortify a door with; null keeps the plain pack.</summary>
         public GameObject LoosePlanks => _loosePlanks;
 
@@ -21,6 +24,12 @@ namespace Stilargo.Gameplay.Interiors
         public GameObject Toolbox => _toolbox;
 
         public bool HasAny => _props.Length > 0;
+
+        /// <summary>Lets <c>RoomDressing.json</c> also use the props that lie about the town.</summary>
+        public void ExtendWith(RemainsCatalogue remains)
+        {
+            _remains = remains != null ? remains : throw new ArgumentNullException(nameof(remains));
+        }
 
         public GameObject Find(string id)
         {
@@ -32,7 +41,12 @@ namespace Stilargo.Gameplay.Interiors
                 }
             }
 
-            throw new InvalidOperationException($"RoomDressing.json asks for prop '{id}', which has no model. Fix the id or run Stilargo → Rebuild Room Props.");
+            if (_remains != null && _remains.TryFind(id, out RemainsModel model))
+            {
+                return model.Prefab;
+            }
+
+            throw new InvalidOperationException($"RoomDressing.json asks for prop '{id}', which has no model. Fix the id or run Stilargo → Rebuild Room Props, or Rebuild Remains.");
         }
 
         [Serializable]

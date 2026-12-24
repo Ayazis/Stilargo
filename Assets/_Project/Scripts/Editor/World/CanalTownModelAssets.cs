@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Stilargo.Editor.Rendering;
+using Stilargo.Editor.World.Remains;
 using Stilargo.Gameplay.City;
 using UnityEditor;
 using UnityEngine;
@@ -67,6 +68,12 @@ namespace Stilargo.Editor.World
         {
             "RowHouse", "RowHouseNarrowA", "RowHouseNarrowB", "RowHouseMidA", "RowHouseMidB", "RowHouseMidShop",
             "RowHouseWideA", "RowHouseWideB", "RowHouseWideShop", "CornerHouse", "Townhouse", "Tavern", "DetachedHome",
+        };
+
+        // Stone and iron that has stood untended for a century (built with --ruins).
+        private static readonly HashSet<string> WornProps = new HashSet<string>
+        {
+            "GardenWall", "Fountain", "Well", "Monument", "StoneBench", "Milestone", "WaysideShrine", "TownSign", "Gazebo",
         };
 
         /// <summary>Row-house variants and the plot they fit; keep in step with VARIANTS in build_row_houses.py.</summary>
@@ -297,6 +304,23 @@ namespace Stilargo.Editor.World
             AssetDatabase.SaveAssets();
         }
 
+        /// <summary>
+        /// Rebuilds the prefabs and materials of the props a century has worn down after their models change, without
+        /// regenerating the shared <c>World.prefab</c>
+        /// (batch: <c>-executeMethod Stilargo.Editor.World.CanalTownModelAssets.RebuildWornProps</c>).
+        /// </summary>
+        [MenuItem("Stilargo/Rebuild Worn Props")]
+        public static void RebuildWornProps()
+        {
+            foreach ((string name, string script) in Models.Where(model => WornProps.Contains(model.Name)))
+            {
+                GameObject prefab = AssetsFor(name, script).LoadOrCreatePrefab();
+                Debug.Log($"Rebuilt worn prop {AssetDatabase.GetAssetPath(prefab)}");
+            }
+
+            AssetDatabase.SaveAssets();
+        }
+
         /// <summary>Gives the spawner a model for every house style and landmark, and the canal's quay and bridge pieces.</summary>
         public static void AssignTo(CitySpawner spawner)
         {
@@ -385,6 +409,12 @@ namespace Stilargo.Editor.World
 
         private static BlenderHouseAssets AssetsFor(string name, string script)
         {
+            if (WornProps.Contains(name))
+            {
+                IReadOnlyDictionary<string, HouseMaterialLook> looks = ModelSlots.LooksOf($"Assets/_Project/Art/Models/{name}/{name}.fbx", script, RemainsLooks.For);
+                return new BlenderHouseAssets(name, script, looks, RemainsLooks.MaterialFolder);
+            }
+
             return KitBakedModels.Contains(name)
                 ? new BlenderHouseAssets(name, script, BakedBuildingLooks.For(name))
                 : new BlenderHouseAssets(name, script, Looks, MaterialFolder);

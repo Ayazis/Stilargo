@@ -77,5 +77,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6cdd91c87f8d27c4cb42639a9d3c5b7e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Stilargo.Gameplay::Stilargo.Gameplay.City.BuildingFootprint
-  _min: {x: -0.76, y: -0.2}
-  _max: {x: 0.76, y: 0.2}
+  _min: {x: -0.9217613, y: -0.38470688}
+  _max: {x: 0.82839715, y: 0.42140892}

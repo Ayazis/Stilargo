@@ -33,6 +33,7 @@ namespace Stilargo.Tests.EditMode.Animation
             Assert.AreEqual(state, _actions.UpperBody(UnitPose.Run, 2f));
             Assert.IsFalse(_actions.ShowsGun);
             Assert.AreEqual(action == HandAction.Slash, _actions.ShowsKnife);
+            Assert.AreEqual(action == HandAction.Bandage, _actions.ShowsBandage);
             Assert.That(_actions.Progress, Is.InRange(0.1f, 0.5f));
             _actions.Tick(2f);
             Assert.AreEqual(SoldierActions.Rifle, _actions.UpperBody(UnitPose.Run, 2f));

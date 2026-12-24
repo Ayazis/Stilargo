@@ -5,10 +5,10 @@ The wheat is crossed pairs of alpha cards (slot WheatCard) UV-mapped onto the at
 soil plane; its card normals are bent upward so the field's top shades as one surface. The FBX carries those normals,
 so Unity must import normals rather than recalculate them.
 Lanes: `FenceSegment` (3 m post-and-rail, tileable along X). Entry markers at the map edges: `Milestone`,
-`WaysideShrine` and `TownSign`.
+`WaysideShrine` and `TownSign`, all a century abandoned: stone and rusted iron, nothing lettered.
 Origin at ground level in the middle of each piece.
 Run headless from the repo root:
-    blender --background --factory-startup --python Tools/Art/build_countryside.py -- [--preview <folder>] [--piece Sheep]
+    blender --background --factory-startup --python Tools/Art/build_countryside.py -- [--preview <folder>] [--piece Sheep | --ruins]
 """
 import math
 import sys
@@ -19,11 +19,14 @@ from mathutils import Matrix, Vector
 
 sys.path.append(str(Path(__file__).resolve().parent))
 import canal_kit as kit  # noqa: E402
+from kit import loose_stone  # noqa: E402
+from kit import stone_ruin as ruin  # noqa: E402
+from remains_debris_relaid import build_milestone  # noqa: E402
+from remains_debris_slots import with_merged_exports  # noqa: E402
 
 rng = kit.rng
 PATCH = 4.0
 FENCE_LENGTH = 3.0
-TOWN_NAME = "STILARGO"
 
 
 # ---------------------------------------------------------------- wheat
@@ -246,39 +249,117 @@ def build_fence(parts):
                   rng.choice(("Timber", "Wood")))
 
 
-def build_milestone(parts):
-    stone = parts.stone
-    stone.box((0, 0, 0.45), (0.5, 0.3, 0.9), "Stone")
-    stone.cylinder((-0.25, 0, 0.9), (0.25, 0, 0.9), 0.15, "Stone", segments=12)
-    stone.box((0, 0, 0.05), (0.7, 0.5, 0.1), "StoneDark")
-    parts.extra.append(kit.text_object(TOWN_NAME, 0.075, Vector((0, -0.155, 0.7)), 0.0, "Iron", extrude=0.004))
-    parts.extra.append(kit.text_object("2", 0.2, Vector((0, -0.155, 0.45)), 0.0, "Iron", extrude=0.004))
+def standing_slab(mesh, profile, depth, matrix, slot):
+    """A weathered stone cut to an outline in x and z."""
+    points = [matrix @ Vector((x + rng.uniform(-0.012, 0.012), side * depth / 2 + rng.uniform(-0.012, 0.012),
+                               z + rng.uniform(-0.012, 0.012))) for side in (-1, 1) for x, z in profile]
+    loose_stone.add_hull(mesh, points, slot)
 
 
-def build_shrine(parts):
-    stone, detail = parts.stone, parts.detail
-    stone.box((0, 0, 0.15), (1.0, 1.0, 0.3), "StoneDark")
-    stone.box((0, 0, 1.15), (0.7, 0.6, 1.7), "Stone")
-    detail.box((0, -0.29, 1.4), (0.42, 0.04, 0.6), "Shade")
-    detail.sphere((0, -0.2, 1.3), 0.12, "FlowerWhite", subdivisions=2)
-    detail.cylinder((0, -0.2, 1.1), (0, -0.2, 1.22), 0.08, "Terracotta", segments=10)
-    roof = kit.Roof(-0.5, -0.45, 0.5, 0.45, 2.0, math.radians(40), "gable", "x")
-    kit.build_roof(parts.roof, roof, gutters=False)
-    detail.box((0, 0, roof.ridge + 0.4), (0.06, 0.06, 0.6), "Iron")
-    detail.box((0, 0, roof.ridge + 0.5), (0.3, 0.05, 0.05), "Iron")
-    for x in (-0.25, 0.25):
-        detail.sphere((x, -0.6, 0.35), 0.12, "FlowerRed")
+SHRINE_WALL = ruin.Masonry(thickness=0.2, course=0.19, lengths=(0.2, 0.4), base=0.24,
+                           slots=("Stone", "Stone", "StoneDark", "RuinStone"))
 
 
-def build_town_sign(parts):
-    detail = parts.detail
-    for x in (-1.0, 1.0):
-        detail.beam((x, 0, 0), (x, 0, 2.2), 0.12, "Timber")
-    detail.box((0, 0, 1.8), (2.3, 0.06, 0.55), "Wood")
-    detail.box((0, -0.035, 1.8), (2.2, 0.02, 0.45), "LinenBlue")
-    parts.extra.append(kit.text_object(TOWN_NAME, 0.3, Vector((0, -0.05, 1.8)), 0.0, "Linen", extrude=0.006))
-    roof = kit.Roof(-1.3, -0.25, 1.3, 0.25, 2.2, math.radians(35), "gable", "x")
-    kit.build_roof(parts.roof, roof, gutters=False)
+def build_shrine(mesh):
+    for x, y in ((-0.25, -0.25), (0.25, -0.25), (0.25, 0.25), (-0.25, 0.25)):
+        ruin.block(mesh, (0.49, 0.49, 0.3), (x, y, 0.11), (rng.uniform(-3, 3), rng.uniform(-3, 3), 0), "StoneDark")
+    mark = ruin.built_so_far(mesh)
+    build_shrine_pillar(mesh)
+    build_shrine_head(mesh)
+    ruin.tilt_about(mesh, mark, (0.0, 0.0, 0.26), (-3.0, 4.5, 0.0))
+    litter_shrine(mesh)
+
+
+def build_shrine_pillar(mesh):
+    for start, end in (((-0.35, -0.2), (0.35, -0.2)), ((0.35, 0.2), (-0.35, 0.2)),
+                       ((-0.25, 0.14), (-0.25, -0.14)), ((0.25, -0.14), (0.25, 0.14))):
+        ruin.coursed_run(mesh, start, end, lambda share: 1.14, SHRINE_WALL)
+    ruin.block(mesh, (0.76, 0.66, 0.09), (0.0, 0.0, 1.14), slot="Stone")
+
+
+def build_shrine_head(mesh):
+    """The niche, empty, under a gable whose one remaining roof slab has slipped."""
+    for x in (-0.26, 0.26):
+        ruin.block(mesh, (0.17, 0.56, 0.52), (x, 0.0, 1.45), slot="Stone")
+    ruin.block(mesh, (0.38, 0.12, 0.52), (0.0, 0.22, 1.45), slot="Shade")
+    ruin.block(mesh, (0.78, 0.64, 0.13), (0.0, 0.0, 1.77), (0, -2, 0), "Stone")
+    gable = ((-0.36, 1.82), (0.36, 1.82), (0.22, 2.04), (0.02, 2.2), (-0.12, 2.12))
+    standing_slab(mesh, gable, 0.5, ruin.placement((0.0, 0.0, 0.0)), "StoneDark")
+    ruin.block(mesh, (0.56, 0.68, 0.08), (-0.23, 0.0, 2.02), (0, -40, 2), "StoneDark")
+    ruin.block(mesh, (0.26, 0.3, 0.07), (0.25, 0.18, 2.02), (0, 40, -8), "StoneDark", ruin.BATTERED)
+    for y in (-0.24, -0.08, 0.09, 0.24):
+        for x, z in ((-0.36, 1.96), (-0.19, 2.1)):
+            if rng.random() < 0.7:
+                ruin.block(mesh, (0.2, 0.14, 0.03), (x, y, z), (0, rng.uniform(-46, -34), rng.uniform(-7, 7)),
+                           "TileDark")
+    ruin.iron_bar(mesh, ((-0.02, 0.0, 2.16), (0.0, 0.0, 2.45), (0.1, -0.02, 2.66)), 0.022)
+    ruin.iron_bar(mesh, ((-0.12, 0.0, 2.44), (0.14, -0.01, 2.5)), 0.018)
+
+
+def litter_shrine(mesh):
+    ruin.bank(mesh, (0.06, -0.03), (0.54, 0.52), 0.14, detail=(3, 18))
+    ruin.block(mesh, (0.44, 0.32, 0.08), (0.34, -0.42, 0.15), (14, -17, 36), "StoneDark", ruin.BATTERED)
+    ruin.chips(mesh, (0.0, -0.2), (0.6, 0.45), 24)
+    ruin.moss(mesh, ((-0.3, -0.35, 0.16), (0.36, 0.3, 0.14), (-0.15, 0.1, 0.18), (0.3, -0.05, 0.12)))
+    ruin.grass(mesh, ruin.ring_of((0, 0), 0.5, 24, 0.1), (6, 10), (0.12, 0.26))
+    ruin.grass(mesh, [(-0.06, -0.16, 1.18), (0.07, -0.1, 1.18)], (4, 6), (0.07, 0.14))
+    ruin.weed(mesh, (-0.56, 0.3), 0.5)
+    ruin.creeper(mesh, ((-0.4, -0.36, 0.1), (-0.37, -0.32, 0.8), (-0.4, -0.3, 1.3), (-0.3, -0.34, 1.82),
+                        (-0.4, -0.12, 2.0), (-0.1, -0.1, 2.17)), per_metre=40)
+
+
+SIGN_POST_X = 1.05
+SHEET_CELLS = (16, 5)
+
+
+def build_town_sign(mesh):
+    """Two rusted stanchions, one buckled; the blank, rusted-through plate hangs from the other down to the ground."""
+    for x, turn in ((-SIGN_POST_X, 6), (SIGN_POST_X, -11)):
+        ruin.block(mesh, (0.34, 0.34, 0.24), (x, 0.0, 0.06), (rng.uniform(-6, 6), rng.uniform(-6, 6), turn), "Stone")
+    ruin.iron_bar(mesh, ((-SIGN_POST_X, 0.0, 0.1), (-1.08, 0.02, 1.2), (-1.0, 0.0, 2.3)), 0.042)
+    ruin.iron_bar(mesh, ((SIGN_POST_X, 0.0, 0.1), (1.09, 0.0, 1.15), (1.3, -0.1, 1.55)), 0.042)
+    ruin.iron_bar(mesh, ((-1.02, 0.0, 2.2), (-0.1, -0.02, 2.14), (0.62, -0.08, 1.82), (0.92, -0.16, 1.5)), 0.024)
+    ruin.iron_bar(mesh, ((-1.0, 0.0, 1.7), (-0.7, 0.0, 2.17)), 0.016)
+    build_rusted_plate(mesh, Vector((-0.98, -0.05, 1.98)), Vector((0.85, -0.22, 0.06)))
+    litter_sign(mesh)
+
+
+def build_rusted_plate(mesh, top_left, low_right):
+    """A thin sheet hung by one corner, slumping to the ground at the other, holed and ragged at the edges."""
+    columns, rows = SHEET_CELLS
+    run = low_right - top_left
+
+    def point(i, j):
+        share = i / columns
+        sag = math.sin(share * math.pi) * 0.06
+        drop = Vector((0.05 * share, -0.12 * share * j / rows, -0.62 * j / rows * (1.0 - 0.3 * share)))
+        ragged = 0.035 if i in (0, columns) or j in (0, rows) else 0.008
+        wobble = Vector([rng.uniform(-ragged, ragged) for _ in range(3)])
+        at = top_left + run * share + drop + wobble + Vector((0.0, 0.0, -sag))
+        at.z = max(at.z, 0.02)
+        return at
+
+    grid = [[point(i, j) for j in range(rows + 1)] for i in range(columns + 1)]
+    ruin.iron_bar(mesh, [grid[i][0] for i in range(0, columns + 1, 4)], 0.018)
+    ruin.iron_bar(mesh, [grid[i][rows] for i in range(0, columns // 2 + 1, 4)], 0.018)
+    for i in range(columns):
+        for j in range(rows):
+            edge = i == columns - 1 or j == rows - 1
+            if rng.random() < (0.28 if edge else 0.05):
+                continue
+            mesh.two_sided([grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], grid[i][j + 1]], "Iron", (0, -1, 0))
+
+
+def litter_sign(mesh):
+    for x in (-SIGN_POST_X, SIGN_POST_X):
+        ruin.bank(mesh, (x, 0.0), (0.36, 0.3), 0.13, detail=(3, 14))
+        ruin.grass(mesh, ruin.ring_of((x, 0), 0.28, 10), (6, 11), (0.16, 0.4))
+    ruin.grass(mesh, [(rng.uniform(-0.7, 0.8), rng.uniform(-0.3, 0.2)) for _ in range(22)], (5, 10), (0.12, 0.34))
+    ruin.chips(mesh, (0.0, -0.1), (1.2, 0.25), 18)
+    ruin.moss(mesh, ((-SIGN_POST_X, 0.0, 0.14), (SIGN_POST_X, 0.0, 0.14)))
+    ruin.weed(mesh, (0.45, 0.12), 0.55)
+    ruin.creeper(mesh, ((-1.1, -0.06, 0.1), (-1.02, -0.07, 0.8), (-1.12, 0.0, 1.5), (-1.0, -0.04, 2.25),
+                        (-0.55, -0.02, 2.17), (-0.3, -0.05, 1.95)), per_metre=34)
 
 
 WHEAT_STAGING = kit.PreviewStaging(ground_material="Grass", gameplay_view=True,
@@ -291,8 +372,8 @@ PIECES = {
     "RockB": kit.Piece(rock((0.5, 0.45, 0.35), 1.7)),
     "Sheep": kit.Piece(build_sheep),
     "FenceSegment": kit.Piece(build_fence),
-    "Milestone": kit.Piece(build_milestone),
-    "WaysideShrine": kit.Piece(build_shrine),
-    "TownSign": kit.Piece(build_town_sign),
 }
-kit.run_pieces(PIECES, seed=23)
+RUINS = {"Milestone": build_milestone, "WaysideShrine": build_shrine, "TownSign": build_town_sign}
+# Material slots are draw calls: the ruins' near-duplicates are merged before export.
+with_merged_exports({"Milestone": 5, "WaysideShrine": 8, "TownSign": 8})
+ruin.run_pieces(RUINS, PIECES, seed=23)

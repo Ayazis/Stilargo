@@ -1,0 +1,383 @@
+{
+    "isEnabled": true,
+    "clearanceMetres": 10,
+    "groups": [
+        {
+            "name": "longWrecks",
+            "place": "StreetSide",
+            "chancePerSpot": 0.006,
+            "offsetMetres": 2.4,
+            "spacingMetres": 70,
+            "isBlocking": true,
+            "models": ["LorryWreck","BusWreck","LorryWreck"],
+            "lengthMetres": 11.5,
+            "radiusMetres": 5.8
+        },
+        {
+            "name": "quayLarge",
+            "place": "Quayside",
+            "chancePerSpot": 0.09,
+            "offsetMetres": 1.5,
+            "spacingMetres": 26,
+            "isBlocking": true,
+            "models": ["QuayCraneHand","BoatUpturned","ForkliftRusted","BuoyBeached"],
+            "radiusMetres": 1.9
+        },
+        {
+            "name": "moreWrecks",
+            "place": "StreetSide",
+            "chancePerSpot": 0.012,
+            "offsetMetres": 1.8,
+            "spacingMetres": 18,
+            "isBlocking": true,
+            "models": ["PickupWreck","EstateWreck","AmbulanceWreck","CarShellStripped","LorryBonnetFallen"],
+            "lengthMetres": 5,
+            "radiusMetres": 2.4
+        },
+        {
+            "name": "quaySmall",
+            "place": "Quayside",
+            "chancePerSpot": 0.12,
+            "offsetMetres": 0.9,
+            "spacingMetres": 5,
+            "isBlocking": false,
+            "models": ["AnchorRusted","CapstanIron","SluiceGear","NetHeapOld","ChainHeapRusted","OutboardRusted","MooringBollard","MooringChain","LifebuoyOld"],
+            "radiusMetres": 0.6
+        },
+        {
+            "name": "barges",
+            "place": "CanalBank",
+            "chancePerSpot": 0.012,
+            "offsetMetres": 2.4,
+            "spacingMetres": 40,
+            "isBlocking": false,
+            "models": ["BargeBowSunken"],
+            "radiusMetres": 3.2
+        },
+        {
+            "name": "canalScrap",
+            "place": "CanalBank",
+            "chancePerSpot": 0.05,
+            "offsetMetres": 1.6,
+            "spacingMetres": 8,
+            "isBlocking": false,
+            "models": ["QuayStonesFallen","DriftHeap","BicycleSunk","ShoppingTrolleySunk"],
+            "radiusMetres": 1.2
+        },
+        {
+            "name": "farmThings",
+            "place": "OpenGround",
+            "chancePerSpot": 0.006,
+            "offsetMetres": 0,
+            "spacingMetres": 9,
+            "isBlocking": true,
+            "models": ["HayRakeRusted","PloughRusted","GreenhouseFrame","HayFeederIron","WaterTroughIron","TrailerFlatRusted","TractorOld"],
+            "uses": ["Field","Meadow","Orchard"],
+            "radiusMetres": 2.0
+        },
+        {
+            "name": "farmSmall",
+            "place": "OpenGround",
+            "chancePerSpot": 0.008,
+            "offsetMetres": 0,
+            "spacingMetres": 6,
+            "isBlocking": false,
+            "models": ["HarrowRusted","WheelbarrowRusted","MilkChurns","HandPumpIron","AnvilRusted","AxleRusted","StumpBroad"],
+            "uses": ["Field","Meadow","Orchard","Yard"],
+            "radiusMetres": 0.8
+        },
+        {
+            "name": "yardWrecks",
+            "place": "OpenGround",
+            "chancePerSpot": 0.005,
+            "offsetMetres": 0,
+            "spacingMetres": 12,
+            "isBlocking": true,
+            "models": ["LorryChassisBare","LorryCabDropped","LorryWreck","PickupWreck","CarShellStripped","TrailerCarTipped"],
+            "uses": ["Yard","Meadow","Field"],
+            "radiusMetres": 3.0
+        },
+        {
+            "name": "playground",
+            "place": "OpenGround",
+            "chancePerSpot": 0.02,
+            "offsetMetres": 0,
+            "spacingMetres": 7,
+            "isBlocking": true,
+            "models": ["SwingFrameRusted","ClimbingDomeRusted","SlideRusted","RoundaboutRusted","TableTennisConcrete","GoalFrameRusted"],
+            "uses": ["Park","Garden"],
+            "radiusMetres": 1.9
+        },
+        {
+            "name": "churchThings",
+            "place": "OpenGround",
+            "chancePerSpot": 0.02,
+            "offsetMetres": 0,
+            "spacingMetres": 5,
+            "isBlocking": false,
+            "models": ["TombChest","GraveSlabCracked","GraveRailingIron","FontStone","TraceryFallen","OrganPipesFallen","GravestonesA","GravestonesB"],
+            "uses": ["Plaza","Park"],
+            "radiusMetres": 1.2
+        },
+        {
+            "name": "streetLife",
+            "place": "StreetSide",
+            "chancePerSpot": 0.02,
+            "offsetMetres": 0.7,
+            "spacingMetres": 11,
+            "isBlocking": false,
+            "models": ["BusStopPost","StreetClockStopped","FuelPumpRusted","StreetDrainSunk","MopedTipped"],
+            "radiusMetres": 0.6
+        },
+        {
+            "name": "largeStreetThings",
+            "place": "StreetSide",
+            "chancePerSpot": 0.004,
+            "offsetMetres": 1.2,
+            "spacingMetres": 70,
+            "isBlocking": true,
+            "models": ["AdvertisingColumn"],
+            "radiusMetres": 0.9
+        },
+        {
+            "name": "frontLife",
+            "place": "HouseFront",
+            "chancePerSpot": 0.12,
+            "offsetMetres": 0.9,
+            "spacingMetres": 5,
+            "isBlocking": false,
+            "models": ["BusShelterFrame","BicycleRackBent","TerraceSetRusted","ParasolFrameBent","PramRusted","ChairPlasticTipped","MotorcycleRusted","ShoppingTrolleyTipped","WallLampFallen","AerialFallen","BusSeatsRotten","BusDoorFallen","PharmacyCrossFallen","CementBagsHardened"],
+            "radiusMetres": 1.0
+        },
+        {
+            "name": "roofThings",
+            "place": "Roof",
+            "chancePerSpot": 0.06,
+            "offsetMetres": 0,
+            "spacingMetres": 22,
+            "isBlocking": false,
+            "models": ["AerialBent","AerialBent","WeathervaneBent","SirenRusted","RoofSapling"],
+            "radiusMetres": 0
+        },
+        {
+            "name": "chimneys",
+            "place": "Chimney",
+            "chancePerSpot": 0.45,
+            "offsetMetres": 0,
+            "spacingMetres": 1,
+            "isBlocking": false,
+            "models": ["ChimneyCowlRusted","CrowNest","CrowSitting","ChimneyCowlRusted"],
+            "radiusMetres": 0
+        },
+        {
+            "name": "birds",
+            "place": "Roof",
+            "chancePerSpot": 0.22,
+            "offsetMetres": 0,
+            "spacingMetres": 1.6,
+            "isBlocking": false,
+            "models": ["CrowSitting","CrowCalling","CrowSitting","PigeonSitting","PigeonSitting","PigeonsRow"],
+            "radiusMetres": 0
+        },
+        {
+            "name": "cars",
+            "place": "StreetSide",
+            "chancePerSpot": 0.03,
+            "offsetMetres": 1.7,
+            "spacingMetres": 13,
+            "isBlocking": true,
+            "models": ["CarWreckSaloon","CarWreckBurnt","CarWreckHatchback","CarWreckSaloon","VanWreck","CarWreckRolled","CarUnderTarp"],
+            "radiusMetres": 2.3
+        },
+        {
+            "name": "fallenPoles",
+            "place": "StreetSide",
+            "chancePerSpot": 0.01,
+            "offsetMetres": 1.5,
+            "spacingMetres": 14,
+            "isBlocking": true,
+            "models": ["PowerPoleFallen","StreetLampFallen","ConcretePoleLeaning"],
+            "radiusMetres": 2.2
+        },
+        {
+            "name": "barriers",
+            "place": "StreetSide",
+            "chancePerSpot": 0.02,
+            "offsetMetres": 1.3,
+            "spacingMetres": 8,
+            "isBlocking": true,
+            "models": ["RoadBarrierMossy","RoadBarrierSpalled","RoadBarrierToppled","DrumsTumbled","StorageCartRusted","ToolCartRusted"],
+            "radiusMetres": 1.1
+        },
+        {
+            "name": "canalWrecks",
+            "place": "CanalBank",
+            "chancePerSpot": 0.05,
+            "offsetMetres": 2.0,
+            "spacingMetres": 9,
+            "isBlocking": false,
+            "models": ["BoatSunken","PierPosts","BoatBowRibs","PierRemains"],
+            "radiusMetres": 2.0
+        },
+        {
+            "name": "canalGrowth",
+            "place": "CanalBank",
+            "chancePerSpot": 0.25,
+            "offsetMetres": 1.0,
+            "spacingMetres": 3,
+            "isBlocking": false,
+            "models": ["ReedBedA","ReedBedB","ReedBedA","ReedBedB","AlgaeMat"],
+            "radiusMetres": 0.9
+        },
+        {
+            "name": "ruins",
+            "place": "OpenGround",
+            "chancePerSpot": 0.004,
+            "offsetMetres": 0,
+            "spacingMetres": 11,
+            "isBlocking": true,
+            "models": ["WallCornerRuin","WallStubLong","WallStubDoor","ArchBroken","RoofFrameFallen","RubbleMoundD","RubbleMoundC","FloorCollapsed","TractorOld"],
+            "radiusMetres": 2.0
+        },
+        {
+            "name": "largeFinds",
+            "place": "OpenGround",
+            "chancePerSpot": 0.004,
+            "offsetMetres": 0,
+            "spacingMetres": 9,
+            "isBlocking": true,
+            "models": ["ChimneyFallen","ColumnBroken","TrunkFallen","RootsTorn","MarketStallFrame","StatueFallen","BellFallen","BrickHeapB","BeamsHeap","FountainBowlBroken","PillarStump","CrossIronBent","GravestonesB"],
+            "radiusMetres": 1.6
+        },
+        {
+            "name": "camps",
+            "place": "OpenGround",
+            "chancePerSpot": 0.0012,
+            "offsetMetres": 0,
+            "spacingMetres": 14,
+            "isBlocking": true,
+            "models": ["LeanTo","TarpShelter","CampfireRing","DrumFire"],
+            "radiusMetres": 1.8
+        },
+        {
+            "name": "youngTrees",
+            "place": "OpenGround",
+            "chancePerSpot": 0.012,
+            "offsetMetres": 0,
+            "spacingMetres": 4.5,
+            "isBlocking": false,
+            "models": ["YoungBirch","YoungAsh","YoungWillowBush"],
+            "radiusMetres": 0.8
+        },
+        {
+            "name": "streetTrees",
+            "place": "StreetSide",
+            "chancePerSpot": 0.01,
+            "offsetMetres": 0.6,
+            "spacingMetres": 9,
+            "isBlocking": false,
+            "models": ["YoungBirch","YoungAsh","YoungWillowBush"],
+            "radiusMetres": 0.6
+        },
+        {
+            "name": "houseRubble",
+            "place": "HouseFront",
+            "chancePerSpot": 0.09,
+            "offsetMetres": 0.8,
+            "spacingMetres": 4.5,
+            "isBlocking": false,
+            "models": ["RubbleMoundA","RubbleMoundB","BrickHeapA","TileHeapA","TileHeapB","StepsOrphaned","RubbleStrip","RubbleStrip","PlasterSheets","BalconyFallen"],
+            "radiusMetres": 1.2
+        },
+        {
+            "name": "streetFurniture",
+            "place": "HouseFront",
+            "chancePerSpot": 0.08,
+            "offsetMetres": 0.5,
+            "spacingMetres": 4,
+            "isBlocking": false,
+            "models": ["UtilityBoxRusted","UtilityBoxWide","PowerBox","PostBoxRusted","PhoneKioskFrame","BenchIronOnly","BenchTipped","DrumRusted","DrumStove","DustbinRusted","ShopSignFallen"],
+            "radiusMetres": 0.7
+        },
+        {
+            "name": "signsAndPosts",
+            "place": "StreetSide",
+            "chancePerSpot": 0.025,
+            "offsetMetres": 0.5,
+            "spacingMetres": 8,
+            "isBlocking": false,
+            "models": ["RoadSignBent","RoadSignRound","RoadSignFallen","HydrantRusted","PowerPoleStump","StreetLampLeaning","StreetLampShort","BicycleRusted","ManholeCover"],
+            "radiusMetres": 0.6
+        },
+        {
+            "name": "fallenParts",
+            "place": "HouseFront",
+            "chancePerSpot": 0.18,
+            "offsetMetres": 1.0,
+            "spacingMetres": 2.4,
+            "isBlocking": false,
+            "models": ["ShuttersFallen","TilesScattered","TilesScattered","BricksScattered","BricksScattered","DoorFallen","WindowFrameFallen","GutterPipeHeap","ChimneyPotsBroken","CorrugatedSheetFallen"],
+            "radiusMetres": 0.9
+        },
+        {
+            "name": "streetScrap",
+            "place": "HouseFront",
+            "chancePerSpot": 0.16,
+            "offsetMetres": 1.1,
+            "spacingMetres": 2.6,
+            "isBlocking": false,
+            "models": ["PlanterBroken","PotsBroken","TyrePile","TyreHalfBuried","WheelRims","DustbinCrushed","TrashHeap","HandTruckRusted","GutterFallen","RollerShutterFallen","TerraceChairsRusted","LadderLeaning","BoxesSoggy","GateFallen","SofaWooden","WheelchairRusted","MattressRotten","BathtubRusted","CarDoorFallen","CarSeatRotten"],
+            "radiusMetres": 0.8
+        },
+        {
+            "name": "groundScrap",
+            "place": "OpenGround",
+            "chancePerSpot": 0.014,
+            "offsetMetres": 0,
+            "spacingMetres": 4,
+            "isBlocking": false,
+            "models": ["RubbleMoundB","GardenWallFallen","GardenWallGap","BentPipeRail","TrunkFallenThin","StumpMossy","StumpRotten","RocksMossyA","RocksMossyB","RocksMossyC","BoulderSunk","BranchHeap","ChainLinkSagging","ChainLinkFlattened","GateHanging","TyreHalfBuried","PipesBroken","GravestonesA","CarBonnetFallen","EngineBlock","BathtubRusted","WallStubLong"],
+            "radiusMetres": 1.1
+        },
+        {
+            "name": "wallGrowth",
+            "place": "HouseFront",
+            "chancePerSpot": 0.93,
+            "offsetMetres": 0.45,
+            "spacingMetres": 1.1,
+            "isBlocking": false,
+            "models": ["GrassStripA","GrassStripB","GrassStripA","GrassStripB","GrassStripA","GrassStripB","MossEdgeStrip","MossEdgeStrip","LeafDriftA","LeafDriftB","FernLarge","NettlesA","DockPlants"],
+            "radiusMetres": 0
+        },
+        {
+            "name": "kerbGrowth",
+            "place": "StreetSide",
+            "chancePerSpot": 0.4,
+            "offsetMetres": 0.5,
+            "spacingMetres": 1.7,
+            "isBlocking": false,
+            "models": ["GrassStripA","GrassStripB","GrassTuftSmall","GrassTallA","NettlesB","WeedPatch","DandelionPatch","DockPlants","ThistleClump"],
+            "radiusMetres": 0.2
+        },
+        {
+            "name": "streetCracks",
+            "place": "StreetSide",
+            "chancePerSpot": 0.35,
+            "offsetMetres": 2.6,
+            "spacingMetres": 2.2,
+            "isBlocking": false,
+            "models": ["CrackWeedsA","CrackWeedsB","CrackWeedsA","CrackWeedsB","LeafDriftB","GrassTuftSmall"],
+            "radiusMetres": 0.3
+        },
+        {
+            "name": "fieldGrowth",
+            "place": "OpenGround",
+            "chancePerSpot": 0.13,
+            "offsetMetres": 0,
+            "spacingMetres": 1.4,
+            "isBlocking": false,
+            "models": ["GrassTallA","GrassTallB","GrassTallC","GrassTallA","GrassTallC","HogweedDry","ThistleClump","BrambleMoundA","BrambleMoundB","BrambleStrip","NettleBedLarge","DockPlants","ShrubDryB","ShrubDryC","FernLarge","FlowersWhite","FlowersPale"],
+            "radiusMetres": 0.4
+        }
+    ]
+}

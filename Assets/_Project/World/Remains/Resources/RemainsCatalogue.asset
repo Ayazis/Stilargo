@@ -1,0 +1,1719 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2762792b53d56354d809ca36850c55ac, type: 3}
+  m_Name: RemainsCatalogue
+  m_EditorClassIdentifier: Stilargo.Gameplay::Stilargo.Gameplay.City.Remains.RemainsCatalogue
+  _models:
+  - _id: AdvertisingColumn
+    _bounds:
+      m_Center: {x: 0.007626891, y: 1.645, z: 0.03144926}
+      m_Extent: {x: 0.85137093, y: 1.6949999, z: 0.8332274}
+  - _id: AerialBent
+    _bounds:
+      m_Center: {x: -0.25730205, y: 1.2953119, z: -0.06729782}
+      m_Extent: {x: 0.71503246, y: 1.2953119, z: 0.5286944}
+  - _id: AerialFallen
+    _bounds:
+      m_Center: {x: 0.000000059604645, y: 0.4152826, z: 0}
+      m_Extent: {x: 0.7186584, y: 0.4152826, z: 0.5625931}
+  - _id: AlgaeMat
+    _bounds:
+      m_Center: {x: -0.12728226, y: 0.0093, z: 0.14052618}
+      m_Extent: {x: 1.7585024, y: 0.0050999997, z: 1.6309413}
+  - _id: AmbulanceWreck
+    _bounds:
+      m_Center: {x: -0.025847435, y: 1.0304477, z: -0.19616365}
+      m_Extent: {x: 1.2650115, y: 1.188256, z: 2.7649298}
+  - _id: AmmoBox
+    _bounds:
+      m_Center: {x: 0, y: 0.08873854, z: 0}
+      m_Extent: {x: 0.13225743, y: 0.08873854, z: 0.09096294}
+  - _id: AnchorRusted
+    _bounds:
+      m_Center: {x: -0.00250417, y: 0.24499999, z: 0.10425955}
+      m_Extent: {x: 0.49484992, y: 0.288, z: 0.7271536}
+  - _id: AnvilRusted
+    _bounds:
+      m_Center: {x: -0.015952379, y: 0.34730202, z: -0.0016683042}
+      m_Extent: {x: 0.42941144, y: 0.3969093, z: 0.46787134}
+  - _id: ApothecaryDrawers
+    _bounds:
+      m_Center: {x: 0, y: 0.66076773, z: 0}
+      m_Extent: {x: 1.1887393, y: 0.6707677, z: 0.93053925}
+  - _id: ArchBroken
+    _bounds:
+      m_Center: {x: -0.17092896, y: 1.1844716, z: 0.0025463104}
+      m_Extent: {x: 1.2954326, y: 1.2970037, z: 0.6822754}
+  - _id: ArmchairRotten
+    _bounds:
+      m_Center: {x: 0, y: 0.43052074, z: 0}
+      m_Extent: {x: 0.55756354, y: 0.43052074, z: 0.5307457}
+  - _id: AwningFrameFallen
+    _bounds:
+      m_Center: {x: 0.079410434, y: 0.18168159, z: -0.008217096}
+      m_Extent: {x: 1.4334952, y: 0.2716816, z: 0.80048096}
+  - _id: AxeLong
+    _bounds:
+      m_Center: {x: 0, y: 0.02593765, z: 0}
+      m_Extent: {x: 0.3626113, y: 0.02593765, z: 0.10829036}
+  - _id: AxeOld
+    _bounds:
+      m_Center: {x: 0, y: 0.025277749, z: 0}
+      m_Extent: {x: 0.30491704, y: 0.025277749, z: 0.118240416}
+  - _id: AxleRusted
+    _bounds:
+      m_Center: {x: -0.00009906292, y: 0.3097722, z: -0.041151643}
+      m_Extent: {x: 1.1412501, y: 0.4430973, z: 0.7106053}
+  - _id: BackpackOld
+    _bounds:
+      m_Center: {x: -0.029040158, y: 0.24510902, z: -0.017907515}
+      m_Extent: {x: 0.42984706, y: 0.25153634, z: 0.22890751}
+  - _id: BalconyFallen
+    _bounds:
+      m_Center: {x: 0.017028809, y: 0.17236695, z: 0.028163135}
+      m_Extent: {x: 1.3215207, y: 0.26236695, z: 0.9248634}
+  - _id: BandageRoll
+    _bounds:
+      m_Center: {x: 0, y: 0.028973049, z: 0}
+      m_Extent: {x: 0.08889504, y: 0.028973049, z: 0.056427285}
+  - _id: BarbedWireCoil
+    _bounds:
+      m_Center: {x: -0.0009871721, y: 0.40140134, z: -0.00696671}
+      m_Extent: {x: 0.9735318, y: 0.42154747, z: 0.39530694}
+  - _id: BarberChairTorn
+    _bounds:
+      m_Center: {x: 0.012142777, y: 0.7346951, z: 0}
+      m_Extent: {x: 0.39040053, y: 0.75431, z: 0.66395324}
+  - _id: BargeBowSunken
+    _bounds:
+      m_Center: {x: 0.012585998, y: 0.13139176, z: 0.12091327}
+      m_Extent: {x: 1.8696109, y: 1.7164505, z: 3.047466}
+  - _id: BarrelsCellar
+    _bounds:
+      m_Center: {x: -0.12655306, y: 0.45259425, z: 0.111028016}
+      m_Extent: {x: 1.0282733, y: 0.5074308, z: 0.8732726}
+  - _id: BarricadeBoards
+    _bounds:
+      m_Center: {x: -0.0059001446, y: 0.68030065, z: 0.02399446}
+      m_Extent: {x: 1.2010021, y: 0.6816198, z: 0.23380728}
+  - _id: BarricadeScrap
+    _bounds:
+      m_Center: {x: -0.017749071, y: 0.7099696, z: 0.0100001395}
+      m_Extent: {x: 1.205186, y: 0.7126854, z: 0.25515786}
+  - _id: BasketsOld
+    _bounds:
+      m_Center: {x: 0, y: 0.12931186, z: 0}
+      m_Extent: {x: 0.39736238, y: 0.12931186, z: 0.20563698}
+  - _id: BathtubRusted
+    _bounds:
+      m_Center: {x: 0, y: 0.3684065, z: 0.11277616}
+      m_Extent: {x: 0.8475, y: 0.37359348, z: 0.51027614}
+  - _id: BeamsHeap
+    _bounds:
+      m_Center: {x: 0.17523146, y: 0.10296388, z: -0.020471573}
+      m_Extent: {x: 1.3292181, y: 0.19296388, z: 0.9827907}
+  - _id: BellFallen
+    _bounds:
+      m_Center: {x: -0.030614972, y: 0.3353979, z: 0.008623898}
+      m_Extent: {x: 0.91448224, y: 0.42539793, z: 0.737505}
+  - _id: BenchIndoor
+    _bounds:
+      m_Center: {x: 0, y: 0.57043314, z: 0}
+      m_Extent: {x: 0.75766087, y: 0.57043314, z: 0.41255394}
+  - _id: BenchIronOnly
+    _bounds:
+      m_Center: {x: -0.020525694, y: 0.38083872, z: -0.0051995516}
+      m_Extent: {x: 1.3801725, y: 0.46159676, z: 0.4738027}
+  - _id: BenchTipped
+    _bounds:
+      m_Center: {x: 0.053055525, y: 0.350641, z: -0.41603458}
+      m_Extent: {x: 1.3099561, y: 0.40064102, z: 0.67788756}
+  - _id: BentPipeRail
+    _bounds:
+      m_Center: {x: -0.019532204, y: 0.42184165, z: -0.08994278}
+      m_Extent: {x: 1.0291547, y: 0.5236816, z: 0.25870797}
+  - _id: BicycleRackBent
+    _bounds:
+      m_Center: {x: 0, y: 0.4165999, z: 0.030273646}
+      m_Extent: {x: 1.13, y: 0.4261113, z: 0.34287965}
+  - _id: BicycleRusted
+    _bounds:
+      m_Center: {x: -0.006017804, y: 0.28420398, z: -0.028385043}
+      m_Extent: {x: 0.9059814, y: 0.334204, z: 0.61349803}
+  - _id: BicycleSunk
+    _bounds:
+      m_Center: {x: -0.03419566, y: 0.21525568, z: -0.19847012}
+      m_Extent: {x: 0.9080663, y: 0.533395, z: 0.47648466}
+  - _id: BinocularsOld
+    _bounds:
+      m_Center: {x: -0.000016361475, y: 0.034265213, z: 0.000002577901}
+      m_Extent: {x: 0.11414634, y: 0.03427042, z: 0.12359679}
+  - _id: BlowtorchBrass
+    _bounds:
+      m_Center: {x: -0.000020474195, y: 0.105313905, z: 0}
+      m_Extent: {x: 0.12590188, y: 0.105313905, z: 0.064708725}
+  - _id: BoatBowRibs
+    _bounds:
+      m_Center: {x: -0.13677955, y: 0.58247596, z: -0.022609234}
+      m_Extent: {x: 1.2567904, y: 0.7073141, z: 0.8259934}
+  - _id: BoatSunken
+    _bounds:
+      m_Center: {x: 0.064444065, y: 0.21688014, z: 0.22460437}
+      m_Extent: {x: 2.2724373, y: 0.45770293, z: 0.9460685}
+  - _id: BoatUpturned
+    _bounds:
+      m_Center: {x: 0, y: 0.3135316, z: 0}
+      m_Extent: {x: 0.84054136, y: 0.42571852, z: 2.0135713}
+  - _id: BoltCuttersOld
+    _bounds:
+      m_Center: {x: 0, y: 0.018789923, z: 0}
+      m_Extent: {x: 0.4008018, y: 0.018789923, z: 0.12635349}
+  - _id: BooksHeap
+    _bounds:
+      m_Center: {x: 0, y: 0.11671145, z: 0}
+      m_Extent: {x: 0.3592838, y: 0.11671145, z: 0.23966065}
+  - _id: BookshelfCollapsed
+    _bounds:
+      m_Center: {x: 0, y: 0.41206688, z: 0}
+      m_Extent: {x: 1.6283114, y: 0.41206688, z: 1.3076186}
+  - _id: BookshelfWorn
+    _bounds:
+      m_Center: {x: 0, y: 1.0490277, z: 0}
+      m_Extent: {x: 0.81273127, y: 1.0490277, z: 0.67522204}
+  - _id: BootsOld
+    _bounds:
+      m_Center: {x: -0.09666121, y: 0.18637691, z: 0.03515902}
+      m_Extent: {x: 0.25012904, y: 0.18637691, z: 0.20518368}
+  - _id: BottleGallon
+    _bounds:
+      m_Center: {x: -0.000005185604, y: 0.06294363, z: 0.000029787421}
+      m_Extent: {x: 0.15367413, y: 0.06295597, z: 0.11974822}
+  - _id: BottleThrowing
+    _bounds:
+      m_Center: {x: 0, y: 0.038000003, z: 0}
+      m_Extent: {x: 0.20069055, y: 0.038000003, z: 0.0951836}
+  - _id: BottlesCellar
+    _bounds:
+      m_Center: {x: 0, y: 0.17758656, z: 0}
+      m_Extent: {x: 0.43711966, y: 0.17758656, z: 0.2766256}
+  - _id: BottlesFallen
+    _bounds:
+      m_Center: {x: 0, y: 0.155, z: 0}
+      m_Extent: {x: 0.2865997, y: 0.155, z: 0.23669356}
+  - _id: BottlesStanding
+    _bounds:
+      m_Center: {x: 0, y: 0.155, z: 0}
+      m_Extent: {x: 0.1903162, y: 0.155, z: 0.13399714}
+  - _id: BoulderSunk
+    _bounds:
+      m_Center: {x: -0.06821203, y: 0.33397582, z: -0.06005621}
+      m_Extent: {x: 0.81957114, y: 0.4546629, z: 1.137887}
+  - _id: BoxesSoggy
+    _bounds:
+      m_Center: {x: -0.063274145, y: 0.16053338, z: 0.14079186}
+      m_Extent: {x: 0.6797966, y: 0.26639023, z: 0.58862853}
+  - _id: BrambleMoundA
+    _bounds:
+      m_Center: {x: 0, y: 0.39402738, z: 0}
+      m_Extent: {x: 0.7955247, y: 0.5142525, z: 0.76643777}
+  - _id: BrambleMoundB
+    _bounds:
+      m_Center: {x: 0, y: 0.6476295, z: 0}
+      m_Extent: {x: 1.5190283, y: 0.76537013, z: 1.1262913}
+  - _id: BrambleStrip
+    _bounds:
+      m_Center: {x: 0, y: 0.5748596, z: 0}
+      m_Extent: {x: 1.5714223, y: 0.7185737, z: 0.7453004}
+  - _id: BranchHeap
+    _bounds:
+      m_Center: {x: 0.015929699, y: 0.30646986, z: 0.10283655}
+      m_Extent: {x: 0.7386445, y: 0.3083008, z: 0.8687497}
+  - _id: BrickHeapA
+    _bounds:
+      m_Center: {x: -0.026003897, y: 0.15439363, z: 0.0070228577}
+      m_Extent: {x: 0.5570125, y: 0.24439363, z: 0.5047197}
+  - _id: BrickHeapB
+    _bounds:
+      m_Center: {x: -0.017273664, y: 0.31658298, z: 0.017748356}
+      m_Extent: {x: 1.3832834, y: 0.40658295, z: 1.1925201}
+  - _id: BricksScattered
+    _bounds:
+      m_Center: {x: 0.016925812, y: 0.054631457, z: 0.025737166}
+      m_Extent: {x: 1.020606, y: 0.117266595, z: 0.8662178}
+  - _id: BroomDustpan
+    _bounds:
+      m_Center: {x: 0, y: 0.7100926, z: 0}
+      m_Extent: {x: 0.38632235, y: 0.7100926, z: 0.31498754}
+  - _id: BucketsOld
+    _bounds:
+      m_Center: {x: -0.033034623, y: 0.17521587, z: -0.06396639}
+      m_Extent: {x: 0.544463, y: 0.17521587, z: 0.31396544}
+  - _id: BuoyBeached
+    _bounds:
+      m_Center: {x: 0.010329008, y: 0.4516127, z: -0.0000029802322}
+      m_Extent: {x: 0.538097, y: 0.5389941, z: 1.3294319}
+  - _id: BusDoorFallen
+    _bounds:
+      m_Center: {x: -0.012905836, y: 0.15261422, z: -0.0008199215}
+      m_Extent: {x: 0.872556, y: 0.15261422, z: 1.0267621}
+  - _id: BusSeatsRotten
+    _bounds:
+      m_Center: {x: 0.07170069, y: 0.42174563, z: -0.05858445}
+      m_Extent: {x: 0.6121478, y: 0.5061911, z: 0.5932174}
+  - _id: BusShelterFrame
+    _bounds:
+      m_Center: {x: 0.0035258532, y: 1.1862931, z: -0.0271281}
+      m_Extent: {x: 1.6231062, y: 1.2362931, z: 0.8855889}
+  - _id: BusStopPost
+    _bounds:
+      m_Center: {x: -0.028342992, y: 1.2828448, z: 0.00012743473}
+      m_Extent: {x: 0.2761257, y: 1.3328447, z: 0.2902401}
+  - _id: BusWreck
+    _bounds:
+      m_Center: {x: -0.03289032, y: 1.4026991, z: 0.0012817383}
+      m_Extent: {x: 1.5278177, y: 1.5028979, z: 5.8239975}
+  - _id: BustPlaster
+    _bounds:
+      m_Center: {x: 0, y: 0.25567448, z: 0}
+      m_Extent: {x: 0.123010606, y: 0.26167446, z: 0.14422125}
+  - _id: CabinetGlassGone
+    _bounds:
+      m_Center: {x: 0, y: 1.1173965, z: 0}
+      m_Extent: {x: 1.0109589, y: 1.1173965, z: 0.86109847}
+  - _id: CabinetPeeled
+    _bounds:
+      m_Center: {x: 0, y: 0.60570496, z: 0}
+      m_Extent: {x: 0.69655657, y: 0.60570496, z: 0.73708403}
+  - _id: CabinetTall
+    _bounds:
+      m_Center: {x: 0, y: 1.022701, z: 0}
+      m_Extent: {x: 0.6715771, y: 1.022701, z: 0.6707447}
+  - _id: CablesDown
+    _bounds:
+      m_Center: {x: -0.02384308, y: 0.046995427, z: 0.19868636}
+      m_Extent: {x: 0.43053165, y: 0.050657082, z: 1.6064178}
+  - _id: CampLeftovers
+    _bounds:
+      m_Center: {x: 0.03186059, y: 0.14710143, z: -0.07964623}
+      m_Extent: {x: 0.4398946, y: 0.14730567, z: 0.41703302}
+  - _id: CampfireRing
+    _bounds:
+      m_Center: {x: -0.07293737, y: 0.5362291, z: -0.025552511}
+      m_Extent: {x: 0.7321665, y: 0.5819203, z: 0.7658665}
+  - _id: CandlesticksOld
+    _bounds:
+      m_Center: {x: 0.040645808, y: 0.18974744, z: 0.054702543}
+      m_Extent: {x: 0.20805731, y: 0.18974744, z: 0.16471854}
+  - _id: CapstanIron
+    _bounds:
+      m_Center: {x: -0.06690812, y: 0.46772203, z: -0.053722918}
+      m_Extent: {x: 0.60360175, y: 0.487722, z: 0.5234753}
+  - _id: CarBonnetFallen
+    _bounds:
+      m_Center: {x: -0.0239892, y: 0.22819296, z: -0.0062187314}
+      m_Extent: {x: 0.90925485, y: 0.27819297, z: 0.81693965}
+  - _id: CarDoorFallen
+    _bounds:
+      m_Center: {x: -0.038327456, y: 0.13293666, z: 0.11061895}
+      m_Extent: {x: 0.54723245, y: 0.18293667, z: 0.7643322}
+  - _id: CarSeatRotten
+    _bounds:
+      m_Center: {x: 0.06304374, y: 0.277941, z: -0.04989624}
+      m_Extent: {x: 0.55569744, y: 0.34794098, z: 0.60214984}
+  - _id: CarShellStripped
+    _bounds:
+      m_Center: {x: 0.08539832, y: 0.5379943, z: -0.0028829575}
+      m_Extent: {x: 1.2290308, y: 0.5879943, z: 2.3698697}
+  - _id: CarUnderTarp
+    _bounds:
+      m_Center: {x: 0.07582283, y: 0.6276333, z: 0.0403049}
+      m_Extent: {x: 1.3003472, y: 0.6776332, z: 2.5498793}
+  - _id: CarWreckBurnt
+    _bounds:
+      m_Center: {x: 0.019551277, y: 0.55111706, z: -0.037865877}
+      m_Extent: {x: 1.2973564, y: 0.6634613, z: 2.6269863}
+  - _id: CarWreckHatchback
+    _bounds:
+      m_Center: {x: -0.1338855, y: 0.6029647, z: 0.021106005}
+      m_Extent: {x: 1.462768, y: 0.69457823, z: 2.3190074}
+  - _id: CarWreckRolled
+    _bounds:
+      m_Center: {x: 0.3368621, y: 0.88240737, z: 0.023930311}
+      m_Extent: {x: 1.6730897, y: 0.97849935, z: 2.7611477}
+  - _id: CarWreckSaloon
+    _bounds:
+      m_Center: {x: 0.032911062, y: 0.54532665, z: 0.1343348}
+      m_Extent: {x: 1.2948241, y: 0.67034954, z: 2.6210334}
+  - _id: CaravanRotten
+    _bounds:
+      m_Center: {x: -0.1721443, y: 1.1119026, z: 0.046939135}
+      m_Extent: {x: 1.6822929, y: 1.212309, z: 2.2688816}
+  - _id: CartTyresIron
+    _bounds:
+      m_Center: {x: -0.034044147, y: 0.52665275, z: 0.05322194}
+      m_Extent: {x: 0.7831756, y: 0.6368087, z: 0.57694596}
+  - _id: CartridgesLoose
+    _bounds:
+      m_Center: {x: -0.005412653, y: 0.038, z: -0.016063213}
+      m_Extent: {x: 0.14261265, y: 0.038, z: 0.09825324}
+  - _id: CashRegisterOld
+    _bounds:
+      m_Center: {x: 0, y: 0.31062603, z: 0}
+      m_Extent: {x: 0.31319362, y: 0.31062603, z: 0.33855075}
+  - _id: CeilingFanFallen
+    _bounds:
+      m_Center: {x: 0, y: 0.24883084, z: 0}
+      m_Extent: {x: 0.72792196, y: 0.26883084, z: 0.7300951}
+  - _id: CeilingLathsFallen
+    _bounds:
+      m_Center: {x: 0.0035568476, y: 0.100714035, z: 0.018859506}
+      m_Extent: {x: 0.79349923, y: 0.100714035, z: 0.58123684}
+  - _id: CementBagsHardened
+    _bounds:
+      m_Center: {x: 0, y: 0.16804454, z: 0}
+      m_Extent: {x: 0.71483445, y: 0.17804453, z: 0.4995459}
+  - _id: ChainHeapRusted
+    _bounds:
+      m_Center: {x: -0.041099966, y: 0.1814071, z: 0.029395938}
+      m_Extent: {x: 0.5406152, y: 0.20736402, z: 0.39350852}
+  - _id: ChainLinkFlattened
+    _bounds:
+      m_Center: {x: 0.020959377, y: 0.31284672, z: -0.02144885}
+      m_Extent: {x: 2.2975025, y: 0.46521026, z: 1.08023}
+  - _id: ChainLinkSagging
+    _bounds:
+      m_Center: {x: -0.0007095337, y: 0.84000003, z: -0.010614067}
+      m_Extent: {x: 2.2372727, y: 1.0445096, z: 0.33869866}
+  - _id: ChairGreenTipped
+    _bounds:
+      m_Center: {x: 0, y: 0.3462572, z: 0}
+      m_Extent: {x: 0.6421575, y: 0.3462572, z: 0.3900066}
+  - _id: ChairPlasticTipped
+    _bounds:
+      m_Center: {x: 0, y: 0.3443647, z: 0.000000029802322}
+      m_Extent: {x: 0.4253301, y: 0.3443647, z: 0.48794118}
+  - _id: ChalkboardStanding
+    _bounds:
+      m_Center: {x: 0, y: 0.7545162, z: 0}
+      m_Extent: {x: 0.45976338, y: 0.7545162, z: 0.37935233}
+  - _id: ChandelierFallen
+    _bounds:
+      m_Center: {x: 0, y: 0.23906301, z: 0}
+      m_Extent: {x: 0.7150255, y: 0.23906301, z: 0.5822115}
+  - _id: ChimneyCowlRusted
+    _bounds:
+      m_Center: {x: 0, y: 0.39475, z: 0.004224837}
+      m_Extent: {x: 0.18, y: 0.39525002, z: 0.21422485}
+  - _id: ChimneyFallen
+    _bounds:
+      m_Center: {x: -0.18757188, y: 0.2859186, z: -0.0009586811}
+      m_Extent: {x: 1.7372075, y: 0.50283533, z: 0.73952234}
+  - _id: ChimneyPotsBroken
+    _bounds:
+      m_Center: {x: 0.0037261248, y: 0.26394615, z: -0.016135693}
+      m_Extent: {x: 0.7211145, y: 0.35877487, z: 0.6729796}
+  - _id: ClimbingDomeRusted
+    _bounds:
+      m_Center: {x: 0.0067794323, y: 0.7033392, z: 0.0025091171}
+      m_Extent: {x: 1.5274029, y: 0.8619348, z: 1.7013379}
+  - _id: ClockAlarm
+    _bounds:
+      m_Center: {x: 0, y: 0.08703071, z: 0}
+      m_Extent: {x: 0.07108174, y: 0.08703071, z: 0.053669408}
+  - _id: ClockGrandfather
+    _bounds:
+      m_Center: {x: 0, y: 1.10183, z: 0}
+      m_Extent: {x: 0.36339945, y: 1.10183, z: 0.21330832}
+  - _id: ClockMantel
+    _bounds:
+      m_Center: {x: 0, y: 0.0802282, z: 0}
+      m_Extent: {x: 0.17867777, y: 0.0802282, z: 0.08889353}
+  - _id: ClockWallFallen
+    _bounds:
+      m_Center: {x: 0, y: 0.038606346, z: 0}
+      m_Extent: {x: 0.18742843, y: 0.038606346, z: 0.19672264}
+  - _id: CoatHooks
+    _bounds:
+      m_Center: {x: 0, y: 1.3365163, z: 0.07403883}
+      m_Extent: {x: 0.41127133, y: 0.33705592, z: 0.07403883}
+  - _id: ColumnBroken
+    _bounds:
+      m_Center: {x: -0.13121963, y: 0.580649, z: -0.06333655}
+      m_Extent: {x: 1.3984741, y: 0.7522329, z: 0.9447127}
+  - _id: CompressorDead
+    _bounds:
+      m_Center: {x: 0.0046089888, y: 0.5645432, z: -0.029695034}
+      m_Extent: {x: 0.48011512, y: 0.61454314, z: 0.93665314}
+  - _id: ConcretePoleLeaning
+    _bounds:
+      m_Center: {x: -0.8150451, y: 4.1304517, z: 0.040169954}
+      m_Extent: {x: 1.4755337, y: 4.180452, z: 0.69389975}
+  - _id: CorrugatedSheetFallen
+    _bounds:
+      m_Center: {x: 0.101922035, y: 0.089086555, z: 0.009383321}
+      m_Extent: {x: 1.1734278, y: 0.13908656, z: 0.66971827}
+  - _id: CrackWeedsA
+    _bounds:
+      m_Center: {x: 0, y: 0.07505882, z: 0}
+      m_Extent: {x: 1.1161007, y: 0.10807556, z: 0.8255545}
+  - _id: CrackWeedsB
+    _bounds:
+      m_Center: {x: 0, y: 0.07018066, z: 0}
+      m_Extent: {x: 1.2004249, y: 0.10573713, z: 0.82024896}
+  - _id: CrateFruit
+    _bounds:
+      m_Center: {x: 0, y: 0.11935813, z: 0.078145966}
+      m_Extent: {x: 0.314, y: 0.120641865, z: 0.29214597}
+  - _id: CratePile
+    _bounds:
+      m_Center: {x: -0.040312767, y: 0.3610829, z: 0.16150469}
+      m_Extent: {x: 0.8654045, y: 0.46528292, z: 0.60682094}
+  - _id: CratesArmyOld
+    _bounds:
+      m_Center: {x: 0, y: 0.30536026, z: -0.00004220009}
+      m_Extent: {x: 1.2335825, y: 0.31736028, z: 0.6096841}
+  - _id: CrockeryBroken
+    _bounds:
+      m_Center: {x: 0, y: 0.1318649, z: 0}
+      m_Extent: {x: 0.27853176, y: 0.1318649, z: 0.20743379}
+  - _id: CrockeryDusty
+    _bounds:
+      m_Center: {x: 0, y: 0.08204357, z: 0}
+      m_Extent: {x: 0.24450484, y: 0.08204357, z: 0.2093604}
+  - _id: CrossIronBent
+    _bounds:
+      m_Center: {x: -0.061169982, y: 0.7427307, z: -0.03856927}
+      m_Extent: {x: 0.74208087, y: 0.8327307, z: 0.5274626}
+  - _id: CrowCalling
+    _bounds:
+      m_Center: {x: 0, y: 0.15424865, z: 0.008499995}
+      m_Extent: {x: 0.0697378, y: 0.15475136, z: 0.25349998}
+  - _id: CrowNest
+    _bounds:
+      m_Center: {x: -0.008861035, y: 0.12064607, z: -0.020348668}
+      m_Extent: {x: 0.3873751, y: 0.11925652, z: 0.3814115}
+  - _id: CrowPecking
+    _bounds:
+      m_Center: {x: 0, y: 0.12111757, z: -0.018999994}
+      m_Extent: {x: 0.066167206, y: 0.121620275, z: 0.22600001}
+  - _id: CrowPreening
+    _bounds:
+      m_Center: {x: -0.033817858, y: 0.14320211, z: -0.06879741}
+      m_Extent: {x: 0.10114372, y: 0.14370482, z: 0.17320257}
+  - _id: CrowSitting
+    _bounds:
+      m_Center: {x: 0, y: 0.14974865, z: -0.00850001}
+      m_Extent: {x: 0.068157315, y: 0.15025136, z: 0.23650002}
+  - _id: CrowbarOld
+    _bounds:
+      m_Center: {x: 0, y: 0.020267129, z: 0}
+      m_Extent: {x: 0.27282888, y: 0.020267129, z: 0.08722858}
+  - _id: CrutchesLeft
+    _bounds:
+      m_Center: {x: 0, y: 0.075849056, z: 0}
+      m_Extent: {x: 0.8115373, y: 0.075849056, z: 0.45801604}
+  - _id: CurtainFallen
+    _bounds:
+      m_Center: {x: -0.05172801, y: 0.093803264, z: 0.2967643}
+      m_Extent: {x: 0.99672806, y: 0.10380327, z: 0.5688657}
+  - _id: DandelionPatch
+    _bounds:
+      m_Center: {x: -0.042662174, y: 0.09865104, z: 0.0090530515}
+      m_Extent: {x: 0.41355786, y: 0.10719763, z: 0.4431774}
+  - _id: DayBedOld
+    _bounds:
+      m_Center: {x: 0, y: 0.51593566, z: 0}
+      m_Extent: {x: 1.0751712, y: 0.51593566, z: 0.759291}
+  - _id: DockPlants
+    _bounds:
+      m_Center: {x: -0.12718177, y: 0.45561624, z: 0.037878573}
+      m_Extent: {x: 0.64035404, y: 0.49039847, z: 0.5245623}
+  - _id: DoorFallen
+    _bounds:
+      m_Center: {x: -0.009476721, y: 0.08652789, z: 0.006803274}
+      m_Extent: {x: 0.8509458, y: 0.11265015, z: 1.2034595}
+  - _id: DriftHeap
+    _bounds:
+      m_Center: {x: 0.048444033, y: 0.1601689, z: 0.013807833}
+      m_Extent: {x: 1.0616106, y: 0.29016888, z: 0.60769856}
+  - _id: DrillHand
+    _bounds:
+      m_Center: {x: 0.00000500679, y: 0.054383595, z: 0.000009022653}
+      m_Extent: {x: 0.23714963, y: 0.054383595, z: 0.061963495}
+  - _id: DrillPressRusted
+    _bounds:
+      m_Center: {x: 0.000008612871, y: 0.45056102, z: 0.00010278821}
+      m_Extent: {x: 0.17722464, y: 0.45047143, z: 0.29934147}
+  - _id: DrumFire
+    _bounds:
+      m_Center: {x: 0.103753865, y: 0.49668384, z: 0.124889076}
+      m_Extent: {x: 0.527234, y: 0.50900495, z: 0.4254948}
+  - _id: DrumRusted
+    _bounds:
+      m_Center: {x: -0.021385014, y: 0.42296693, z: 0.02131331}
+      m_Extent: {x: 0.48509222, y: 0.49011818, z: 0.51396483}
+  - _id: DrumStove
+    _bounds:
+      m_Center: {x: 0.011198521, y: 0.3948531, z: 0.010624945}
+      m_Extent: {x: 0.5071488, y: 0.4448531, z: 0.5072984}
+  - _id: DrumsTumbled
+    _bounds:
+      m_Center: {x: -0.1908803, y: 0.38807636, z: 0.16199398}
+      m_Extent: {x: 1.2052495, y: 0.5067264, z: 0.9599453}
+  - _id: DustbinCrushed
+    _bounds:
+      m_Center: {x: -0.23325598, y: 0.24874187, z: -0.12387359}
+      m_Extent: {x: 0.87524045, y: 0.29874188, z: 0.56938505}
+  - _id: DustbinRusted
+    _bounds:
+      m_Center: {x: -0.0007584095, y: 0.42127365, z: -0.03309059}
+      m_Extent: {x: 0.45023692, y: 0.47127366, z: 0.4531714}
+  - _id: EngineBlock
+    _bounds:
+      m_Center: {x: 0.031526, y: 0.19787824, z: 0.118709356}
+      m_Extent: {x: 0.38864914, y: 0.26787823, z: 0.53852797}
+  - _id: EstateWreck
+    _bounds:
+      m_Center: {x: 0.08378649, y: 0.6373606, z: -0.03592968}
+      m_Extent: {x: 1.0695976, y: 0.7522168, z: 2.4171467}
+  - _id: ExtinguisherRusted
+    _bounds:
+      m_Center: {x: 0, y: 0.11299071, z: 0}
+      m_Extent: {x: 0.29296494, y: 0.1249907, z: 0.15064454}
+  - _id: FernLarge
+    _bounds:
+      m_Center: {x: 0, y: 0.2673092, z: 0}
+      m_Extent: {x: 0.61859214, y: 0.2673092, z: 0.5585561}
+  - _id: FernSmall
+    _bounds:
+      m_Center: {x: -0.05142674, y: 0.14340177, z: -0.03861463}
+      m_Extent: {x: 0.32169896, y: 0.14340177, z: 0.33890128}
+  - _id: FilingCabinetRusted
+    _bounds:
+      m_Center: {x: 0.062956214, y: 0.68022144, z: 0.41005933}
+      m_Extent: {x: 0.4508118, y: 0.68022144, z: 0.7160593}
+  - _id: FloorCollapsed
+    _bounds:
+      m_Center: {x: -0.0022335052, y: 0.47866935, z: 0.27546716}
+      m_Extent: {x: 1.3473887, y: 0.5686694, z: 1.4818614}
+  - _id: FlowersPale
+    _bounds:
+      m_Center: {x: -0.0011572689, y: 0.19808543, z: 0.0041516423}
+      m_Extent: {x: 0.21314354, y: 0.22008196, z: 0.2506697}
+  - _id: FlowersWhite
+    _bounds:
+      m_Center: {x: -0.010286659, y: 0.3067411, z: 0.040969193}
+      m_Extent: {x: 0.29088923, y: 0.3297591, z: 0.29343584}
+  - _id: FontStone
+    _bounds:
+      m_Center: {x: 0.004432559, y: 0.51100004, z: -0.013699174}
+      m_Extent: {x: 0.45177042, y: 0.561, z: 0.457864}
+  - _id: FoodCans
+    _bounds:
+      m_Center: {x: -0.043623805, y: 0.15012385, z: 0.005986333}
+      m_Extent: {x: 0.25554556, y: 0.15012385, z: 0.17870659}
+  - _id: ForkliftRusted
+    _bounds:
+      m_Center: {x: -0.03662616, y: 1.015666, z: 0.010393977}
+      m_Extent: {x: 0.8549815, y: 1.065666, z: 1.509842}
+  - _id: FountainBowlBroken
+    _bounds:
+      m_Center: {x: 0.048819542, y: 0.40597433, z: -0.058658123}
+      m_Extent: {x: 1.1394448, y: 0.4959743, z: 1.0509819}
+  - _id: FuelPumpRusted
+    _bounds:
+      m_Center: {x: -0.11954668, y: 0.7739089, z: 0.008903265}
+      m_Extent: {x: 0.48919424, y: 0.8080295, z: 0.50414675}
+  - _id: GardenWallFallen
+    _bounds:
+      m_Center: {x: 0.001193285, y: 0.32152396, z: 0.35029984}
+      m_Extent: {x: 1.0019133, y: 0.41152394, z: 0.7439438}
+  - _id: GardenWallGap
+    _bounds:
+      m_Center: {x: 0.00092065334, y: 0.31716287, z: 0.031055808}
+      m_Extent: {x: 1.0152296, y: 0.44207966, z: 0.71280634}
+  - _id: GasBottle
+    _bounds:
+      m_Center: {x: -0.00003375113, y: 0.32098737, z: 0}
+      m_Extent: {x: 0.20497586, y: 0.32098737, z: 0.20459564}
+  - _id: GasMaskOld
+    _bounds:
+      m_Center: {x: 0, y: 0.109269254, z: 0}
+      m_Extent: {x: 0.20222685, y: 0.109269254, z: 0.31954843}
+  - _id: GateFallen
+    _bounds:
+      m_Center: {x: -0.039458096, y: 0.17471308, z: -0.012125492}
+      m_Extent: {x: 0.9904553, y: 0.22471309, z: 1.5900521}
+  - _id: GateHanging
+    _bounds:
+      m_Center: {x: -0.09770489, y: 1.3010784, z: 0.25326693}
+      m_Extent: {x: 1.8783369, y: 1.5189215, z: 0.67728883}
+  - _id: GeneratorWorn
+    _bounds:
+      m_Center: {x: 0, y: 0.2884616, z: 0}
+      m_Extent: {x: 0.4091704, y: 0.28846166, z: 0.2820335}
+  - _id: GlobeRusted
+    _bounds:
+      m_Center: {x: 0.017975986, y: 0.25307268, z: 0.00008517504}
+      m_Extent: {x: 0.15810841, y: 0.25307268, z: 0.14434671}
+  - _id: GoalFrameRusted
+    _bounds:
+      m_Center: {x: 0.011850476, y: 0.9028526, z: 0.035934865}
+      m_Extent: {x: 1.6989777, y: 1.0960147, z: 0.71878815}
+  - _id: GrassStripA
+    _bounds:
+      m_Center: {x: 0.020237684, y: 0.24849549, z: -0.03727618}
+      m_Extent: {x: 1.1505988, y: 0.3004904, z: 0.4487729}
+  - _id: GrassStripB
+    _bounds:
+      m_Center: {x: 0.009573221, y: 0.27502155, z: -0.0033804178}
+      m_Extent: {x: 1.1274107, y: 0.3233623, z: 0.4822262}
+  - _id: GrassTallA
+    _bounds:
+      m_Center: {x: -0.07282257, y: 0.37930655, z: 0.008718491}
+      m_Extent: {x: 0.642873, y: 0.40818912, z: 0.6037991}
+  - _id: GrassTallB
+    _bounds:
+      m_Center: {x: 0.06165445, y: 0.4779733, z: -0.05760795}
+      m_Extent: {x: 0.76076484, y: 0.5092275, z: 0.8788695}
+  - _id: GrassTallC
+    _bounds:
+      m_Center: {x: 0.059393406, y: 0.30886886, z: -0.014684558}
+      m_Extent: {x: 0.70609033, y: 0.335048, z: 0.60800934}
+  - _id: GrassTuftSmall
+    _bounds:
+      m_Center: {x: 0.016215295, y: 0.09525262, z: -0.011218682}
+      m_Extent: {x: 0.1984941, y: 0.118252575, z: 0.20702605}
+  - _id: GraveRailingIron
+    _bounds:
+      m_Center: {x: 0.012280762, y: 0.4822223, z: 0.074891806}
+      m_Extent: {x: 0.94546324, y: 0.53477776, z: 1.3304477}
+  - _id: GraveSlabCracked
+    _bounds:
+      m_Center: {x: -0.00007468462, y: 0.10016484, z: 0.01914668}
+      m_Extent: {x: 0.66879743, y: 0.15016484, z: 1.2188292}
+  - _id: GravestonesA
+    _bounds:
+      m_Center: {x: -0.044479847, y: 0.42656505, z: 0.076829314}
+      m_Extent: {x: 1.2108856, y: 0.57470715, z: 0.7652504}
+  - _id: GravestonesB
+    _bounds:
+      m_Center: {x: 0.027386189, y: 0.50440776, z: 0.095774174}
+      m_Extent: {x: 1.2417865, y: 0.68209803, z: 0.77813923}
+  - _id: GreenhouseFrame
+    _bounds:
+      m_Center: {x: 0.19345033, y: 1.0646235, z: 0.11677337}
+      m_Extent: {x: 1.8241826, y: 1.1805514, z: 2.3311384}
+  - _id: GutterFallen
+    _bounds:
+      m_Center: {x: -0.2944305, y: 0.14313722, z: 0.1672835}
+      m_Extent: {x: 1.6050613, y: 0.19313723, z: 0.59968054}
+  - _id: GutterPipeHeap
+    _bounds:
+      m_Center: {x: -0.018097997, y: 0.13515604, z: -0.0095793605}
+      m_Extent: {x: 1.0799965, y: 0.22515604, z: 0.82378846}
+  - _id: HacksawRusted
+    _bounds:
+      m_Center: {x: 0, y: 0.016380366, z: 0}
+      m_Extent: {x: 0.24409088, y: 0.016380366, z: 0.10034436}
+  - _id: HammerPein
+    _bounds:
+      m_Center: {x: 0, y: 0.011994734, z: 0}
+      m_Extent: {x: 0.15100706, y: 0.011994734, z: 0.06676334}
+  - _id: HammerWooden
+    _bounds:
+      m_Center: {x: 0, y: 0.011833852, z: 0}
+      m_Extent: {x: 0.13480192, y: 0.011833852, z: 0.078413785}
+  - _id: HandPumpIron
+    _bounds:
+      m_Center: {x: 0.014525473, y: 0.6840475, z: -0.075004905}
+      m_Extent: {x: 0.45354873, y: 0.71595246, z: 0.3899951}
+  - _id: HandToolsRusted
+    _bounds:
+      m_Center: {x: 0, y: 0.04930218, z: 0}
+      m_Extent: {x: 0.3271326, y: 0.051302176, z: 0.2316201}
+  - _id: HandTruckRusted
+    _bounds:
+      m_Center: {x: 0.0072800517, y: 0.37486634, z: 0.0019129515}
+      m_Extent: {x: 0.4697035, y: 0.42486635, z: 0.85690457}
+  - _id: HarrowRusted
+    _bounds:
+      m_Center: {x: 0.059426785, y: 0.08366108, z: 0.16302228}
+      m_Extent: {x: 1.0191163, y: 0.20910677, z: 0.99247277}
+  - _id: HatchetOld
+    _bounds:
+      m_Center: {x: 0, y: 0.01320632, z: 0.000000007450581}
+      m_Extent: {x: 0.13718113, y: 0.01320632, z: 0.08055524}
+  - _id: HayFeederIron
+    _bounds:
+      m_Center: {x: 0.00009441376, y: 0.5098645, z: 0.08250809}
+      m_Extent: {x: 1.0299056, y: 0.59986454, z: 1.1124685}
+  - _id: HayRakeRusted
+    _bounds:
+      m_Center: {x: -0.03714919, y: 0.6596397, z: 0.3224157}
+      m_Extent: {x: 1.4292932, y: 0.7216369, z: 1.2334551}
+  - _id: HogweedDry
+    _bounds:
+      m_Center: {x: -0.06423926, y: 0.9176267, z: -0.06947881}
+      m_Extent: {x: 0.59524477, y: 1.0385703, z: 0.51377183}
+  - _id: HydrantRusted
+    _bounds:
+      m_Center: {x: 0.008853048, y: 0.33039922, z: 0.009412438}
+      m_Extent: {x: 0.37298685, y: 0.4041087, z: 0.36281168}
+  - _id: JarsApothecary
+    _bounds:
+      m_Center: {x: -0.021356106, y: 0.12913, z: 0.003538102}
+      m_Extent: {x: 0.25022608, y: 0.12913, z: 0.111517936}
+  - _id: JerrycanGreen
+    _bounds:
+      m_Center: {x: 0, y: 0.08543408, z: 0.00000010430813}
+      m_Extent: {x: 0.2653703, y: 0.08543408, z: 0.20024125}
+  - _id: JerrycanPlastic
+    _bounds:
+      m_Center: {x: 0, y: 0.15921372, z: 0}
+      m_Extent: {x: 0.18206523, y: 0.15921372, z: 0.19189624}
+  - _id: JerrycanRusted
+    _bounds:
+      m_Center: {x: 0.000004798174, y: 0.22760105, z: 0.000019818544}
+      m_Extent: {x: 0.19053793, y: 0.22755891, z: 0.14062116}
+  - _id: JugsOld
+    _bounds:
+      m_Center: {x: 0, y: 0.1056579, z: 0}
+      m_Extent: {x: 0.28652897, y: 0.1056579, z: 0.17448252}
+  - _id: KettleOld
+    _bounds:
+      m_Center: {x: 0, y: 0.16095632, z: 0}
+      m_Extent: {x: 0.13705775, y: 0.16095632, z: 0.12815407}
+  - _id: KitchenToolsOld
+    _bounds:
+      m_Center: {x: 0, y: 0.08049299, z: 0}
+      m_Extent: {x: 0.4561866, y: 0.08449298, z: 0.24258788}
+  - _id: KnifeOld
+    _bounds:
+      m_Center: {x: 0, y: 0.016596984, z: 0}
+      m_Extent: {x: 0.1501631, y: 0.016596984, z: 0.029220732}
+  - _id: LadderLeaning
+    _bounds:
+      m_Center: {x: 0.000639379, y: 1.3937795, z: -0.00020876527}
+      m_Extent: {x: 0.25093836, y: 1.3971052, z: 0.41534677}
+  - _id: LampCagedFallen
+    _bounds:
+      m_Center: {x: 0.0000150203705, y: 0.14554457, z: -0.00020113587}
+      m_Extent: {x: 0.57458043, y: 0.15754457, z: 0.43625078}
+  - _id: LampDesk
+    _bounds:
+      m_Center: {x: 0, y: 0.07389487, z: 0}
+      m_Extent: {x: 0.280232, y: 0.07389487, z: 0.22314121}
+  - _id: LampHangingFallen
+    _bounds:
+      m_Center: {x: 0, y: 0.2651479, z: 0}
+      m_Extent: {x: 0.47094882, y: 0.2651479, z: 0.32308546}
+  - _id: LanternIronFallen
+    _bounds:
+      m_Center: {x: 0.000000029802322, y: 0.279979, z: -0.000000029802322}
+      m_Extent: {x: 0.42501777, y: 0.29497898, z: 0.27817062}
+  - _id: LanternOld
+    _bounds:
+      m_Center: {x: -0.000028327107, y: 0.14708458, z: 0}
+      m_Extent: {x: 0.059277162, y: 0.1470847, z: 0.048408724}
+  - _id: LanternWooden
+    _bounds:
+      m_Center: {x: 0, y: 0.26506826, z: 0}
+      m_Extent: {x: 0.13672303, y: 0.26506826, z: 0.13634603}
+  - _id: LeafDriftA
+    _bounds:
+      m_Center: {x: 0.0025808811, y: 0.066961594, z: -0.046736717}
+      m_Extent: {x: 0.9246334, y: 0.16867298, z: 0.67706954}
+  - _id: LeafDriftB
+    _bounds:
+      m_Center: {x: 0.047710896, y: 0.053115837, z: -0.036268115}
+      m_Extent: {x: 0.6831558, y: 0.12766922, z: 0.5694532}
+  - _id: LeanTo
+    _bounds:
+      m_Center: {x: -0.019311666, y: 1.0215118, z: 0.025638819}
+      m_Extent: {x: 1.3306539, y: 1.0331073, z: 1.0460073}
+  - _id: LifeJacketOld
+    _bounds:
+      m_Center: {x: 0, y: 0.089298375, z: 0}
+      m_Extent: {x: 0.3477148, y: 0.08933555, z: 0.49997962}
+  - _id: LifebuoyOld
+    _bounds:
+      m_Center: {x: 0.038207322, y: 0.08110109, z: -0.016394138}
+      m_Extent: {x: 0.5063586, y: 0.13110109, z: 0.5059092}
+  - _id: LightTubesFallen
+    _bounds:
+      m_Center: {x: 0, y: 0.029411927, z: 0}
+      m_Extent: {x: 0.5373447, y: 0.029411927, z: 0.47520897}
+  - _id: LighterOld
+    _bounds:
+      m_Center: {x: 0, y: 0.0070000086, z: 0}
+      m_Extent: {x: 0.029570982, y: 0.007000015, z: 0.045325674}
+  - _id: LorryBonnetFallen
+    _bounds:
+      m_Center: {x: -0.020035744, y: 0.22113962, z: -0.011744261}
+      m_Extent: {x: 0.8681035, y: 0.25113964, z: 0.90553045}
+  - _id: LorryCabDropped
+    _bounds:
+      m_Center: {x: -0.10508704, y: 0.8243648, z: 0.009958744}
+      m_Extent: {x: 1.4760046, y: 0.9984437, z: 1.0316418}
+  - _id: LorryChassisBare
+    _bounds:
+      m_Center: {x: 0.027642012, y: 0.5617798, z: -0.033058643}
+      m_Extent: {x: 1.3717712, y: 0.65323013, z: 3.565757}
+  - _id: LorryWheelsLoose
+    _bounds:
+      m_Center: {x: -0.1311053, y: 0.46151996, z: -0.034439564}
+      m_Extent: {x: 0.6847457, y: 0.49010915, z: 0.72543263}
+  - _id: LorryWreck
+    _bounds:
+      m_Center: {x: 0.06382203, y: 1.2116039, z: 0.021287203}
+      m_Extent: {x: 1.5235682, y: 1.3323, z: 3.6052105}
+  - _id: MacheteOld
+    _bounds:
+      m_Center: {x: 0, y: 0.023948621, z: 0}
+      m_Extent: {x: 0.3724087, y: 0.023948621, z: 0.07428832}
+  - _id: ManholeCover
+    _bounds:
+      m_Center: {x: -0.032453418, y: 0.05481793, z: 0.0062071085}
+      m_Extent: {x: 0.6313857, y: 0.10481793, z: 0.54105735}
+  - _id: MarkerClothBlue
+    _bounds:
+      m_Center: {x: -0.0915755, y: 1.0756135, z: -0.014380038}
+      m_Extent: {x: 0.26813233, y: 1.1263783, z: 0.18662873}
+  - _id: MarkerClothRed
+    _bounds:
+      m_Center: {x: 0.076891035, y: 1.0754155, z: 0.031729862}
+      m_Extent: {x: 0.25681677, y: 1.1261803, z: 0.20958869}
+  - _id: MarketStallFrame
+    _bounds:
+      m_Center: {x: -0.034736514, y: 1.1606628, z: 0.057622075}
+      m_Extent: {x: 1.4292135, y: 1.2106627, z: 0.75184774}
+  - _id: MattressRotten
+    _bounds:
+      m_Center: {x: -0.00025963783, y: 0.122423366, z: 0.00003963709}
+      m_Extent: {x: 0.9604758, y: 0.13685487, z: 0.47056967}
+  - _id: MedicalCase
+    _bounds:
+      m_Center: {x: 0.000000029802322, y: 0.048756085, z: 0}
+      m_Extent: {x: 0.28197017, y: 0.048756085, z: 0.20965308}
+  - _id: MedicalTape
+    _bounds:
+      m_Center: {x: 0, y: 0.012519475, z: 0}
+      m_Extent: {x: 0.022649791, y: 0.012519475, z: 0.022585455}
+  - _id: MedicineBottlesShelf
+    _bounds:
+      m_Center: {x: 0, y: 0.13735001, z: 0.033859126}
+      m_Extent: {x: 0.46, y: 0.13735001, z: 0.10885913}
+  - _id: MedicineSpill
+    _bounds:
+      m_Center: {x: 0.027372777, y: 0.19581132, z: -0.04600355}
+      m_Extent: {x: 0.4157744, y: 0.19593178, z: 0.34818336}
+  - _id: MicroscopeOld
+    _bounds:
+      m_Center: {x: -0.000006336719, y: 0.19977635, z: -0.0000036507845}
+      m_Extent: {x: 0.053276747, y: 0.1997765, z: 0.09093575}
+  - _id: MicrowaveOld
+    _bounds:
+      m_Center: {x: 0, y: 0.16499999, z: 0}
+      m_Extent: {x: 0.34418678, y: 0.16499999, z: 0.2553482}
+  - _id: MilkChurns
+    _bounds:
+      m_Center: {x: 0.05136168, y: 0.41052708, z: 0.07480389}
+      m_Extent: {x: 0.43760854, y: 0.4481416, z: 0.47258526}
+  - _id: MirrorBroken
+    _bounds:
+      m_Center: {x: 0, y: 0.36706004, z: 0}
+      m_Extent: {x: 0.24324787, y: 0.36706004, z: 0.17297143}
+  - _id: MooringBollard
+    _bounds:
+      m_Center: {x: 0.0075540543, y: 0.3455115, z: 0.014322162}
+      m_Extent: {x: 0.62076795, y: 0.44418, z: 0.53453696}
+  - _id: MooringChain
+    _bounds:
+      m_Center: {x: 0.26061404, y: 0.082147755, z: 0.03191465}
+      m_Extent: {x: 0.70880795, y: 0.13214776, z: 0.3669058}
+  - _id: MopedTipped
+    _bounds:
+      m_Center: {x: -0.07043314, y: 0.28347585, z: -0.030114532}
+      m_Extent: {x: 0.60173404, y: 0.32347587, z: 0.8634766}
+  - _id: MossCarpet
+    _bounds:
+      m_Center: {x: -0.07292628, y: 0.05965581, z: -0.03206837}
+      m_Extent: {x: 0.817248, y: 0.065688506, z: 0.58841777}
+  - _id: MossEdgeStrip
+    _bounds:
+      m_Center: {x: -0.00046253204, y: 0.12010757, z: 0.009234667}
+      m_Extent: {x: 1.1135595, y: 0.15330325, z: 0.260166}
+  - _id: MotorcycleRusted
+    _bounds:
+      m_Center: {x: 0.02177453, y: 0.5208769, z: -0.00696373}
+      m_Extent: {x: 0.5632849, y: 0.5383321, z: 1.0814909}
+  - _id: NetHeapOld
+    _bounds:
+      m_Center: {x: 0.00317204, y: 0.17126898, z: 0.014599562}
+      m_Extent: {x: 0.656824, y: 0.1867574, z: 0.5215324}
+  - _id: NettleBedLarge
+    _bounds:
+      m_Center: {x: -0.06336188, y: 0.6114689, z: 0.043598652}
+      m_Extent: {x: 1.121772, y: 0.6379255, z: 0.82152176}
+  - _id: NettlesA
+    _bounds:
+      m_Center: {x: 0.01107946, y: 0.4762501, z: 0.04811412}
+      m_Extent: {x: 0.3903369, y: 0.4774499, z: 0.3377599}
+  - _id: NettlesB
+    _bounds:
+      m_Center: {x: -0.024691641, y: 0.34586135, z: -0.03847903}
+      m_Extent: {x: 0.37448055, y: 0.34766093, z: 0.3251093}
+  - _id: OfficeDeskRusted
+    _bounds:
+      m_Center: {x: 0, y: 0.39375, z: 0}
+      m_Extent: {x: 1.0000002, y: 0.39375, z: 0.9261161}
+  - _id: OilLampOld
+    _bounds:
+      m_Center: {x: 0.000000029802322, y: 0.23556665, z: -0.000000029802322}
+      m_Extent: {x: 0.11, y: 0.23556665, z: 0.11}
+  - _id: OilTins
+    _bounds:
+      m_Center: {x: -0.0069978237, y: 0.11839524, z: 0.02795671}
+      m_Extent: {x: 0.21053675, y: 0.11839524, z: 0.15167017}
+  - _id: OrganPipesFallen
+    _bounds:
+      m_Center: {x: 0.063278735, y: 0.19187064, z: 0.054036558}
+      m_Extent: {x: 1.0043178, y: 0.2090575, z: 0.5470508}
+  - _id: OutboardRusted
+    _bounds:
+      m_Center: {x: 0, y: 0.53376037, z: 0.11524373}
+      m_Extent: {x: 0.29, y: 0.5759712, z: 0.45557314}
+  - _id: ParasolFrameBent
+    _bounds:
+      m_Center: {x: -0.22164905, y: 1.1169952, z: 0.04659903}
+      m_Extent: {x: 1.0507933, y: 1.1169952, z: 1.0092764}
+  - _id: PebblePile
+    _bounds:
+      m_Center: {x: -0.050237358, y: 0.13074821, z: -0.06697708}
+      m_Extent: {x: 0.25676733, y: 0.13074821, z: 0.20827097}
+  - _id: PharmacyCrossFallen
+    _bounds:
+      m_Center: {x: 0.070828915, y: 0.42121223, z: -0.048167825}
+      m_Extent: {x: 0.56397915, y: 0.42121223, z: 0.33098197}
+  - _id: PharmacyScales
+    _bounds:
+      m_Center: {x: 0, y: 0.225, z: 0.033899993}
+      m_Extent: {x: 0.292, y: 0.225, z: 0.1259}
+  - _id: PhoneKioskFrame
+    _bounds:
+      m_Center: {x: -0.010629952, y: 1.1695329, z: 0.054267824}
+      m_Extent: {x: 0.79519236, y: 1.2195328, z: 0.78892994}
+  - _id: PickaxeRusted
+    _bounds:
+      m_Center: {x: -0.000000029802322, y: 0.06702368, z: 0}
+      m_Extent: {x: 0.40928808, y: 0.087023675, z: 0.52154255}
+  - _id: PickupWreck
+    _bounds:
+      m_Center: {x: -0.14205217, y: 0.7105705, z: -0.083892584}
+      m_Extent: {x: 1.3522801, y: 0.8353738, z: 2.4830368}
+  - _id: PictureFramesFallen
+    _bounds:
+      m_Center: {x: 0, y: 0.24369265, z: 0}
+      m_Extent: {x: 0.7370627, y: 0.24369265, z: 0.4854283}
+  - _id: PierPosts
+    _bounds:
+      m_Center: {x: 0.029449463, y: 0.5617196, z: 0.25536928}
+      m_Extent: {x: 1.7214344, y: 0.777111, z: 0.6889578}
+  - _id: PierRemains
+    _bounds:
+      m_Center: {x: 0.052603006, y: 0.49631828, z: 0.09112573}
+      m_Extent: {x: 1.2026739, y: 0.6142821, z: 1.6287708}
+  - _id: PigeonPecking
+    _bounds:
+      m_Center: {x: 0, y: 0.0863558, z: -0.020999998}
+      m_Extent: {x: 0.06431324, y: 0.08683468, z: 0.164}
+  - _id: PigeonPreening
+    _bounds:
+      m_Center: {x: -0.02169896, y: 0.09950154, z: -0.04883665}
+      m_Extent: {x: 0.083423115, y: 0.09998042, z: 0.13916335}
+  - _id: PigeonSitting
+    _bounds:
+      m_Center: {x: 0, y: 0.09876055, z: -0.026500002}
+      m_Extent: {x: 0.065310985, y: 0.09923943, z: 0.1635}
+  - _id: PigeonsRow
+    _bounds:
+      m_Center: {x: -0.05152464, y: 0.09950154, z: -0.025904566}
+      m_Extent: {x: 0.77613616, y: 0.09998042, z: 0.15994346}
+  - _id: PillBottles
+    _bounds:
+      m_Center: {x: -0.020085067, y: 0.0545, z: 0.013268247}
+      m_Extent: {x: 0.094683796, y: 0.0545, z: 0.09986612}
+  - _id: PillarStump
+    _bounds:
+      m_Center: {x: 0.037858605, y: 0.50666857, z: 0.28010315}
+      m_Extent: {x: 0.8337892, y: 0.600772, z: 0.98291034}
+  - _id: PipesBroken
+    _bounds:
+      m_Center: {x: -0.054322958, y: 0.3440194, z: -0.0683527}
+      m_Extent: {x: 1.1808345, y: 0.43826538, z: 1.0635207}
+  - _id: PistolMagazine
+    _bounds:
+      m_Center: {x: 0.00004601106, y: 0.008843044, z: -0.000026486814}
+      m_Extent: {x: 0.052920815, y: 0.008843044, z: 0.036854155}
+  - _id: PistolService
+    _bounds:
+      m_Center: {x: -0.000000007450581, y: 0.015727663, z: 0.0000065788627}
+      m_Extent: {x: 0.111483954, y: 0.015727663, z: 0.065394565}
+  - _id: PlaneOld
+    _bounds:
+      m_Center: {x: 0, y: 0.09890171, z: 0}
+      m_Extent: {x: 0.16285427, y: 0.09890171, z: 0.08057837}
+  - _id: PlanterBroken
+    _bounds:
+      m_Center: {x: -0.24587452, y: 0.36681253, z: 0.06677461}
+      m_Extent: {x: 0.9541589, y: 0.45681256, z: 0.80163}
+  - _id: PlasterSheets
+    _bounds:
+      m_Center: {x: 0.090827346, y: 0.043238305, z: -0.022693872}
+      m_Extent: {x: 1.0047997, y: 0.13323832, z: 0.8626996}
+  - _id: PlasticCrates
+    _bounds:
+      m_Center: {x: -0.16655535, y: 0.25401828, z: 0.013268948}
+      m_Extent: {x: 0.57415205, y: 0.25401828, z: 0.28440148}
+  - _id: PliersOld
+    _bounds:
+      m_Center: {x: 0, y: 0.008992726, z: 0}
+      m_Extent: {x: 0.08345278, y: 0.008992726, z: 0.05539658}
+  - _id: PloughRusted
+    _bounds:
+      m_Center: {x: 0.030482203, y: 0.49040595, z: 0.10543609}
+      m_Extent: {x: 0.4523738, y: 0.5225379, z: 1.3795223}
+  - _id: PostBoxRusted
+    _bounds:
+      m_Center: {x: -0.009671032, y: 0.7708636, z: -0.0067806244}
+      m_Extent: {x: 0.514853, y: 0.82086354, z: 0.5205729}
+  - _id: PotsBroken
+    _bounds:
+      m_Center: {x: -0.021071672, y: 0.1981159, z: -0.062579334}
+      m_Extent: {x: 0.54864335, y: 0.28811592, z: 0.53350997}
+  - _id: PotsEnamel
+    _bounds:
+      m_Center: {x: 0, y: 0.15488589, z: 0}
+      m_Extent: {x: 0.31252396, y: 0.15488589, z: 0.2524281}
+  - _id: PowerBox
+    _bounds:
+      m_Center: {x: 0.020787358, y: 0.685, z: 0.037398815}
+      m_Extent: {x: 0.42629224, y: 0.785, z: 0.33635235}
+  - _id: PowerPoleFallen
+    _bounds:
+      m_Center: {x: 0.310956, y: 0.53206, z: 0.13484097}
+      m_Extent: {x: 3.2324457, y: 0.5920601, z: 0.9204817}
+  - _id: PowerPoleStump
+    _bounds:
+      m_Center: {x: -0.07532656, y: 1.0338881, z: 0.10678077}
+      m_Extent: {x: 0.5363544, y: 1.083888, z: 0.54625607}
+  - _id: PramRusted
+    _bounds:
+      m_Center: {x: 0.04649073, y: 0.4938759, z: 0}
+      m_Extent: {x: 0.47089595, y: 0.5085108, z: 0.263}
+  - _id: ProjectorFilm
+    _bounds:
+      m_Center: {x: -0.0000962913, y: 0.1727692, z: 0.00006747246}
+      m_Extent: {x: 0.12674358, y: 0.17277391, z: 0.3012547}
+  - _id: PropaneTank
+    _bounds:
+      m_Center: {x: 0, y: 0.16780737, z: 0}
+      m_Extent: {x: 0.30281663, y: 0.16780737, z: 0.2128607}
+  - _id: QuayCraneHand
+    _bounds:
+      m_Center: {x: 0.0023725033, y: 1.7790492, z: 0.11472952}
+      m_Extent: {x: 1.7578273, y: 1.8186862, z: 0.6252705}
+  - _id: QuayStonesFallen
+    _bounds:
+      m_Center: {x: 0.02760315, y: 0.25346655, z: 0.02094847}
+      m_Extent: {x: 1.2985165, y: 0.5014895, z: 0.80659026}
+  - _id: RackRusted
+    _bounds:
+      m_Center: {x: 0, y: 0.95, z: 0}
+      m_Extent: {x: 0.54445267, y: 0.95, z: 0.30000007}
+  - _id: RackToppled
+    _bounds:
+      m_Center: {x: 0, y: 0.46923923, z: 0}
+      m_Extent: {x: 1.0306475, y: 0.46923923, z: 0.7816677}
+  - _id: RadioOld
+    _bounds:
+      m_Center: {x: 0, y: 0.17999898, z: 0}
+      m_Extent: {x: 0.28210366, y: 0.17999898, z: 0.095537454}
+  - _id: RadioTransceiverOld
+    _bounds:
+      m_Center: {x: 0.000014305115, y: 0.21719639, z: -0.00011456013}
+      m_Extent: {x: 0.28696108, y: 0.21719639, z: 0.2065033}
+  - _id: RadioValve
+    _bounds:
+      m_Center: {x: -0.06287512, y: 0.1815, z: -0.008943081}
+      m_Extent: {x: 0.2978751, y: 0.1815, z: 0.13594308}
+  - _id: ReedBedA
+    _bounds:
+      m_Center: {x: -0.15265846, y: 0.82611805, z: 0.039129257}
+      m_Extent: {x: 1.1428831, y: 0.9965647, z: 1.4650755}
+  - _id: ReedBedB
+    _bounds:
+      m_Center: {x: 0.07475984, y: 0.9174061, z: -0.092134}
+      m_Extent: {x: 1.4687834, y: 1.0471153, z: 1.1850629}
+  - _id: RifleAssaultOld
+    _bounds:
+      m_Center: {x: -0.00999999, y: 0.018500002, z: -0.0254727}
+      m_Extent: {x: 0.45200002, y: 0.0365, z: 0.25083575}
+  - _id: RifleBoltAction
+    _bounds:
+      m_Center: {x: 0, y: 0.03133957, z: -0.000010512769}
+      m_Extent: {x: 0.6125713, y: 0.031343445, z: 0.11669699}
+  - _id: RifleMagazines
+    _bounds:
+      m_Center: {x: -0.008416936, y: 0.033721462, z: 0.008114263}
+      m_Extent: {x: 0.24955533, y: 0.033721462, z: 0.17714112}
+  - _id: RoadBarrierMossy
+    _bounds:
+      m_Center: {x: -0.07903671, y: 0.34594476, z: 0.02039206}
+      m_Extent: {x: 1.0356588, y: 0.4288497, z: 0.5095241}
+  - _id: RoadBarrierSpalled
+    _bounds:
+      m_Center: {x: -0.035178542, y: 0.49120677, z: 0.022870213}
+      m_Extent: {x: 1.0716907, y: 0.55481696, z: 0.48271295}
+  - _id: RoadBarrierToppled
+    _bounds:
+      m_Center: {x: 0.023631573, y: 0.16589054, z: 0.021155298}
+      m_Extent: {x: 1.2751977, y: 0.23029324, z: 0.79046905}
+  - _id: RoadSignBent
+    _bounds:
+      m_Center: {x: -0.2563796, y: 1.227654, z: 0.014913559}
+      m_Extent: {x: 0.5859183, y: 1.2776539, z: 0.31089297}
+  - _id: RoadSignFallen
+    _bounds:
+      m_Center: {x: 0.038250208, y: 0.13920508, z: 0.0122796595}
+      m_Extent: {x: 1.4218521, y: 0.1892051, z: 0.38254377}
+  - _id: RoadSignRound
+    _bounds:
+      m_Center: {x: -0.04357934, y: 1.2744408, z: 0.0029440522}
+      m_Extent: {x: 0.38776088, y: 1.3244407, z: 0.3481942}
+  - _id: RockingChairOld
+    _bounds:
+      m_Center: {x: 0, y: 0.4736921, z: 0}
+      m_Extent: {x: 0.44763675, y: 0.4736921, z: 0.5348074}
+  - _id: RocksMossyA
+    _bounds:
+      m_Center: {x: -0.18470323, y: 0.2527323, z: 0.032660723}
+      m_Extent: {x: 1.1287996, y: 0.4423695, z: 0.9167973}
+  - _id: RocksMossyB
+    _bounds:
+      m_Center: {x: -0.0053640604, y: 0.10481711, z: 0.07711917}
+      m_Extent: {x: 1.0729958, y: 0.23822068, z: 0.8078884}
+  - _id: RocksMossyC
+    _bounds:
+      m_Center: {x: 0.12178731, y: 0.18690173, z: 0.1281848}
+      m_Extent: {x: 1.1894403, y: 0.43208987, z: 0.83179736}
+  - _id: RollerShutterFallen
+    _bounds:
+      m_Center: {x: 0.06631607, y: 0.13198675, z: 0.00091814995}
+      m_Extent: {x: 0.8986619, y: 0.18198676, z: 1.5274184}
+  - _id: RoofFrameFallen
+    _bounds:
+      m_Center: {x: -0.028184652, y: 0.41798216, z: 0.061293364}
+      m_Extent: {x: 1.5594459, y: 0.5079822, z: 1.6183023}
+  - _id: RoofSapling
+    _bounds:
+      m_Center: {x: 0.020904183, y: 0.7465049, z: 0.01769638}
+      m_Extent: {x: 0.43134052, y: 0.7586633, z: 0.27384216}
+  - _id: RootsFlat
+    _bounds:
+      m_Center: {x: 0.00007271767, y: 0.04202485, z: -0.000052452087}
+      m_Extent: {x: 0.88623756, y: 0.07702485, z: 0.94694877}
+  - _id: RootsTorn
+    _bounds:
+      m_Center: {x: 0.05631566, y: 0.9284885, z: -0.26073122}
+      m_Extent: {x: 1.4960345, y: 1.0539473, z: 1.8212581}
+  - _id: RopeCoil
+    _bounds:
+      m_Center: {x: 0.009106934, y: 0.07206746, z: 0.056461304}
+      m_Extent: {x: 0.26271766, y: 0.071980424, z: 0.32534063}
+  - _id: RoundaboutRusted
+    _bounds:
+      m_Center: {x: -0.08019328, y: 0.25192225, z: 0.052612066}
+      m_Extent: {x: 0.9495853, y: 0.54224014, z: 0.9667032}
+  - _id: RubbleMoundA
+    _bounds:
+      m_Center: {x: 0.008785963, y: 0.3126381, z: 0.06670892}
+      m_Extent: {x: 0.7629302, y: 0.40763748, z: 0.7907072}
+  - _id: RubbleMoundB
+    _bounds:
+      m_Center: {x: -0.010564566, y: 0.56464964, z: 0.052354097}
+      m_Extent: {x: 1.3167579, y: 0.6546497, z: 1.1580281}
+  - _id: RubbleMoundC
+    _bounds:
+      m_Center: {x: 0.007069111, y: 0.7101998, z: 0.045825005}
+      m_Extent: {x: 2.009067, y: 0.8273476, z: 1.9266878}
+  - _id: RubbleMoundD
+    _bounds:
+      m_Center: {x: 0.07796121, y: 0.6927744, z: -0.06353283}
+      m_Extent: {x: 2.915638, y: 0.92611945, z: 2.8121939}
+  - _id: RubbleStrip
+    _bounds:
+      m_Center: {x: -0.0012563467, y: 0.25531006, z: 0.029536486}
+      m_Extent: {x: 1.5486002, y: 0.32945865, z: 0.43708444}
+  - _id: RugRotten
+    _bounds:
+      m_Center: {x: 0.00024604797, y: 0.12239243, z: 0.0017026663}
+      m_Extent: {x: 1.0005329, y: 0.12959225, z: 0.702173}
+  - _id: SandbagCorner
+    _bounds:
+      m_Center: {x: -0.022213578, y: 0.5330046, z: 0.09086549}
+      m_Extent: {x: 0.8145616, y: 0.55578107, z: 0.9562999}
+  - _id: SandbagLow
+    _bounds:
+      m_Center: {x: -0.00041675568, y: 0.2441371, z: 0.17032707}
+      m_Extent: {x: 1.0752227, y: 0.26905334, z: 0.49401158}
+  - _id: SandbagWall
+    _bounds:
+      m_Center: {x: 0.0008687973, y: 0.5109878, z: 0.14544174}
+      m_Extent: {x: 1.3325512, y: 0.53411394, z: 0.5002439}
+  - _id: SaplingA
+    _bounds:
+      m_Center: {x: 0.07973719, y: 1.6476698, z: -0.29806185}
+      m_Extent: {x: 0.7594993, y: 1.7104421, z: 0.7009242}
+  - _id: SaplingB
+    _bounds:
+      m_Center: {x: 0.049669266, y: 1.1798859, z: 0.24462408}
+      m_Extent: {x: 0.9216617, y: 1.241705, z: 0.815128}
+  - _id: SawOld
+    _bounds:
+      m_Center: {x: 0, y: 0.022190731, z: 0}
+      m_Extent: {x: 0.31275004, y: 0.022190731, z: 0.099196315}
+  - _id: SchoolChairTipped
+    _bounds:
+      m_Center: {x: 0, y: 0.37035918, z: 0}
+      m_Extent: {x: 0.48826483, y: 0.37035918, z: 0.5319595}
+  - _id: SchoolDeskSet
+    _bounds:
+      m_Center: {x: 0, y: 0.5030178, z: 0}
+      m_Extent: {x: 0.44206473, y: 0.5030178, z: 0.6904077}
+  - _id: ScienceKitDusty
+    _bounds:
+      m_Center: {x: 0.020465255, y: 0.15612943, z: 0.050590694}
+      m_Extent: {x: 0.4740464, y: 0.15621881, z: 0.18776767}
+  - _id: SearchlightWorn
+    _bounds:
+      m_Center: {x: -0.000004440546, y: 0.09267559, z: -0.000000029802322}
+      m_Extent: {x: 0.08264054, y: 0.09267559, z: 0.12669176}
+  - _id: SewingMachineRusted
+    _bounds:
+      m_Center: {x: 0, y: 0.195, z: 0}
+      m_Extent: {x: 0.25, y: 0.195, z: 0.115}
+  - _id: ShellCases
+    _bounds:
+      m_Center: {x: -0.032145888, y: 0.0081338305, z: -0.015000999}
+      m_Extent: {x: 0.20830181, y: 0.007605495, z: 0.18424237}
+  - _id: ShelvesPeeled
+    _bounds:
+      m_Center: {x: 0, y: 0.5701381, z: 0}
+      m_Extent: {x: 0.32560724, y: 0.5701381, z: 0.42385495}
+  - _id: ShopSignFallen
+    _bounds:
+      m_Center: {x: -0.0034931898, y: 0.14687495, z: -0.0429838}
+      m_Extent: {x: 0.98255396, y: 0.19687496, z: 0.48544624}
+  - _id: ShopSignHanging
+    _bounds:
+      m_Center: {x: 0.00058268756, y: 2.6768413, z: 0.05135131}
+      m_Extent: {x: 0.04899902, y: 0.3701644, z: 0.5100918}
+  - _id: ShoppingTrolleySunk
+    _bounds:
+      m_Center: {x: 0.013371944, y: 0.18325615, z: -0.006206155}
+      m_Extent: {x: 0.5903828, y: 0.70325613, z: 0.6647698}
+  - _id: ShoppingTrolleyTipped
+    _bounds:
+      m_Center: {x: 0.019286513, y: 0.32237902, z: 0.0046750903}
+      m_Extent: {x: 0.5852685, y: 0.342379, z: 0.53754616}
+  - _id: ShrubDryA
+    _bounds:
+      m_Center: {x: 0.000000059604645, y: 0.6862178, z: 0}
+      m_Extent: {x: 0.53305715, y: 0.6862178, z: 0.6667277}
+  - _id: ShrubDryB
+    _bounds:
+      m_Center: {x: 0.0540694, y: 0.46120018, z: 0.0065942705}
+      m_Extent: {x: 0.46903467, y: 0.46194434, z: 0.42607918}
+  - _id: ShrubDryC
+    _bounds:
+      m_Center: {x: 0.07272267, y: 0.35249045, z: -0.055277884}
+      m_Extent: {x: 0.42851412, y: 0.36133716, z: 0.42909697}
+  - _id: ShuttersFallen
+    _bounds:
+      m_Center: {x: 0.03888154, y: 0.1133646, z: -0.02510488}
+      m_Extent: {x: 0.89280087, y: 0.13361074, z: 0.8809849}
+  - _id: SirenRusted
+    _bounds:
+      m_Center: {x: 0, y: 0.60164136, z: 0}
+      m_Extent: {x: 0.352, y: 0.6033587, z: 0.352}
+  - _id: SledgehammerOld
+    _bounds:
+      m_Center: {x: 0, y: 0.0463254, z: 0}
+      m_Extent: {x: 0.5052036, y: 0.0463254, z: 0.14078566}
+  - _id: SlideRusted
+    _bounds:
+      m_Center: {x: 0.017010331, y: 0.8752743, z: 0.113899946}
+      m_Extent: {x: 0.4684415, y: 1.0270004, z: 1.8934577}
+  - _id: SluiceGear
+    _bounds:
+      m_Center: {x: -0.007243395, y: 0.7073836, z: 0.0016053319}
+      m_Extent: {x: 0.47933266, y: 0.76261646, z: 0.2783947}
+  - _id: SofaLong
+    _bounds:
+      m_Center: {x: 0, y: 0.5438036, z: 0}
+      m_Extent: {x: 1.3643907, y: 0.5438036, z: 0.68328446}
+  - _id: SofaRotten
+    _bounds:
+      m_Center: {x: 0, y: 0.37396333, z: 0}
+      m_Extent: {x: 0.80658114, y: 0.37396333, z: 0.40612373}
+  - _id: SofaTorn
+    _bounds:
+      m_Center: {x: 0, y: 0.34820732, z: 0}
+      m_Extent: {x: 0.90399474, y: 0.34820732, z: 0.4859157}
+  - _id: SofaWooden
+    _bounds:
+      m_Center: {x: 0, y: 0.5828187, z: 0}
+      m_Extent: {x: 1.2611922, y: 0.5828187, z: 0.5763762}
+  - _id: SorrelClump
+    _bounds:
+      m_Center: {x: 0.014884099, y: 0.07115694, z: -0.026484698}
+      m_Extent: {x: 0.24109216, y: 0.07727405, z: 0.24427786}
+  - _id: SpadeRusted
+    _bounds:
+      m_Center: {x: 0, y: 0.019651389, z: 0}
+      m_Extent: {x: 0.552035, y: 0.019651389, z: 0.13959195}
+  - _id: SpikeBarrier
+    _bounds:
+      m_Center: {x: -0.0007237196, y: 0.46209276, z: -0.11386037}
+      m_Extent: {x: 1.0057331, y: 0.48728222, z: 0.6514104}
+  - _id: SpinningWheelOld
+    _bounds:
+      m_Center: {x: -0.00008325279, y: 0.48303032, z: -0.0001348257}
+      m_Extent: {x: 0.24478315, y: 0.48303032, z: 0.51242495}
+  - _id: StatueFallen
+    _bounds:
+      m_Center: {x: 0.027356625, y: 0.5434898, z: -0.030643404}
+      m_Extent: {x: 1.2085438, y: 0.6593274, z: 0.89519733}
+  - _id: StatueHeadless
+    _bounds:
+      m_Center: {x: 0, y: 0.7098413, z: 0}
+      m_Extent: {x: 0.738732, y: 0.7098413, z: 0.781879}
+  - _id: StepsOrphaned
+    _bounds:
+      m_Center: {x: 0.054113865, y: 0.40019435, z: -0.13852322}
+      m_Extent: {x: 1.2417169, y: 0.500572, z: 0.9074396}
+  - _id: StoolIronLow
+    _bounds:
+      m_Center: {x: 0, y: 0.24709067, z: 0}
+      m_Extent: {x: 0.30916446, y: 0.25709066, z: 0.29939204}
+  - _id: StoolIronTall
+    _bounds:
+      m_Center: {x: 0, y: 0.44138715, z: 0}
+      m_Extent: {x: 0.17599545, y: 0.44138715, z: 0.1772851}
+  - _id: StoolPeeled
+    _bounds:
+      m_Center: {x: 0, y: 0.28945756, z: 0}
+      m_Extent: {x: 0.24124403, y: 0.28945756, z: 0.24810493}
+  - _id: StoolTipped
+    _bounds:
+      m_Center: {x: 0, y: 0.23139825, z: 0}
+      m_Extent: {x: 0.2991491, y: 0.23139825, z: 0.28847158}
+  - _id: StorageCartRusted
+    _bounds:
+      m_Center: {x: -0.056676388, y: 0.6483275, z: 0.023162544}
+      m_Extent: {x: 1.0339494, y: 0.73832756, z: 0.736227}
+  - _id: StreetClockStopped
+    _bounds:
+      m_Center: {x: -0.0149920285, y: 1.705, z: 0.025107265}
+      m_Extent: {x: 0.4010574, y: 1.755, z: 0.38820136}
+  - _id: StreetDrainSunk
+    _bounds:
+      m_Center: {x: -0.00041884184, y: 0.0071398783, z: -0.0011942387}
+      m_Extent: {x: 0.34989953, y: 0.03423533, z: 0.34911197}
+  - _id: StreetLampFallen
+    _bounds:
+      m_Center: {x: 0.04928875, y: 0.3021681, z: 0.1586209}
+      m_Extent: {x: 2.1188076, y: 0.3521681, z: 0.5743296}
+  - _id: StreetLampLeaning
+    _bounds:
+      m_Center: {x: -0.13943094, y: 1.8028902, z: 0.06594616}
+      m_Extent: {x: 0.62274545, y: 1.912141, z: 0.55945486}
+  - _id: StreetLampShort
+    _bounds:
+      m_Center: {x: 0.0097334385, y: 0.9196159, z: -0.0056652427}
+      m_Extent: {x: 0.37393528, y: 1.1607944, z: 0.6406867}
+  - _id: StumpBroad
+    _bounds:
+      m_Center: {x: 0.004450798, y: 0.2161296, z: 0.00000667572}
+      m_Extent: {x: 0.717226, y: 0.2861296, z: 0.79509413}
+  - _id: StumpMossy
+    _bounds:
+      m_Center: {x: 0.085769296, y: 0.29400396, z: -0.043195724}
+      m_Extent: {x: 0.71764183, y: 0.34970558, z: 0.71374965}
+  - _id: StumpRotten
+    _bounds:
+      m_Center: {x: 0.026533484, y: 0.2298331, z: -0.08030021}
+      m_Extent: {x: 0.7762914, y: 0.2852365, z: 0.7272582}
+  - _id: SuitcaseOpen
+    _bounds:
+      m_Center: {x: 0, y: 0.31239417, z: 0}
+      m_Extent: {x: 0.40024513, y: 0.31239417, z: 0.45511764}
+  - _id: SupplyCache
+    _bounds:
+      m_Center: {x: 0.061356902, y: 0.4234368, z: 0.02377677}
+      m_Extent: {x: 0.5645181, y: 0.4508883, z: 0.55851316}
+  - _id: SwingFrameRusted
+    _bounds:
+      m_Center: {x: -0.0067232847, y: 1.0558894, z: 0.014703512}
+      m_Extent: {x: 1.7609532, y: 1.2213581, z: 0.9821857}
+  - _id: TableLow
+    _bounds:
+      m_Center: {x: 0, y: 0.39508808, z: 0}
+      m_Extent: {x: 1.0220534, y: 0.39508808, z: 0.5024674}
+  - _id: TableOverturned
+    _bounds:
+      m_Center: {x: 0, y: 0.354128, z: 0}
+      m_Extent: {x: 0.7301105, y: 0.354128, z: 0.6570775}
+  - _id: TableRound
+    _bounds:
+      m_Center: {x: 0, y: 0.5831045, z: 0}
+      m_Extent: {x: 0.64566636, y: 0.5831045, z: 0.6604049}
+  - _id: TableSide
+    _bounds:
+      m_Center: {x: 0, y: 0.41504088, z: 0}
+      m_Extent: {x: 0.6662586, y: 0.41504088, z: 0.67959785}
+  - _id: TableTennisConcrete
+    _bounds:
+      m_Center: {x: -0.0013849735, y: 0.44362217, z: 0.081311345}
+      m_Extent: {x: 1.3713849, y: 0.49362218, z: 0.89690804}
+  - _id: TankTrap
+    _bounds:
+      m_Center: {x: -0.0026946068, y: 0.47749683, z: 0.0035843253}
+      m_Extent: {x: 0.6860354, y: 0.53786695, z: 0.67268443}
+  - _id: TarpShelter
+    _bounds:
+      m_Center: {x: -0.0009849072, y: 0.8182433, z: -0.14232802}
+      m_Extent: {x: 1.7697163, y: 0.85669774, z: 1.330716}
+  - _id: TelephoneRotary
+    _bounds:
+      m_Center: {x: 0.08516683, y: 0.08, z: 0.04646083}
+      m_Extent: {x: 0.19916682, y: 0.08, z: 0.15046084}
+  - _id: TelephoneWall
+    _bounds:
+      m_Center: {x: 0, y: 0.25059643, z: 0}
+      m_Extent: {x: 0.17140204, y: 0.25059643, z: 0.0962815}
+  - _id: TerraceChairsRusted
+    _bounds:
+      m_Center: {x: -0.061480522, y: 0.36976305, z: 0.07194257}
+      m_Extent: {x: 1.0809708, y: 0.53410035, z: 0.75505614}
+  - _id: TerraceSetRusted
+    _bounds:
+      m_Center: {x: -0.09078157, y: 0.42535317, z: 0.033065677}
+      m_Extent: {x: 0.47910488, y: 0.4332285, z: 0.92716813}
+  - _id: ThermosOld
+    _bounds:
+      m_Center: {x: 0.0000033080578, y: 0.05040704, z: 0.00001655519}
+      m_Extent: {x: 0.14304645, y: 0.050477255, z: 0.1147899}
+  - _id: ThistleClump
+    _bounds:
+      m_Center: {x: 0.020915449, y: 0.5288656, z: 0.021184444}
+      m_Extent: {x: 0.4784662, y: 0.5305183, z: 0.4665528}
+  - _id: TileHeapA
+    _bounds:
+      m_Center: {x: 0.0488981, y: 0.15535013, z: -0.005044222}
+      m_Extent: {x: 0.6538167, y: 0.24535014, z: 0.59779835}
+  - _id: TileHeapB
+    _bounds:
+      m_Center: {x: -0.013209462, y: 0.2917453, z: 0.021513104}
+      m_Extent: {x: 1.1491706, y: 0.38174528, z: 1.0239058}
+  - _id: TilesScattered
+    _bounds:
+      m_Center: {x: -0.039350867, y: 0.032575294, z: 0.030748963}
+      m_Extent: {x: 1.0009282, y: 0.12532508, z: 0.9583821}
+  - _id: ToiletCracked
+    _bounds:
+      m_Center: {x: 0, y: 0.4131733, z: 0}
+      m_Extent: {x: 0.33546782, y: 0.4131733, z: 0.40469554}
+  - _id: TombChest
+    _bounds:
+      m_Center: {x: 0.060949445, y: 0.43808764, z: -0.04046452}
+      m_Extent: {x: 1.2893499, y: 0.48808765, z: 0.87766355}
+  - _id: ToolCartRusted
+    _bounds:
+      m_Center: {x: 0.017790318, y: 0.47557265, z: 0.0046720505}
+      m_Extent: {x: 0.8031088, y: 0.5442628, z: 0.5289502}
+  - _id: ToolChestRusted
+    _bounds:
+      m_Center: {x: 0, y: 0.3259178, z: 0}
+      m_Extent: {x: 0.34879023, y: 0.3259178, z: 0.22177657}
+  - _id: ToolHeap
+    _bounds:
+      m_Center: {x: -0.00044190884, y: 0.09211994, z: -0.0010415316}
+      m_Extent: {x: 0.5544654, y: 0.09679253, z: 0.40661132}
+  - _id: TraceryFallen
+    _bounds:
+      m_Center: {x: 0.0081743, y: 0.07819579, z: 0.02643311}
+      m_Extent: {x: 0.9069348, y: 0.12819579, z: 1.1820712}
+  - _id: TractorOld
+    _bounds:
+      m_Center: {x: 0.011210442, y: 0.7700455, z: 0.035272837}
+      m_Extent: {x: 1.4240267, y: 0.97930014, z: 1.9906392}
+  - _id: TrailerCarTipped
+    _bounds:
+      m_Center: {x: -0.05748546, y: 0.49251693, z: 0.23222208}
+      m_Extent: {x: 1.1674684, y: 0.670917, z: 1.4506221}
+  - _id: TrailerFlatRusted
+    _bounds:
+      m_Center: {x: -0.008849978, y: 0.6211759, z: 0.08080053}
+      m_Extent: {x: 1.4617052, y: 0.70456207, z: 2.8712223}
+  - _id: TrashHeap
+    _bounds:
+      m_Center: {x: -0.009229481, y: 0.2943961, z: 0.02298963}
+      m_Extent: {x: 0.91833925, y: 0.3443961, z: 0.6351917}
+  - _id: TrunkFallen
+    _bounds:
+      m_Center: {x: 0.0008854866, y: 0.40911728, z: 0.00019079447}
+      m_Extent: {x: 2.0262022, y: 0.51957357, z: 0.5276961}
+  - _id: TrunkFallenThin
+    _bounds:
+      m_Center: {x: 0.00004696846, y: 0.121793926, z: -0.00007818639}
+      m_Extent: {x: 1.5250762, y: 0.14477858, z: 0.13860846}
+  - _id: TyreHalfBuried
+    _bounds:
+      m_Center: {x: 0.022130609, y: 0.06304778, z: 0.0007432997}
+      m_Extent: {x: 0.5278679, y: 0.29043186, z: 0.3221805}
+  - _id: TyrePile
+    _bounds:
+      m_Center: {x: -0.01826477, y: 0.20843096, z: 0.059668303}
+      m_Extent: {x: 0.91699815, y: 0.27680084, z: 0.6052859}
+  - _id: TyrePump
+    _bounds:
+      m_Center: {x: 0, y: 0.052523136, z: 0}
+      m_Extent: {x: 0.30500168, y: 0.052523136, z: 0.1816614}
+  - _id: UmbrellaStand
+    _bounds:
+      m_Center: {x: -0.047928482, y: 0.47305608, z: 0.008876741}
+      m_Extent: {x: 0.24427038, y: 0.47305608, z: 0.15887675}
+  - _id: UtilityBoxRusted
+    _bounds:
+      m_Center: {x: 0.0048972964, y: 0.527737, z: 0.03512177}
+      m_Extent: {x: 0.4600563, y: 0.577737, z: 0.42117152}
+  - _id: UtilityBoxWide
+    _bounds:
+      m_Center: {x: -0.05452031, y: 0.5335751, z: -0.019990802}
+      m_Extent: {x: 0.6316899, y: 0.59199744, z: 0.3961521}
+  - _id: VanWreck
+    _bounds:
+      m_Center: {x: -0.08620274, y: 0.8636302, z: 0.051838875}
+      m_Extent: {x: 1.4935598, y: 1.0313898, z: 2.869412}
+  - _id: VaseCracked
+    _bounds:
+      m_Center: {x: 0, y: 0.15459241, z: 0}
+      m_Extent: {x: 0.15604994, y: 0.15459241, z: 0.19036338}
+  - _id: WallCornerRuin
+    _bounds:
+      m_Center: {x: 0.037578225, y: 1.2333078, z: 0.10675979}
+      m_Extent: {x: 1.0212635, y: 1.3233078, z: 1.1745814}
+  - _id: WallLampFallen
+    _bounds:
+      m_Center: {x: 0, y: 0.12708205, z: 0}
+      m_Extent: {x: 0.18605202, y: 0.13708204, z: 0.14433202}
+  - _id: WallStubDoor
+    _bounds:
+      m_Center: {x: -0.016025305, y: 1.2998682, z: 0.047820687}
+      m_Extent: {x: 1.3749864, y: 1.3898681, z: 0.65992653}
+  - _id: WallStubLong
+    _bounds:
+      m_Center: {x: -0.00020694733, y: 0.6530205, z: 0.015266776}
+      m_Extent: {x: 2.0042048, y: 0.74302053, z: 0.68118525}
+  - _id: WashbasinCracked
+    _bounds:
+      m_Center: {x: 0, y: 0.4785249, z: 0}
+      m_Extent: {x: 0.3212306, y: 0.4785249, z: 0.30951}
+  - _id: WaterTroughIron
+    _bounds:
+      m_Center: {x: -0.029293478, y: 0.38367787, z: 0}
+      m_Extent: {x: 0.4692453, y: 0.40367785, z: 0.91749996}
+  - _id: WateringCan
+    _bounds:
+      m_Center: {x: 0, y: 0.098406516, z: 0}
+      m_Extent: {x: 0.2171377, y: 0.09841203, z: 0.102200046}
+  - _id: WeaponCache
+    _bounds:
+      m_Center: {x: 0.011380434, y: 0.099774875, z: 0.010885417}
+      m_Extent: {x: 0.665818, y: 0.1037107, z: 0.35980743}
+  - _id: WeathervaneBent
+    _bounds:
+      m_Center: {x: -0.04429698, y: 0.8418551, z: 0.00039961934}
+      m_Extent: {x: 0.57151663, y: 0.8418551, z: 0.38009787}
+  - _id: WeedPatch
+    _bounds:
+      m_Center: {x: 0.015490949, y: 0.06409481, z: -0.011148453}
+      m_Extent: {x: 0.5047536, y: 0.079989746, z: 0.58089244}
+  - _id: WeighingScalePerson
+    _bounds:
+      m_Center: {x: -0.029500723, y: 0.771069, z: 0.056109324}
+      m_Extent: {x: 0.25255805, y: 0.771069, z: 0.30264187}
+  - _id: WeldingCart
+    _bounds:
+      m_Center: {x: 0, y: 0.7815851, z: -0.000013202429}
+      m_Extent: {x: 0.4191441, y: 0.7815851, z: 0.32743874}
+  - _id: WheelRims
+    _bounds:
+      m_Center: {x: -0.049797386, y: 0.12711535, z: 0.017724574}
+      m_Extent: {x: 0.42376676, y: 0.17711537, z: 0.33709222}
+  - _id: WheelbarrowRusted
+    _bounds:
+      m_Center: {x: 0.00000017881393, y: 0.27280465, z: -0.03651893}
+      m_Extent: {x: 0.33792943, y: 0.30406514, z: 0.88698876}
+  - _id: WheelchairRusted
+    _bounds:
+      m_Center: {x: 0, y: 0.59196967, z: 0}
+      m_Extent: {x: 0.82525814, y: 0.59196967, z: 0.5454027}
+  - _id: WindowFrameFallen
+    _bounds:
+      m_Center: {x: -0.14340067, y: 0.065976955, z: 0.064760685}
+      m_Extent: {x: 1.0611532, y: 0.10050989, z: 1.018218}
+  - _id: WindowPlateBoards
+    _bounds:
+      m_Center: {x: 0.007339835, y: 0.5930194, z: 0.03215863}
+      m_Extent: {x: 0.5939473, y: 0.58669263, z: 0.07284136}
+  - _id: WindowPlateScrap
+    _bounds:
+      m_Center: {x: 0.0033148527, y: 0.6151419, z: 0.02699999}
+      m_Extent: {x: 0.6112194, y: 0.61600894, z: 0.037000004}
+  - _id: WorkbenchScrap
+    _bounds:
+      m_Center: {x: 0.018225193, y: 0.5822873, z: 0.012431145}
+      m_Extent: {x: 1.0550342, y: 0.5922873, z: 0.36542967}
+  - _id: WrenchAdjustable
+    _bounds:
+      m_Center: {x: 0, y: 0.015370211, z: 0}
+      m_Extent: {x: 0.11963819, y: 0.015370211, z: 0.06221842}
+  - _id: WrenchPipe
+    _bounds:
+      m_Center: {x: 0, y: 0.017248427, z: 0}
+      m_Extent: {x: 0.1951538, y: 0.017248427, z: 0.07462505}
+  - _id: YoungAsh
+    _bounds:
+      m_Center: {x: 0.070048094, y: 1.9192408, z: -0.27878577}
+      m_Extent: {x: 1.3038822, y: 1.9824673, z: 0.9639955}
+  - _id: YoungBirch
+    _bounds:
+      m_Center: {x: -0.024236917, y: 1.9672948, z: -0.45201802}
+      m_Extent: {x: 1.1656718, y: 2.0345643, z: 1.0546288}
+  - _id: YoungWillowBush
+    _bounds:
+      m_Center: {x: 0.12680602, y: 1.8808898, z: 0.06535256}
+      m_Extent: {x: 1.5421777, y: 1.9525884, z: 1.5556318}

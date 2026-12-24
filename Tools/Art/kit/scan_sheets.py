@@ -5,6 +5,8 @@ Sheets are read and written with Blender's image API (pixel rows bottom up, so a
 stored sRGB values. Writes the HDRP set Unity looks up by slot name: <slot>_albedo.jpg, _normal.jpg and _mask.png."""
 import itertools
 import math
+import os
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import bpy
@@ -13,12 +15,13 @@ import numpy as np
 from canal_kit import TEXTURE_ROOT
 
 PADDING_TEXELS = 8
-NOISE_CHUNK = 1 << 18
+NOISE_CHUNK = 1 << 16
 LATTICE = 128  # cells before the value noise repeats; a power of two
 EDGE_VOXEL = 0.004
 EDGE_SAMPLE_STEP = 0.002
 EDGE_ANGLE = math.radians(35)
 INPAINT_PASSES = 600
+_NOISE_THREADS = ThreadPoolExecutor(os.cpu_count())
 JPEG_QUALITY = 95
 
 
@@ -158,7 +161,7 @@ class Sheet:
         self.smoothness = smoothness.copy()
         self.metallic = metallic.copy()
 
-    def lay_on(self, obj):
+    def lay_on(self, obj, max_edge_voxels=None):
         """Reads where each texel sits on the finished model; call before painting."""
         size = self.albedo.shape[0]
         position, normal, covered = _surface(obj, self.slot, size)
@@ -170,7 +173,7 @@ class Sheet:
         self.colour = self.albedo.reshape(-1, 3)[self._texels]
         self.smooth = self.smoothness.ravel()[self._texels]
         self.metal = self.metallic.ravel()[self._texels]
-        self._edges = _EdgeField(obj)
+        self._edges = _EdgeField(obj, max_edge_voxels)
 
     def noise(self, cell, seed, octaves=4, stretch=(1.0, 1.0, 1.0)):
         """Fractal noise in 0..1 with its largest features `cell` metres across."""
@@ -178,9 +181,13 @@ class Sheet:
         total, gain = 0.0, 1.0
         for octave in range(octaves):
             scale = (2 ** octave) / cell
-            for start in range(0, len(result), NOISE_CHUNK):
+
+            def add(start):
                 chunk = self.position[start:start + NOISE_CHUNK] * np.array(stretch, dtype=np.float32) * scale
                 result[start:start + NOISE_CHUNK] += _value_noise(chunk + 17.3 * octave, seed + octave) * gain
+
+            # numpy releases the GIL and the chunks do not overlap, so they run side by side.
+            list(_NOISE_THREADS.map(add, range(0, len(result), NOISE_CHUNK)))
             total += gain
             gain *= 0.55
         return result / total
@@ -234,11 +241,16 @@ class Sheet:
 class _EdgeField:
     """Distance to the model's creased and open edges, sampled on a voxel grid."""
 
-    def __init__(self, obj):
+    def __init__(self, obj, max_voxels=None):
         mesh = obj.data
         points = np.array([v.co for v in mesh.vertices], dtype=np.float32)
-        self.origin = points.min(axis=0) - EDGE_VOXEL * 8
-        shape = ((points.max(axis=0) - self.origin) / EDGE_VOXEL).astype(int) + 10
+        self.voxel = EDGE_VOXEL
+        if max_voxels is not None:
+            # Big models get coarser voxels, so their sheet takes seconds instead of minutes.
+            volume = float(np.prod(np.ptp(points, axis=0) + EDGE_VOXEL * 16))
+            self.voxel = max(EDGE_VOXEL, (volume / max_voxels) ** (1 / 3))
+        self.origin = points.min(axis=0) - self.voxel * 8
+        shape = ((points.max(axis=0) - self.origin) / self.voxel).astype(int) + 10
         normals = {}
         for polygon in mesh.polygons:
             for key in polygon.edge_keys:
@@ -252,7 +264,7 @@ class _EdgeField:
         self.steps = 14
         self.grid = np.full(shape, self.steps, dtype=np.int8)
         if samples:
-            cells = ((np.concatenate(samples) - self.origin) / EDGE_VOXEL).astype(int)
+            cells = ((np.concatenate(samples) - self.origin) / self.voxel).astype(int)
             self.grid[cells[:, 0], cells[:, 1], cells[:, 2]] = 0
         for _ in range(self.steps):
             for axis in range(3):
@@ -261,7 +273,7 @@ class _EdgeField:
 
     def distance(self, position):
         """Blended between the eight nearest voxels, so wear along an edge has no steps."""
-        scaled = np.clip((position - self.origin) / EDGE_VOXEL - 0.5, 0.0, np.array(self.grid.shape) - 1.001)
+        scaled = np.clip((position - self.origin) / self.voxel - 0.5, 0.0, np.array(self.grid.shape) - 1.001)
         base = scaled.astype(np.int32)
         f = scaled - base
         result = np.zeros(len(position), dtype=np.float32)
@@ -269,4 +281,4 @@ class _EdgeField:
             weight = np.prod([f[:, a] if corner[a] else 1.0 - f[:, a] for a in range(3)], axis=0)
             cell = base + np.array(corner, dtype=np.int32)
             result += self.grid[cell[:, 0], cell[:, 1], cell[:, 2]].astype(np.float32) * weight
-        return result * EDGE_VOXEL
+        return result * self.voxel

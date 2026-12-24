@@ -31,6 +31,14 @@ namespace Stilargo.Core.Rendering
             return this;
         }
 
+        public TourGear Gear { get; private set; }
+
+        public TourSoldier WithGear(TourGear gear)
+        {
+            Gear = gear;
+            return this;
+        }
+
         private static float RequireFinite(float value, string name)
         {
             return float.IsNaN(value) || float.IsInfinity(value) ? throw new ArgumentOutOfRangeException(name, value, "Must be finite.") : value;

@@ -6,10 +6,14 @@ using Stilargo.Core.Interiors.Layout;
 
 namespace Stilargo.Core.Interiors.Dressing
 {
-    /// <summary>Every spot in a room where a prop could stand with its back to a wall, as its place and height allow.</summary>
+    /// <summary>
+    /// Every spot in a room where a prop could stand, as its place and height allow: with its back to a wall, or out on the
+    /// floor.
+    /// </summary>
     public sealed class WallSpots
     {
         private const float Half = 0.5f;
+        private const int CellsClearOfWalls = 1;
 
         // Fronts of props with their back to the south, west, north and east wall.
         private static readonly Facing[] Fronts = { Facing.North, Facing.East, Facing.South, Facing.West };
@@ -32,7 +36,7 @@ namespace Stilargo.Core.Interiors.Dressing
                 throw new ArgumentNullException(nameof(prop));
             }
 
-            return Fronts.SelectMany(front => OnWall(prop, front));
+            return Fronts.SelectMany(front => prop.Place == PropPlace.Floor ? OnFloor(prop, front) : OnWall(prop, front));
         }
 
         private IEnumerable<DressingPiece> OnWall(PropSpec prop, Facing front)
@@ -51,6 +55,23 @@ namespace Stilargo.Core.Interiors.Dressing
                 if (!StandsInFrontOfAWindow(prop, area, front))
                 {
                     yield return Placed(prop, area, front);
+                }
+            }
+        }
+
+        private IEnumerable<DressingPiece> OnFloor(PropSpec prop, Facing front)
+        {
+            int along = CellsFor(prop.WidthMetres);
+            int across = CellsFor(prop.DepthMetres);
+            (int width, int depth) = IsAlongX(front) ? (along, across) : (across, along);
+            GridRect room = _room.Area;
+            for (int x = room.Min.X + CellsClearOfWalls; x + width + CellsClearOfWalls <= room.XMax; x++)
+            {
+                for (int y = room.Min.Y + CellsClearOfWalls; y + depth + CellsClearOfWalls <= room.YMax; y++)
+                {
+                    var area = new GridRect(new GridPosition(x, y), width, depth);
+                    yield return new DressingPiece(prop, _floor.Index, area)
+                        .StandingAt((x + (width * Half)) * _sizes.CellMetres, (y + (depth * Half)) * _sizes.CellMetres, front);
                 }
             }
         }

@@ -20,6 +20,13 @@ from mathutils import Matrix, Vector
 
 from kit.interior_slots import (DEFAULT_FINISH, INTERIOR_CARD_ATLASES, INTERIOR_COLOURS, INTERIOR_FINISHES,
                                 INTERIOR_TEXTURES, UV_MAPPED_SLOTS)
+from kit.remains_slots import REMAINS_COLOURS, REMAINS_FINISHES, REMAINS_TEXTURES, REMAINS_UV_MAPPED
+
+# The remains' slots come last, so no earlier slot changes its index; they are shaded like the start house's.
+INTERIOR_COLOURS = {**INTERIOR_COLOURS, **REMAINS_COLOURS}
+INTERIOR_TEXTURES = {**INTERIOR_TEXTURES, **REMAINS_TEXTURES}
+INTERIOR_FINISHES = {**INTERIOR_FINISHES, **REMAINS_FINISHES}
+UV_MAPPED_SLOTS = (*UV_MAPPED_SLOTS, *REMAINS_UV_MAPPED)
 
 MODEL_ROOT = Path("Assets/_Project/Art/Models")
 BLEND_ROOT = Path("Tools/Art/Blend")

@@ -1,7 +1,13 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Stilargo.Core.City;
+using Stilargo.Core.City.Remains;
+using Stilargo.Core.Fog;
 using Stilargo.Core.Rendering;
 using Stilargo.Gameplay.City;
+using Stilargo.Gameplay.City.Remains;
+using Stilargo.Gameplay.Interiors;
 using Stilargo.Gameplay.Rendering;
 using Stilargo.Gameplay.World;
 using UnityEngine;
@@ -15,6 +21,9 @@ namespace Stilargo.Gameplay.Composition
     /// </summary>
     public sealed class AtmosphereInstaller : Installer
     {
+        private const float EntryRadiusMetres = 4f;
+        private const float RoofSampleMetres = 0.1f;
+
         [SerializeField] private WorldInstaller _world;
         [SerializeField] private Camera _camera;
         [SerializeField] private Light _sun;
@@ -37,6 +46,7 @@ namespace Stilargo.Gameplay.Composition
             SurfaceWearView.Apply(config.SurfaceWear);
             InstallCanalMirror(config.Water.CanalMirror);
             InstallStreetDetail(config.StreetDetail);
+            InstallRemains(config.Remains, config.PhotoTour.IsRemainsYardShown);
             InstallBuildingWear(config.BuildingWear);
             InstallWind(config.Wind);
             InstallSkyline(config.Skyline);
@@ -113,6 +123,72 @@ namespace Stilargo.Gameplay.Composition
             new StreetDecals(_assets, new DecalPlacer(holder)).Place(plan);
             StreetClutter.Place(plan, settings.ClutterKinds, _world.City.Props, holder);
             new ChimneySmoke(_assets.Smoke, holder).Place(plan, _world.Roofs, _world.City.Chimneys);
+        }
+
+        private void InstallRemains(RemainsSettings settings, bool isYardShown)
+        {
+            Transform holder = new GameObject("Remains").transform;
+            RemainsCatalogue catalogue = RemainsCatalogue.Load();
+            var spawner = new RemainsSpawner(catalogue, holder, _world.City.CanalWaterLevelMetres);
+            RemainsSite site = new RemainsSite(_world.CityLayout, KeptClear()).WithCanal(_world.City.CanalArea).WithWalls(_world.City.WallsByPlot()).WithRoofs(RoofHeightAt, ChimneyTops());
+            IReadOnlyList<RemainsSpot> spots = new RemainsPlanner(settings).Plan(site, _world.Seed);
+            spawner.Place(spots);
+            string perGroup = string.Join(", ", spots.GroupBy(spot => spot.Group.Name).Select(group => $"{group.Key} {group.Count()}"));
+            Debug.Log($"Remains: {spots.Count} pieces from {catalogue.Models.Count} models ({perGroup}).");
+            if (isYardShown)
+            {
+                new RemainsYard(catalogue, spawner).LayOut(holder);
+                LogSpots(spots);
+            }
+        }
+
+        // For aiming a photo tour at a piece.
+        private static void LogSpots(IEnumerable<RemainsSpot> spots)
+        {
+            IEnumerable<string> lines = spots.Select(spot => FormattableString.Invariant(
+                $"Remains spot {spot.Group.Name} {spot.Model} {spot.Pose.X:F1} {spot.Pose.Z:F1} {spot.Pose.HeightMetres:F1} {spot.Pose.YawDegrees:F0}"));
+            Debug.Log(string.Join("\n", lines));
+        }
+
+        private float RoofHeightAt(float x, float z)
+        {
+            return _world.Roofs.HighestUnder(new WorldPoint(x, z), RoofSampleMetres, float.NaN);
+        }
+
+        private List<GroundPose> ChimneyTops()
+        {
+            CityLayout layout = _world.CityLayout;
+            var tops = new List<GroundPose>();
+            foreach (Plot plot in layout.Plots.Where(plot => plot.HasBuilding))
+            {
+                float centreX = (plot.Area.Min.X + (plot.Area.Width * 0.5f)) * layout.CellSize;
+                float centreZ = (plot.Area.Min.Y + (plot.Area.Height * 0.5f)) * layout.CellSize;
+                if (_world.City.Chimneys.TryTopAt(centreX, centreZ, out System.Numerics.Vector3 top))
+                {
+                    tops.Add(new GroundPose(top.X, top.Z, 0f).RaisedTo(top.Y));
+                }
+            }
+
+            return tops;
+        }
+
+        // Where soldiers come in, and the houses they walk into.
+        private List<GroundRect> KeptClear()
+        {
+            var areas = new List<GroundRect> { Around(_world.PlayerEntry), Around(_world.RivalEntry) };
+            foreach (StartHouse house in _world.Houses.All)
+            {
+                Vector3 origin = house.Frame.Origin;
+                Vector3 farCorner = origin + ((house.Frame.Centre - origin) * 2f);
+                areas.Add(new GroundRect(origin.x, origin.z, farCorner.x, farCorner.z));
+            }
+
+            return areas;
+        }
+
+        private static GroundRect Around(Vector3 point)
+        {
+            return new GroundRect(point.x - EntryRadiusMetres, point.z - EntryRadiusMetres, point.x + EntryRadiusMetres, point.z + EntryRadiusMetres);
         }
 
         // So far only the showcase house (the assets plan's test house) gets dirt along the foot of its walls.

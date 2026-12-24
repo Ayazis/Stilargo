@@ -3,6 +3,7 @@ using Stilargo.Core.Difficulties;
 using Stilargo.Core.Camera;
 using Stilargo.Core.Capture;
 using Stilargo.Core.City;
+using Stilargo.Core.City.Remains;
 using Stilargo.Core.City.Ground;
 using Stilargo.Core.Combat;
 using Stilargo.Core.Economy;
@@ -439,6 +440,15 @@ namespace Stilargo.Gameplay.Composition
         public GameConfig WithGroundWear(GroundWearSettings groundWear)
         {
             GroundWear = groundWear ?? throw new ArgumentNullException(nameof(groundWear));
+            return this;
+        }
+
+        /// <summary>From <c>Remains.json</c>; nothing lies about until <see cref="WithRemains"/> is called.</summary>
+        public RemainsSettings Remains { get; private set; } = new RemainsSettings();
+
+        public GameConfig WithRemains(RemainsSettings remains)
+        {
+            Remains = remains ?? throw new ArgumentNullException(nameof(remains));
             return this;
         }
 

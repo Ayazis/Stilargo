@@ -152,6 +152,33 @@ namespace Stilargo.Tests.EditMode.Rendering
             Assert.Throws<InvalidOperationException>(() => config.ToSettings("Shots"));
         }
 
+        [TestCase("true", true)]
+        [TestCase("false", false)]
+        public void TourFile_ReadsWhetherTheRemainsYardIsShown(string written, bool isShown)
+        {
+            var config = JsonUtility.FromJson<PhotoTourConfig>($"{{ \"isRemainsYardShown\": {written}, \"poses\": [ {{ \"name\": \"a\" }} ] }}");
+
+            Assert.AreEqual(isShown, config.ToSettings("Shots").WithHudHidden(true).IsRemainsYardShown);
+        }
+
+        [Test]
+        public void TourFile_ReadsWhatTheSoldierHolds()
+        {
+            var config = JsonUtility.FromJson<PhotoTourConfig>(
+                "{ \"soldier\": { \"isPlaced\": true, \"gear\": \"Knife\" }, \"poses\": [ { \"name\": \"a\" } ] }");
+
+            Assert.AreEqual(TourGear.Knife, config.ToSettings("Shots").Soldier.Gear);
+        }
+
+        [Test]
+        public void TourFile_UnknownGear_Fails()
+        {
+            var config = JsonUtility.FromJson<PhotoTourConfig>(
+                "{ \"soldier\": { \"isPlaced\": true, \"gear\": \"Harpoon\" }, \"poses\": [ { \"name\": \"a\" } ] }");
+
+            Assert.Throws<InvalidOperationException>(() => config.ToSettings("Shots"));
+        }
+
         [Test]
         public void TourFile_ReadsShowcaseCopies()
         {

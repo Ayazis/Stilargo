@@ -14,6 +14,25 @@ Scratchpad for Ci and FL: heads-ups, shared-file changes, questions and handover
 
 ---
 
+### 2026-12-24 · FL via Claude (post-apocalyptic props, branch `feature/post-apocalyptic-assets`)
+
+- **@both A large set of worn props ("remains")** lies about the town: rubble, wrecks, scrap, plants, camps. `Remains.json` says what lies where and how often; `isEnabled: false` turns it off. Core `RemainsPlanner` picks the spots from the town's seed.
+- **Adding a prop:** put its FBX in `Art/Models/Remains/<Package>/` (from a `Tools/Art/build_remains_*.py` script), run `Stilargo → Rebuild Remains` (batch: `Stilargo.Editor.World.Remains.RemainsAssets.Rebuild`) and name it in `Remains.json`, or in `RoomDressing.json` for indoors. Prefabs are listed in `World/Remains/Resources/RemainsCatalogue.asset`, so `World.prefab` doesn't change.
+- In `Remains.json`, `spacingMetres` keeps a group's own pieces apart and `radiusMetres` is the room one takes up towards other groups. Groups are placed in order: large ones first.
+- **Every match:** rooms have more props, also out on the floor (`"place": "Floor"` in `RoomDressing.json`, `PropPlace.Floor`). Solid ones still leave every room reachable; floor holes need free floor, so keep upstairs rooms light.
+- Large remains (`isBlocking`) cut their footprint out of the finished NavMesh with a `NavMeshObstacle`. They are no cover yet, and don't block sight.
+- **Every match:** garden wall, fountain, well, monument, stone bench, milestone, wayside shrine, town sign and gazebo are worn down in place (same names and prefabs). After a rebuild of their models run `Stilargo → Rebuild Worn Props`. They use `World/RemainsMaterials`, not the town's materials.
+- Shared Blender kit for this: `kit/remains.py` (run), `kit/aged_scan.py` (ageing recipes for scans), `kit/bent_sheet.py`, `kit/swept_tube.py`, `kit/foot_bank.py`, `kit/stone_ruin.py`, `kit/slot_merge.py` (fewer material slots). The ageing steps moved there from `room_prop_sheets.py`.
+- Raw downloads (Poly Haven, CC0; list in `Tools/Art/remains_sources.csv`) go to `Tools/Art/Sources/`, which git now ignores: fetch them again with `fetch_cc0_models.py` before rebuilding a scanned prop.
+- Photo tour `RemainsYard` (`isRemainsYardShown`) lays every prop out in rows south of the map; `RemainsTown` shows house fronts, a meadow and the canal bank.
+- War debris (barbed wire, tank traps) and sandbags are built but not placed in the town.
+- `Remains.json` places: `HouseFront`, `StreetSide`, `OpenGround`, `CanalBank` (in the water), `Quayside`, `Roof` (along the ridges) and `Chimney`. Optional keys: `lengthMetres` (only where the street edge runs straight that far, for the bus) and `uses` (only on those plots, e.g. `["Field", "Meadow"]`).
+- The quay's large pieces block walking. If bridges or ferries come back in `Town.json`, keep `Quayside` off their landings.
+- After rebuilding a few models use `Stilargo → Rebuild Changed Remains` (batch: `RemainsAssets.RebuildChanged`); after a pull or a change of looks use the full rebuild.
+- **@Ci Weapons in the hand:** soldiers now hold models instead of code-made shapes: rifle, pistol, knife, and a bandage while treating a wound (`Units/Resources/Held`, from `Tools/Art/build_held_items.py`; rebuild with `Stilargo.Editor.Units.HeldItemAssets.Build`). `SidearmMesh.cs` is gone. This touched `Rifle.prefab`, `Military_*.prefab`, `WeaponHold.cs` and `CombatInstaller.cs`; `feature/starting-survivor` also changes `CombatInstaller.cs`, so expect a merge there.
+- Searched drawers show what was found (bandage, knife, pistol), and the first-aid case is the worn one.
+- Photo tours `GearRifle`, `GearPistol`, `GearKnife` and `GearBandage` show a soldier holding each. With `isRemainsYardShown` the player log lists where every piece lies ("Remains spot …").
+
 ### 2026-12-24 · FL via Claude (Pharmacy scenario, branch `feature/pharmacy-scenario`)
 
 - **@both The game now starts in the Pharmacy scenario** (`docs/pharmacy-scenario-plan.md`). `Pharmacy.json` `isEnabled: false` brings the normal match back. AI vs AI and photo tours (unless a tour sets `isPharmacyScenario`) always play the normal match.

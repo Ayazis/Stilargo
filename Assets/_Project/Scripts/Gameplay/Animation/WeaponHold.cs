@@ -1,6 +1,7 @@
 using System;
 using Stilargo.Core.Animation;
 using Stilargo.Core.Combat;
+using Stilargo.Gameplay.Rendering;
 using UnityEngine;
 
 namespace Stilargo.Gameplay.Animation
@@ -27,7 +28,8 @@ namespace Stilargo.Gameplay.Animation
 
         // Hands closer than this give no usable barrel direction, so the body's facing is used instead.
         private const float MinHandSpanMetres = 0.05f;
-        private static readonly Vector3 PistolMuzzle = new Vector3(0f, 0.052f, 0.156f);
+        // Where build_held_items.py puts the pistol's muzzle.
+        private static readonly Vector3 PistolMuzzle = new Vector3(0f, 0.071f, 0.179f);
         private const float ReloadTilt = 22f;
         private const float KnifeRestPitch = 42f;
         private const float KnifeSwingDegrees = 65f;
@@ -55,12 +57,13 @@ namespace Stilargo.Gameplay.Animation
         private SoldierActions _actions;
         private Transform _rifleModel;
         private Vector3 _rifleMuzzle;
-        private MeshFilter _sidearm;
-        private Mesh _pistol;
-        private Mesh _knife;
+        private GameObject _pistol;
+        private GameObject _knife;
 
         /// <summary>The barrel tip, where tracers start.</summary>
         public Transform Muzzle => _muzzle;
+
+        /// <summary>A plain surface for thrown things, which tint it themselves.</summary>
         internal Material PropMaterial { get; private set; }
 
         private bool IsConstructed => _combat != null;
@@ -101,28 +104,16 @@ namespace Stilargo.Gameplay.Animation
             }
 
             _rifleMuzzle = _muzzle.localPosition;
-            _pistol = SidearmMesh.Pistol();
-            _knife = SidearmMesh.Knife();
-            var model = new GameObject("Sidearm");
-            model.transform.SetParent(_rifle, false);
-            model.layer = _rifle.gameObject.layer;
-            _sidearm = model.AddComponent<MeshFilter>();
-            PropMaterial = _rifleModel.GetComponentInChildren<MeshRenderer>(true).sharedMaterial;
-            model.AddComponent<MeshRenderer>().sharedMaterial = PropMaterial;
-            model.SetActive(false);
+            _pistol = HeldItems.Create(HeldItems.Pistol, _rifle);
+            _knife = HeldItems.Create(HeldItems.Knife, _rifle);
+            PropMaterial = LitMaterial.Create("Thrown lure", Color.white, 0f);
         }
 
         private void OnDestroy()
         {
-            if (_sidearm != null)
+            if (PropMaterial != null)
             {
-                Destroy(_sidearm.gameObject);
-            }
-
-            if (_pistol != null)
-            {
-                Destroy(_pistol);
-                Destroy(_knife);
+                Destroy(PropMaterial);
             }
         }
 
@@ -185,17 +176,19 @@ namespace Stilargo.Gameplay.Animation
                 return;
             }
 
-            bool sidearm = action.ShowsKnife || action.IsPistol;
-            if (_sidearm.gameObject.activeSelf != sidearm)
-            {
-                _rifleModel.gameObject.SetActive(!sidearm);
-                _sidearm.gameObject.SetActive(sidearm);
-                _muzzle.localPosition = sidearm ? PistolMuzzle : _rifleMuzzle;
-            }
+            bool isPistolShown = action.IsPistol && !action.ShowsKnife;
+            bool isSidearmShown = isPistolShown || action.ShowsKnife;
+            Show(_rifleModel.gameObject, !isSidearmShown);
+            Show(_pistol, isPistolShown);
+            Show(_knife, action.ShowsKnife);
+            _muzzle.localPosition = isSidearmShown ? PistolMuzzle : _rifleMuzzle;
+        }
 
-            if (sidearm)
+        private static void Show(GameObject model, bool isShown)
+        {
+            if (model.activeSelf != isShown)
             {
-                _sidearm.sharedMesh = action.ShowsKnife ? _knife : _pistol;
+                model.SetActive(isShown);
             }
         }
 

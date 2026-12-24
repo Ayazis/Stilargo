@@ -30,12 +30,21 @@ namespace Stilargo.Editor.Rendering
         // its levels like any surface. It still spills onto the pavement, so it is left out of the footprint too.
         public const string IvyMassSlot = "IvyMass";
 
+        /// <summary>How the plant slots of the town's remains start (<c>Tools/Art/remains_growth_*.py</c>, <c>remains_wild_plants.py</c>).</summary>
+        public const string RemainsPlantPrefix = "Plant";
+
         private const int FullDetailLevel = 0;
+
+        // The flowers of House 1, which came before the remains and keep their ordinary levels.
+        private static readonly string[] HouseFlowerSlots = { "PlantPink", "PlantRed" };
 
         // The share of a slot's cards each coarser level keeps (the last share for any level beyond).
         private static readonly float[] IvyCardsKeptPerLevel = { 0.65f, 0.4f, 0.25f, 0.15f };
         private static readonly float[] WeedsKeptPerLevel = { 0.6f, 0.35f, 0.2f, 0.1f };
         private static readonly float[] TrunksKeptPerLevel = { 1f, 0f };
+
+        // The remains' plants are light, and most stand 15 to 40 m from the camera, where the first levels already apply.
+        private static readonly float[] RemainsPlantsKeptPerLevel = { 1f, 0.75f, 0.5f, 0.3f };
 
         private const int ShareDigits = 3;
         private const uint CardOrderHash = 2654435761u;
@@ -52,7 +61,12 @@ namespace Stilargo.Editor.Rendering
 
         public static bool IsWildPlant(string slotName)
         {
-            return slotName != null && KeptPerLevel.ContainsKey(slotName);
+            return slotName != null && (KeptPerLevel.ContainsKey(slotName) || IsRemainsPlant(slotName));
+        }
+
+        private static bool IsRemainsPlant(string slotName)
+        {
+            return slotName.StartsWith(RemainsPlantPrefix, StringComparison.Ordinal) && Array.IndexOf(HouseFlowerSlots, slotName) < 0;
         }
 
         /// <summary>Whether <paramref name="slotName"/> is growth on the building, not the building: left out of its footprint.</summary>
@@ -84,7 +98,7 @@ namespace Stilargo.Editor.Rendering
 
                 mesh.GetLods(levels, submesh);
                 IReadOnlyList<uint> cardEnds = OrderByKeep(mesh, submesh, keeps);
-                float[] shares = KeptPerLevel[slotNames[submesh]];
+                float[] shares = KeptPerLevel.TryGetValue(slotNames[submesh], out float[] own) ? own : RemainsPlantsKeptPerLevel;
                 for (int level = FullDetailLevel + 1; level < levels.Count; level++)
                 {
                     levels[level] = new MeshLodRange(levels[FullDetailLevel].indexStart, CountKept(cardEnds, shares, level));

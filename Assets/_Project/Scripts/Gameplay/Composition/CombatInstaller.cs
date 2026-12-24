@@ -13,6 +13,7 @@ using Stilargo.Core.Interiors.BreakIns;
 using Stilargo.Core.Interiors.Doors;
 using Stilargo.Core.Interiors.Layout;
 using Stilargo.Core.Mutants;
+using Stilargo.Core.Animation;
 using Stilargo.Core.Rendering;
 using Stilargo.Core.Scenarios;
 using Stilargo.Core.City;
@@ -480,6 +481,12 @@ namespace Stilargo.Gameplay.Composition
             {
                 _playerUnits[0].Combat.Gear.TakeFlashlight();
             }
+
+            if (pose.Gear != TourGear.AsPlayed)
+            {
+                SoldierActions actions = ComponentOf<UnitAnimationView>(_playerUnits[0]).Actions;
+                unit.gameObject.AddComponent<GearShowcase>().Construct(pose.Gear, _playerUnits[0].Combat, actions);
+            }
         }
 
         /// <summary>A fresh, unconstructed mutant body (a rival soldier copy wearing the mutant look) at <paramref name="position"/>.</summary>
@@ -790,6 +797,11 @@ namespace Stilargo.Gameplay.Composition
             AimFacing aim = unit.gameObject.AddComponent<AimFacing>();
             aim.Construct(unit.Combat);
             hold.Construct(unit.Combat, aim, view.Actions);
+            if (view.Actions != null)
+            {
+                unit.gameObject.AddComponent<BandageHold>().Construct(view.Actions);
+            }
+
             HitEffectView hitEffect = ChildComponentOf<HitEffectView>(unit);
             hitEffect.UseMuzzle(hold.Muzzle);
             hitEffect.UseImpactDust(_atmosphere.ImpactDust);

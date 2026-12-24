@@ -60,6 +60,7 @@ namespace Stilargo.Infrastructure.Config
                 .WithVegetation(VegetationConfig.Load())
                 .WithOpenGround(OpenGroundConfig.Load())
                 .WithGroundWear(GroundWearConfig.Load())
+                .WithRemains(RemainsConfig.Load())
                 .WithSkyline(SkylineConfig.Load())
                 .WithGraphicsPresets(GraphicsConfig.Load())
                 .WithPhotoTour(PhotoTourConfig.Load())

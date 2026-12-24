@@ -70,7 +70,8 @@ namespace Stilargo.Gameplay.Interiors
             foreach (KeyValuePair<SearchContainer, SearchView> view in _views)
             {
                 bool isCupboard = view.Key.IsCupboard;
-                view.Value.Open(new Findings(!isCupboard, !isCupboard, isCupboard), OpeningKind.Cupboard, motion);
+                Findings everything = new Findings(!isCupboard, !isCupboard, isCupboard).With((SmallFind[])Enum.GetValues(typeof(SmallFind)));
+                view.Value.Open(everything, OpeningKind.Cupboard, motion);
             }
         }
 
@@ -160,7 +161,7 @@ namespace Stilargo.Gameplay.Interiors
 
             var timing = new OpeningTiming(_settings);
             var motion = new OpeningMotion(timing.PartsStartSeconds(opening), timing.OpenSeconds(opening), _settings.LootShowSeconds);
-            view.Open(new Findings(item.MoneyFound > 0, item.FoundKey, item.FoundRifle), opening, motion);
+            view.Open(Findings.In(item), opening, motion);
         }
     }
 }
