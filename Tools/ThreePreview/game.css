@@ -1,0 +1,63 @@
+[hidden],body:not(.tour) header,body:not(.tour) footer,body:not(.tour) #show,body.tour #hud,body.loading #hud{display:none!important}
+body{background:#0e1618;user-select:none}
+body:not(.tour) canvas{cursor:crosshair}
+#hud{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,#050a0d61 100%)}
+#mission,#status,#orders,#menu section,#return{color:#f4efe3;background:linear-gradient(115deg,#121c1ef7,#121b1dea);border:1px solid #d5dac82e;box-shadow:0 6px 26px #0004;border-radius:6px;backdrop-filter:blur(10px)}
+#mission,#status{position:absolute;top:22px}
+#mission{left:24px;padding:13px 20px 16px;max-width:min(470px,57vw);border-left:3px solid #e1bc7f}
+#hud small{font-size:10px;color:#edca89;letter-spacing:2.5px}
+#hud h1{font:normal 24px Georgia,serif;margin:6px 0}
+#hud p{font-size:13px;line-height:1.55;color:#c9d4ce;margin:0}
+#status{right:24px;padding:6px 8px;display:flex;align-items:center;gap:14px;font-variant-numeric:tabular-nums}
+#money{color:#ebc886;margin-left:10px}
+#clock{letter-spacing:1px}
+#orders{position:absolute;left:50%;bottom:21px;transform:translateX(-50%);padding:10px 13px 9px;width:max-content;max-width:96vw}
+#actions,#team,.strip,#choices{display:flex;gap:5px;align-items:center;justify-content:center;flex-wrap:wrap}
+#actions button,#choices button,#team button,#pause{background:#ffffff0b;border:1px solid #ffffff19;padding:8px 11px;font-weight:500}
+#team:not(:has(button:not([hidden]))){display:none}
+#team{margin-bottom:8px}
+#hud button.on,#choices #resume,#hud button:hover{background:#eccf99;color:#161d1f}
+#stats{font-weight:600;letter-spacing:.3px;padding:0 12px;color:#9ae3ce;white-space:pre}
+#hint{font-size:11px;color:#9caca8;text-align:center;padding-top:8px}
+#markers button,#message{position:absolute;font-size:12px;line-height:1.1;border-radius:4px;padding:7px 10px;box-shadow:0 2px 6px #0005}
+#markers button{background:#172122ed;border:1px solid #faf5df5c;font-weight:600}
+#markers button.loot,#markers button.site,#markers button.stairs{color:#ffdc95;border-color:#dfa958cc}
+#markers button.friendly,#markers button.owned{color:#a4f5d6}
+#markers button.open{opacity:.74;font-size:11px}
+#markers button.enemy{color:#ffb6a4;background:#441f1be8;border-color:#b66858}
+#markers button:hover{color:#1a2222;background:#ecd5a2;z-index:2}
+#message{left:50%;transform:translateX(-50%);bottom:145px;background:#0d1417ee;color:#f2d5a2;max-width:90vw;text-align:center}
+#message:empty{display:none}
+#menu{display:grid;place-items:center;position:absolute;inset:0;background:#030c10a6;pointer-events:auto;z-index:4}
+#menu section{max-width:min(440px,93vw);padding:30px}
+#hud #menu h1{font-size:31px;margin:12px 0}
+#choices{margin-top:22px;justify-content:flex-start}
+#return{padding:10px 15px}
+@media(max-width:850px){
+#mission,#status{top:8px}
+#mission{left:8px;padding:6px 10px}
+#status{right:8px;gap:4px;padding:3px;font-size:12px}
+#money{margin-left:2px}
+#hud h1{font-size:17px}
+#hud p,#markers button{font-size:11px}
+#hud small,#hint{display:none}
+#hud button{padding:6px}
+#orders{bottom:8px;padding:5px}
+#stats{font-size:12px}
+#actions button{padding:6px 7px;font-size:11px}
+}
+#sites{display:flex;flex-wrap:wrap;gap:4px}
+#sites button{color:#f3d9a9;margin-top:8px;padding:7px;background:#ffffff12;border:1px solid #ffffff24;font-size:12px}
+#sites button:disabled{color:#a1e5ce;cursor:default}
+#markers .door.exit{color:#ffdc95;border-color:#dfa958cc}
+#markers .door.peek{color:#b4e4e6;border-color:#8fc7c9;font-size:11px;padding:4px 8px}
+#markers button{transition:background .12s}
+#hud button:focus-visible{outline:2px solid #f3d9a9}
+#message{pointer-events:none}
+#markers{position:absolute;inset:0}
+#mission,#status{z-index:1}
+@media(max-width:600px){
+    #status{flex-wrap:wrap;justify-content:center;max-width:34vw}
+    #sites button{padding:4px;margin-top:3px}
+    #message{bottom:165px}
+}
