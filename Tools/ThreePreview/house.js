@@ -1,9 +1,44 @@
 import * as T from 'three';
 import {roomAt,homeZ,floorHeight,stair} from './plan.js';
+import {knifeMesh} from './knife.js';
 
-export function house(world,game) {
+const drawerTravelMetres = .29;
+const doorSwingRadians = 1.66;
+
+// The parts of one cupboard or chest that move, and the knife lying in the drawer that holds it.
+function furniture(item,chest) {
+    const parts = {chest,doors:[],drawers:[],locks:[],knife:null,shownFor:0};
+    for (const child of [...item.children]) {
+        if (child.name==='Drawer_Open') parts.drawers.push({mesh:child,closed:child.position.z});
+        if (child.name.startsWith('Lock_')) parts.locks.push(child);
+        if (child.name.startsWith('Door_')) parts.doors.push(hinge(item,child));
+    }
+    if (chest.loot==='kit') {
+        const {mesh} = parts.drawers[0];
+        const box = new T.Box3().setFromBufferAttribute(mesh.geometry.attributes.position);
+        const knife = knifeMesh();
+        knife.rotation.set(0,Math.PI/2,Math.PI/2,'YXZ');
+        knife.position.set((box.min.x+box.max.x)/2-.09,box.max.y-.025,box.max.z-.1);
+        mesh.add(knife);
+        parts.knife = knife;
+    }
+    return parts;
+}
+
+function hinge(item,leaf) {
+    const box = new T.Box3().setFromBufferAttribute(leaf.geometry.attributes.position);
+    const outer = Math.abs(box.min.x)>Math.abs(box.max.x) ? box.min.x : box.max.x;
+    const pivot = new T.Group();
+    pivot.position.set(outer,0,box.max.z);
+    leaf.position.set(-outer,0,-box.max.z);
+    pivot.add(leaf);
+    item.add(pivot);
+    return {pivot,sign:Math.sign(outer)};
+}
+
+export function house(world,game,lootShowSeconds) {
     const {scene,models} = world;
-    const walls = [],doors = [],pieces = [];
+    const walls = [],doors = [],pieces = [],chests = [];
     const upperMaterials = new Map(),roofMaterials = new Map();
     const entry = game.layout.doors.find(d=>d.outer);
     let cutaway = 1;
@@ -48,6 +83,7 @@ export function house(world,game) {
     for (const p of game.layout.props) {
         const item = part(p.model,p,{turn:p.turn});
         pieces.push({item,p});
+        if (p.kind==='chest') chests.push(furniture(item,p));
     }
     for (const w of game.layout.walls) {
         const turn = w.axis==='z' ? (w.outer??1)*Math.PI/2 : w.outer===-1?Math.PI:0;
@@ -86,6 +122,18 @@ export function house(world,game) {
         doors.push({item,d,pivots});
     }
 
+    function animate(parts,dt) {
+        const open = game.openness(parts.chest);
+        const eased = T.MathUtils.smoothstep(open,0,1);
+        for (const {mesh,closed} of parts.drawers) mesh.position.z = closed+drawerTravelMetres*eased;
+        for (const {pivot,sign} of parts.doors) pivot.rotation.y = sign*doorSwingRadians*eased;
+        const opening = game.units.some(u=>u.action?.target===parts.chest && !u.action.walking);
+        for (const lock of parts.locks) lock.visible = !parts.chest.searched && !(opening && open>0);
+        if (!parts.knife) return;
+        if (parts.chest.searched) parts.shownFor += dt;
+        parts.knife.visible = parts.shownFor<lootShowSeconds;
+    }
+
     function update(camera,view,dt) {
         const u = game.selectedUnit();
         const inside = roomAt(u)>=0;
@@ -102,15 +150,8 @@ export function house(world,game) {
         for (const material of upperMaterials.values()) material.opacity = upperOpacity;
         roof.visible = cutaway<.988;
         stairs.visible = true;
-        for (const {item,p} of pieces) {
-            item.visible = floorShown(p.floor);
-            if (p.searched) {
-                for (const child of item.children) {
-                    if (child.name==='Drawer_Open') child.position.z = .29;
-                    if (child.name.startsWith('Door_') || child.name.startsWith('Lock_')) child.visible = false;
-                }
-            }
-        }
+        for (const {item,p} of pieces) item.visible = floorShown(p.floor);
+        for (const parts of chests) animate(parts,dt);
         for (const {w,full,cut} of walls) {
             const shown = floorShown(w.floor);
             const axis = w.axis==='x'?'z':'x';

@@ -3,7 +3,7 @@ Push-Location $PSScriptRoot
 try {
     node build.mjs
     if ($LASTEXITCODE) { throw 'Scene export failed' }
-    node --test preview.test.mjs match.test.mjs
+    node --test preview.test.mjs match.test.mjs soundfield.test.mjs
     if ($LASTEXITCODE) { throw 'Web tests failed' }
     node offline.mjs
     if ($LASTEXITCODE) { throw 'Browser packaging failed' }

@@ -14,7 +14,7 @@ function copy(source, name) {
 
 for (const name of ['index.html','source.js','town.js','look.js','surfaces.js','materials.js',
     'district.js','canal.js','finish.js','greenery.js','actors.js','house.js','plan.js','game.js','match.js','navigation.js',
-    'visibility.js','fog.js','audio.js','game.css']) copy(name, name);
+    'visibility.js','fog.js','audio.js','soundfield.js','soundwaves.js','knife.js','game.css']) copy(name, name);
 
 for (const name of ['three.module.js','three.core.js']) copy('node_modules/three/build/' + name,name);
 copy('node_modules/three/LICENSE','three-license.txt');
@@ -188,7 +188,7 @@ for (const [category,items] of Object.entries(kit)) {
 }
 exportActors(output,attribute);
 const settings = {};
-for (const key of ['StartHouse','Combat','Mutants','Doors','Match','Economy','Capture','Income','Recruit','Soldiers','Healing','Audio']) {
+for (const key of ['StartHouse','Combat','Mutants','Doors','Match','Economy','Capture','Income','Recruit','Soldiers','Healing','Audio','SoundWaves']) {
     settings[key] = JSON.parse(readFileSync('../../Assets/StreamingAssets/Config/'+key+'.json','utf8').replace(/^\uFEFF/,''));
 }
 const audio = '../../Assets/StreamingAssets/Audio';

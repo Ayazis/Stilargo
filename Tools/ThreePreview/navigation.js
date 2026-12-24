@@ -75,7 +75,8 @@ export function navigation(layout) {
             if (solids.some(b=>contains(p,b,.27))) continue;
             open[i] = 1;
         }
-        return {doors,sight,windows,open};
+        const masonry = [...walls.filter(w=>!w.opening).map(wallBounds),...city.filter(b=>b.w>6)];
+        return {doors,sight,windows,masonry,open};
     });
     function visible(a,b) {
         if (a.floor!==b.floor) return false;
@@ -85,6 +86,14 @@ export function navigation(layout) {
     }
     function clearWay(a,b) {
         return visible(a,b) && !levels[a.floor].windows.some(w=>intersects(a,b,w));
+    }
+    // What a sound meets on its way. Only walls near the source are tested, to keep spreading cheap.
+    function soundBarriers(source,radius) {
+        const {masonry,windows,doors} = levels[source.floor];
+        const near = b=>Math.abs(b.x-source.x)<b.w+radius && Math.abs(b.z-source.z)<b.d+radius;
+        const walls = masonry.filter(near);
+        const panes = [...windows.filter(near),...doors.filter(d=>!d.door.open && near(d.bounds)).map(d=>d.bounds)];
+        return (a,b)=>walls.some(w=>intersects(a,b,w))?'wall':panes.some(w=>intersects(a,b,w))?'muffled':null;
     }
     function route(a,target,range=.36) {
         if (a.floor!==target.floor) return null;
@@ -115,5 +124,5 @@ export function navigation(layout) {
         }
         return null;
     }
-    return {visible,clearWay,route};
+    return {visible,clearWay,soundBarriers,route};
 }
