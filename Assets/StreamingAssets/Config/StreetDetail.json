@@ -6,9 +6,9 @@
     "mossChancePerRoadCell": 0.06,
     "minGroundDecalMetres": 1.2,
     "maxGroundDecalMetres": 3,
-    "clutterChancePerHouse": 0.45,
+    "clutterChancePerHouse": 0,
     "clutterOffsetMetres": 0.8,
     "clutterKinds": ["BarrelGroup", "CrateStack", "StreetPlanter", "Handcart", "WoodPile", "Planter"],
-    "chimneySmokeShare": 0.25,
+    "chimneySmokeShare": 0,
     "wallFootReachMetres": 1.9
 }

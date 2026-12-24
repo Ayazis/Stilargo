@@ -28,6 +28,7 @@ Material:
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords:
+  - _DETAIL_MAP
   - _DISABLE_SSR_TRANSPARENT
   - _MAPPING_TRIPLANAR
   - _MASKMAP
@@ -54,7 +55,7 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _BaseColorMap:
-        m_Texture: {fileID: 2800000, guid: 1dc819d5c356a7446bf9b349fd5fd98e, type: 3}
+        m_Texture: {fileID: 2800000, guid: 2e37c3fb952e0f84b9ecf91747278cd2, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _BentNormalMap:
@@ -70,8 +71,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _DetailMap:
-        m_Texture: {fileID: 0}
-        m_Scale: {x: 1, y: 1}
+        m_Texture: {fileID: 2800000, guid: dea33cceb1d8a944f9b475677fa70d3c, type: 3}
+        m_Scale: {x: 0.15294117, y: 0.15294117}
         m_Offset: {x: 0, y: 0}
     - _EmissiveColorMap:
         m_Texture: {fileID: 0}
@@ -90,15 +91,15 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _MainTex:
-        m_Texture: {fileID: 2800000, guid: 1dc819d5c356a7446bf9b349fd5fd98e, type: 3}
+        m_Texture: {fileID: 2800000, guid: 2e37c3fb952e0f84b9ecf91747278cd2, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _MaskMap:
-        m_Texture: {fileID: 2800000, guid: b1caab5a73b99a04db1b833725b8b6f8, type: 3}
+        m_Texture: {fileID: 2800000, guid: c88bde1c1bd513b45895329574c07eef, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _NormalMap:
-        m_Texture: {fileID: 2800000, guid: a42d04dcc999bb148b95ec67e4986707, type: 3}
+        m_Texture: {fileID: 2800000, guid: 1e14eb49f599f8a4aacf901edb6f3c02, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _NormalMapOS:
@@ -169,7 +170,7 @@ Material:
     - _Cutoff: 0.5
     - _DepthOffsetEnable: 0
     - _DetailAlbedoScale: 1
-    - _DetailNormalScale: 1
+    - _DetailNormalScale: 0
     - _DetailSmoothnessScale: 1
     - _DiffusionProfile: 0
     - _DiffusionProfileHash: 0
@@ -223,7 +224,7 @@ Material:
     - _ReceivesSSRTransparent: 0
     - _RefractionModel: 0
     - _Smoothness: 0.35
-    - _SmoothnessRemapMax: 1
+    - _SmoothnessRemapMax: 0.25
     - _SmoothnessRemapMin: 0
     - _SpecularAAScreenSpaceVariance: 0.1
     - _SpecularAAThreshold: 0.2
@@ -240,7 +241,7 @@ Material:
     - _SubsurfaceMask: 1
     - _SupportDecals: 1
     - _SurfaceType: 0
-    - _TexWorldScale: 0.33333334
+    - _TexWorldScale: 0.3846154
     - _TexWorldScaleEmissive: 1
     - _Thickness: 1
     - _TransmissionEnable: 1
@@ -262,8 +263,8 @@ Material:
     - _ZTestTransparent: 4
     - _ZWrite: 1
     m_Colors:
-    - _BaseColor: {r: 0.74, g: 0.7, b: 0.62, a: 1}
-    - _Color: {r: 0.74, g: 0.7, b: 0.62, a: 1}
+    - _BaseColor: {r: 0.74, g: 0.7, b: 0.65, a: 1}
+    - _Color: {r: 0.74, g: 0.7, b: 0.65, a: 1}
     - _DiffusionProfileAsset: {r: 0, g: 0, b: 0, a: 0}
     - _DoubleSidedConstants: {r: 1, g: 1, b: -1, a: 0}
     - _EmissionColor: {r: 1, g: 1, b: 1, a: 1}

@@ -62,6 +62,31 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: DoorBoard
+    second: {fileID: 2100000, guid: 5cb638601b44e484e9ef691f6e76304c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: DoorIron
+    second: {fileID: 2100000, guid: eca65218311360b41b2b9ea87d2ef3da, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: DoorLeaf
+    second: {fileID: 2100000, guid: 216f4279720aaab4c9e15b13f4c3bc12, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: DoorPaint
+    second: {fileID: 2100000, guid: f70c648ffdaa31f41a2c3806133a583f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: DoorRaw
+    second: {fileID: 2100000, guid: c34d81fff1895e94190997be8a069a61, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: FlowerPink
     second: {fileID: 2100000, guid: 80edf0e47f1002744b5378439f219d74, type: 2}
   - first:
@@ -197,6 +222,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: PlaneLeafCard
+    second: {fileID: 2100000, guid: a13eb43a61ecf304bab7565d799386c6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Plaque
     second: {fileID: 2100000, guid: 538339c98432fe646977a70bb87542f5, type: 2}
   - first:
@@ -264,6 +294,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: Rubble
     second: {fileID: 2100000, guid: c4628134b33f2eb48860d25c6b56ab4c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: RuinStone
+    second: {fileID: 2100000, guid: a047bc555d0b6604a8715b8d39c1b579, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule

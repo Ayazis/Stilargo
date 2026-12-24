@@ -15,32 +15,82 @@ namespace Stilargo.Editor.World
     public static class CityLookAssets
     {
         private const string Root = "Assets/_Project/World";
-        private const string PlasterTextures = "white_plaster_rough_01";
         private const string CobbleTextures = "cobblestone_pavement";
-        private const float PlasterMetresPerTile = 3f;
         private const float CobbleMetresPerTile = 3f;
 
         private static readonly Color GroundTint = new Color(0.95f, 0.9f, 0.82f);
 
-        // Open spaces: weathered limestone, Mediterranean greens and dark water.
+        // Squares, yards and park kerbs are a CC0 scan of worn setts (Poly Haven cobblestone_floor_08). The scan is
+        // pale and glossy, so it is tinted down to just above the street cobble and mirrors less of the blue sky.
+        // Large dirt patches over it hide the repeat; their tile is no multiple of the paving's.
+        private const string PavingTextures = "cobblestone_floor_08";
+        private const float PavingMetresPerTile = 2.6f;
+        private const float PavingMaxSmoothness = 0.25f;
+        private const string DirtDetailMap = "wear_detail";
+        private const float DirtMetresPerTile = 17f;
+        private static readonly Color PavingTint = new Color(0.74f, 0.7f, 0.65f);
+
         // The canal and pond beds: wet silt seen through the HDRP water, so only slightly glossy.
         private const float WaterBedSmoothness = 0.3f;
-        private static readonly Color StoneColor = new Color(0.74f, 0.7f, 0.62f);
         private static readonly Color WaterColor = new Color(0.07f, 0.17f, 0.19f);
 
         // Lawns and field earth are CC0 scans (ambientCG Grass004, Poly Haven farm_soil), tinted near white.
         private const string GrassTextures = "Grass004";
         private const float GrassMetresPerTile = 2.5f;
-        private static readonly Color GrassTint = new Color(0.9f, 0.9f, 0.82f);
         private const string SoilTextures = "farm_soil";
         private const float SoilMetresPerTile = 2f;
         private static readonly Color SoilTint = new Color(0.9f, 0.85f, 0.8f);
+
+        // In the abandoned streets the dirt (ambientCG Ground103, CC0) is grey-brown, tinted to just darker than the
+        // cobbles, and the grass dull.
+        private const string DirtTextures = "Ground103";
+        private const float DirtScanMetresPerTile = 2.3f;
+        private const float DirtMaxSmoothness = 0.5f;
+        private static readonly Color DirtTint = new Color(0.76f, 0.8f, 0.87f);
+        private static readonly Color WornGrassTint = new Color(0.68f, 0.68f, 0.58f);
+
+        /// <summary>The ground of the whole map; the wear mask is laid in when the town is built.</summary>
+        private static Material WornGroundMaterial()
+        {
+            Material layered = HdrpMaterials.CreateLayeredGround(new[]
+            {
+                new SurfaceLayer(CobbleTextures, GroundTint, CobbleMetresPerTile),
+                new SurfaceLayer(PavingTextures, PavingTint, PavingMetresPerTile) { MaxSmoothness = PavingMaxSmoothness },
+                new SurfaceLayer(DirtTextures, DirtTint, DirtScanMetresPerTile) { MaxSmoothness = DirtMaxSmoothness },
+                new SurfaceLayer(GrassTextures, WornGrassTint, GrassMetresPerTile)
+            });
+            string path = $"{Root}/WornGround.mat";
+            Material existing = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (existing == null)
+            {
+                AssetDatabase.CreateAsset(layered, path);
+                return layered;
+            }
+
+            existing.shader = layered.shader;
+            existing.CopyPropertiesFromMaterial(layered);
+            existing.shaderKeywords = layered.shaderKeywords;
+            EditorUtility.SetDirty(existing);
+            return existing;
+        }
 
         public static Material GroundMaterial()
         {
             Material material = LoadOrCreateMaterial("Ground", GroundTint);
             HdrpMaterials.ApplyTriplanarTextures(material, SurfaceTextures.Load(CobbleTextures), CobbleMetresPerTile);
             return material;
+        }
+
+        /// <summary>
+        /// Rewrites the worn ground's material alone (batch:
+        /// <c>-executeMethod Stilargo.Editor.World.CityLookAssets.RebuildGround</c>).
+        /// </summary>
+        [MenuItem("Stilargo/Rebuild Ground")]
+        public static void RebuildGround()
+        {
+            Material ground = WornGroundMaterial();
+            AssetDatabase.SaveAssets();
+            Debug.Log($"Rebuilt ground {AssetDatabase.GetAssetPath(ground)}");
         }
 
         public static void Dress(CitySpawner spawner)
@@ -50,15 +100,35 @@ namespace Stilargo.Editor.World
                 throw new ArgumentNullException(nameof(spawner));
             }
 
-            AssignLandmarkMaterials(spawner, SurfaceTextures.Load(PlasterTextures));
+            AssignLandmarkMaterials(spawner);
+        }
+
+        /// <summary>
+        /// Rewrites the paving material after its look changes, without regenerating the shared <c>World.prefab</c>
+        /// (batch: <c>-executeMethod Stilargo.Editor.World.CityLookAssets.RebuildPaving</c>).
+        /// </summary>
+        [MenuItem("Stilargo/Rebuild Paving")]
+        public static void RebuildPaving()
+        {
+            Material paving = PavingMaterial();
+            AssetDatabase.SaveAssets();
+            Debug.Log($"Rebuilt paving {AssetDatabase.GetAssetPath(paving)}");
+        }
+
+        private static Material PavingMaterial()
+        {
+            Material material = ScannedMaterial("LandmarkStone", PavingTint, PavingTextures, PavingMetresPerTile);
+            HdrpMaterials.LimitSmoothness(material, PavingMaxSmoothness);
+            HdrpMaterials.SetDetail(material, SurfaceTextures.LoadDetailMap(DirtDetailMap), PavingMetresPerTile / DirtMetresPerTile);
+            return material;
         }
 
         /// <summary>Placeholder landmark materials; each can be swapped for an authored PBR material on the prefab.</summary>
-        private static void AssignLandmarkMaterials(CitySpawner spawner, SurfaceTextures plaster)
+        private static void AssignLandmarkMaterials(CitySpawner spawner)
         {
             const string Field = "_landmarkMaterials.";
-            SerializedFields.Assign(spawner, Field + "_stone", PlasteredMaterial("LandmarkStone", StoneColor, plaster));
-            SerializedFields.Assign(spawner, Field + "_grass", ScannedMaterial("LandmarkGrass", GrassTint, GrassTextures, GrassMetresPerTile));
+            SerializedFields.Assign(spawner, Field + "_stone", PavingMaterial());
+            SerializedFields.Assign(spawner, Field + "_wornGround", WornGroundMaterial());
             SerializedFields.Assign(spawner, Field + "_water", KitMaterial("Water", WaterColor, WaterBedSmoothness));
             SerializedFields.Assign(spawner, Field + "_wood", ScannedMaterial("LandmarkSoil", SoilTint, SoilTextures, SoilMetresPerTile));
         }
@@ -67,13 +137,6 @@ namespace Stilargo.Editor.World
         {
             Material material = LoadOrCreateMaterial(name, tint);
             HdrpMaterials.ApplyTriplanarTextures(material, SurfaceTextures.Load(textureSet), metresPerTile);
-            return material;
-        }
-
-        private static Material PlasteredMaterial(string name, Color color, SurfaceTextures plaster)
-        {
-            Material material = LoadOrCreateMaterial(name, color);
-            HdrpMaterials.ApplyTriplanarTextures(material, plaster, PlasterMetresPerTile);
             return material;
         }
 

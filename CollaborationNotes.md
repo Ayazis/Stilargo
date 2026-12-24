@@ -1245,3 +1245,14 @@ Upstairs in the start house people now walk closer along the holes in the floor,
 
 Esc → Lighting opens a page at the right with the presets, a time-of-day slider and a slider per lighting value; the game stands still but the camera moves. "Save and use from now on" writes `LightingLook.json` in the player's AppData folder, which then overrides `presetName`; photo tours ignore it. The shipped presets look as before.
 `Lighting.json`: new `timeOfDay` section, and presets may set `overcastSkyLux` (a scanned grey sky instead of the blue one), `saturationPercent`, `contrastPercent`, `warmthPercent` and `goldenTintPercent`; left out, they keep the current look. `AtmosphereAssets.asset` holds the sky (**Stilargo → Rebuild Overcast Sky**). **Contract:** `MatchLighting.Construct` takes `LightingOptions` (on `GameContext.Lighting`) instead of a preset. No scene, prefab, volume profile or ProjectSettings change.
+
+### 2026-12-23 · Claude for FL (town quick wins, branch `feature/lighting-panel`)
+
+First pieces of `docs/city-visual-upgrade-plan.md`. `StreetDetail.json`: `chimneySmokeShare` and `clutterChancePerHouse` are 0 (were 0.25 and 0.45). Squares, yards and park kerbs use the new scan `cobblestone_floor_08` (Poly Haven, CC0) instead of wall plaster; **Stilargo → Rebuild Paving** rewrites `LandmarkStone.mat`. Tree leaves are darker and greyer (**Stilargo → Rebuild Trees**, which rewrites the shared material set).
+`Lighting.json` presets may set `goldenTintPercent` (default 100, the old split toning); `ashenOvercast` uses 0 and `saturationPercent` -8. New tour `Tools/PhotoTours/TownOvercast.json`. No scene, `World.prefab`, volume profile or ProjectSettings change.
+
+### 2026-12-23 · Claude for FL (city plan steps 0-3a, branch `feature/lighting-panel`)
+
+**`World.prefab` is regenerated** (new cover and kerb props, worn ground material), so please don't touch it on another branch until this is merged. `AtmosphereAssets.asset` holds the overcast sky (**Stilargo → Rebuild Overcast Sky**). No scene, volume profile or ProjectSettings change.
+Light: `ashenOvercast` uses a scanned grey sky (`overcastSkyLux`), no fill and no clouds. Open ground: new `OpenGround.json` lists what stands in gardens, yards, meadows and squares and switches farming, market stalls and café terraces (all off); `Town.json` `clutterChance` is 0. Ground: one worn mesh (`WornGround`, `HDRP/LayeredLit`, only for the ground as FL decided) over the flat one, which stays for walking and clicking; new `GroundWear.json`. Cover: `CoverPointView` places six ruin pieces instead of cubes and no longer needs its scene material.
+Photo tours: `visionPoints` keeps spots explored; new `TownFog.json` and `TownFogEdge.json`.

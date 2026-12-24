@@ -1,7 +1,7 @@
 # City visual upgrade plan
 
-Planned 2026-12-23, revised the same day after FL's answers. Status: **proposed, waiting for FL's approval.** Nothing
-below has been started.
+Planned 2026-12-23, revised the same day after FL's answers. Status: **approved by FL on 2026-12-23**; steps 0 to 3a are
+being built on `feature/lighting-panel`. The light trial of step 0 was replaced by the in-game Lighting page.
 
 FL's verdict on the game that day: the first house is quite alright, the house blocks are okay-ish, everything else is
 weak. This plan covers "everything else" and the house blocks. The start house isn't replanned.

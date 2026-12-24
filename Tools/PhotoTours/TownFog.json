@@ -1,0 +1,13 @@
+{
+    "warmupSeconds": 15,
+    "settleSeconds": 2.5,
+    "isFogLifted": false,
+    "isHudHidden": true,
+    "lightingPresetName": "ashenOvercast",
+    "graphicsPresetName": "High",
+    "poses": [
+        { "name": "black_church", "focusEastMetres": 166.4, "focusNorthMetres": 143.5, "heightMetres": 7.7, "pitchDegrees": 10, "yawDegrees": -34.5 },
+        { "name": "black_pilot", "focusEastMetres": 158, "focusNorthMetres": 130, "heightMetres": 26, "pitchDegrees": 60, "yawDegrees": 0 },
+        { "name": "black_wide", "focusEastMetres": 158, "focusNorthMetres": 130, "heightMetres": 60, "pitchDegrees": 60, "yawDegrees": 0 }
+    ]
+}

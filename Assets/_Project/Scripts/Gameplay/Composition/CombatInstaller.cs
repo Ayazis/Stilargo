@@ -821,6 +821,11 @@ namespace Stilargo.Gameplay.Composition
                 _world.VisibilityGrid.DisableFog();
             }
 
+            foreach (TourVisionPoint point in settings.VisionPoints)
+            {
+                _world.VisibilityGrid.Register(new StaticVisionSource(new WorldPoint(point.EastMetres, point.NorthMetres), point.RadiusMetres));
+            }
+
             _cameraRig.gameObject.AddComponent<PhotoTour>().Construct(settings, _cameraRig, _world.CityLayout);
         }
 

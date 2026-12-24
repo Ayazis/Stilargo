@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Stilargo.Core.City;
 using Stilargo.Core.City.CanalTown;
+using Stilargo.Core.City.Ground;
 using Stilargo.Core.Interiors.Layout;
 using Stilargo.Core.Rendering;
 using Stilargo.Gameplay.Interiors;
@@ -52,8 +53,10 @@ namespace Stilargo.Gameplay.City
         private TreePlanter _trees;
         private CanalBuilder _canal;
         private RoofHeights _roofs;
+        private readonly List<Renderer> _flatGround = new List<Renderer>();
         private BuildingTinter _tinter;
         private HouseIvy _ivy;
+        private static readonly PropKind[] Kerbs = { PropKind.KerbWorn, PropKind.KerbSunken, PropKind.KerbBroken, PropKind.KerbBuried };
         private ShowcaseCopies _showcaseCopies = ShowcaseCopies.None;
         private HashSet<Plot> _showcaseCopyPlots = new HashSet<Plot>();
 
@@ -138,7 +141,7 @@ namespace Stilargo.Gameplay.City
             CityLayout layout = plan.Layout;
             var waterBodies = new WaterBodies(water, _landmarkMaterials.Water);
             _trees = new TreePlanter(_propModels, plan.Vegetation);
-            _dressings = CreateDressings(waterBodies, plan.Vegetation);
+            _dressings = CreateDressings(waterBodies, plan);
             _props = new PropFactory(transform);
             _roofs = new RoofHeights();
             _canal = new CanalBuilder(plan.Town.Canal, _canalModels, waterBodies, layout.CellSize);
@@ -154,6 +157,7 @@ namespace Stilargo.Gameplay.City
             }
 
             SpawnStreetProps(StreetPropsBeside(plan, startSite, layout.CellSize), layout.CellSize);
+            SpawnKerbs(plan);
             SpawnEntryMarkers(plan.Town, layout.CellSize);
             SpawnShowcaseHouse(showcase, layout.CellSize);
             if (startSite != null)
@@ -162,6 +166,7 @@ namespace Stilargo.Gameplay.City
             }
             FenceInMapEdges(layout);
             _navMeshSurface.BuildNavMesh();
+            ShowWornGround(plan, FlatGrounds(plan.StartHouse, startSite, showcase, layout.CellSize));
 
             // BuildNavMesh only registers the data once the surface is enabled. The bootstrapper runs before
             // that, and installers after it place units right away, so register now. AddData is idempotent.
@@ -169,20 +174,24 @@ namespace Stilargo.Gameplay.City
             _canal.LaunchFerries(_navMeshSurface.agentTypeID);
         }
 
-        private Dictionary<PlotUse, IPlotDressing> CreateDressings(WaterBodies water, VegetationSettings vegetation)
+        private Dictionary<PlotUse, IPlotDressing> CreateDressings(WaterBodies water, CityPlan plan)
         {
+            VegetationSettings vegetation = plan.Vegetation;
+            OpenGroundSettings ground = plan.OpenGround;
+            var kinds = new OpenGroundProps(ground);
+            var meadow = new MeadowDressing(_propModels, kinds.Meadow);
             return new Dictionary<PlotUse, IPlotDressing>
             {
-                { PlotUse.Park, new ParkDressing(_landmarkMaterials, _propModels, _trees, vegetation) },
+                { PlotUse.Park, new ParkDressing(_propModels, _trees, vegetation) },
                 { PlotUse.Water, new WaterDressing(water, _propModels) },
-                { PlotUse.Market, new MarketDressing(_landmarkMaterials, _propModels, _trees) },
-                { PlotUse.Plaza, new PlazaDressing(_landmarkMaterials, _propModels, _trees) },
-                { PlotUse.Garden, new GardenDressing(_landmarkMaterials, _propModels, vegetation) },
-                { PlotUse.Yard, new YardDressing(_landmarkMaterials, _propModels) },
+                { PlotUse.Market, new MarketDressing(_propModels, _trees) { HasStalls = ground.AreMarketStallsUp } },
+                { PlotUse.Plaza, new PlazaDressing(_propModels, _trees, kinds.Plaza) { HasCafeTerrace = ground.AreCafeTerracesOpen } },
+                { PlotUse.Garden, new GardenDressing(_propModels, kinds.Garden, vegetation) },
+                { PlotUse.Yard, new YardDressing(_propModels, kinds.Yard) },
                 { PlotUse.Fountain, new FountainDressing(_propModels) },
-                { PlotUse.Meadow, new MeadowDressing(_landmarkMaterials, _propModels) },
-                { PlotUse.Field, new FieldDressing(_landmarkMaterials, _propModels, vegetation) },
-                { PlotUse.Orchard, new OrchardDressing(_landmarkMaterials, _propModels) },
+                { PlotUse.Meadow, meadow },
+                { PlotUse.Field, ground.AreFieldsFarmed ? new FieldDressing(_landmarkMaterials, _propModels, vegetation) : (IPlotDressing)meadow },
+                { PlotUse.Orchard, new OrchardDressing(_propModels) },
             };
         }
 
@@ -244,6 +253,32 @@ namespace Stilargo.Gameplay.City
             var position = new Vector3(width * Half, -_groundThickness * Half, (southZ + northZ) * Half);
             GameObject ground = Instantiate(_groundPrefab, position, Quaternion.identity, transform);
             ground.transform.localScale = new Vector3(width, _groundThickness, northZ - southZ);
+            _flatGround.Add(ground.GetComponent<Renderer>());
+        }
+
+        // The worn ground lies on the flat one, which stays for walking and clicking. The bake reads visible meshes only,
+        // so the flat ground is hidden after it.
+        private void ShowWornGround(CityPlan plan, IReadOnlyList<GroundRect> flatGrounds)
+        {
+            GroundWearPlan wear = new GroundWearPlanner(plan.GroundWear).Plan(plan.Layout, flatGrounds, plan.GroundSeed);
+            new WornGround(wear, (east, north) => north > _canal.SouthBank && north < _canal.NorthBank).Build(_landmarkMaterials.WornGround, transform);
+            foreach (Renderer ground in _flatGround)
+            {
+                ground.enabled = false;
+            }
+        }
+
+        // Floors that show from above, and the showcase house's own soil, lie just over the flat ground.
+        private static List<GroundRect> FlatGrounds(StartHouseBlueprint blueprint, StartHouseSite site, ShowcaseSite showcase, float cellSize)
+        {
+            GridRect house = showcase.House.Area;
+            var grounds = new List<GroundRect> { new GroundRect(house.Min.X * cellSize, house.Min.Y * cellSize, house.XMax * cellSize, house.YMax * cellSize) };
+            if (site != null)
+            {
+                grounds.Add(HouseGround(blueprint, HouseOrigin(blueprint, site, cellSize)));
+            }
+
+            return grounds;
         }
 
         // Street trees keep their distance from the start house, or their crowns hide it.
@@ -264,6 +299,14 @@ namespace Stilargo.Gameplay.City
             foreach (StreetProp prop in streetProps)
             {
                 builder.Build(prop, cellSize, _props);
+            }
+        }
+
+        private void SpawnKerbs(CityPlan plan)
+        {
+            foreach (KerbSpot spot in new KerbPlanner(plan.GroundWear.KerbKeptShare, Kerbs.Length).Plan(plan.Layout, plan.GroundSeed))
+            {
+                _props.Model(_propModels[Kerbs[spot.Variant]], new Vector3(spot.EastMetres, 0f, spot.NorthMetres), FacingRotation.Of(spot.TowardStreet));
             }
         }
 
@@ -300,7 +343,7 @@ namespace Stilargo.Gameplay.City
         {
             Vector3 origin = HouseOrigin(blueprint, site, cellSize);
             var frame = new StartHouseFrame(origin, blueprint.Settings);
-            new StartHouseGrounds(_landmarkMaterials, _propModels)
+            new StartHouseGrounds(_propModels)
                 .Lay(new PlotFrame(site.Replaced, cellSize, _storeyHeight), HouseGround(blueprint, origin), _props);
             var root = new GameObject("StartHouse").transform;
             root.SetParent(transform, false);

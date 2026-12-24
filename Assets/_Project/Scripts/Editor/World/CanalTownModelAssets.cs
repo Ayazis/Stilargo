@@ -29,6 +29,7 @@ namespace Stilargo.Editor.World
         private const float BrickMetresPerTile = 1.4f;
         private const string StoneTextures = "beige_wall_001";
         private const float StoneMetresPerTile = 2f;
+        private const string RuinStoneTextures = "worn_rock_natural_01";
         private const float RubbleMetresPerTile = 1.2f;
         private const string CobbleTextures = "cobblestone_pavement";
         private const float CobbleMetresPerTile = 2f;
@@ -39,6 +40,8 @@ namespace Stilargo.Editor.World
         private const string PlaneBarkTextures = "bark_platanus";
         private const string PineBarkTextures = "pine_bark";
         private const float BarkMetresPerTile = 1.2f;
+        private const string StreetGroundScript = "Tools/Art/build_street_ground.py";
+        private const string CoverPieceScript = "Tools/Art/build_cover_pieces.py";
         private const string TreeScript = "Tools/Art/build_trees.py";
         private const string LeafCardTextures = "leaf_cards";
         private const string PlaneLeafCardTextures = "plane_leaf_cards";
@@ -105,6 +108,16 @@ namespace Stilargo.Editor.World
             ("Reeds", "Tools/Art/build_pond.py"),
             ("LilyPads", "Tools/Art/build_pond.py"),
             ("RowingBoat", "Tools/Art/build_rowing_boat.py"),
+            ("CoverKerbStone", CoverPieceScript),
+            ("CoverWallStub", CoverPieceScript),
+            ("CoverRubbleHeap", CoverPieceScript),
+            ("CoverSunkenBlock", CoverPieceScript),
+            ("CoverSoilBank", CoverPieceScript),
+            ("CoverToppledPost", CoverPieceScript),
+            ("KerbWorn", StreetGroundScript),
+            ("KerbSunken", StreetGroundScript),
+            ("KerbBroken", StreetGroundScript),
+            ("KerbBuried", StreetGroundScript),
             ("Fountain", "Tools/Art/build_fountain.py"),
             ("Well", "Tools/Art/build_fountain.py"),
             ("SquareInlay", "Tools/Art/build_square_props.py"),
@@ -161,6 +174,8 @@ namespace Stilargo.Editor.World
             { "Mortar", HouseMaterialLook.Plastered(new Color(0.6f, 0.55f, 0.47f), 0.1f) },
             { "Stone", HouseMaterialLook.Scanned(new Color(0.95f, 0.93f, 0.88f), StoneTextures, StoneMetresPerTile) },
             { "StoneDark", HouseMaterialLook.Scanned(new Color(0.84f, 0.8f, 0.72f), StoneTextures, StoneMetresPerTile) },
+            // The ruin pieces in the streets; the scan is yellowish, so the tint pulls it to the cobbles' grey-brown.
+            { "RuinStone", HouseMaterialLook.Scanned(new Color(0.71f, 0.79f, 0.97f), RuinStoneTextures, StoneMetresPerTile) },
             { "StoneGrime", HouseMaterialLook.Scanned(new Color(0.7f, 0.65f, 0.56f), StoneTextures, StoneMetresPerTile) },
             { "Moss", HouseMaterialLook.Plastered(new Color(0.3f, 0.32f, 0.17f), 0.1f) },
             { "RoofTileA", HouseMaterialLook.Weathered(new Color(0.6f, 0.27f, 0.14f), 0.25f) },
@@ -211,11 +226,11 @@ namespace Stilargo.Editor.World
             { "Greens", HouseMaterialLook.Painted(new Color(0.2f, 0.4f, 0.1f), 0.3f) },
             { "Bark", HouseMaterialLook.ScannedOnModel(new Color(0.9f, 0.88f, 0.82f), PlaneBarkTextures, BarkMetresPerTile) },
             { "BarkDark", HouseMaterialLook.ScannedOnModel(new Color(0.85f, 0.8f, 0.75f), PineBarkTextures, BarkMetresPerTile) },
-            { FoliageCards.LeafSlot, HouseMaterialLook.LeafCards(new Color(0.62f, 0.7f, 0.46f), LeafCardTextures) },
-            { FoliageCards.LightLeafSlot, HouseMaterialLook.LeafCards(new Color(0.74f, 0.74f, 0.46f), LeafCardTextures) },
-            // The atlas is rendered in the leaves' final colours, so it needs no tint.
-            { TreeCards.PlaneSlot, HouseMaterialLook.FlutteringLeafCards(Color.white, PlaneLeafCardTextures) },
-            { FoliageCards.PineSlot, HouseMaterialLook.LeafCards(new Color(0.58f, 0.64f, 0.52f), LeafCardTextures) },
+            { FoliageCards.LeafSlot, HouseMaterialLook.LeafCards(new Color(0.46f, 0.5f, 0.37f), LeafCardTextures) },
+            { FoliageCards.LightLeafSlot, HouseMaterialLook.LeafCards(new Color(0.53f, 0.53f, 0.38f), LeafCardTextures) },
+            // The atlas is rendered in summer green; the tint darkens and greys it for the abandoned town.
+            { TreeCards.PlaneSlot, HouseMaterialLook.FlutteringLeafCards(new Color(0.66f, 0.66f, 0.62f), PlaneLeafCardTextures) },
+            { FoliageCards.PineSlot, HouseMaterialLook.LeafCards(new Color(0.46f, 0.5f, 0.42f), LeafCardTextures) },
             { FoliageCards.WheatSlot, HouseMaterialLook.LeafCards(new Color(0.95f, 0.92f, 0.86f), WheatCardTextures) },
             { "Foliage", HouseMaterialLook.Painted(new Color(0.18f, 0.3f, 0.08f), 0.25f) },
             { "FoliageLight", HouseMaterialLook.Painted(new Color(0.3f, 0.4f, 0.12f), 0.25f) },

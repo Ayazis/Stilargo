@@ -11,19 +11,16 @@ namespace Stilargo.Gameplay.City
 
         private static readonly PropKind[] FruitTrees = { PropKind.FruitTreeA, PropKind.FruitTreeB, PropKind.FruitTreeC };
 
-        private readonly LandmarkMaterials _materials;
         private readonly PropModels _models;
 
-        public OrchardDressing(LandmarkMaterials materials, PropModels models)
+        public OrchardDressing(PropModels models)
         {
-            _materials = materials ?? throw new ArgumentNullException(nameof(materials));
             _models = models ?? throw new ArgumentNullException(nameof(models));
         }
 
         public void Dress(PlotFrame frame, PropFactory props)
         {
             System.Random random = PlotRandom.For(frame.Plot);
-            GroundCover.Lay(props, frame, GroundCover.GrassHeightMetres, _materials.Grass);
             GameObject tree = _models[FruitTrees[random.Next(FruitTrees.Length)]];
             int columns = Math.Max(1, (int)(frame.Width / TreeSpacingMetres));
             int rows = Math.Max(1, (int)(frame.Depth / TreeSpacingMetres));

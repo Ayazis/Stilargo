@@ -5,13 +5,12 @@ namespace Stilargo.Gameplay.City
 {
     /// <summary>
     /// The market square, after the market-and-chapel concept art: open paving with a timber market hall in the
-    /// middle where it fits, rows of striped stalls along two sides facing inwards, and a tree in each corner.
+    /// middle where it fits, while people live here rows of striped stalls along two sides facing inwards, and a tree in each corner.
     /// Units walk through the hall; only the stalls are in the way.
     /// </summary>
     internal sealed class MarketDressing : IPlotDressing
     {
         private const float Half = 0.5f;
-        private const float PavingHeightMetres = 0.04f;
         private const float HallMinWidthMetres = 14f;
         private const float HallMinDepthMetres = 14f;
         private const float StallInsetMetres = 2.2f;
@@ -21,29 +20,37 @@ namespace Stilargo.Gameplay.City
         private const float HalfTurnDegrees = 180f;
         private static readonly Vector3 StallFootprint = new Vector3(3.2f, 1f, 2.2f);
 
-        private readonly LandmarkMaterials _materials;
         private readonly PropModels _models;
         private readonly TreePlanter _trees;
 
-        public MarketDressing(LandmarkMaterials materials, PropModels models, TreePlanter trees)
+        public bool HasStalls { get; set; }
+
+        public MarketDressing(PropModels models, TreePlanter trees)
         {
-            _materials = materials ?? throw new ArgumentNullException(nameof(materials));
             _models = models ?? throw new ArgumentNullException(nameof(models));
             _trees = trees ?? throw new ArgumentNullException(nameof(trees));
         }
 
         public void Dress(PlotFrame frame, PropFactory props)
         {
-            GroundCover.Lay(props, frame, PavingHeightMetres, _materials.Stone);
             if (frame.Width >= HallMinWidthMetres && frame.Depth >= HallMinDepthMetres)
             {
                 props.Model(_models[PropKind.MarketHall], frame.GroundCentre, Quaternion.identity);
             }
 
-            // A stall's counter faces +Z unrotated: the south row faces north into the square, the north row south.
+            if (HasStalls)
+            {
+                AddStalls(props, frame);
+            }
+
+            AddCornerTrees(props, frame);
+        }
+
+        // A stall's counter faces +Z unrotated: the south row faces north into the square, the north row south.
+        private void AddStalls(PropFactory props, PlotFrame frame)
+        {
             AddStallRow(props, frame, frame.South + StallInsetMetres, Quaternion.identity);
             AddStallRow(props, frame, frame.South + frame.Depth - StallInsetMetres, Quaternion.Euler(0f, HalfTurnDegrees, 0f));
-            AddCornerTrees(props, frame);
         }
 
         private void AddStallRow(PropFactory props, PlotFrame frame, float z, Quaternion facing)

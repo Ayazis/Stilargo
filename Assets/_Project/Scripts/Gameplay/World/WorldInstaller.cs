@@ -115,6 +115,8 @@ namespace Stilargo.Gameplay.World
             InteriorLayout startHouse = new InteriorLayoutPlanner(config.StartHouse, config.Interiors).Plan(_seed);
             CityPlan plan = new CityPlan(CityLayout, streetProps, canalTown)
                 .WithVegetation(config.Vegetation)
+                .WithOpenGround(config.OpenGround)
+                .WithGroundWear(config.GroundWear, _seed)
                 .WithIvy(config.Ivy)
                 .WithStartHouse(new StartHouseBlueprint(startHouse, config.StartHouse, config.StartHouseLook)
                     .WithWear(config.StartHouseWear)

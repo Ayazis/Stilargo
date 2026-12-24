@@ -48,6 +48,16 @@ namespace Stilargo.Gameplay.City
         PondCorner,
         Reeds,
         LilyPads,
-        RowingBoat
+        RowingBoat,
+        CoverKerbStone,
+        CoverWallStub,
+        CoverRubbleHeap,
+        CoverSunkenBlock,
+        CoverSoilBank,
+        CoverToppledPost,
+        KerbWorn,
+        KerbSunken,
+        KerbBroken,
+        KerbBuried
     }
 }

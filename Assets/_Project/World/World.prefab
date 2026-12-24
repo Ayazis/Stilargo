@@ -347,9 +347,9 @@ MonoBehaviour:
   _showcaseFacingDegrees: 180
   _landmarkMaterials:
     _stone: {fileID: 2100000, guid: 124c909d3af068844945cf18080cc9c1, type: 2}
-    _grass: {fileID: 2100000, guid: 03b4f1f2793f5f64caad06508e4b7835, type: 2}
     _water: {fileID: 2100000, guid: e56d7f4a19354dc4bac6e6199777af62, type: 2}
     _wood: {fileID: 2100000, guid: 5b2d73b616a709d40b1f5dae7ef1995b, type: 2}
+    _wornGround: {fileID: 2100000, guid: 7072618b1a104a444afcdb7ca70abc2b, type: 2}
   _buildingModels:
     _rowHouse: {fileID: 1110087575969823349, guid: 9390a8b18737cb646986bccbf28a3515, type: 3}
     _cornerHouse: {fileID: 9028203278145814712, guid: c1ec090a147607d4a8ec200453d7f4c6, type: 3}
@@ -481,6 +481,26 @@ MonoBehaviour:
       _prefab: {fileID: 308946134384550444, guid: 61c9f70d9d2caa74086fb9a05aab2bd3, type: 3}
     - _kind: 42
       _prefab: {fileID: 993058129770808294, guid: 9861ce91dab696842b3d138cc04a313f, type: 3}
+    - _kind: 43
+      _prefab: {fileID: 1128606169609718364, guid: 9361c758113063c429682f6398741446, type: 3}
+    - _kind: 44
+      _prefab: {fileID: 369628658800393848, guid: 6c1966b7c1ce4494eba96da36f8bce2a, type: 3}
+    - _kind: 45
+      _prefab: {fileID: 9018975805759927699, guid: 9b8987d1aeecd0b42905518149194734, type: 3}
+    - _kind: 46
+      _prefab: {fileID: 8523607440301658540, guid: 8ffe40f876f97f14abd9606fe26f015f, type: 3}
+    - _kind: 47
+      _prefab: {fileID: 8994938374383862648, guid: 0f8d3d90d38300b4fa236821eee2b570, type: 3}
+    - _kind: 48
+      _prefab: {fileID: 1006106801711902906, guid: 8a1382b23a3f8254aadf470c4884a16f, type: 3}
+    - _kind: 49
+      _prefab: {fileID: 7166693010856231777, guid: 21ff771241c21614fa099d079c2ea6ee, type: 3}
+    - _kind: 50
+      _prefab: {fileID: 8189370090067338075, guid: 4fb65162563091b4e8be99e82e5ad3b8, type: 3}
+    - _kind: 51
+      _prefab: {fileID: 2981339602844711282, guid: fb74b01a294f06642b0097ae5448d2d4, type: 3}
+    - _kind: 52
+      _prefab: {fileID: 7559985125070182484, guid: 77a53ff42466c6e459a7d9ad88d1ba90, type: 3}
   _furnitureModels:
     _pieces:
     - _height: 0

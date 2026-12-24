@@ -297,6 +297,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: RuinStone
+    second: {fileID: 2100000, guid: a047bc555d0b6604a8715b8d39c1b579, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Shade
     second: {fileID: 2100000, guid: 364d88027579b594ca167d084220ee71, type: 2}
   - first:

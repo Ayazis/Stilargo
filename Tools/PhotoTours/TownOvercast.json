@@ -1,0 +1,16 @@
+{
+    "warmupSeconds": 25,
+    "settleSeconds": 2.5,
+    "isFogLifted": true,
+    "isHudHidden": true,
+    "lightingPresetName": "ashenOvercast",
+    "graphicsPresetName": "High",
+    "poses": [
+        { "name": "church_square", "focusEastMetres": 166.4, "focusNorthMetres": 143.5, "heightMetres": 7.7, "pitchDegrees": 10, "yawDegrees": -34.5 },
+        { "name": "street_corner", "focusEastMetres": 93.5, "focusNorthMetres": 204.2, "heightMetres": 7, "pitchDegrees": 10, "yawDegrees": 147.3 },
+        { "name": "town_default", "focusEastMetres": 110, "focusNorthMetres": 95, "heightMetres": 35, "pitchDegrees": 55, "yawDegrees": 20 },
+        { "name": "town_closer", "focusEastMetres": 150, "focusNorthMetres": 130, "heightMetres": 22, "pitchDegrees": 45, "yawDegrees": -30 },
+        { "name": "canal", "focusEastMetres": 150, "focusNorthMetres": 116, "heightMetres": 8, "pitchDegrees": 20, "yawDegrees": 90 },
+        { "name": "squares_overview", "focusEastMetres": 158, "focusNorthMetres": 130, "heightMetres": 45, "pitchDegrees": 60, "yawDegrees": 0 }
+    ]
+}

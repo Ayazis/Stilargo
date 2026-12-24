@@ -6,16 +6,12 @@ using UnityEngine;
 namespace Stilargo.Gameplay.City
 {
     /// <summary>
-    /// A public park: a lawn behind a stone kerb under plane trees and umbrella pines, benches, wildflowers and, in a
+    /// A public park: a lawn under plane trees and umbrella pines, benches, wildflowers and, in a
     /// big enough park, a gazebo or a monument in the middle. Units can cut across it. The same plot always gets the
     /// same park.
     /// </summary>
     internal sealed class ParkDressing : IPlotDressing
     {
-        private const float Half = 0.5f;
-        private const float LawnHeightMetres = 0.06f;
-        private const float KerbHeightMetres = 0.15f;
-        private const float KerbThicknessMetres = 0.25f;
         private const float TreeMarginMetres = 2f;
         private const int PineEvery = 3;
         private const float CentrepieceMinAreaSquareMetres = 300f;
@@ -30,14 +26,12 @@ namespace Stilargo.Gameplay.City
         // Wildflower clumps are scattered on their own grid, independent of how far apart the trees stand.
         private const float FlowerSpacingMetres = 3.5f;
 
-        private readonly LandmarkMaterials _materials;
         private readonly PropModels _models;
         private readonly TreePlanter _trees;
         private readonly float _treeSpacingMetres;
 
-        public ParkDressing(LandmarkMaterials materials, PropModels models, TreePlanter trees, VegetationSettings vegetation)
+        public ParkDressing(PropModels models, TreePlanter trees, VegetationSettings vegetation)
         {
-            _materials = materials ?? throw new ArgumentNullException(nameof(materials));
             _models = models ?? throw new ArgumentNullException(nameof(models));
             _trees = trees ?? throw new ArgumentNullException(nameof(trees));
             _treeSpacingMetres = (vegetation ?? throw new ArgumentNullException(nameof(vegetation))).ParkTreeSpacingMetres;
@@ -46,8 +40,6 @@ namespace Stilargo.Gameplay.City
         public void Dress(PlotFrame frame, PropFactory props)
         {
             System.Random random = PlotRandom.For(frame.Plot);
-            GroundCover.Lay(props, frame, LawnHeightMetres, _materials.Grass);
-            AddKerb(props, frame);
             bool hasCentrepiece = frame.Width * frame.Depth >= CentrepieceMinAreaSquareMetres;
             if (hasCentrepiece)
             {
@@ -97,21 +89,6 @@ namespace Stilargo.Gameplay.City
                 Quaternion facingCentre = Quaternion.Euler(0f, index == 0 ? 0f : HalfTurnDegrees, 0f);
                 props.Model(_models[PropKind.ParkBench], centre + new Vector3(0f, 0f, side * offset), facingCentre);
             }
-        }
-
-        private void AddKerb(PropFactory props, PlotFrame frame)
-        {
-            float y = KerbHeightMetres * Half;
-            float east = frame.West + frame.Width;
-            float north = frame.South + frame.Depth;
-            float midX = frame.West + (frame.Width * Half);
-            float midZ = frame.South + (frame.Depth * Half);
-            var alongX = new Vector3(frame.Width, KerbHeightMetres, KerbThicknessMetres);
-            var alongZ = new Vector3(KerbThicknessMetres, KerbHeightMetres, frame.Depth);
-            PropFactory.IgnoredByNavigation(props.Box(new Vector3(midX, y, frame.South), alongX, _materials.Stone));
-            PropFactory.IgnoredByNavigation(props.Box(new Vector3(midX, y, north), alongX, _materials.Stone));
-            PropFactory.IgnoredByNavigation(props.Box(new Vector3(frame.West, y, midZ), alongZ, _materials.Stone));
-            PropFactory.IgnoredByNavigation(props.Box(new Vector3(east, y, midZ), alongZ, _materials.Stone));
         }
     }
 }

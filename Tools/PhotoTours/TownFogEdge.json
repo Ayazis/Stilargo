@@ -1,0 +1,16 @@
+{
+    "warmupSeconds": 15,
+    "settleSeconds": 2.5,
+    "isFogLifted": false,
+    "isHudHidden": true,
+    "lightingPresetName": "ashenOvercast",
+    "graphicsPresetName": "High",
+    "visionPoints": [
+        { "eastMetres": 164, "northMetres": 137, "radiusMetres": 14 },
+        { "eastMetres": 150, "northMetres": 123, "radiusMetres": 14 }
+    ],
+    "poses": [
+        { "name": "edge_church", "focusEastMetres": 164, "focusNorthMetres": 137, "heightMetres": 12, "pitchDegrees": 20, "yawDegrees": -35 },
+        { "name": "edge_canal", "focusEastMetres": 150, "focusNorthMetres": 116, "heightMetres": 8, "pitchDegrees": 15, "yawDegrees": 90 }
+    ]
+}
