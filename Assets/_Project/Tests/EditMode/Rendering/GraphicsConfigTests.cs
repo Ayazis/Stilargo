@@ -49,7 +49,8 @@ namespace Stilargo.Tests.EditMode.Rendering
         public void ChoicesFile_RoundTrips()
         {
             var file = new GraphicsChoicesFile(_path);
-            GraphicsQuality quality = GraphicsFixtures.Quality(Upscaler.Fsr2, 58f, GraphicsEffects.ContactShadows | GraphicsEffects.AmbientOcclusion);
+            GraphicsQuality quality = GraphicsFixtures.Quality(Upscaler.Fsr2, 58f, GraphicsEffects.ContactShadows | GraphicsEffects.AmbientOcclusion)
+                .WithScene(new SceneDetail(new MeshDetail(7f), 40f));
             var display = new DisplayChoice(GraphicsFixtures.Hd, WindowMode.Windowed, FrameRateLimit.Capped(144));
             file.Save(new GraphicsChoices(null, quality, display));
 
@@ -59,6 +60,8 @@ namespace Stilargo.Tests.EditMode.Rendering
             Assert.AreEqual(Upscaler.Fsr2, loaded.Quality.Upscaling.Upscaler);
             Assert.AreEqual(58f, loaded.Quality.Upscaling.RenderScalePercent);
             Assert.AreEqual(quality.Effects, loaded.Quality.Effects);
+            Assert.AreEqual(7f, loaded.Quality.Scene.Models.ErrorPixels);
+            Assert.AreEqual(40f, loaded.Quality.Scene.PlantDistancePercent);
             Assert.AreEqual(display, loaded.Display);
         }
 

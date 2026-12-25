@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using Stilargo.Core.City;
 using Stilargo.Core.Interiors.Layout;
 
@@ -9,16 +10,16 @@ namespace Stilargo.Core.Fog
     {
         private const float HalfCell = 0.5f;
         private const int SamplesPerLayoutCell = 3;
-        private readonly VisibilityState[][] _states;
+        private readonly SeenCells[] _floors;
         private WorldPoint? _openingPoint;
 
         public InteriorFog(InteriorSight sight)
         {
             Sight = sight ?? throw new ArgumentNullException(nameof(sight));
-            _states = new VisibilityState[sight.Layout.Floors.Count][];
-            for (int level = 0; level < _states.Length; level++)
+            _floors = new SeenCells[sight.Layout.Floors.Count];
+            for (int level = 0; level < _floors.Length; level++)
             {
-                _states[level] = new VisibilityState[Width * Depth];
+                _floors[level] = new SeenCells(Width * Depth);
             }
         }
 
@@ -38,39 +39,45 @@ namespace Stilargo.Core.Fog
         {
             int x = Math.Min(Width - 1, SampleAt(point.X - Sight.Origin.X));
             int y = Math.Min(Depth - 1, SampleAt(point.Z - Sight.Origin.Z));
-            return _states[Sight.FloorAt(point)][y * Width + x];
+            return _floors[Sight.FloorAt(point)][y * Width + x];
         }
 
         public void CopyFloorTo(int floor, VisibilityState[] destination)
         {
-            _states[floor].CopyTo(destination, 0);
+            _floors[floor].CopyTo(destination);
         }
 
         public void BeginRefresh()
         {
-            foreach (VisibilityState[] floor in _states)
+            foreach (SeenCells floor in _floors)
             {
-                for (int i = 0; i < floor.Length; i++)
-                {
-                    if (floor[i] == VisibilityState.Visible)
-                    {
-                        floor[i] = VisibilityState.Explored;
-                    }
-                }
+                floor.BeginRefresh();
             }
         }
 
+        /// <summary>Shows what was revealed since <see cref="BeginRefresh"/>. True when any cell changed.</summary>
+        public bool EndRefresh()
+        {
+            bool hasChanged = false;
+            foreach (SeenCells floor in _floors)
+            {
+                hasChanged |= floor.EndRefresh();
+            }
+
+            return hasChanged;
+        }
+
         /// <summary>
-        /// Reveals the house cells this source sees, out of those <paramref name="mayReveal"/> lets through. The city
-        /// grid reveals the streets on its own.
+        /// Reveals the house cells this source sees, out of those <paramref name="mayReveal"/> lets through; they show
+        /// from <see cref="EndRefresh"/> on. Every step reveals one row. The city grid reveals the streets on its own.
         /// </summary>
-        public void Reveal(WorldPoint source, float range, Func<WorldPoint, bool> mayReveal)
+        public IEnumerable Reveal(WorldPoint source, float range, Func<WorldPoint, bool> mayReveal)
         {
             WorldPoint corner = Sight.Origin;
             if (source.X + range < corner.X || source.X - range > corner.X + Sight.Width
                 || source.Z + range < corner.Z || source.Z - range > corner.Z + Sight.Depth)
             {
-                return;
+                yield break;
             }
 
             bool inside = Sight.Contains(source);
@@ -82,19 +89,30 @@ namespace Stilargo.Core.Fog
             int maxX = Math.Min(area.XMax * SamplesPerLayoutCell - 1, SampleAt(source.X + range - corner.X));
             int maxY = Math.Min(area.YMax * SamplesPerLayoutCell - 1, SampleAt(source.Z + range - corner.Z));
             float height = inside ? source.Y : corner.Y;
-            RevealOn(floor, (minX, minY, maxX, maxY), target => IsSeen(target, (source, range), mayReveal), height);
-            if (inside && !opening)
+            foreach (object row in RevealOn(floor, (minX, minY, maxX, maxY), target => IsSeen(target, (source, range), mayReveal), height))
             {
-                RevealThroughFloor(source, range, floor - 1, mayReveal);
-                RevealThroughFloor(source, range, floor + 1, mayReveal);
+                yield return row;
+            }
+
+            if (!inside || opening)
+            {
+                yield break;
+            }
+
+            foreach (int other in new[] { floor - 1, floor + 1 })
+            {
+                foreach (object row in RevealThroughFloor(source, range, other, mayReveal))
+                {
+                    yield return row;
+                }
             }
         }
 
-        private void RevealThroughFloor(WorldPoint source, float range, int floor, Func<WorldPoint, bool> mayReveal)
+        private IEnumerable RevealThroughFloor(WorldPoint source, float range, int floor, Func<WorldPoint, bool> mayReveal)
         {
-            if (floor < 0 || floor >= _states.Length)
+            if (floor < 0 || floor >= _floors.Length)
             {
-                return;
+                yield break;
             }
 
             float height = Sight.Origin.Y + (floor * Sight.StoreyHeight);
@@ -103,7 +121,10 @@ namespace Stilargo.Core.Fog
                 var samples = (
                     Math.Max(0, (int)MathF.Floor(seen.West * SamplesPerLayoutCell)), Math.Max(0, (int)MathF.Floor(seen.South * SamplesPerLayoutCell)),
                     Math.Min(Width - 1, (int)MathF.Floor(seen.East * SamplesPerLayoutCell)), Math.Min(Depth - 1, (int)MathF.Floor(seen.North * SamplesPerLayoutCell)));
-                RevealOn(floor, samples, target => IsSeen(target, (source, range), mayReveal), height);
+                foreach (object row in RevealOn(floor, samples, target => IsSeen(target, (source, range), mayReveal), height))
+                {
+                    yield return row;
+                }
             }
         }
 
@@ -113,17 +134,17 @@ namespace Stilargo.Core.Fog
                 && mayReveal(target) && Sight.IsClear(source.Position, target);
         }
 
-        private void RevealOn(int floor, (int MinX, int MinY, int MaxX, int MaxY) samples, Func<WorldPoint, bool> isSeen, float height)
+        private IEnumerable RevealOn(int floor, (int MinX, int MinY, int MaxX, int MaxY) samples, Func<WorldPoint, bool> isSeen, float height)
         {
             WorldPoint corner = Sight.Origin;
-            VisibilityState[] states = _states[floor];
+            SeenCells cells = _floors[floor];
             for (int y = samples.MinY; y <= samples.MaxY; y++)
             {
                 float worldZ = corner.Z + (y + HalfCell) * SampleSize;
                 for (int x = samples.MinX; x <= samples.MaxX; x++)
                 {
                     int index = y * Width + x;
-                    if (states[index] == VisibilityState.Visible)
+                    if (cells.IsSeenNow(index))
                     {
                         continue;
                     }
@@ -131,9 +152,11 @@ namespace Stilargo.Core.Fog
                     float worldX = corner.X + (x + HalfCell) * SampleSize;
                     if (isSeen(new WorldPoint(worldX, height, worldZ)))
                     {
-                        states[index] = VisibilityState.Visible;
+                        cells.See(index);
                     }
                 }
+
+                yield return null;
             }
         }
 

@@ -30,6 +30,8 @@ namespace Stilargo.Core.Fog
 
         public bool IsFogEnabled => _fog.IsFogEnabled;
 
+        public int Version => _fog.Version;
+
         public void CopyStatesTo(VisibilityState[] destination)
         {
             _fog.CopyStatesTo(destination);

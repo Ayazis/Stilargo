@@ -4,13 +4,14 @@ using Stilargo.Gameplay.Units;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.HighDefinition;
+using ShadowQuality = Stilargo.Core.Rendering.ShadowQuality;
 
 namespace Stilargo.Gameplay.Rendering
 {
     /// <summary>
     /// Fits the sun's shadow cascades to what this camera can see, every frame after the camera has moved, through
     /// a global volume of its own that outranks the scene's. Shadows that are visible keep their sharpness; houses
-    /// beyond the visible ground are no longer drawn into the shadow maps.
+    /// beyond the visible ground are no longer drawn into the shadow maps. Low shadow quality also ends them sooner.
     /// </summary>
     [RequireComponent(typeof(Camera))]
     [DefaultExecutionOrder(ExecutionOrder)]
@@ -28,13 +29,16 @@ namespace Stilargo.Gameplay.Rendering
 
         private readonly System.Numerics.Vector3[] _cornerDirections = new System.Numerics.Vector3[CameraView.CornerCount];
         private ShadowFitSettings _settings;
+        private GraphicsOptions _graphics;
         private Camera _camera;
+        private ShadowCascades _full;
         private ShadowFit _fit;
+        private ShadowQuality _fittedQuality;
         private VolumeProfile _profile;
         private HDShadowSettings _shadows;
         private ShadowCascades _applied;
 
-        public void Construct(ShadowFitSettings settings)
+        public void Construct(ShadowFitSettings settings, GraphicsOptions graphics)
         {
             if (_settings != null)
             {
@@ -42,6 +46,7 @@ namespace Stilargo.Gameplay.Rendering
             }
 
             _settings = settings ?? throw new ArgumentNullException(nameof(settings));
+            _graphics = graphics ?? throw new ArgumentNullException(nameof(graphics));
             CacheComponents();
         }
 
@@ -66,6 +71,7 @@ namespace Stilargo.Gameplay.Rendering
                 return;
             }
 
+            FitTo(_graphics.Choices.Quality.Shadows);
             ShadowCascades cascades = _fit.CascadesFor(CurrentView());
             if (cascades != _applied)
             {
@@ -84,20 +90,31 @@ namespace Stilargo.Gameplay.Rendering
         // The scene's volumes register during start-up, so the full cascades are read on the first frame they exist.
         private bool TryStart()
         {
-            if (_fit != null)
+            if (_full != null)
             {
                 return true;
             }
 
             LayerMask volumeLayers = GetComponent<HDAdditionalCameraData>().volumeLayerMask;
-            if (!SceneShadowCascades.TryRead(volumeLayers, out ShadowCascades full))
+            if (!SceneShadowCascades.TryRead(volumeLayers, out _full))
             {
                 return false;
             }
 
-            _fit = new ShadowFit(full, _settings);
             CreateOverrideVolume();
             return true;
+        }
+
+        // The graphics menu can change the quality at any time.
+        private void FitTo(ShadowQuality quality)
+        {
+            if (_fit != null && quality == _fittedQuality)
+            {
+                return;
+            }
+
+            _fit = new ShadowFit(_settings.CascadesOn(quality, _full), _settings);
+            _fittedQuality = quality;
         }
 
         private void CreateOverrideVolume()

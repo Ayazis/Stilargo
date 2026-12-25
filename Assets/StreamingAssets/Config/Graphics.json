@@ -1,6 +1,5 @@
 {
     "defaultPresetName": "High",
-    "meshDetailErrorPixels": 4,
     "presets": [
         {
             "name": "Low",
@@ -13,7 +12,9 @@
                 "isVolumetricFogOn": false,
                 "areContactShadowsOn": false,
                 "isAmbientOcclusionOn": false,
-                "areReflectionsOn": false
+                "areReflectionsOn": false,
+                "meshDetailErrorPixels": 4,
+                "plantDistancePercent": 60
             }
         },
         {
@@ -27,7 +28,9 @@
                 "isVolumetricFogOn": false,
                 "areContactShadowsOn": true,
                 "isAmbientOcclusionOn": true,
-                "areReflectionsOn": false
+                "areReflectionsOn": false,
+                "meshDetailErrorPixels": 4,
+                "plantDistancePercent": 100
             }
         },
         {
@@ -41,7 +44,9 @@
                 "isVolumetricFogOn": true,
                 "areContactShadowsOn": true,
                 "isAmbientOcclusionOn": true,
-                "areReflectionsOn": true
+                "areReflectionsOn": true,
+                "meshDetailErrorPixels": 4,
+                "plantDistancePercent": 100
             }
         },
         {
@@ -55,7 +60,9 @@
                 "isVolumetricFogOn": true,
                 "areContactShadowsOn": true,
                 "isAmbientOcclusionOn": true,
-                "areReflectionsOn": true
+                "areReflectionsOn": true,
+                "meshDetailErrorPixels": 4,
+                "plantDistancePercent": 100
             }
         }
     ]

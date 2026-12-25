@@ -8,6 +8,7 @@ namespace Stilargo.Infrastructure.Config
     /// <summary>
     /// How a <see cref="GraphicsQuality"/> is written in <c>Graphics.json</c>'s presets and in the player's saved
     /// choices. Upscaler: off, fsr2 or dlss. Shadow quality: low, medium or high. Water quality: basic, high or ultra.
+    /// Mesh detail: how many rendered pixels a simpler model may be off; higher is coarser.
     /// </summary>
     [Serializable]
     public sealed class GraphicsQualityConfig
@@ -22,6 +23,8 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private bool areContactShadowsOn = true;
         [SerializeField] private bool isAmbientOcclusionOn = true;
         [SerializeField] private bool areReflectionsOn = true;
+        [SerializeField] private float meshDetailErrorPixels = MeshDetail.DefaultErrorPixels;
+        [SerializeField] private float plantDistancePercent = SceneDetail.DefaultPlantDistancePercent;
 
         public static GraphicsQualityConfig From(GraphicsQuality quality)
         {
@@ -40,7 +43,9 @@ namespace Stilargo.Infrastructure.Config
                 isVolumetricFogOn = quality.IsOn(GraphicsEffects.VolumetricFog),
                 areContactShadowsOn = quality.IsOn(GraphicsEffects.ContactShadows),
                 isAmbientOcclusionOn = quality.IsOn(GraphicsEffects.AmbientOcclusion),
-                areReflectionsOn = quality.IsOn(GraphicsEffects.Reflections)
+                areReflectionsOn = quality.IsOn(GraphicsEffects.Reflections),
+                meshDetailErrorPixels = quality.Scene.Models.ErrorPixels,
+                plantDistancePercent = quality.Scene.PlantDistancePercent
             };
         }
 
@@ -49,7 +54,8 @@ namespace Stilargo.Infrastructure.Config
         {
             var upscaling = new UpscalingChoice(EnumKeys.Parse<Upscaler>(upscaler, nameof(upscaler)), renderScalePercent);
             return new GraphicsQuality(upscaling, Effects(), EnumKeys.Parse<ShadowQuality>(shadowQuality, nameof(shadowQuality)))
-                .WithWater(EnumKeys.Parse<WaterQuality>(waterQuality, nameof(waterQuality)));
+                .WithWater(EnumKeys.Parse<WaterQuality>(waterQuality, nameof(waterQuality)))
+                .WithScene(new SceneDetail(new MeshDetail(meshDetailErrorPixels), plantDistancePercent));
         }
 
         private GraphicsEffects Effects()

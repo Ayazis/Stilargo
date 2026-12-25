@@ -16,6 +16,9 @@ namespace Stilargo.Core.Fog
         /// <summary>False while the fog is lifted: everything shows, the map's surroundings included.</summary>
         bool IsFogEnabled { get; }
 
+        /// <summary>Goes up whenever the picture changes, indoors or out; a refresh that shows the same keeps it.</summary>
+        int Version { get; }
+
         /// <summary>Copies every cell's state at once; cell (x, y) lands at index (y * Width) + x.</summary>
         void CopyStatesTo(VisibilityState[] destination);
 

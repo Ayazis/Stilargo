@@ -54,8 +54,8 @@ namespace Stilargo.Gameplay.Fog
         /// <summary>Makes these cell colours the newest state; what was newest becomes the previous one.</summary>
         public void Show(Color32[] cells)
         {
-            _cells.SetPixels32(cells);
-            _cells.Apply();
+            _cells.SetPixelData(cells, 0);
+            _cells.Apply(false);
             (_newest, _previous) = (_previous, _newest);
             _soften.Clear();
             _soften.SetGlobalTexture(CellsId, _cells);

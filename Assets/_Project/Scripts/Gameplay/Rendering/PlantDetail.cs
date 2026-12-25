@@ -19,6 +19,15 @@ namespace Stilargo.Gameplay.Rendering
 
         public float DrawDistanceMetres { get; }
 
+        /// <summary>Whether water mirrors these plants; each one mirrored is drawn once more.</summary>
+        public bool IsMirrored { get; private set; } = true;
+
+        public PlantDetail Unmirrored()
+        {
+            IsMirrored = false;
+            return this;
+        }
+
         public int LevelAt(float distanceMetres)
         {
             int level = 0;

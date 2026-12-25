@@ -197,7 +197,7 @@ namespace Stilargo.Tests.EditMode.Sound
         [Test]
         public void ThePlayerHearsTheNextRoomThroughItsDoorway()
         {
-            var ears = new PlayerEars(_sounds, () => EastRoundTheCorner, () => 0f, 20f);
+            var ears = new PlayerEars(CreateSounds, () => EastRoundTheCorner, () => 0f, 20f);
 
             HeardSound sameRoom = ears.Hear(new Vector3(6.5f, 0f, 5.5f));
             HeardSound nextRoom = ears.Hear(WestRoom);
@@ -215,20 +215,40 @@ namespace Stilargo.Tests.EditMode.Sound
         public void ThePlayerHearsAShutDoorOnceTheOldWayIsForgotten()
         {
             float now = 0f;
-            var ears = new PlayerEars(_sounds, () => EastBehindDoor, () => now, 20f);
+            var ears = new PlayerEars(CreateSounds, () => EastBehindDoor, () => now, 20f);
             Assert.AreEqual(1f, ears.Hear(WestRoom).Openness, Close);
 
             DoorTestKit.Inside(_doors).TryClose();
-            now = 1f;
+            now = 10f;
 
             Assert.Less(ears.Hear(WestRoom).Openness, 0.6f);
+        }
+
+        [Test]
+        public void TheLastWayAnswersWhileTheNextIsWorkedOut()
+        {
+            float now = 0f;
+            var ears = new PlayerEars(CreateSounds, () => EastBehindDoor, () => now, 20f);
+            ears.Hear(WestRoom);
+            DoorTestKit.Inside(_doors).TryClose();
+            now = 1f;
+
+            Assert.IsFalse(ears.KeepUp(), "One step is not a whole wave.");
+            Assert.AreEqual(1f, ears.Hear(WestRoom).Openness, Close);
+
+            while (!ears.KeepUp())
+            {
+            }
+
+            Assert.Less(ears.Hear(WestRoom).Openness, 0.6f);
+            Assert.IsTrue(ears.KeepUp(), "Nothing to do until the ears move or time goes by.");
         }
 
         [Test]
         public void ASoundOutOfEarshotIsNotWorkedOut()
         {
             int looksAtTheClock = 0;
-            var ears = new PlayerEars(_sounds, () => EastBehindDoor, () => looksAtTheClock++, 3f);
+            var ears = new PlayerEars(CreateSounds, () => EastBehindDoor, () => looksAtTheClock++, 3f);
 
             HeardSound heard = ears.Hear(EastBehindDoor + (5f * Vector3.UnitX));
 
@@ -237,9 +257,23 @@ namespace Stilargo.Tests.EditMode.Sound
         }
 
         [Test]
+        public void ASoftSoundTooFarOffForItselfIsNotWorkedOut()
+        {
+            int looksAtTheClock = 0;
+            var ears = new PlayerEars(CreateSounds, () => EastBehindDoor, () => looksAtTheClock++, 20f);
+            Vector3 further = EastBehindDoor + (5f * Vector3.UnitX);
+
+            Assert.AreEqual(0f, ears.Hear(further, 3f).Openness);
+            Assert.AreEqual(0, looksAtTheClock, "Only a new wave asks for the time.");
+
+            ears.Hear(further, 10f);
+            Assert.Greater(looksAtTheClock, 0);
+        }
+
+        [Test]
         public void ASoundOutOfRangeOfTheEarsIsFullyBlocked()
         {
-            var ears = new PlayerEars(_sounds, () => EastBehindDoor, () => 0f, 3f);
+            var ears = new PlayerEars(CreateSounds, () => EastBehindDoor, () => 0f, 3f);
 
             Assert.AreEqual(0f, ears.Hear(WestRoom).Openness);
         }
@@ -274,6 +308,11 @@ namespace Stilargo.Tests.EditMode.Sound
             var grid = new VisibilityGrid(32, 32, 1f);
             grid.UseInterior(new InteriorSight(layout, new StartHouseSettings().WithGrid(1f, 3.5f), new WorldPoint(0f, 0f)).WithDoors(doorways));
             return new WorldSoundSpace(grid, 1.6f);
+        }
+
+        private SoundPropagation CreateSounds()
+        {
+            return Sounds(DoorTestKit.Layout(), _doors);
         }
 
         private static SoundPropagation Sounds(InteriorLayout layout, IDoorways doorways)

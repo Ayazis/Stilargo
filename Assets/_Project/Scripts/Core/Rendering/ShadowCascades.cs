@@ -107,5 +107,27 @@ namespace Stilargo.Core.Rendering
             bounds.Add(depthMetres);
             return new ShadowCascades(bounds);
         }
+
+        /// <summary>
+        /// The same reach in at most <paramref name="count"/> cascades: the nearest ones stay as they are and the last
+        /// one takes over the rest. Returns these cascades when there are no more than that.
+        /// </summary>
+        public ShadowCascades AtMost(int count)
+        {
+            if (count < 1)
+            {
+                throw new ArgumentOutOfRangeException(nameof(count), count, "Needs at least one cascade.");
+            }
+
+            if (Count <= count)
+            {
+                return this;
+            }
+
+            var bounds = new float[count];
+            Array.Copy(_farBoundsMetres, bounds, count - 1);
+            bounds[count - 1] = DistanceMetres;
+            return new ShadowCascades(bounds);
+        }
     }
 }

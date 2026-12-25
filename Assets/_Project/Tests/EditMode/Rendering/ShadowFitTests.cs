@@ -66,5 +66,35 @@ namespace Stilargo.Tests.EditMode.Rendering
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => new ShadowFitSettings(true, step, lowestGround));
         }
+
+        [Test]
+        public void LowQuality_EndsShadowsSoonerInFewerCascades()
+        {
+            ShadowFitSettings settings = new ShadowFitSettings().WithLowQuality(2, 120f);
+
+            ShadowCascades low = settings.CascadesOn(ShadowQuality.Low, Full());
+
+            Assert.AreEqual(2, low.Count);
+            Assert.AreEqual(30f, low.FarBoundMetres(0), Tolerance, "Shadows close by stay as sharp as they were.");
+            Assert.AreEqual(120f, low.DistanceMetres, Tolerance);
+        }
+
+        [TestCase(ShadowQuality.Medium)]
+        [TestCase(ShadowQuality.High)]
+        public void HigherQualities_KeepTheFullCascades(ShadowQuality quality)
+        {
+            ShadowCascades full = Full();
+
+            Assert.AreSame(full, new ShadowFitSettings().CascadesOn(quality, full));
+        }
+
+        [TestCase(0, 120f)]
+        [TestCase(5, 120f)]
+        [TestCase(2, 0f)]
+        [TestCase(2, float.NaN)]
+        public void Settings_InvalidLowQuality_Throw(int cascades, float distance)
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => new ShadowFitSettings().WithLowQuality(cascades, distance));
+        }
     }
 }

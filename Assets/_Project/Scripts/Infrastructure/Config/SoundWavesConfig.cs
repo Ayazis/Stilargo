@@ -22,6 +22,7 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private float echoKeptFraction = SoundTravelSettings.DefaultEchoKeptFraction;
         [SerializeField] private float blockedVolumeFraction = SoundTravelSettings.DefaultBlockedVolumeFraction;
         [SerializeField] private float blockedCutoffHertz = SoundTravelSettings.DefaultBlockedCutoffHertz;
+        [SerializeField] private float tracingMillisecondsPerFrame = SoundTravelSettings.DefaultTracingMillisecondsPerFrame;
 
         public static SoundTravelSettings Load()
         {
@@ -38,7 +39,8 @@ namespace Stilargo.Infrastructure.Config
                     .WithRhythm(wavesPerSecond, longestWaveTravelSeconds)
                     .WithEchoes(echoKeptFraction)
                     .WithBlockedHearing(blockedVolumeFraction, blockedCutoffHertz)
-                    .WithProneStride(proneStrideMetres);
+                    .WithProneStride(proneStrideMetres)
+                    .WithTracing(tracingMillisecondsPerFrame);
             }
             catch (ArgumentException exception)
             {

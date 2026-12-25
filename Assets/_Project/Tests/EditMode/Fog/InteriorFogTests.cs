@@ -34,6 +34,16 @@ namespace Stilargo.Tests.EditMode.Fog
             return new InteriorSight(layout, new StartHouseSettings().WithGrid(1f, 3.5f), Origin);
         }
 
+        private static void RevealFromStart(InteriorFog fog)
+        {
+            fog.BeginRefresh();
+            foreach (object _ in fog.Reveal(Start, 12f, _ => true))
+            {
+            }
+
+            fog.EndRefresh();
+        }
+
         private static WallPiece Wall(int x, int y, int length, WallPieceKind kind)
         {
             return new WallPiece(new WallLine(new GridPosition(x, y), length, WallAxis.AlongY), kind);
@@ -113,7 +123,7 @@ namespace Stilargo.Tests.EditMode.Fog
             var shadowed = new WorldPoint(15.5f, 23.85f);
             Assert.AreEqual(fog.Sight.CellAt(lit), fog.Sight.CellAt(shadowed));
 
-            fog.Reveal(Start, 12f, _ => true);
+            RevealFromStart(fog);
 
             Assert.AreEqual(VisibilityState.Visible, fog.StateAt(lit));
             Assert.AreEqual(VisibilityState.Unseen, fog.StateAt(shadowed));
@@ -125,7 +135,7 @@ namespace Stilargo.Tests.EditMode.Fog
             var fog = new InteriorFog(House());
             fog.StartInRoom(Start);
 
-            fog.Reveal(Start, 12f, _ => true);
+            RevealFromStart(fog);
 
             Assert.AreEqual(VisibilityState.Visible, fog.StateAt(new WorldPoint(13.9f, 22.5f)));
             Assert.AreEqual(VisibilityState.Unseen, fog.StateAt(new WorldPoint(14.1f, 22.5f)));

@@ -14,6 +14,7 @@ namespace Stilargo.Core.Fog
         private VisibilityState[] _rivalStates = Array.Empty<VisibilityState>();
         private bool _hasPlayerRefreshed;
         private bool _hasRivalRefreshed;
+        private int _switches;
 
         public ShownFog(VisibilityGrid player, VisibilityGrid rival)
         {
@@ -39,17 +40,21 @@ namespace Stilargo.Core.Fog
 
         public float CellSize => _player.CellSize;
 
+        public int Version => _player.Version + _rival.Version + _switches;
+
         public bool IsFogEnabled => _player.IsFogEnabled && (!IsShowingBothSides || _rival.IsFogEnabled);
 
         public void ShowBothSides()
         {
             IsShowingBothSides = true;
+            _switches++;
             Refreshed?.Invoke();
         }
 
         public void ShowPlayerSide()
         {
             IsShowingBothSides = false;
+            _switches++;
             Refreshed?.Invoke();
         }
 

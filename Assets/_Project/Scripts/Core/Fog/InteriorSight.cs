@@ -23,6 +23,8 @@ namespace Stilargo.Core.Fog
 
         private readonly SightWall[][] _sightWalls;
         private readonly GridRect[][] _sightFurniture;
+        // The wall that stopped the last line on each floor.
+        private readonly int[] _lastInTheWay;
         private StoreyWalls[] _soundWalls;
         private HouseHoles _holes = new HouseHoles();
         private IDoorways _doorways = new OpenDoorways();
@@ -34,6 +36,7 @@ namespace Stilargo.Core.Fog
             Origin = origin;
             _sightWalls = layout.Floors.Select(floor => floor.Walls.Where(MayBlock).Select(wall => new SightWall(wall)).ToArray()).ToArray();
             _sightFurniture = layout.Floors.Select(floor => floor.Furniture.Where(piece => piece.BlocksSight).Select(piece => piece.Area).ToArray()).ToArray();
+            _lastInTheWay = new int[layout.Floors.Count];
             _soundWalls = SoundWalls();
         }
 
@@ -207,15 +210,22 @@ namespace Stilargo.Core.Fog
         }
 
         // The fog asks this tens of thousands of times per refresh, so it runs over plain arrays and only looks a door
-        // or a hole up once the line really crosses that wall.
+        // or a hole up once the line really crosses that wall. Lines to neighbouring points mostly end at the same wall, so
+        // that one is tried first.
         private bool IsClearOn(int floor, Vector2 start, Vector2 end)
         {
             Vector2 delta = end - start;
             SightWall[] walls = _sightWalls[floor];
+            if (walls.Length > 0 && IsInTheWay(walls[_lastInTheWay[floor]], start, delta))
+            {
+                return false;
+            }
+
             for (int i = 0; i < walls.Length; i++)
             {
-                if (walls[i].Crosses(start, delta, out float along) && Blocks(walls[i].Piece) && !IsHoleAt(walls[i].Piece, along))
+                if (IsInTheWay(walls[i], start, delta))
                 {
+                    _lastInTheWay[floor] = i;
                     return false;
                 }
             }
@@ -230,6 +240,11 @@ namespace Stilargo.Core.Fog
             }
 
             return true;
+        }
+
+        private bool IsInTheWay(in SightWall wall, Vector2 start, Vector2 delta)
+        {
+            return wall.Crosses(start, delta, out float along) && Blocks(wall.Piece) && !IsHoleAt(wall.Piece, along);
         }
 
         private bool Blocks(WallPiece wall)

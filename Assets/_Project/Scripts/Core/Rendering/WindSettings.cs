@@ -11,6 +11,7 @@ namespace Stilargo.Core.Rendering
         public const float DefaultGustPeriodSeconds = 11f;
         public const float DefaultLeafFlutterCentimetres = 4f;
         public const float DefaultLeafFlutterPeriodSeconds = 0.9f;
+        public const float DefaultSwayReachMetres = 90f;
         private const float MaxSwayDegrees = 10f;
         private const float MaxLeafFlutterCentimetres = 50f;
         private const float MaxShare = 1f;
@@ -19,6 +20,9 @@ namespace Stilargo.Core.Rendering
 
         /// <summary>Largest lean of a plant from upright, in degrees.</summary>
         public float SwayDegrees { get; private set; } = DefaultSwayDegrees;
+
+        /// <summary>Plants further from the camera than this stand still; their sway would be a pixel or two.</summary>
+        public float SwayReachMetres { get; private set; } = DefaultSwayReachMetres;
 
         /// <summary>Time of one back-and-forth sway.</summary>
         public float PeriodSeconds { get; private set; } = DefaultPeriodSeconds;
@@ -49,6 +53,12 @@ namespace Stilargo.Core.Rendering
 
             SwayDegrees = swayDegrees;
             PeriodSeconds = RequirePositive(periodSeconds, nameof(periodSeconds));
+            return this;
+        }
+
+        public WindSettings WithSwayReach(float metres)
+        {
+            SwayReachMetres = RequirePositive(metres, nameof(metres));
             return this;
         }
 

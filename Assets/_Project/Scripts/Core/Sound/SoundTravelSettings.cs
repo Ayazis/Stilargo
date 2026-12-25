@@ -16,6 +16,7 @@ namespace Stilargo.Core.Sound
         public const float DefaultEchoKeptFraction = 0.5f;
         public const float DefaultBlockedVolumeFraction = 0.4f;
         public const float DefaultBlockedCutoffHertz = 900f;
+        public const float DefaultTracingMillisecondsPerFrame = 1.5f;
 
         /// <summary>The share of its remaining range a sound keeps when it bends 90 degrees round a corner.</summary>
         public float CornerKeptFraction { get; private set; } = DefaultCornerKeptFraction;
@@ -45,6 +46,16 @@ namespace Stilargo.Core.Sound
 
         /// <summary>Everything above this pitch is lost from a sound that no open way leads to.</summary>
         public float BlockedCutoffHertz { get; private set; } = DefaultBlockedCutoffHertz;
+
+        /// <summary>How long working out the ways to the player's ears may take out of one frame.</summary>
+        public float TracingMillisecondsPerFrame { get; private set; } = DefaultTracingMillisecondsPerFrame;
+
+        public SoundTravelSettings WithTracing(float millisecondsPerFrame)
+        {
+            RequirePositive(millisecondsPerFrame, nameof(millisecondsPerFrame));
+            TracingMillisecondsPerFrame = millisecondsPerFrame;
+            return this;
+        }
 
         /// <summary>How fast the waves of a sound that carries this far are drawn.</summary>
         public float WaveSpeedFor(float radiusMetres)

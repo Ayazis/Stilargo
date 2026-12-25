@@ -84,5 +84,12 @@ namespace Stilargo.Tests.EditMode.Fog
         {
             Assert.Throws<System.ArgumentOutOfRangeException>(() => new VisionSettings().WithFogRefreshInterval(seconds));
         }
+
+        [TestCase(0f)]
+        [TestCase(float.NaN)]
+        public void WithFogMillisecondsPerFrame_Invalid_Throws(float milliseconds)
+        {
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => new VisionSettings().WithFogMillisecondsPerFrame(milliseconds));
+        }
     }
 }

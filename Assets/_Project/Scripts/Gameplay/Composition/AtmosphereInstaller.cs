@@ -58,7 +58,7 @@ namespace Stilargo.Gameplay.Composition
             Transform remainsHolder = new GameObject("Remains").transform;
             IReadOnlyList<RemainsSpot> remains = InstallRemains(remainsHolder, config.Remains, config.PhotoTour.IsRemainsYardShown);
             Water = new WaterSetup(_world.City, _camera, _assets).Build(context, remainsHolder.GetComponentsInChildren<MeshRenderer>());
-            var overgrowth = new Overgrowth(_world, _camera);
+            var overgrowth = new Overgrowth(_world, _camera, context.Graphics);
             overgrowth.PlantClimbers(config.Climbers);
             overgrowth.PlantMeadow(config.Meadow, remains.Where(spot => spot.Group.IsBlocking || spot.Group.RadiusMetres >= LeastShownRadiusMetres).Select(spot => spot.Pose));
             InstallAirLife(config.AirLife);
@@ -260,7 +260,7 @@ namespace Stilargo.Gameplay.Composition
         private void InstallWind(WindSettings settings)
         {
             LeafFlutter.Apply(settings);
-            gameObject.AddComponent<WindSwayView>().Construct(settings, _world.City.SwayingPlants());
+            gameObject.AddComponent<WindSwayView>().Construct(settings, _camera, _world.City.SwayingPlants());
         }
 
         private void InstallSkyline(SkylineSettings settings)

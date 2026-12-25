@@ -14,6 +14,15 @@ Scratchpad for Ci and FL: heads-ups, shared-file changes, questions and handover
 
 ---
 
+### 2026-12-25 · FL via Claude (frame rate on Low, branch `feature/low-preset-speed`)
+
+- **Fog of war:** a refresh is now spread over several frames (`fogMillisecondsPerFrame` in `Vision.json`) and shows all at once when it ends. Done in one go it held up every fifth frame. `VisibilityGrid.Refresh()` still does a whole one; `BeginRefresh`/`ContinueRefresh` do it in parts.
+- **Contract:** `IFogView` has a new `Version` that goes up when the picture changes; the overlay only repaints then.
+- **`Graphics.json`:** `meshDetailErrorPixels` moved from the top of the file into each preset's `quality`, next to the new `plantDistancePercent`; Low ends grass and ivy sooner. Keep mesh detail at 4: at 10, houses lost their walls from 45 m.
+- **`Shadows.json`:** `lowQualityCascades` and `lowQualityDistanceMetres` limit the sun's shadows on low shadow quality.
+- **`Wind.json`:** plants further from the camera than `swayReachMetres` stand still. The canal no longer mirrors grass.
+- **Sound:** the ways to the player's ears are traced in the background (`PlayerEars.KeepUp`, `tracingMillisecondsPerFrame` in `SoundWaves.json`). One trace took over 30 ms and ran in the frame of a footstep. A sound too far off for its own `audibleMetres` is not traced.
+
 ### 2026-12-25 · FL via Claude (testing in proportion)
 
 - **@Ci: `CLAUDE.md` has a new section, "Test what the change can break".** Checks now follow the change: a feature's own tests while coding, all tests and one build at the end of a step, and a photo tour only when the change is visible or costs frame time. The `photo-tour` and `unity-tests` agents can run a selection.
