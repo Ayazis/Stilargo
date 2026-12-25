@@ -12,8 +12,8 @@ namespace Stilargo.Gameplay.Water
     [DefaultExecutionOrder(ExecutionOrder)]
     public sealed class OpenWater : MonoBehaviour, IOpenWater
     {
-        // Before the water sheets place their mirror cameras.
-        private const int ExecutionOrder = 900;
+        // After the camera rig and everything that sails, or waves and reflections would trail one frame behind.
+        private const int ExecutionOrder = 1000;
 
         private readonly List<WaterBody> _waters = new List<WaterBody>();
         private readonly System.Random _random = new System.Random();
@@ -94,7 +94,7 @@ namespace Stilargo.Gameplay.Water
             }
 
             FloatingBody body = thing.AddComponent<FloatingBody>();
-            body.Construct(hull, _settings.Bottles, _settings.IdleSwellMetres);
+            body.Construct(hull, _settings.Bottles);
             body.SetAdrift(water.Area, _settings.BottleFloatsSeconds);
             water.Launch(body);
         }
@@ -114,9 +114,44 @@ namespace Stilargo.Gameplay.Water
 
         private void LateUpdate()
         {
+            if (_viewer == null)
+            {
+                return;
+            }
+
             foreach (WaterBody water in _waters)
             {
                 water.Tick(_viewer, Time.deltaTime);
+            }
+
+            MirrorTown();
+        }
+
+        // The town is drawn once, for the water nearest to where the player looks; other water in view shows the same.
+        private void MirrorTown()
+        {
+            WaterBody nearest = null;
+            foreach (WaterBody water in _waters)
+            {
+                if (water.IsInView && (nearest == null || water.DistanceToView(_viewer) < nearest.DistanceToView(_viewer)))
+                {
+                    nearest = water;
+                }
+            }
+
+            nearest?.Sheet.DrawPicture();
+            foreach (WaterBody water in _waters)
+            {
+                if (water == nearest)
+                {
+                    continue;
+                }
+
+                water.Sheet.StopDrawing();
+                if (water.IsInView)
+                {
+                    water.Sheet.BorrowPicture(nearest.Sheet);
+                }
             }
         }
 

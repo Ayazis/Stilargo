@@ -48,7 +48,7 @@ namespace Stilargo.Gameplay.Orders
             _actions = new StealthActions(settings);
         }
 
-        /// <summary>A lure landed; the flag says whether it was a bottle rather than a pebble.</summary>
+        /// <summary>A lure landed, on the ground or in water; the flag says whether it was a bottle rather than a pebble.</summary>
         public event Action<System.Numerics.Vector3, bool> Thrown;
 
         public event Action<System.Numerics.Vector3> KnockedOut;
@@ -301,14 +301,21 @@ namespace Stilargo.Gameplay.Orders
             if (flight.IsInWater)
             {
                 _water.Splash(flight.Position, flight.IsBottle ? SplashKind.Bottle : SplashKind.Pebble);
-                NoiseMade?.Invoke(BankNear(flight.Position), radius);
-                Report($"Splash. Noise carries {radius:0.#} m.");
-                return;
             }
 
-            NoiseMade?.Invoke(flight.Position, radius);
+            NoiseMade?.Invoke(flight.IsInWater ? BankNear(flight.Position) : flight.Position, radius);
+            Report($"{WhatHappenedTo(flight)} Noise carries {radius:0.#} m.");
             Thrown?.Invoke(flight.Position, flight.IsBottle);
-            Report(flight.IsBottle ? $"Bottle shattered. Noise carries {radius:0.#} m." : $"Pebble landed. Noise carries {radius:0.#} m.");
+        }
+
+        private static string WhatHappenedTo(LureFlight flight)
+        {
+            if (flight.IsInWater)
+            {
+                return flight.IsBottle ? "Bottle splashed down." : "Pebble splashed down.";
+            }
+
+            return flight.IsBottle ? "Bottle shattered." : "Pebble landed.";
         }
 
         // Water in front of whatever solid thing the pointer is on, else the ground there.

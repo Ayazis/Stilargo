@@ -14,9 +14,11 @@ namespace Stilargo.Core.Rendering
         public const float DefaultDrawDistanceMetres = 160f;
         public const float DefaultDuckweedShare = 0.25f;
         public const float DefaultShallowsMetres = 4f;
+        public const float DefaultSkyContrast = 30f;
         public const int MinResolutionPercent = 10;
         public const int MaxResolutionPercent = 100;
         private const float MaxRippleStrength = 4f;
+        private const float MaxSkyContrast = 100f;
 
         public static readonly LinearColor DefaultColor = new LinearColor(0.03f, 0.075f, 0.1f);
         public static readonly CanalMirrorSettings Off = new CanalMirrorSettings(DefaultResolutionPercent, DefaultDrawDistanceMetres) { IsOn = false };
@@ -59,6 +61,22 @@ namespace Stilargo.Core.Rendering
 
         /// <summary>How far from either bank the water is shallow and green.</summary>
         public float ShallowsMetres { get; private set; } = DefaultShallowsMetres;
+
+        /// <summary>
+        /// How much brighter the sky is low down than overhead, which is what makes waves show from above; 0 for an even sky.
+        /// </summary>
+        public float SkyContrast { get; private set; } = DefaultSkyContrast;
+
+        public CanalMirrorSettings WithSkyContrast(float contrast)
+        {
+            if (!(contrast >= 0f) || contrast > MaxSkyContrast)
+            {
+                throw new ArgumentOutOfRangeException(nameof(contrast), contrast, $"Must be between 0 and {MaxSkyContrast}.");
+            }
+
+            SkyContrast = contrast;
+            return this;
+        }
 
         public CanalMirrorSettings WithGrowth(float duckweedShare, float shallowsMetres)
         {

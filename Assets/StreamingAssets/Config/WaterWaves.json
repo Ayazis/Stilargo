@@ -1,21 +1,22 @@
 {
     "depthMetres": 0.8,
-    "dampingPerSecond": 0.3,
+    "dampingPerSecond": 0.25,
     "rippleDampingSquareMetresPerSecond": 0.0015,
+    "windWaveHeightMetres": 0.05,
+    "windWaveLengthMetres": 1.6,
     "windowMetres": 96,
     "highCellMetres": 0.1,
     "ultraCellMetres": 0.05,
-    "slopeStrength": 1,
+    "slopeStrength": 1.2,
     "foamSeconds": 1.6,
     "duckweedClosesSeconds": 20,
     "boatDraughtMetres": 0.14,
     "boatRockingSeconds": 1.7,
     "boatRockingDamping": 0.18,
-    "idleSwellMetres": 0.012,
     "bottleFloatsSeconds": 30,
     "splashes": [
-        { "kind": "pebble", "radiusMetres": 0.34, "depthMetres": 0.2, "droplets": 26, "spraySpeedMetresPerSecond": 2.9 },
-        { "kind": "bottle", "radiusMetres": 0.5, "depthMetres": 0.26, "droplets": 44, "spraySpeedMetresPerSecond": 3.4 },
-        { "kind": "bullet", "radiusMetres": 0.22, "depthMetres": 0.14, "droplets": 16, "spraySpeedMetresPerSecond": 4.2 }
+        { "kind": "pebble", "radiusMetres": 0.45, "depthMetres": 0.32, "droplets": 26, "spraySpeedMetresPerSecond": 2.9 },
+        { "kind": "bottle", "radiusMetres": 0.65, "depthMetres": 0.44, "droplets": 44, "spraySpeedMetresPerSecond": 3.4 },
+        { "kind": "bullet", "radiusMetres": 0.3, "depthMetres": 0.2, "droplets": 16, "spraySpeedMetresPerSecond": 4.2 }
     ]
 }

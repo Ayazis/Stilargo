@@ -19,7 +19,7 @@ namespace Stilargo.Gameplay.Water
         private const int PuffsPerSplash = 3;
         private const float PuffSizePerRadius = 1.6f;
         private const float PuffSpeedShare = 0.28f;
-        private const float PuffAlpha = 0.28f;
+        private const float PuffAlpha = 0.2f;
         private const float DropAlpha = 0.9f;
 
         private ParticleSystem _drops;

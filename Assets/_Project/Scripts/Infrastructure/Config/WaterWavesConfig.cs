@@ -16,6 +16,8 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private float depthMetres = WaterWavesSettings.DefaultDepthMetres;
         [SerializeField] private float dampingPerSecond = WaterWavesSettings.DefaultDampingPerSecond;
         [SerializeField] private float rippleDampingSquareMetresPerSecond = WaterWavesSettings.DefaultRippleDampingSquareMetresPerSecond;
+        [SerializeField] private float windWaveHeightMetres = WaterWavesSettings.DefaultWindWaveHeightMetres;
+        [SerializeField] private float windWaveLengthMetres = WaterWavesSettings.DefaultWindWaveLengthMetres;
         [SerializeField] private float windowMetres = WaterWavesSettings.DefaultWindowMetres;
         [SerializeField] private float highCellMetres = WaterWavesSettings.DefaultHighCellMetres;
         [SerializeField] private float ultraCellMetres = WaterWavesSettings.DefaultUltraCellMetres;
@@ -25,7 +27,6 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private float boatDraughtMetres = WaterWavesSettings.DefaultBoatDraughtMetres;
         [SerializeField] private float boatRockingSeconds = WaterWavesSettings.DefaultBoatRockingSeconds;
         [SerializeField] private float boatRockingDamping = WaterWavesSettings.DefaultBoatRockingDamping;
-        [SerializeField] private float idleSwellMetres = WaterWavesSettings.DefaultIdleSwellMetres;
         [SerializeField] private float bottleFloatsSeconds = WaterWavesSettings.DefaultBottleFloatsSeconds;
         [SerializeField] private SplashEntry[] splashes = Array.Empty<SplashEntry>();
 
@@ -40,9 +41,10 @@ namespace Stilargo.Infrastructure.Config
             {
                 WaterWavesSettings settings = new WaterWavesSettings()
                     .WithWaves(depthMetres, dampingPerSecond, rippleDampingSquareMetresPerSecond)
+                    .WithWind(windWaveHeightMetres, windWaveLengthMetres)
                     .WithDetail(windowMetres, highCellMetres, ultraCellMetres)
                     .WithSurface(slopeStrength, foamSeconds, duckweedClosesSeconds)
-                    .WithFloating(new FloatSettings(boatDraughtMetres, boatRockingSeconds, boatRockingDamping), idleSwellMetres, bottleFloatsSeconds);
+                    .WithFloating(new FloatSettings(boatDraughtMetres, boatRockingSeconds, boatRockingDamping), bottleFloatsSeconds);
                 foreach (SplashEntry splash in splashes)
                 {
                     settings.WithSplash(splash.Kind, splash.ToSettings());

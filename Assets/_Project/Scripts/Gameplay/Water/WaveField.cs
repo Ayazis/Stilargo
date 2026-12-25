@@ -46,6 +46,9 @@ namespace Stilargo.Gameplay.Water
         private static readonly int SplashCount = Shader.PropertyToID("_SplashCount");
         private static readonly int BodyCount = Shader.PropertyToID("_BodyCount");
         private static readonly int PlaceCount = Shader.PropertyToID("_PlaceCount");
+        private static readonly int WindDeviations = Shader.PropertyToID("_WindDeviations");
+        private static readonly int Moment = Shader.PropertyToID("_Moment");
+        private static readonly int IsFresh = Shader.PropertyToID("_IsFresh");
         private static readonly int FoamSeconds = Shader.PropertyToID("_FoamSeconds");
         private static readonly int DuckweedSeconds = Shader.PropertyToID("_DuckweedSeconds");
 
@@ -62,6 +65,7 @@ namespace Stilargo.Gameplay.Water
         private readonly CommandBuffer _commands = new CommandBuffer { name = "Water waves" };
         private readonly GraphicsBuffer _splashes;
         private readonly GraphicsBuffer _hulls;
+        private readonly GraphicsBuffer _wind;
         private readonly int _acrossToWaves;
         private readonly int _alongAndStep;
         private readonly int _acrossToHeights;
@@ -71,6 +75,8 @@ namespace Stilargo.Gameplay.Water
         private readonly RenderTexture _state;
         private readonly RenderTexture _spare;
         private readonly RenderTexture _surface;
+        private int _moment;
+        private bool _isFresh;
         private RenderTexture _drift;
         private RenderTexture _nextDrift;
 
@@ -100,22 +106,16 @@ namespace Stilargo.Gameplay.Water
             _nextDrift = Cells("Wave drift next", GraphicsFormat.R16G16B16A16_SFloat);
             _splashes = new GraphicsBuffer(GraphicsBuffer.Target.Structured, WaveDisturbances.MaxSplashes, WaveSplash.Bytes);
             _hulls = new GraphicsBuffer(GraphicsBuffer.Target.Structured, WaveDisturbances.MaxHulls, WaveHull.Bytes);
-            Calm();
+            float[] wind = WindWaves.DeviationsFor(grid, settings.WindWaveHeightMetres, settings.WindWaveLengthMetres);
+            _wind = new GraphicsBuffer(GraphicsBuffer.Target.Structured, wind.Length, sizeof(float));
+            _wind.SetData(wind);
+            Clear();
         }
 
         /// <summary>Height, slope along x and z, and foam per cell.</summary>
         public RenderTexture Surface => _surface;
 
         public WaveGrid Grid => _grid;
-
-        /// <summary>Lays the water flat at once.</summary>
-        public void Calm()
-        {
-            _commands.Clear();
-            ClearInto(_state, _drift);
-            ClearInto(_spare, _nextDrift);
-            Graphics.ExecuteCommandBuffer(_commands);
-        }
 
         /// <param name="viewX">World x of the middle of the view, which the simulated stretch of a long water follows.</param>
         public void Step(WaveDisturbances disturbances, float viewX, float seconds)
@@ -131,6 +131,8 @@ namespace Stilargo.Gameplay.Water
             SettleDisturbances();
             Graphics.ExecuteCommandBuffer(_commands);
             (_drift, _nextDrift) = (_nextDrift, _drift);
+            _isFresh = false;
+            _moment++;
         }
 
         /// <summary>Reads the water at <paramref name="count"/> places into <paramref name="heights"/>, right after a step.</summary>
@@ -168,6 +170,7 @@ namespace Stilargo.Gameplay.Water
             _commands.Dispose();
             _splashes.Dispose();
             _hulls.Dispose();
+            _wind.Dispose();
             foreach (RenderTexture cells in new[] { _state, _spare, _surface, _drift, _nextDrift })
             {
                 cells.Release();
@@ -190,6 +193,9 @@ namespace Stilargo.Gameplay.Water
             _commands.SetComputeIntParam(_shader, PreviousStartCell, _window.PreviousStartCell);
             _commands.SetComputeIntParam(_shader, SplashCount, disturbances.Splashes.Count);
             _commands.SetComputeIntParam(_shader, BodyCount, disturbances.Hulls.Count);
+            _commands.SetComputeIntParam(_shader, Moment, _moment);
+            _commands.SetComputeIntParam(_shader, IsFresh, _isFresh ? 1 : 0);
+            _commands.SetComputeBufferParam(_shader, _alongAndStep, WindDeviations, _wind);
             _commands.SetComputeFloatParam(_shader, FoamSeconds, _settings.FoamSeconds);
             _commands.SetComputeFloatParam(_shader, DuckweedSeconds, _settings.DuckweedClosesSeconds);
         }
@@ -215,6 +221,16 @@ namespace Stilargo.Gameplay.Water
             _commands.SetComputeBufferParam(_shader, _settle, Splashes, _splashes);
             _commands.SetComputeBufferParam(_shader, _settle, Bodies, _hulls);
             _commands.DispatchCompute(_shader, _settle, Tiles(_grid.CellsAlong), Tiles(_grid.CellsAcross), 1);
+        }
+
+        // New textures hold anything. The first step then starts with all of the wind's waves, not with flat water.
+        private void Clear()
+        {
+            _commands.Clear();
+            ClearInto(_state, _drift);
+            ClearInto(_spare, _nextDrift);
+            Graphics.ExecuteCommandBuffer(_commands);
+            _isFresh = true;
         }
 
         private void ClearInto(RenderTexture state, RenderTexture drift)

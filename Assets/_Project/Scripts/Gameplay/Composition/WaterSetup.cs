@@ -38,7 +38,7 @@ namespace Stilargo.Gameplay.Composition
             CanalMirrorSettings look = config.Water.CanalMirror;
             WaterWavesSettings waves = config.WaterWaves;
             var spray = new GameObject("Water Spray").AddComponent<WaterSpray>();
-            spray.Construct(_assets.Dust);
+            spray.Construct(_assets.Smoke);
             var water = new GameObject("Open Water").AddComponent<OpenWater>();
             water.Construct(context.Graphics, waves, (_viewer, spray));
 
@@ -58,13 +58,13 @@ namespace Stilargo.Gameplay.Composition
                 water.Add(body);
             }
 
-            if (config.PhotoTour.IsWaterShowcase)
+            if (config.PhotoTour.WaterShowcase == WaterShowcaseKind.Splashes)
             {
                 water.gameObject.AddComponent<WaterShowcase>().Construct(water, _viewer, boats);
             }
 
             string ponds = string.Join(", ", _city.Ponds.Select(pond => $"{pond.transform.position.x:0} east {pond.transform.position.z:0} north"));
-            Debug.Log($"Open water: the canal with {boats.Count} boats and {standing} things standing in it, and {_city.Ponds.Count} ponds ({ponds}).");
+            Debug.Log($"Open water: the canal ({canal.Area.MinZ:0.#} to {canal.Area.MaxZ:0.#} north) with {boats.Count} boats and {standing} things standing in it, and {_city.Ponds.Count} ponds ({ponds}).");
             return water;
         }
 
@@ -89,7 +89,7 @@ namespace Stilargo.Gameplay.Composition
         private static FloatingBody Afloat(Transform boat, WaterWavesSettings waves)
         {
             var body = boat.gameObject.AddComponent<FloatingBody>();
-            body.Construct(OutlineOf(boat), waves.Boats, waves.IdleSwellMetres);
+            body.Construct(OutlineOf(boat), waves.Boats);
             return body;
         }
 

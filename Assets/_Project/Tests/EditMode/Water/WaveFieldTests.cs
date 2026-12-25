@@ -178,6 +178,25 @@ namespace Stilargo.Tests.EditMode.Water
             Assert.Greater(behind, Draught * 0.03f);
         }
 
+        [TestCase(1f / 120f)]
+        [TestCase(1f / 15f)]
+        public void Wind_KeepsItsWavesAtTheirHeightAtAnyFrameRate(float frameSeconds)
+        {
+            const float WaveHeight = 0.08f;
+            using WaveField windy = NewField(Pond, WaveHeight);
+            var nothing = new WaveDisturbances();
+
+            windy.Step(nothing, 0f, frameSeconds);
+            Assert.AreEqual(WaveHeight, FourDeviations(Read(windy)), WaveHeight * 0.25f, "The first step starts with all of the wind's waves.");
+
+            for (float time = 0f; time < 12f; time += frameSeconds)
+            {
+                windy.Step(nothing, 0f, frameSeconds);
+            }
+
+            Assert.AreEqual(WaveHeight, FourDeviations(Read(windy)), WaveHeight * 0.25f, "Later steps keep them up.");
+        }
+
         [Test]
         public void LongWater_ForgetsWavesTheViewLeftBehind()
         {
@@ -195,9 +214,10 @@ namespace Stilargo.Tests.EditMode.Water
             Assert.Less(Highest(Read(canal)), SplashDepth * 0.02f);
         }
 
-        private WaveField NewField(GroundRect water)
+        // Without wind, unless a test is about it, so only what the test does moves the water.
+        private WaveField NewField(GroundRect water, float windWaveHeightMetres = 0f)
         {
-            var settings = new WaterWavesSettings();
+            WaterWavesSettings settings = new WaterWavesSettings().WithWind(windWaveHeightMetres, 1.6f);
             return new WaveField(new WaveGrid(water, settings.HighCellMetres, settings.WindowMetres), settings, _obstacles);
         }
 
@@ -273,6 +293,18 @@ namespace Stilargo.Tests.EditMode.Water
             }
 
             return highest;
+        }
+
+        // What seafarers call the height of a sea.
+        private static float FourDeviations(NativeArray<Vector4> water)
+        {
+            double squares = 0d;
+            foreach (Vector4 cell in water)
+            {
+                squares += (double)cell.x * cell.x;
+            }
+
+            return 4f * Mathf.Sqrt((float)(squares / water.Length));
         }
 
         private float HighestAlong(NativeArray<Vector4> water, int row, (int From, int To) cells)

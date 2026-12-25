@@ -21,5 +21,6 @@
     "canalMirrorRippleStrength": 1,
     "canalMirrorColorLinear": [0.022, 0.046, 0.044],
     "canalDuckweedShare": 0.35,
-    "canalShallowsMetres": 5
+    "canalShallowsMetres": 5,
+    "canalSkyContrast": 30
 }
