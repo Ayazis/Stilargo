@@ -199,7 +199,7 @@ namespace Stilargo.Gameplay.Scenarios.Playtest
             yield return Shoot("takedown");
             _combat.StealthOrders.Choose(Posture.Crouched);
             Vector3 bed = _scenario.CompanionPoint;
-            yield return Do("find the companion", 60f, () => Walk(bed), () => Reached(PharmacyMilestone.CompanionFound));
+            yield return Do("find the companion", 60f, () => Walk(bed), () => Reached(PharmacyMilestone.CompanionFound) && Distance(bed.ToNumerics()) <= NearMetres);
             yield return Shoot("companion");
             int wanted = _combat.Doors.Settings.PlanksPerBarricade * 2;
             yield return Do("gather planks", 120f, () => SearchNext(_world.StartHouse, item => item.IsWoodPile || !item.IsCupboard), () => Gear.Planks >= wanted);

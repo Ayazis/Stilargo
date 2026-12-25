@@ -154,9 +154,9 @@ namespace Stilargo.Gameplay.Scenarios
                 throw new InvalidOperationException($"Pharmacy.json puts the companion in room {_settings.CompanionRoomNumber}, but the first floor has {floor.Rooms.Count} rooms.");
             }
 
-            // The last free cell is the one furthest from the middle, out of the sentry's way.
-            GridPosition bed = floor.FreeCells(floor.Rooms[_settings.CompanionRoomNumber - 1]).Last();
-            _companion = _combat.AddCasualty(house.Frame.CellCentre(bed, CompanionFloor));
+            LayoutRoom room = floor.Rooms[_settings.CompanionRoomNumber - 1];
+            (GridPosition feet, GridPosition head) = CasualtyPlacement.In(floor, room, house.Props, house.Settings).Find();
+            _companion = _combat.AddCasualty(house.Frame.CellCentre(feet, CompanionFloor), house.Frame.CellCentre(head, CompanionFloor));
             var interaction = new CompanionInteraction(Run, _combat.SelectionController.Selection, _combat.CombatByUnit, _companion.Position, _combat.IsInSight);
             _combat.HouseInteractions.Add(InteractionSpot.OnModel(interaction, _companion.gameObject));
         }

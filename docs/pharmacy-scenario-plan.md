@@ -168,6 +168,9 @@ because it needs only the start house, while step 5 is the biggest risk.
   included), sight range, distraction time, mutant damage, companion time, plus or minus mutants per siege wave. The mutant
   numbers count in every match. Photo tours and self-played runs always use Normal. The numbers of Easy and Hard are a
   first guess, not yet played.
+- **The companion is in plain sight** (FL, 2026-12-25, after playing). They lay a metre too low, under
+  the upstairs floor. They now lie on open floor, clear of walls, furniture, solid props and doorways (`CasualtyPlacement`), under the same soft
+  light as the bandages (`findGlow…` in `Lighting.json`) until they are treated.
 - **Light button.** The light has a button with its key among the orders, once a selected soldier carries a flashlight.
 - **The way to the pharmacy.** Thickets nobody sees over stand left and right of the straight line in turn; three mutants
   walk up and down across it. `Pharmacy.json` `way`.

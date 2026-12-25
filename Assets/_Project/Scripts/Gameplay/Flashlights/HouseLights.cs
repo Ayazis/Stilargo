@@ -80,9 +80,15 @@ namespace Stilargo.Gameplay.Flashlights
         /// <summary>Lights a find that lies in plain sight until it is taken.</summary>
         public void GlowOver(SearchContainer find)
         {
+            GlowOver(find.Centre.ToUnity(), () => !find.IsEmpty);
+        }
+
+        /// <summary>Lights a point for as long as <paramref name="isWanted"/> says so.</summary>
+        public void GlowOver(Vector3 point, Func<bool> isWanted)
+        {
             var holder = new GameObject("Glow over a find");
             holder.transform.SetParent(_root, false);
-            holder.AddComponent<FindGlow>().Construct(find, _lighting, _houses);
+            holder.AddComponent<FindGlow>().Construct((point, isWanted), _lighting, _houses);
         }
 
         private static bool IsWalkable(Vector3 point)

@@ -288,16 +288,23 @@ namespace Stilargo.Gameplay.Composition
             return unit;
         }
 
-        /// <summary>Adds a player soldier who lies ill at <paramref name="position"/>, sees nothing and can't be ordered until <see cref="WakeCasualty"/>.</summary>
-        public CombatUnit AddCasualty(Vector3 position)
+        /// <summary>Adds a player soldier who lies ill, sees nothing and can't be ordered until <see cref="WakeCasualty"/>. A soft light shows them until then.</summary>
+        public CombatUnit AddCasualty(Vector3 feet, Vector3 head)
         {
             RequireInstalled();
-            SelectableUnit unit = Spawn(_playerTemplate, position);
+            SelectableUnit unit = Spawn(_playerTemplate, feet);
+
+            // A downed soldier falls backwards, so the head ends up behind the feet.
+            unit.transform.rotation = Quaternion.LookRotation(feet - head);
             CombatUnit casualty = AddPlayerUnit(_roster, unit);
             casualty.Combat.Disarm();
             _recruits.AnnouncePlayerUnit(unit);
             ComponentOf<VisionSourceComponent>(unit).enabled = false;
             casualty.LieIll();
+
+            // Lying ill switches the agent off before it has lifted the soldier to standing height, which leaves them under the floor.
+            unit.transform.position = feet + (Vector3.up * ComponentOf<NavMeshAgent>(unit).baseOffset);
+            _houseLights?.GlowOver(Vector3.Lerp(feet, head, 0.5f), () => casualty.IsDown);
             _playerUnits.Add(casualty);
             return casualty;
         }

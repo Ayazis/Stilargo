@@ -513,7 +513,7 @@ namespace Stilargo.Gameplay.City
                 .WithShell(_startHouseShell)
                 .WithFinish(new WallFinish(new RoomPaints(blueprint.Dressing), blueprint.Wear))
                 .WithProps(blueprint.Props);
-            var house = new StartHouse(blueprint.Layout, frame, builder.Build(blueprint.Layout, frame, root));
+            var house = new StartHouse(blueprint.Layout, frame, builder.Build(blueprint.Layout, frame, root)).WithProps(blueprint.Props);
             var dresser = new RoomDresser(_roomProps, frame, house.Parts);
             dresser.Stand(blueprint.Props);
             dresser.LightWindows(blueprint.Layout, blueprint.Look, blueprint.Dressing.WindowGlow);
