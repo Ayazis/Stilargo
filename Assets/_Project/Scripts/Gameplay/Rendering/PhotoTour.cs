@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using Stilargo.Core.City;
 using Stilargo.Core.Rendering;
@@ -27,6 +28,7 @@ namespace Stilargo.Gameplay.Rendering
         private const float BytesPerMegabyte = 1024f * 1024f;
         private const int Uncapped = -1;
         private const double LeastLoggedPassMilliseconds = 0.15d;
+        private const double LeastLoggedMarkerMilliseconds = 0.2d;
 
         private readonly FrameTiming[] _latestTiming = new FrameTiming[1];
         private PhotoTourSettings _settings;
@@ -82,7 +84,9 @@ namespace Stilargo.Gameplay.Rendering
                 StartCoroutine(MirrorToWindow(sceneOnly));
             }
 
-            using var gpuPasses = new GpuPassRecorders();
+            using var gpuPasses = FrameMarkerRecorders.OfGpuPasses();
+            using var mainThread = FrameMarkerRecorders.OfThisThread();
+            using var draws = new DrawCounts();
             foreach (IPhotoShot shot in _settings.Shots)
             {
                 Place(view, shot.PoseIn(_layout));
@@ -90,6 +94,7 @@ namespace Stilargo.Gameplay.Rendering
                 var frames = new FrameTimeStats();
                 var threads = new FrameThreadTimes();
                 var passes = new PassTimes();
+                var markers = new PassTimes();
                 float timingEnd = Time.realtimeSinceStartup + (_settings.SettleSeconds * (1f - TimingStartShare));
                 while (Time.realtimeSinceStartup < timingEnd)
                 {
@@ -97,8 +102,10 @@ namespace Stilargo.Gameplay.Rendering
                     frames.Add(Time.unscaledDeltaTime);
                     AddLatestTiming(threads);
                     passes.AddFrame(gpuPasses.LastFrameMilliseconds());
+                    markers.AddFrame(mainThread.LastFrameMilliseconds());
                 }
 
+                string drawn = draws.Describe();
                 yield return new WaitForEndOfFrame();
                 string path = Path.Combine(_settings.OutputFolder, shot.Name + ScreenshotExtension);
                 if (sceneOnly == null)
@@ -110,10 +117,12 @@ namespace Stilargo.Gameplay.Rendering
                     SaveTexture(sceneOnly, path);
                 }
 
-                LogShot(shot.Name, frames, threads);
+                LogShot(shot.Name, frames, threads, drawn);
                 if (gpuPasses.IsMeasuring)
                 {
-                    LogPasses(shot.Name, passes);
+                    LogTimes($"{shot.Name} GPU passes", passes.MeansFrom(LeastLoggedPassMilliseconds));
+                    // Unity's job markers count in units of their own, far above the length of a frame.
+                    LogTimes($"{shot.Name} main thread", markers.MeansFrom(LeastLoggedMarkerMilliseconds).Where(marker => marker.Value <= frames.PercentileMilliseconds(1f)));
                 }
             }
 
@@ -142,9 +151,9 @@ namespace Stilargo.Gameplay.Rendering
             }
         }
 
-        // Frame cost of the view (mean and 95th percentile), the texture memory loaded, and where the time went, for
-        // budget checks.
-        private static void LogShot(string name, FrameTimeStats frames, FrameThreadTimes threads)
+        // Frame cost of the view (mean and 95th percentile), the texture memory loaded, where the time went and how much
+        // was drawn, for budget checks.
+        private static void LogShot(string name, FrameTimeStats frames, FrameThreadTimes threads, string drawn)
         {
             float textureMegabytes = Texture.currentTextureMemory / BytesPerMegabyte;
             string cpu = threads.Count == 0
@@ -153,18 +162,18 @@ namespace Stilargo.Gameplay.Rendering
                   $"waiting on the GPU {threads.PresentWaitMilliseconds:0.0} ms";
             Debug.Log($"[PhotoTour] {name}: {frames.MeanMilliseconds:0.0} ms mean, " +
                 $"{frames.PercentileMilliseconds(TimingPercentile):0.0} ms p95 over {frames.Count} frames, " +
-                $"textures {textureMegabytes:0} MB, {cpu}");
+                $"textures {textureMegabytes:0} MB, {cpu}, {drawn}");
         }
 
-        private static void LogPasses(string name, PassTimes passes)
+        private static void LogTimes(string what, IEnumerable<KeyValuePair<string, double>> milliseconds)
         {
-            var lines = new StringBuilder($"[PhotoTour] {name} GPU passes (ms, nested passes count in their parent too):");
-            foreach (KeyValuePair<string, double> pass in passes.MeansFrom(LeastLoggedPassMilliseconds))
+            var line = new StringBuilder($"[PhotoTour] {what} (ms, nested ones count in their parent too):");
+            foreach (KeyValuePair<string, double> part in milliseconds)
             {
-                lines.Append(FormattableString.Invariant($" {pass.Key} {pass.Value:0.00};"));
+                line.Append(FormattableString.Invariant($" {part.Key} {part.Value:0.00};"));
             }
 
-            Debug.Log(lines.ToString());
+            Debug.Log(line.ToString());
         }
 
         private void LogBuildings()

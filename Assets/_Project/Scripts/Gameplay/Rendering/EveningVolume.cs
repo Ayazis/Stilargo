@@ -21,7 +21,8 @@ namespace Stilargo.Gameplay.Rendering
         private const float BloomSpread = 0.7f;
 
         // Twice HDRP's usual slices, blended over time: seen from above, thin mist showed the slices as rings on the canal.
-        private const float LitAirResolutionPercent = 12.5f;
+        // Across the picture one cell per 12 pixels is enough for something this soft; HDRP's 8 took 1 to 2 ms more.
+        private const float LitAirResolutionPercent = 100f / 12f;
         private const int LitAirSlices = 128;
 
         private static readonly Color LitAirColour = new Color(0.78f, 0.82f, 0.9f);

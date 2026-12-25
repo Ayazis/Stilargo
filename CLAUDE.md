@@ -8,7 +8,7 @@ Unity game in C#. Follow SOLID and Clean Code.
 - Small, focused changes. Ask before adding packages or making architecture decisions.
 - **When something is unclear, ask.** If a request, requirement or design choice is ambiguous, ask the user before building on a guess.
 - Don't hand-edit Unity-managed files (`Library/`, `*.csproj`, `.meta`) or scene/prefab YAML; list editor steps for the user instead.
-- New logic gets EditMode tests. No commits unless asked.
+- New logic gets EditMode tests; how much to run is in "Test what the change can break". No commits unless asked.
 - **Refactor when necessary.** If a change makes code unclear, duplicated or breaks the rules below, clean it up as part of the work (keep behavior the same, tests green). Mention larger refactors to the user before starting them.
 
 ## Tunable values in config files
@@ -46,7 +46,34 @@ The user plays the game as a Windows exe, not in the Unity editor. When a featur
   ```
 
 - The build includes only the scenes enabled in Build Settings. If a step adds a scene, list the editor step to add it there.
-- A step is done only when the build succeeds. On failure, read `Builds/build.log`, fix the errors and rebuild. Report anything you can't fix to the user.
+- A step is something the user can try in the game, not every edit. Changes that need no build are in the table below.
+- A step that needs a build is done only when the build succeeds. On failure, read `Builds/build.log`, fix the errors and rebuild. Report anything you can't fix to the user.
+
+## Test what the change can break
+
+The game keeps growing, so checks follow the change, not the size of the game. Pick the smallest row that covers it,
+and take a wider one only when you can name what else might break.
+
+| Change | EditMode tests | Build | Photo tour |
+| --- | --- | --- | --- |
+| Docs, agents, tour files | none | none | none |
+| Config values only | that feature's tests, if they cover the file | none: copy the file next to the exe | only if it changes the look: 1-3 shots |
+| Rules, AI, input, sound, scenario logic | that feature's while coding, all once at the end | once at the end | none |
+| HUD or menus | same | once at the end | only if a tour can show it: 1-2 shots |
+| One model, material or room | only if C# changed | once at the end | 1-3 shots of that thing |
+| Light, sky, fog, post-processing or a shared shader or material | only if C# changed | once at the end | one existing overview tour (`BlueHour`; `Nature` for plants) |
+| Work that costs frame time: render settings, many more objects, new per-frame work | as for the code | once at the end | `PerformanceTown`, with a baseline |
+
+- **"At the end" is once per step**, not after every edit. Rerun only what failed, or what a later change can have
+  broken; don't repeat a green run on unchanged code. All tests and the build must be green before a merge to `main`.
+- **Never run every tour.** Name the poses you need, so `photo-tour` runs only those. Run a second tour only when the
+  change shows somewhere the first one doesn't look, and say why.
+- **New tour files are for places we return to.** For a one-off view, have `photo-tour` write a temporary tour under
+  `Builds/`. Extend an existing tour before adding one to `Tools/PhotoTours/`.
+- **Test rules and edge cases, not everything:** no tests for trivial getters, exact config values or wiring that the
+  compiler or the load-time validation already checks. Keep each test well under a second; generate a whole town or
+  house only when the test is about the whole.
+- Say in the report which checks you skipped, in one line, so the user knows what to look at in the exe.
 
 ## Visual fidelity (photoreal target)
 
@@ -56,7 +83,7 @@ The user plays the game as a Windows exe, not in the Unity editor. When a featur
 - Scene builders use `PhotorealSceneDefaults` for the camera (TAA), the sun and the global volume.
 - Code-generated placeholder materials must be easy to swap for authored PBR assets.
 - Don't change Graphics/Quality/Player settings or volume profiles without logging it in `CollaborationNotes.md`.
-- Claude can't judge looks from code: after a visual change, take shots and look at them (see "Look rounds"), then build and ask the user to check it in the exe.
+- Claude can't judge looks from code: after a visual change, take the few shots that show it (see "Test what the change can break" and "Look rounds") and look at them, then ask the user to check it in the exe.
 
 ## Look rounds
 
@@ -122,7 +149,7 @@ Every task-list item names its agent in brackets, one agent per item, for exampl
 An item that names no agent is only for talking with the user or deciding; anything else gets routed.
 
 **One run per job, no loops (look rounds excepted).** When the user gives a job, the whole workflow runs once: plan (the user approves) →
-scout → build in Blender → build exe → tour → show the result to the user. No review step and no automatic rework
+scout → build in Blender → build exe → tour (only the poses that show the change) → show the result to the user. No review step and no automatic rework
 passes in that run. If the user doesn't like the result, they say so; only then `art-reviewer` judges the shots, and
 the main session turns its verdict into suggested improvements. The user approves them before another run starts.
 Agents can't ask the user: the main session passes their questions on. Run independent agents in parallel (e.g.

@@ -5,8 +5,8 @@ using System.Linq;
 namespace Stilargo.Core.Rendering
 {
     /// <summary>
-    /// GPU milliseconds per render pass, collected over a stretch of frames. Passes nest (a pass's time includes the
-    /// passes inside it), so the means don't add up to the frame.
+    /// Milliseconds per render pass or profiler marker, collected over a stretch of frames. They nest (a time includes the
+    /// ones inside it), so the means don't add up to the frame.
     /// </summary>
     public sealed class PassTimes
     {

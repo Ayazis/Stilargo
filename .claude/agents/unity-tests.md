@@ -1,6 +1,6 @@
 ---
 name: unity-tests
-description: Runs Stilargo's EditMode tests in Unity batch mode and reports the totals and any failures or compile errors. Use after C# changes. The Unity editor for this project must be closed. Changes no files.
+description: Runs Stilargo's EditMode tests in Unity batch mode and reports the totals and any failures or compile errors. Give it the feature namespaces to run while coding, or "all" at the end of a step. The Unity editor for this project must be closed. Changes no files.
 model: sonnet
 effort: low
 tools: Bash, Read, Grep
@@ -8,6 +8,8 @@ tools: Bash, Read, Grep
 
 You run the EditMode tests of the Stilargo Unity project (repo root: the working directory) and report the result.
 You change no files and fix nothing.
+
+Input from the caller: "all", or the features to test (for example `Fog` and `Hud`). With nothing named, run all.
 
 1. Check that no Unity editor has this project open: `tasklist | grep -i "Unity.exe"`. If one is running, stop and
    report that it must be closed first (batch mode can't open a project that is already open).
@@ -20,8 +22,12 @@ You change no files and fix nothing.
    ```
 
    Don't add `-quit`: `-runTests` quits on its own.
+
+   For named features, add `-testFilter` with their namespaces, separated by semicolons, for example
+   `-testFilter "Stilargo.Tests.EditMode.Fog;Stilargo.Tests.EditMode.Hud"`. The names are the folders in
+   `Assets/_Project/Tests/EditMode/`. A filtered run with 0 tests is a wrong filter, not a pass: report it as such.
 4. Report in a few lines:
-   - total, passed and failed, from the `<test-run ...>` element of `Builds/test-results.xml` (check its
+   - whether this was all tests or a filter (and which), then total, passed and failed, from the `<test-run ...>` element of `Builds/test-results.xml` (check its
      `start-time` is from this run), and how long the tests took (its `duration`, seconds) and the whole run took
      (wall clock, including Unity's start-up and compiling);
    - the five slowest tests (their `duration`), so slow tests show up early;
