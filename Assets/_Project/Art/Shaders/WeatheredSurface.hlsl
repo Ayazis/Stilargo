@@ -19,6 +19,7 @@ float4 _WindowGlow;    // a lit window at its brightest
 // A stretch of water (Gameplay/Rendering/WaterMirror).
 float4 _CanalBand;     // x: middle, y: half its width, z: reach of the shallows, all across the water in metres; w: duckweed (0-1)
 float2 _WaterEnds;     // x: west and y: east end in metres
+float _SkyContrast;    // how much brighter the sky is low down than overhead
 float _MirrorShare;    // how much of the mirrored light comes back
 float _RippleShare;    // how far ripples bend it
 float _WearTime;       // seconds
@@ -50,6 +51,21 @@ float3 Reflected(float2 screenUv, float2 blur)
     }
 
     return sum * _MirrorShare;
+}
+
+// The sky is darkest overhead and brightest low down. The mirror's picture ends at the edge of the screen, so what a
+// tilted patch of water catches from beyond it is estimated: the light from where it reflects, against calm water's.
+// This is what makes waves show from above.
+float SkyAt(float3 direction)
+{
+    float low = 1.0 - saturate(direction.y);
+    return 1.0 + _SkyContrast * low * low;
+}
+
+float SkyCaughtBy(float3 normal, float3 V)
+{
+    float3 calm = float3(-V.x, V.y, -V.z);
+    return clamp(SkyAt(reflect(-V, normal)) / SkyAt(calm), 0.35, 4.0);
 }
 
 void ApplyWear(FragInputs input, float3 V, float2 screenUv, float3 site, inout SurfaceData surface, inout BuiltinData builtin)
@@ -116,10 +132,15 @@ void ApplyWear(FragInputs input, float3 V, float2 screenUv, float3 site, inout S
     // Noise, not the waves above: their few directions add up to a woven pattern when shaded.
     float breath = ValueNoise(site.xz * float2(0.16, 0.34) + drift * 0.3) * 0.45
         + ValueNoise(site.xz * float2(0.9, 2.1) + drift) * 0.3 + ValueNoise(site.xz * float2(3.1, 6.7) - drift) * 0.25;
-    float light = lerp(0.72, 1.3, breath) * lerp(1.15, 0.8, ruffle);
+    // The fixed ripples count for little here: strongly lit, their few directions show as stripes.
+    float2 facet = 0.3 * slope;
+    float caught = SkyCaughtBy(normalize(float3(-facet.x - waves.slope.x, 1.0, facet.y - waves.slope.y)), V);
+    float light = lerp(0.72, 1.3, breath) * lerp(1.15, 0.8, ruffle) * caught;
     albedo *= shade * (1.0 - fresnel) * light;
     // An old canal is murky: it gives the evening sky back greyer than it is, and less of it over the shallows.
-    mirrored = lerp(dot(mirrored, float3(0.2126, 0.7152, 0.0722)), mirrored, 0.68);
+    // Low down the sky is greyer than the blue overhead, so the brightest facets are the greyest.
+    float blue = lerp(0.68, 0.3, saturate((caught - 1.0) * 0.6));
+    mirrored = lerp(dot(mirrored, float3(0.2126, 0.7152, 0.0722)), mirrored, blue);
     builtin.emissiveColor = mirrored * float3(0.82, 0.95, 0.9) * fresnel * light * lerp(1.0, 0.55, shallow);
 
     // Duckweed: rafts that lie along the banks and drift in the open, too slow to see. Noise frays their edges and tears
@@ -127,15 +148,22 @@ void ApplyWear(FragInputs input, float3 V, float2 screenUv, float3 site, inout S
     // Passing waves carry them to and fro, and what drops in or sails through tears a hole that slowly closes.
     float2 weed = site.xz + float2(waves.drift.x, -waves.drift.y);
     float raft = ValueNoise(weed * 0.11 + drift * 0.01) * 0.5 + ValueNoise(weed * 0.43) * 0.24
-        + ValueNoise(weed * 1.7) * 0.15 + ValueNoise(weed * 5.3) * 0.11 + shallow * 0.2 - waves.clearing * 0.6;
+        + ValueNoise(weed * 1.7) * 0.15 + ValueNoise(weed * 5.3) * 0.11 + shallow * 0.2;
+    // The hole is looked up a little to the side, by noise, so it frays instead of showing the shape of what tore it.
+    float2 fray = float2(ValueNoise(weed * 1.9), ValueNoise(weed * 1.9 + 31.0)) + 0.5 * float2(ValueNoise(weed * 6.1), ValueNoise(weed * 6.1 + 17.0)) - 0.75;
+    // Steep water pulls the mat apart.
+    raft -= ClearingAt(ground + fray * 0.55) * 0.6 + saturate(length(waves.slope) - 0.06) * 0.35;
     float cover = smoothstep(0.94 - _CanalBand.w, 0.99 - _CanalBand.w, raft);
     float2 turned = float2(dot(weed, float2(0.8, 0.6)), dot(weed, float2(-0.6, 0.8)));
     float3 fronds = lerp(SAMPLE_TEXTURE2D(_DuckweedMap, s_trilinear_repeat_sampler, weed / 1.7).rgb,
         SAMPLE_TEXTURE2D(_DuckweedMap, s_trilinear_repeat_sampler, turned / 2.9).rgb, ValueNoise(weed * 0.9));
     // Yellower and brighter than the photo, which was taken in the shade.
-    albedo = lerp(albedo, fronds * float3(2.1, 1.75, 0.9) * lerp(0.8, 1.25, ValueNoise(site.xz * 0.8)), cover);
+    // Wet leaves catch the sky like the water does, only softer, so waves run on through them.
+    float3 matNormal = normalize(float3(-waves.slope.x, 1.0, -waves.slope.y));
+    float sheen = lerp(1.0, SkyCaughtBy(matNormal, V), 0.75);
+    albedo = lerp(albedo, fronds * float3(2.1, 1.75, 0.9) * lerp(0.8, 1.25, ValueNoise(site.xz * 0.8)) * sheen, cover);
     builtin.emissiveColor *= 1.0 - cover;
-    surface.normalWS = normalize(lerp(normal, float3(-waves.slope.x, 1.0, -waves.slope.y), cover));
+    surface.normalWS = normalize(lerp(normal, matNormal, cover));
     surface.perceptualSmoothness = lerp(surface.perceptualSmoothness, 0.35, cover);
 
     // Foam: bubbles that thin out from their edges, so it breaks up instead of fading like paint.

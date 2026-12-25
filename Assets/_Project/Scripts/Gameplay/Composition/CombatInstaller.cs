@@ -468,6 +468,21 @@ namespace Stilargo.Gameplay.Composition
             }
 
             PoseForTour(context.Config.PhotoTour.Soldier);
+            ThrowLuresForTour(context.Config.PhotoTour);
+        }
+
+        private void ThrowLuresForTour(PhotoTourSettings tour)
+        {
+            if (tour.WaterShowcase != WaterShowcaseKind.Throws)
+            {
+                return;
+            }
+
+            SelectableUnit unit = _units[0];
+            _selectionController.Selection.Replace(new[] { unit });
+            LureShowcase showcase = gameObject.AddComponent<LureShowcase>();
+            showcase.Construct(StealthOrders, Water, (_playerUnits[0], unit));
+            showcase.LookThrough(_camera);
         }
 
         private void PoseForTour(TourSoldier pose)

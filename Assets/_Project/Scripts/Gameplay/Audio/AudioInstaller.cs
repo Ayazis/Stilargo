@@ -140,9 +140,18 @@ namespace Stilargo.Gameplay.Audio
 
         private void ListenToStealth()
         {
-            _combat.StealthOrders.Thrown += (point, isBottle) => _player.PlayAt(isBottle ? SoundCue.BottleShatter : SoundCue.PebbleLand, point);
+            _combat.StealthOrders.Thrown += OnThrown;
             _combat.Water.Splashed += OnSplashed;
             _combat.StealthOrders.KnockedOut += point => _player.PlayAt(SoundCue.PunchStrike, point);
+        }
+
+        private void OnThrown(System.Numerics.Vector3 point, bool isBottle)
+        {
+            // The splash is heard instead.
+            if (!_combat.Water.IsWaterAt(point))
+            {
+                _player.PlayAt(isBottle ? SoundCue.BottleShatter : SoundCue.PebbleLand, point);
+            }
         }
 
         private void OnSplashed(System.Numerics.Vector3 point, SplashKind kind)

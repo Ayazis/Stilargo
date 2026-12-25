@@ -1,0 +1,17 @@
+{
+    "warmupSeconds": 8,
+    "settleSeconds": 4.6,
+    "isFogLifted": true,
+    "isHudHidden": false,
+    "waterShowcase": "throws",
+    "lightingPresetName": "blueHour",
+    "graphicsPresetName": "High",
+    "poses": [
+        {"name": "throw_1", "focusEastMetres": 150, "focusNorthMetres": 116, "heightMetres": 14, "pitchDegrees": 55, "yawDegrees": 20},
+        {"name": "throw_2", "focusEastMetres": 150, "focusNorthMetres": 116, "heightMetres": 14, "pitchDegrees": 55, "yawDegrees": 20},
+        {"name": "throw_3", "focusEastMetres": 150, "focusNorthMetres": 116, "heightMetres": 14, "pitchDegrees": 55, "yawDegrees": 20},
+        {"name": "throw_4", "focusEastMetres": 150, "focusNorthMetres": 116, "heightMetres": 14, "pitchDegrees": 55, "yawDegrees": 20},
+        {"name": "throw_5", "focusEastMetres": 150, "focusNorthMetres": 116, "heightMetres": 14, "pitchDegrees": 55, "yawDegrees": 20},
+        {"name": "throw_6", "focusEastMetres": 150, "focusNorthMetres": 116, "heightMetres": 14, "pitchDegrees": 55, "yawDegrees": 20}
+    ]
+}

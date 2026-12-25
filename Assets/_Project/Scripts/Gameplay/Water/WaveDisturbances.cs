@@ -15,8 +15,6 @@ namespace Stilargo.Gameplay.Water
 
         public List<WaveHull> Hulls => _hulls;
 
-        public bool IsAny => _splashes.Count > 0 || _hulls.Count > 0;
-
         /// <summary>Leaves out what the simulation has no room for; nobody misses the 129th drop.</summary>
         public void Add(WaveSplash splash)
         {

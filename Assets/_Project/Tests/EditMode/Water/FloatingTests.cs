@@ -82,19 +82,5 @@ namespace Stilargo.Tests.EditMode.Water
                 Assert.Less(drop.Reach.Length(), 1f);
             }
         }
-
-        [Test]
-        public void Water_RestsOnceItsWavesAndDuckweedHaveSettled()
-        {
-            var rest = new WaveRest(new WaterWavesSettings().WithWaves(1f, 1f, 0f).WithSurface(1f, 1f, 9f));
-            Assert.IsTrue(rest.IsCalm);
-
-            rest.Disturb();
-            rest.Tick(8.9f);
-            Assert.IsFalse(rest.IsCalm);
-
-            rest.Tick(0.2f);
-            Assert.IsTrue(rest.IsCalm);
-        }
     }
 }

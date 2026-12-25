@@ -38,7 +38,7 @@ namespace Stilargo.Core.Rendering
             StartHouseView = basis.StartHouseView;
             IsSoundShowcase = basis.IsSoundShowcase;
             IsPharmacyScenario = basis.IsPharmacyScenario;
-            IsWaterShowcase = basis.IsWaterShowcase;
+            WaterShowcase = basis.WaterShowcase;
             Soldier = basis.Soldier;
             IsRemainsYardShown = basis.IsRemainsYardShown;
             ShowcaseCopies = basis.ShowcaseCopies;
@@ -139,12 +139,12 @@ namespace Stilargo.Core.Rendering
             return new PhotoTourSettings(this) { IsSoundShowcase = isShowcase };
         }
 
-        /// <summary>Keeps things falling into the water where the camera looks and rows a boat there.</summary>
-        public bool IsWaterShowcase { get; private set; }
+        /// <summary>What happens in the water where the camera looks.</summary>
+        public WaterShowcaseKind WaterShowcase { get; private set; }
 
-        public PhotoTourSettings WithWaterShowcase(bool isShowcase)
+        public PhotoTourSettings WithWaterShowcase(WaterShowcaseKind kind)
         {
-            return new PhotoTourSettings(this) { IsWaterShowcase = isShowcase };
+            return new PhotoTourSettings(this) { WaterShowcase = kind };
         }
 
         /// <summary>Lays every model of the remains out in rows south of the map, each to be judged by itself.</summary>

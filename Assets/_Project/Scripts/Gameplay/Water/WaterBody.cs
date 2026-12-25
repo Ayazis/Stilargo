@@ -10,7 +10,8 @@ namespace Stilargo.Gameplay.Water
 {
     /// <summary>
     /// One stretch of open water, the canal or a pond: its sheet, what floats and stands in it and, from
-    /// <see cref="WaterQuality.High"/> on, its simulated waves. Those run only while the water is in view and moving.
+    /// <see cref="WaterQuality.High"/> on, its simulated waves. Those run only while the water is in view; out of it they
+    /// freeze.
     /// </summary>
     internal sealed class WaterBody : IDisposable
     {
@@ -21,22 +22,17 @@ namespace Stilargo.Gameplay.Water
         private const float FurthestLookMetres = 40f;
         private const float LeastLookDown = 0.05f;
 
-        // Waves out of view are frozen; after this long nobody remembers them.
-        private const float ForgottenSeconds = 4f;
-
         private readonly GroundRect _area;
         private readonly float _levelMetres;
         private readonly WaterMirror _sheet;
         private readonly WaterWavesSettings _settings;
         private readonly WaterObstacles _obstacles;
-        private readonly WaveRest _rest;
         private readonly WaveDisturbances _disturbances = new WaveDisturbances();
         private readonly List<FloatingBody> _afloat = new List<FloatingBody>();
         private readonly List<(float Seconds, WaveSplash Splash)> _falling = new List<(float, WaveSplash)>();
         private readonly GameObject _stillSurface;
         private WaveField _waves;
         private WaveProbes _probes;
-        private float _unseenSeconds;
 
         /// <param name="sheet">The mirroring sheet, which also shows the waves.</param>
         /// <param name="stillSurface">What basic water shows instead of the sheet; null for the sheet itself, lying flat.</param>
@@ -48,10 +44,14 @@ namespace Stilargo.Gameplay.Water
             _levelMetres = sheet.transform.position.y;
             _stillSurface = stillSurface;
             _obstacles = new WaterObstacles(area, _levelMetres);
-            _rest = new WaveRest(settings);
         }
 
         public float LevelMetres => _levelMetres;
+
+        public WaterMirror Sheet => _sheet;
+
+        /// <summary>Whether some of it was in the viewer's picture at the last <see cref="Tick"/>.</summary>
+        public bool IsInView { get; private set; }
 
         public GroundRect Area => _area;
 
@@ -85,6 +85,7 @@ namespace Stilargo.Gameplay.Water
 
         public void Use(WaterQuality quality)
         {
+            _sheet.Show(null);
             StopWaves();
             bool isSimulated = quality != WaterQuality.Basic;
             _sheet.gameObject.SetActive(isSimulated || _stillSurface == null);
@@ -121,9 +122,10 @@ namespace Stilargo.Gameplay.Water
 
         public void Tick(Camera viewer, float seconds)
         {
+            IsInView = _sheet.IsInView();
             RemoveSunk();
             LetFall(seconds);
-            if (_waves == null || seconds <= 0f || !IsWatched(seconds))
+            if (_waves == null || seconds <= 0f || !IsInView)
             {
                 _disturbances.Clear();
                 return;
@@ -135,19 +137,9 @@ namespace Stilargo.Gameplay.Water
                 _disturbances.TryAdd(body.HullIn(_area));
             }
 
-            if (_disturbances.IsAny)
-            {
-                _rest.Disturb();
-            }
-
-            _rest.Tick(seconds);
-            if (!_rest.IsCalm)
-            {
-                _waves.Step(_disturbances, LookedAtX(viewer), seconds);
-                _probes.Ask(_waves, _afloat);
-                _sheet.Show(_waves);
-            }
-
+            _waves.Step(_disturbances, LookedAt(viewer).x, seconds);
+            _probes.Ask(_waves, _afloat);
+            _sheet.Show(_waves);
             _disturbances.Clear();
         }
 
@@ -155,24 +147,6 @@ namespace Stilargo.Gameplay.Water
         {
             StopWaves();
             _obstacles.Dispose();
-        }
-
-        // Seen again after a while, the water has long settled.
-        private bool IsWatched(float seconds)
-        {
-            if (!_sheet.IsInView)
-            {
-                _unseenSeconds += seconds;
-                return false;
-            }
-
-            if (_unseenSeconds > ForgottenSeconds)
-            {
-                _waves.Calm();
-            }
-
-            _unseenSeconds = 0f;
-            return true;
         }
 
         private void LetFall(float seconds)
@@ -220,17 +194,26 @@ namespace Stilargo.Gameplay.Water
             return new Vector2(point.x - _area.MinX, point.z - _area.MinZ);
         }
 
-        private float LookedAtX(Camera viewer)
+        /// <summary>How far the water lies from where the viewer looks; 0 when it looks at the water.</summary>
+        public float DistanceToView(Camera viewer)
+        {
+            Vector2 look = LookedAt(viewer);
+            var nearest = new Vector2(Mathf.Clamp(look.x, _area.MinX, _area.MaxX), Mathf.Clamp(look.y, _area.MinZ, _area.MaxZ));
+            return Vector2.Distance(look, nearest);
+        }
+
+        // World x and z where the middle of the picture meets the water's level, or some way ahead when it never does.
+        private Vector2 LookedAt(Camera viewer)
         {
             Vector3 eye = viewer.transform.position;
             Vector3 look = viewer.transform.forward;
             float distance = look.y < -LeastLookDown ? (_levelMetres - eye.y) / look.y : FurthestLookMetres;
-            return eye.x + (look.x * Mathf.Clamp(distance, 0f, FurthestLookMetres));
+            Vector3 point = eye + (look * Mathf.Clamp(distance, 0f, FurthestLookMetres));
+            return new Vector2(point.x, point.z);
         }
 
         private void StopWaves()
         {
-            _sheet.Show(null);
             _probes?.Dispose();
             _probes = null;
             _waves?.Dispose();

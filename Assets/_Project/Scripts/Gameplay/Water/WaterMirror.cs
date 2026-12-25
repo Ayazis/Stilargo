@@ -10,11 +10,9 @@ namespace Stilargo.Gameplay.Water
 {
     /// <summary>
     /// The canal's or a pond's water as a mirror: a sheet with rippled reflections of the town, drawn by a second camera
-    /// from below. That camera only runs while some of the sheet is in the viewer's picture. Simulated waves lift the
-    /// sheet and bend its reflections (<see cref="Show"/>).
+    /// from below. Drawing the town again is the dear part, so <see cref="OpenWater"/> lets one sheet in view do it and the
+    /// others borrow its picture. Simulated waves lift the sheet and bend its reflections (<see cref="Show"/>).
     /// </summary>
-    // After the camera rig, or the reflection would trail one frame behind.
-    [DefaultExecutionOrder(1000)]
     public sealed class WaterMirror : MonoBehaviour
     {
         private const string MirrorCameraName = "Water mirror camera";
@@ -30,6 +28,7 @@ namespace Stilargo.Gameplay.Water
         private static readonly int RippleShare = Shader.PropertyToID("_RippleShare");
         private static readonly int CanalBand = Shader.PropertyToID("_CanalBand");
         private static readonly int WaterEnds = Shader.PropertyToID("_WaterEnds");
+        private static readonly int SkyContrast = Shader.PropertyToID("_SkyContrast");
         private static readonly int WearTime = Shader.PropertyToID("_WearTime");
 
         private readonly Plane[] _viewEdges = new Plane[6];
@@ -42,8 +41,17 @@ namespace Stilargo.Gameplay.Water
         private RenderTexture _picture;
         private Mesh _sheetMesh;
 
-        /// <summary>Whether the viewer had some of the sheet in the picture last frame.</summary>
-        public bool IsInView => _mirror.enabled && isActiveAndEnabled;
+        /// <summary>Whether the viewer has some of the sheet in the picture now.</summary>
+        public bool IsInView()
+        {
+            if (!isActiveAndEnabled)
+            {
+                return false;
+            }
+
+            GeometryUtility.CalculateFrustumPlanes(_viewer, _viewEdges);
+            return GeometryUtility.TestPlanesAABB(_viewEdges, _sheet.bounds);
+        }
 
         /// <param name="place">The water (x and z in metres) and how far from its banks it is shallow.</param>
         public void Construct(CanalMirrorSettings settings, Camera viewer, Material water, (Rect Area, float ShallowsMetres) place)
@@ -60,6 +68,7 @@ namespace Stilargo.Gameplay.Water
             _sheetValues = new MaterialPropertyBlock();
             _sheetValues.SetVector(CanalBand, new Vector4(area.center.y, area.height * 0.5f, place.ShallowsMetres, settings.DuckweedShare));
             _sheetValues.SetVector(WaterEnds, new Vector2(area.xMin, area.xMax));
+            _sheetValues.SetFloat(SkyContrast, settings.SkyContrast);
             _sheet = CreateSheet(area);
             Show(null);
             _mirror = CreateCamera();
@@ -68,12 +77,6 @@ namespace Stilargo.Gameplay.Water
         /// <summary>Lets the sheet follow simulated waves, or lie flat for null.</summary>
         internal void Show(WaveField waves)
         {
-            // When the game closes, Unity may destroy the sheet before the water that still wants to clear it.
-            if (_sheet == null)
-            {
-                return;
-            }
-
             if (waves == null)
             {
                 WaveField.ShowNoneOn(_sheetValues);
@@ -94,23 +97,25 @@ namespace Stilargo.Gameplay.Water
             }
         }
 
-        private void LateUpdate()
+        /// <summary>Draws the town for this frame; call after the viewer has moved, or the reflection trails behind.</summary>
+        internal void DrawPicture()
         {
-            if (_viewer == null)
-            {
-                return;
-            }
-
-            GeometryUtility.CalculateFrustumPlanes(_viewer, _viewEdges);
-            _mirror.enabled = GeometryUtility.TestPlanesAABB(_viewEdges, _sheet.bounds);
-            if (!_mirror.enabled)
-            {
-                return;
-            }
-
             Shader.SetGlobalFloat(WearTime, Time.time);
             FitPicture();
+            _material.SetTexture(MirrorMap, _picture);
             MirrorView.Place(_mirror, _viewer, transform.position.y);
+            _mirror.enabled = true;
+        }
+
+        internal void StopDrawing()
+        {
+            _mirror.enabled = false;
+        }
+
+        /// <summary>Shows what <paramref name="other"/> drew. It lies a metre higher or lower, which no ripple lets show.</summary>
+        internal void BorrowPicture(WaterMirror other)
+        {
+            _material.SetTexture(MirrorMap, other._picture);
         }
 
         private void OnDestroy()
@@ -166,7 +171,6 @@ namespace Stilargo.Gameplay.Water
                 name = "Water mirror", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear
             };
             _mirror.targetTexture = _picture;
-            _material.SetTexture(MirrorMap, _picture);
         }
 
         private void ReleasePicture()

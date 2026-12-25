@@ -18,7 +18,6 @@ struct Waves
     float2 slope;
     float foam;
     float2 drift;
-    float clearing;
 };
 
 // The waves have died down before the ends of the simulated stretch; this only guards against what wraps round.
@@ -32,6 +31,13 @@ float WaveHeight(float2 ground)
 {
     float2 uv = (ground - _WavePlace.xy) * _WavePlace.zw;
     return SAMPLE_TEXTURE2D_LOD(_WaveSurface, sampler_WaveSurface, uv, 0).x * WavesReach(ground);
+}
+
+// How far the duckweed is torn open (0-1).
+float ClearingAt(float2 ground)
+{
+    float2 uv = (ground - _WavePlace.xy) * _WavePlace.zw;
+    return SAMPLE_TEXTURE2D_LOD(_WaveDrift, sampler_WaveSurface, uv, 0).z * WavesReach(ground);
 }
 
 Waves WavesAt(float2 ground)
@@ -51,7 +57,6 @@ Waves WavesAt(float2 ground)
     waves.slope = surface.yz * _WaveWindow.w;
     waves.foam = surface.w;
     waves.drift = drift.xy;
-    waves.clearing = drift.z;
     return waves;
 }
 

@@ -27,11 +27,6 @@ namespace Stilargo.Gameplay.Water
         private const float SinkMetresPerSecond = 0.12f;
         private const float OutOfSightMetres = 0.5f;
 
-        // Two slow swells that don't keep time with each other, so no two boats rock alike.
-        private const float FirstSwellRadiansPerSecond = 1.05f;
-        private const float SecondSwellRadiansPerSecond = 1.62f;
-        private const float SwellRadiansPerMetre = 0.9f;
-
         private readonly Vector4[] _felt = new Vector4[PlaceCount];
         private Floater _floater;
         private Drifter _drifter;
@@ -40,7 +35,6 @@ namespace Stilargo.Gameplay.Water
         private Quaternion _restRotation;
         private float _restHeight;
         private float _draughtMetres;
-        private float _swellMetres;
         private float _waterMetres;
         private float _secondsLeft = float.PositiveInfinity;
 
@@ -48,7 +42,7 @@ namespace Stilargo.Gameplay.Water
         internal bool IsSunk { get; private set; }
 
         /// <param name="hull">The outline at the waterline, in the model's own space.</param>
-        public void Construct(Bounds hull, FloatSettings settings, float idleSwellMetres)
+        public void Construct(Bounds hull, FloatSettings settings)
         {
             if (settings == null)
             {
@@ -61,7 +55,6 @@ namespace Stilargo.Gameplay.Water
             _halfSize = Vector2.Max(_halfSize, Vector2.one * LeastHalfSizeMetres);
             _floater = settings.NewFloater();
             _draughtMetres = settings.DraughtMetres;
-            _swellMetres = idleSwellMetres;
             _restRotation = transform.rotation;
             _restHeight = transform.position.y;
         }
@@ -107,8 +100,8 @@ namespace Stilargo.Gameplay.Water
         {
             Vector2 half = _halfSize * ProbeShare;
             var hull = new HullWater(
-                (HeightAt(0, half.x), HeightAt(1, -half.x)),
-                (HeightAt(2, half.y), HeightAt(3, -half.y)),
+                (_felt[0].x, _felt[1].x),
+                (_felt[2].x, _felt[3].x),
                 (half.x * 2f, half.y * 2f));
             _waterMetres = hull.LevelMetres;
             _floater.Tick(hull, seconds);
@@ -148,14 +141,6 @@ namespace Stilargo.Gameplay.Water
             Quaternion tilt = Quaternion.AngleAxis(-_floater.PitchDegrees, right) * Quaternion.AngleAxis(-_floater.RollDegrees, forward);
             Vector3 place = transform.position;
             transform.SetPositionAndRotation(new Vector3(place.x, _restHeight + _floater.HeaveMetres, place.z), tilt * _restRotation);
-        }
-
-        private float HeightAt(int side, float metresFromMiddle)
-        {
-            Vector3 place = transform.position;
-            float phase = ((place.x + place.z) * SwellRadiansPerMetre) + (metresFromMiddle * SwellRadiansPerMetre) + side;
-            float swell = Mathf.Sin((Time.time * FirstSwellRadiansPerSecond) + phase) + Mathf.Sin((Time.time * SecondSwellRadiansPerSecond) - phase);
-            return _felt[side].x + (swell * Half * _swellMetres);
         }
 
         // From above, port is to the left of the bow.

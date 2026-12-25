@@ -8,18 +8,19 @@ namespace Stilargo.Core.Water
     public sealed class WaterWavesSettings
     {
         public const float DefaultDepthMetres = 0.8f;
-        public const float DefaultDampingPerSecond = 0.3f;
+        public const float DefaultDampingPerSecond = 0.25f;
         public const float DefaultRippleDampingSquareMetresPerSecond = 0.0015f;
         public const float DefaultWindowMetres = 96f;
         public const float DefaultHighCellMetres = 0.1f;
         public const float DefaultUltraCellMetres = 0.05f;
-        public const float DefaultSlopeStrength = 1f;
+        public const float DefaultSlopeStrength = 1.2f;
         public const float DefaultFoamSeconds = 1.6f;
         public const float DefaultDuckweedClosesSeconds = 20f;
         public const float DefaultBoatDraughtMetres = 0.14f;
         public const float DefaultBoatRockingSeconds = 1.7f;
         public const float DefaultBoatRockingDamping = 0.18f;
-        public const float DefaultIdleSwellMetres = 0.012f;
+        public const float DefaultWindWaveHeightMetres = 0.05f;
+        public const float DefaultWindWaveLengthMetres = 1.6f;
         public const float DefaultBottleFloatsSeconds = 30f;
 
         private const float BottleDraughtMetres = 0.02f;
@@ -30,15 +31,15 @@ namespace Stilargo.Core.Water
 
         private readonly Dictionary<SplashKind, SplashSettings> _splashes = new Dictionary<SplashKind, SplashSettings>
         {
-            { SplashKind.Pebble, new SplashSettings(0.34f, 0.2f).WithSpray(26, 2.9f) },
-            { SplashKind.Bottle, new SplashSettings(0.5f, 0.26f).WithSpray(44, 3.4f) },
-            { SplashKind.Bullet, new SplashSettings(0.22f, 0.14f).WithSpray(16, 4.2f) }
+            { SplashKind.Pebble, new SplashSettings(0.45f, 0.32f).WithSpray(26, 2.9f) },
+            { SplashKind.Bottle, new SplashSettings(0.65f, 0.44f).WithSpray(44, 3.4f) },
+            { SplashKind.Bullet, new SplashSettings(0.3f, 0.2f).WithSpray(16, 4.2f) }
         };
 
         /// <summary>Waves much longer than this feel the bottom and run slower.</summary>
         public float DepthMetres { get; private set; } = DefaultDepthMetres;
 
-        /// <summary>How fast every wave dies out; 0.3 leaves three quarters after a second.</summary>
+        /// <summary>How fast every wave dies out; 0.25 leaves over three quarters after a second.</summary>
         public float DampingPerSecond { get; private set; } = DefaultDampingPerSecond;
 
         /// <summary>Extra damping that grows with the wave's fineness, so ripples die long before broad waves.</summary>
@@ -64,8 +65,11 @@ namespace Stilargo.Core.Water
 
         public FloatSettings Bottles { get; } = new FloatSettings(BottleDraughtMetres, BottleRockingSeconds, BottleRockingDamping);
 
-        /// <summary>The slight swell that keeps moored boats moving.</summary>
-        public float IdleSwellMetres { get; private set; } = DefaultIdleSwellMetres;
+        /// <summary>Height of the waves the wind keeps up, from trough to crest; 0 leaves undisturbed water flat.</summary>
+        public float WindWaveHeightMetres { get; private set; } = DefaultWindWaveHeightMetres;
+
+        /// <summary>From crest to crest, for most of the wind's waves.</summary>
+        public float WindWaveLengthMetres { get; private set; } = DefaultWindWaveLengthMetres;
 
         /// <summary>How long a bottle floats before it fills and sinks.</summary>
         public float BottleFloatsSeconds { get; private set; } = DefaultBottleFloatsSeconds;
@@ -117,10 +121,16 @@ namespace Stilargo.Core.Water
             return this;
         }
 
-        public WaterWavesSettings WithFloating(FloatSettings boats, float idleSwellMetres, float bottleFloatsSeconds)
+        public WaterWavesSettings WithWind(float waveHeightMetres, float waveLengthMetres)
+        {
+            WindWaveHeightMetres = ZeroOrMore(waveHeightMetres, nameof(waveHeightMetres));
+            WindWaveLengthMetres = Positive(waveLengthMetres, nameof(waveLengthMetres));
+            return this;
+        }
+
+        public WaterWavesSettings WithFloating(FloatSettings boats, float bottleFloatsSeconds)
         {
             Boats = boats ?? throw new ArgumentNullException(nameof(boats));
-            IdleSwellMetres = ZeroOrMore(idleSwellMetres, nameof(idleSwellMetres));
             BottleFloatsSeconds = ZeroOrMore(bottleFloatsSeconds, nameof(bottleFloatsSeconds));
             return this;
         }
