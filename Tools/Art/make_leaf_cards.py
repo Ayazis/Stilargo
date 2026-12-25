@@ -192,10 +192,13 @@ def leaf(material, base, direction, length, lift, fold=0.2):
     return folded_leaf(material, island, base, direction, length, lift, tint, fold=fold)
 
 
-def folded_leaf(material, island, base, direction, length, lift, tint, fold=0.2, midrib=0.5):
-    """The scan's (u0, v0, u1, v1) `island` from its stem at `base`; `midrib` is where the stem is across it, 0..1."""
+def folded_leaf(material, island, base, direction, length, lift, tint, fold=0.2, midrib=0.5, scan_aspect=1.0):
+    """The scan's (u0, v0, u1, v1) `island` from its stem at `base`; `midrib` is where the stem is across it, 0..1.
+
+    `scan_aspect` is the scan's width over its height.
+    """
     u0, v0, u1, v1 = island
-    width = length * (u1 - u0) / (v1 - v0)
+    width = length * (u1 - u0) * scan_aspect / (v1 - v0)
     axis = Vector((*direction, 0)).normalized()
     side = Vector((-axis.y, axis.x, 0))
     up = Vector((0, 0, 1))
@@ -509,9 +512,8 @@ def setup_scene(units):
     scene.camera = camera
 
 
-def main():
-    name = atlas.script_argument("--atlas") or "leaf_cards"
-    chosen = ATLASES[name]
+def render_atlas(name, chosen):
+    """Lays the cards out in an empty scene and writes their albedo, normal and mask."""
     rng.seed(chosen.seed)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     setup_scene(chosen.units)
@@ -532,4 +534,10 @@ def main():
     print(f"Leaf cards written to {output}")
 
 
-main()
+def main():
+    name = atlas.script_argument("--atlas") or "leaf_cards"
+    render_atlas(name, ATLASES[name])
+
+
+if __name__ == "__main__":
+    main()

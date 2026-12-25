@@ -1,0 +1,14 @@
+{
+    "isEnabled": true,
+    "treeSpacingMetres": 6.5,
+    "maxCrownShare": 0.5,
+    "gladeShare": 0.3,
+    "gladeSizeMetres": 24,
+    "squareEdgeMetres": 6,
+    "streetTreeSpacingMetres": 24,
+    "junctionClearanceMetres": 6,
+    "lampClearanceMetres": 2.5,
+    "doorClearanceMetres": 4,
+    "entryClearanceMetres": 10,
+    "seeThroughRadiusMetres": 2.5
+}

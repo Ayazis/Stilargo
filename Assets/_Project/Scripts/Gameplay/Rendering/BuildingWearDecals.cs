@@ -12,14 +12,17 @@ namespace Stilargo.Gameplay.Rendering
     /// </summary>
     public sealed class BuildingWearDecals
     {
-        // Deep enough to reach a slope rising or falling across the whole patch from its centre height.
-        private const float RoofProjectionDepthPerPatchMetre = 1.5f;
+        // Just deep enough for a steep roof to rise and fall across the patch: any deeper and it runs down the wall below.
+        private const float RoofProjectionDepthPerPatchMetre = 0.8f;
         private const float RoofCentreSampleHalfSizeMetres = 0f;
         private const float DownwardPitchDegrees = 90f;
 
         // Moss lies on the slopes only; it fades out on surfaces steeper than this, like the walls below the eaves.
         private const float RoofAngleFadeStartDegrees = 55f;
         private const float RoofAngleFadeEndDegrees = 75f;
+
+        private const float SlopeSampleShare = 0.4f;
+        private const float SteepestSlope = 0.95f;
 
         private readonly AtmosphereAssets _assets;
         private readonly DecalPlacer _decals;
@@ -44,10 +47,26 @@ namespace Stilargo.Gameplay.Rendering
             return placed;
         }
 
+        // A patch over a ridge, an eave or a gable would run down whatever stands steep below it.
+        private bool IsEvenSlope(StreetDetailSpot spot, float roof)
+        {
+            float reach = spot.SizeMetres * SlopeSampleShare;
+            foreach ((float east, float north) in new[] { (reach, 0f), (-reach, 0f), (0f, reach), (0f, -reach) })
+            {
+                float beside = _roofs.HighestUnder(new WorldPoint(spot.X + east, spot.Z + north), RoofCentreSampleHalfSizeMetres, float.NaN);
+                if (float.IsNaN(beside) || Mathf.Abs(beside - roof) > reach * SteepestSlope)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
         private bool PlaceRoofMoss(StreetDetailSpot spot)
         {
             float roof = _roofs.HighestUnder(new WorldPoint(spot.X, spot.Z), RoofCentreSampleHalfSizeMetres, float.NaN);
-            if (float.IsNaN(roof))
+            if (float.IsNaN(roof) || !IsEvenSlope(spot, roof))
             {
                 return false;
             }

@@ -6,6 +6,8 @@
 - `Willow`: a weeping willow for pond sides, arching limbs hung with curtains of leaves.
 - `FruitTreeA`, `FruitTreeB`, `FruitTreeC`: 3.5 m orchard and garden trees (apple, orange, pear).
 - `Shrub`: a dense 1.1 m bush for gardens and planters.
+- `AshTreeA`, `AshTreeB`, `BirchTreeA`, `BirchTreeB`: full-grown self-sown trees of the overgrown town (woods_trees.py).
+- `PlaneFallen`: an old plane lying on its side (woods_fallen_plane.py).
 
 Each tree is a branching skeleton of smooth tubes (slots Bark and BarkDark; Unity maps scanned bark on triplanar, so the
 wood has no UVs) dressed with leaf cards: single quads UV-mapped onto a cell of the atlas make_leaf_cards.py renders
@@ -27,17 +29,17 @@ sys.path.append(str(Path(__file__).resolve().parent))
 import canal_kit as kit  # noqa: E402
 import card_atlas  # noqa: E402
 from kit import foliage_cards  # noqa: E402
+from kit.tree_wood import (NEGLIGIBLE, UP, Branch, arched_branch, build_tube, horizontal, random_direction,  # noqa: E402
+                           splay)
+import woods_fallen_plane  # noqa: E402
+import woods_trees  # noqa: E402
 
 rng = kit.rng
 
-UP = Vector((0.0, 0.0, 1.0))
 # Successive side branches turn this far round their parent, so they spiral out instead of stacking (phyllotaxis).
 GOLDEN_ANGLE = math.radians(137.5)
 AZIMUTH_JITTER = 0.35
 TRUNK_SINK = 0.2  # the trunk starts below the origin so it stays planted on uneven ground
-ROOT_SWELL = 0.55  # how much wider than the trunk the foot is
-ROOT_SWELL_HEIGHT = 0.4  # metres over which the root flare fades into the trunk
-ROOT_LOBES = 5  # buttress roots round the foot
 LOBE_SHARPNESS = 3.0  # higher makes the crown's bulges narrower
 CROWN_ROUNDING = 0.7  # share of a card's normal that points out of the foliage volume rather than off the card
 CLUMP_SHARE = 0.4  # of that volume normal, the part that bulges out of the card's own leaf clump
@@ -45,28 +47,12 @@ CLUMP_FLATNESS = 0.6  # leaf clumps are wider than they are tall
 LEAF_MIN_HEIGHT = 0.12  # no card reaches lower, so none cuts into the ground
 FRUIT_DROP = 0.06  # fruit hangs this far below the twig it grows on
 FRUIT_REACH = 0.15  # and this far out of the crown, so the leaves don't hide it all
-NEGLIGIBLE = 1e-4  # lengths below this count as zero (parallel vectors, a point on a centre)
 
 # The leaf-card atlas (make_leaf_cards.py) is 2 x 2 cells. A card shows only the leafy part of its cell, so little of
 # it is empty (overdraw), and keeps a few texels off the cell edge so the neighbouring cell never bleeds in.
 ATLAS_TEXELS = 2048
 CELL = 0.5
 UV_INSET = 2 / ATLAS_TEXELS
-
-
-def random_direction():
-    return Vector((rng.gauss(0, 1), rng.gauss(0, 1), rng.gauss(0, 1))).normalized()
-
-
-def horizontal(vector):
-    flat = Vector((vector.x, vector.y, 0.0))
-    return flat.normalized() if flat.length > NEGLIGIBLE else Vector((1.0, 0.0, 0.0))
-
-
-def splay(axis, azimuth, angle):
-    """`axis` tilted by `angle`, the tilt turned `azimuth` round the axis."""
-    side = Matrix.Rotation(azimuth, 3, axis) @ axis.orthogonal().normalized()
-    return axis * math.cos(angle) + side * math.sin(angle)
 
 
 # ---------------------------------------------------------------- atlas
@@ -167,39 +153,6 @@ class Level:
     clipped: bool = True  # stops where it leaves the crown
 
 
-class Branch:
-    """A polyline with a radius per point."""
-
-    def __init__(self, points, radii, level):
-        self.points = points
-        self.radii = radii
-        self.level = level
-        self.distances = [0.0]
-        for a, b in zip(points, points[1:]):
-            self.distances.append(self.distances[-1] + (b - a).length)
-
-    @property
-    def length(self):
-        return self.distances[-1]
-
-    @property
-    def tip(self):
-        return self.points[-1]
-
-    @property
-    def heading(self):
-        return (self.points[-1] - self.points[-2]).normalized()
-
-    def at(self, t):
-        """Point, radius and heading at fraction t of the branch's length."""
-        target = t * self.length
-        k = next((k for k in range(1, len(self.points)) if self.distances[k] >= target), len(self.points) - 1)
-        span = self.distances[k] - self.distances[k - 1]
-        f = min(1.0, max(0.0, (target - self.distances[k - 1]) / span)) if span > 0 else 0.0
-        a, b = self.points[k - 1], self.points[k]
-        return a.lerp(b, f), self.radii[k - 1] + (self.radii[k] - self.radii[k - 1]) * f, (b - a).normalized()
-
-
 class Skeleton:
     """Grows a tree's branches order by order inside its crown."""
 
@@ -255,50 +208,6 @@ class Skeleton:
 
 
 # ---------------------------------------------------------------- wood
-
-def root_flare(height, angle):
-    """Wider at the foot, with buttresses where the big roots go into the ground."""
-    swell = ROOT_SWELL * math.exp(-max(0.0, height) / ROOT_SWELL_HEIGHT)
-    return 1 + swell * (0.6 + 0.4 * math.cos(ROOT_LOBES * angle))
-
-
-def transport_frames(points):
-    """(tangent, normal, binormal) per point, the normal carried along without twisting the tube."""
-    last = len(points) - 1
-    tangents = [(points[min(k + 1, last)] - points[max(k - 1, 0)]).normalized() for k in range(len(points))]
-    normal = tangents[0].orthogonal().normalized()
-    frames = []
-    for k, tangent in enumerate(tangents):
-        if k > 0:
-            normal = tangents[k - 1].rotation_difference(tangent) @ normal
-            normal = (normal - tangent * normal.dot(tangent)).normalized()
-        frames.append((tangent, normal, tangent.cross(normal)))
-    return frames
-
-
-def build_tube(mesh, branch, sides, material, has_flare=False):
-    """A smooth tube along the branch that closes to a point at its tip; its open base sits inside the parent."""
-    rings = []
-    last = len(branch.points) - 1
-    for k, (point, radius, (_, normal, binormal)) in enumerate(zip(branch.points, branch.radii, transport_frames(branch.points))):
-        if k == last:
-            rings.append([mesh.bm.verts.new(point)])
-            continue
-        ring = []
-        for j in range(sides):
-            angle = 2 * math.pi * j / sides
-            scale = root_flare(point.z, angle) if has_flare else 1.0
-            ring.append(mesh.bm.verts.new(point + (normal * math.cos(angle) + binormal * math.sin(angle)) * radius * scale))
-        rings.append(ring)
-    for a, b in zip(rings, rings[1:]):
-        for j in range(sides):
-            n = (j + 1) % sides
-            # Wound so the face normal points out of the tube (Unity culls back faces).
-            verts = [a[j], a[n], b[0]] if len(b) == 1 else [a[j], a[n], b[n], b[j]]
-            face = mesh.bm.faces.new(verts)
-            face.material_index = kit.MATERIAL_INDEX[material]
-            face.smooth = True
-
 
 def build_wood(mesh, skeleton, material):
     for branch in skeleton.branches:
@@ -536,24 +445,11 @@ def place_boughs(ring):
     return boughs
 
 
-def arched_branch(start, end, radii, segment, rise, crook=LIMB_CROOK):
-    """A branch from start to end along an arch bent at random by `crook`, tapering from radii[0] to radii[1]."""
-    control = start.lerp(end, 0.5) + UP * rise
-    steps = max(1, math.ceil((end - start).length / segment))
-    points = []
-    for k in range(steps + 1):
-        t = k / steps
-        point = start.lerp(control, t).lerp(control.lerp(end, t), t)
-        if 0 < k < steps:
-            point += random_direction() * crook
-        points.append(point)
-    return Branch(points, [radii[0] + (radii[1] - radii[0]) * k / steps for k in range(steps + 1)], 0)
-
-
 def limb_to(mesh, parent, t, bough, sides):
     start, radius, _ = parent.at(t)
     hub = bough.volume.centre - UP * bough.volume.radii.z * 0.35
-    bough.limb = arched_branch(start, hub, (min(radius * 0.8, LIMB_RADIUS), LIMB_TIP_RADIUS), LIMB_SEGMENT, LIMB_RISE)
+    bough.limb = arched_branch(start, hub, (min(radius * 0.8, LIMB_RADIUS), LIMB_TIP_RADIUS), LIMB_SEGMENT, LIMB_RISE,
+                                LIMB_CROOK)
     build_tube(mesh, bough.limb, sides, "Bark")
     return bough.limb
 
@@ -594,7 +490,7 @@ def grow_bough(mesh, bough):
     for direction in shell_directions(BOUGH_SPOKES, SPOKE_LOWEST):
         end = volume.surface(direction, SPOKE_REACH * rng.uniform(0.88, 1.08))
         fork, _, _ = bough.limb.at(rng.uniform(*SPOKE_FORKS))
-        spoke = arched_branch(fork, end, (SPOKE_RADIUS, TWIG_RADIUS), 0.6, 0.25)
+        spoke = arched_branch(fork, end, (SPOKE_RADIUS, TWIG_RADIUS), 0.6, 0.25, LIMB_CROOK)
         build_tube(mesh, spoke, 3, "Bark")
         outer.append(spoke)
         for _ in range(TWIGS_PER_SPOKE):
@@ -856,5 +752,10 @@ PIECES = {
     "FruitTreeB": kit.Piece(fruit_tree("Orange", FRUIT_LEAVES, 32), staging=TREE_STAGING),
     "FruitTreeC": kit.Piece(fruit_tree("Greens", FRUIT_LEAVES_PALE, 33), staging=TREE_STAGING),
     "Shrub": kit.Piece(build_shrub, staging=TREE_STAGING),
+    **{name: kit.Piece(build, staging=TREE_STAGING) for name, build in woods_trees.MODELS.items()},
+    "PlaneFallen": kit.Piece(woods_fallen_plane.build_fallen_plane, staging=TREE_STAGING),
 }
-kit.run_pieces(PIECES, seed=20)
+SEED = 20
+
+if __name__ == "__main__":
+    kit.run_pieces(PIECES, seed=SEED)

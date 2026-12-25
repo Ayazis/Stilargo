@@ -58,6 +58,11 @@ namespace Stilargo.Gameplay.City
         KerbWorn,
         KerbSunken,
         KerbBroken,
-        KerbBuried
+        KerbBuried,
+        AshTreeA,
+        AshTreeB,
+        BirchTreeA,
+        BirchTreeB,
+        PlaneFallen
     }
 }

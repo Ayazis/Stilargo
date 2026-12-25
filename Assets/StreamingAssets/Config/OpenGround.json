@@ -1,7 +1,7 @@
 {
     "gardenProps": ["ParkBench", "Shrub", "Shrub"],
-    "yardProps": ["Shrub", "WildflowerClump"],
-    "meadowProps": ["WildflowerClump", "WildflowerClump", "WildflowerClump", "RockA", "RockB", "Shrub"],
+    "yardProps": ["Shrub", "Shrub"],
+    "meadowProps": ["RockA", "Shrub", "Shrub", "RockB", "Shrub"],
     "plazaProps": ["PlaneTree", "StoneBench", "StreetLamp", "PlaneTree", "StoneBench"],
     "areFieldsFarmed": false,
     "areMarketStallsUp": false,

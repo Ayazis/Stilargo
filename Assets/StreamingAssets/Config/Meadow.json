@@ -1,0 +1,10 @@
+{
+    "isEnabled": true,
+    "tileSpacingMetres": 1.5,
+    "leastGrass": 0.45,
+    "heightVariation": 0.35,
+    "pathShare": 0.13,
+    "pathSpacingMetres": 34,
+    "weedyShare": 0.38,
+    "propClearanceMetres": 0.9
+}

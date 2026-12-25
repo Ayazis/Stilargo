@@ -48,7 +48,8 @@ namespace Stilargo.Gameplay.City
         /// <summary>North bank of the canal in world metres (z).</summary>
         public float NorthBank => _canal.Water.YMax * _cellSize;
 
-        public float LengthMetres => _canal.Water.Width * _cellSize;
+        /// <summary>From edge to edge of the map, past the town's own stretch; 0 until <see cref="Build"/> has run.</summary>
+        public float LengthMetres { get; private set; }
 
         /// <summary>The HDRP water surface; null until <see cref="Build"/> has run.</summary>
         public WaterSurface Water { get; private set; }
@@ -71,6 +72,7 @@ namespace Stilargo.Gameplay.City
         /// <summary>Builds the canal; every few quay segments a <paramref name="boat"/> is moored below the wall.</summary>
         public void Build(Transform parent, float mapWidthMetres, GameObject boat)
         {
+            LengthMetres = mapWidthMetres;
             var root = new GameObject(CanalName);
             root.transform.SetParent(parent, false);
             BuildBedAndWater(root.transform, mapWidthMetres);

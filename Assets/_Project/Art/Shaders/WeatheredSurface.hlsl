@@ -14,11 +14,15 @@ float4 _LampGlow;
 float4 _WindowGlow;    // a lit window at its brightest
 
 // The canal (Gameplay/Rendering/CanalMirror).
-float4 _CanalBand;     // x: middle, y: half its width, across the canal in metres
+float4 _CanalBand;     // x: middle, y: half its width, z: reach of the shallows, all across the canal in metres; w: duckweed (0-1)
 float _MirrorShare;    // how much of the mirrored light comes back
 float _RippleShare;    // how far ripples bend it
 float _WearTime;       // seconds
 TEXTURE2D(_MirrorMap);
+TEXTURE2D(_DuckweedMap);   // rafts with holes in alpha (Gameplay/Composition/Overgrowth)
+
+// Silt and weed show through where the canal is shallow.
+static const float3 ShallowWater = float3(0.13, 0.165, 0.07);
 
 // Slope of one travelling wave; waves finer than a pixel fade out instead of shimmering.
 float2 WaveSlope(float2 p, float2 direction, float k, float t)
@@ -82,9 +86,15 @@ void ApplyWear(FragInputs input, float3 V, float2 screenUv, float3 site, inout S
     float2 ripples = WaveSlope(w, float2(0.31, 0.95), 13.1, t) * 0.021 + WaveSlope(w, float2(-0.61, 0.79), 17.3, t) * 0.017
         + WaveSlope(w, float2(0.87, 0.49), 28.9, t) * 0.015 + WaveSlope(w, float2(0.27, -0.96), 43.4, t) * 0.013
         + WaveSlope(w, float2(0.86, -0.51), 64.6, t) * 0.011;
-    float2 slope = (swell + 0.78 * ripples) * _RippleShare;
-    float shade = lerp(0.29, 1.0, smoothstep(0.0, 2.8, _CanalBand.y - abs(site.z - _CanalBand.x)));
-    albedo = surface.baseColor;
+    float2 drift = float2(_WearTime * 0.25, _WearTime * 0.08);
+    // Wind reaches the water in broad patches: ruffled ones look dull, calm ones between them mirror.
+    float ruffle = smoothstep(0.38, 0.62, ValueNoise(site.xz * float2(0.045, 0.09) + drift * 0.12) * 0.65
+        + ValueNoise(site.xz * float2(0.13, 0.27) - drift * 0.2) * 0.35);
+    float2 slope = (swell + 0.78 * ripples) * _RippleShare * lerp(0.45, 1.35, ruffle);
+    float toBank = _CanalBand.y - abs(site.z - _CanalBand.x);
+    float shade = lerp(0.6, 1.0, smoothstep(0.0, 2.8, toBank));
+    float shallow = 1.0 - smoothstep(0.0, _CanalBand.z, toBank + (ValueNoise(site.xz * 0.3) - 0.5) * _CanalBand.z);
+    albedo = lerp(surface.baseColor, ShallowWater, shallow);
     float3 normal = normalize(float3(-slope.x, 1.0, slope.y));
     surface.normalWS = normal;
     surface.specularOcclusion = 0.0;
@@ -97,12 +107,27 @@ void ApplyWear(FragInputs input, float3 V, float2 screenUv, float3 site, inout S
     // What is not mirrored is the water's own colour, lit like any surface.
     // From high up an even sky reflects as one flat colour, so drifting breaths of wind lighten and darken it a little.
     // Noise, not the waves above: their few directions add up to a woven pattern when shaded.
-    float2 drift = float2(_WearTime * 0.25, _WearTime * 0.08);
     float breath = ValueNoise(site.xz * float2(0.16, 0.34) + drift * 0.3) * 0.45
         + ValueNoise(site.xz * float2(0.9, 2.1) + drift) * 0.3 + ValueNoise(site.xz * float2(3.1, 6.7) - drift) * 0.25;
-    float light = lerp(0.72, 1.3, breath);
+    float light = lerp(0.72, 1.3, breath) * lerp(1.15, 0.8, ruffle);
     albedo *= shade * (1.0 - fresnel) * light;
-    builtin.emissiveColor = mirrored * float3(0.78, 0.93, 0.97) * fresnel * light;
+    // An old canal is murky: it gives the evening sky back greyer than it is, and less of it over the shallows.
+    mirrored = lerp(dot(mirrored, float3(0.2126, 0.7152, 0.0722)), mirrored, 0.68);
+    builtin.emissiveColor = mirrored * float3(0.82, 0.95, 0.9) * fresnel * light * lerp(1.0, 0.55, shallow);
+
+    // Duckweed: rafts that lie along the banks and drift in the open, too slow to see. Noise frays their edges and tears
+    // the holes; the photo only gives colour, from two layers turned against each other, or its repeat shows from above.
+    float raft = ValueNoise(site.xz * 0.11 + drift * 0.01) * 0.5 + ValueNoise(site.xz * 0.43) * 0.24
+        + ValueNoise(site.xz * 1.7) * 0.15 + ValueNoise(site.xz * 5.3) * 0.11 + shallow * 0.2;
+    float cover = smoothstep(0.94 - _CanalBand.w, 0.99 - _CanalBand.w, raft);
+    float2 turned = float2(dot(site.xz, float2(0.8, 0.6)), dot(site.xz, float2(-0.6, 0.8)));
+    float3 fronds = lerp(SAMPLE_TEXTURE2D(_DuckweedMap, s_trilinear_repeat_sampler, site.xz / 1.7).rgb,
+        SAMPLE_TEXTURE2D(_DuckweedMap, s_trilinear_repeat_sampler, turned / 2.9).rgb, ValueNoise(site.xz * 0.9));
+    // Yellower and brighter than the photo, which was taken in the shade.
+    albedo = lerp(albedo, fronds * float3(2.1, 1.75, 0.9) * lerp(0.8, 1.25, ValueNoise(site.xz * 0.8)), cover);
+    builtin.emissiveColor *= 1.0 - cover;
+    surface.normalWS = normalize(lerp(normal, float3(0.0, 1.0, 0.0), cover));
+    surface.perceptualSmoothness = lerp(surface.perceptualSmoothness, 0.35, cover);
 #elif defined(_WEAR_WINDOW)
     albedo = surface.baseColor;
     float2 room = float2(floor((site.x + 1.0) / 2.0), floor(site.y / 3.0) + sign(site.z) * 12.0);

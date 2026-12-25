@@ -33,6 +33,8 @@ class CardGrid:
 
 PLANE_LEAF_GRID = CardGrid(columns=3, rows=2, twig_cells=((0, 0), (1, 0), (2, 0), (0, 1)),
                            bough_cells=((1, 1), (2, 1)))
+# The ash and birch atlases (make_woods_textures.py) are laid out like the plane's.
+ASH_LEAF_GRID = BIRCH_LEAF_GRID = PLANE_LEAF_GRID
 
 
 def script_argument(flag):

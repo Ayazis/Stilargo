@@ -56,10 +56,10 @@ namespace Stilargo.Gameplay.City
             props.Model(_models[kind], foot, alongWall);
         }
 
-        // Plane trees and umbrella pines alternate down a street.
+        // Plane trees and ashes alternate down a street.
         private static PropKind StreetTree(GridPosition cell)
         {
-            return (cell.X + cell.Y) % 2 == 0 ? PropKind.PlaneTree : PropKind.UmbrellaPine;
+            return (cell.X + cell.Y) % 2 == 0 ? PropKind.PlaneTree : PropKind.AshTreeA;
         }
     }
 }

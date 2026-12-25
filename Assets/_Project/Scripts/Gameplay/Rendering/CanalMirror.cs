@@ -47,7 +47,7 @@ namespace Stilargo.Gameplay.Rendering
             _material.SetColor(BaseColor, new Color(color.R, color.G, color.B).gamma);
             Shader.SetGlobalFloat(MirrorShare, settings.Strength);
             Shader.SetGlobalFloat(RippleShare, settings.RippleStrength);
-            Shader.SetGlobalVector(CanalBand, new Vector4(area.center.y, area.height * 0.5f));
+            Shader.SetGlobalVector(CanalBand, new Vector4(area.center.y, area.height * 0.5f, settings.ShallowsMetres, settings.DuckweedShare));
             _sheet = CreateSheet(area);
             _mirror = CreateCamera();
         }

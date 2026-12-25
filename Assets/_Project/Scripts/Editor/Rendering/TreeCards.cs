@@ -16,6 +16,8 @@ namespace Stilargo.Editor.Rendering
     public static class TreeCards
     {
         public const string PlaneSlot = "PlaneLeafCard";
+        public const string AshSlot = "AshLeafCard";
+        public const string BirchSlot = "BirchLeafCard";
 
         private const int FullDetailLevel = 0;
         private const int ThinnedTwigsLevel = 1;
@@ -24,7 +26,7 @@ namespace Stilargo.Editor.Rendering
         private const uint CardOrderHash = 2654435761u;
         private const MeshUpdateFlags KeepBounds = MeshUpdateFlags.DontRecalculateBounds;
 
-        private static readonly HashSet<string> Slots = new HashSet<string> { PlaneSlot };
+        private static readonly HashSet<string> Slots = new HashSet<string> { PlaneSlot, AshSlot, BirchSlot };
 
         public static bool IsTreeCards(string slotName)
         {

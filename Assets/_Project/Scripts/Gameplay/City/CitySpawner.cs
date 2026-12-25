@@ -5,6 +5,8 @@ using Stilargo.Core.Scenarios;
 using Stilargo.Core.City;
 using Stilargo.Core.City.CanalTown;
 using Stilargo.Core.City.Ground;
+using Stilargo.Core.City.Growth;
+using Stilargo.Core.City.Remains;
 using Stilargo.Core.Interiors.Layout;
 using Stilargo.Core.Rendering;
 using Stilargo.Gameplay.City.Remains;
@@ -81,7 +83,28 @@ namespace Stilargo.Gameplay.City
         private static readonly PropKind[] SwayingKinds =
         {
             PropKind.PlaneTree, PropKind.UmbrellaPine, PropKind.Willow, PropKind.FruitTreeA, PropKind.FruitTreeB,
-            PropKind.FruitTreeC, PropKind.Shrub, PropKind.Reeds, PropKind.WildflowerClump
+            PropKind.FruitTreeC, PropKind.Shrub, PropKind.Reeds, PropKind.WildflowerClump, PropKind.AshTreeA, PropKind.AshTreeB,
+            PropKind.BirchTreeA, PropKind.BirchTreeB
+        };
+
+        // How far the crowns of the trees reach that were planted with the town; the self-sown ones follow CrownSizes.
+        private static readonly Dictionary<PropKind, float> PlantedCrownRadiusMetres = new Dictionary<PropKind, float>
+        {
+            { PropKind.PlaneTree, CrownSizes.RadiusMetres(WildTree.Plane) },
+            { PropKind.AshTreeA, CrownSizes.RadiusMetres(WildTree.AshTall) },
+            { PropKind.Willow, 4f },
+            { PropKind.FruitTreeA, 1.8f },
+            { PropKind.FruitTreeB, 1.8f },
+            { PropKind.FruitTreeC, 1.8f },
+        };
+
+        private static readonly Dictionary<WildTree, PropKind> WildTreeModels = new Dictionary<WildTree, PropKind>
+        {
+            { WildTree.AshTall, PropKind.AshTreeA },
+            { WildTree.AshForked, PropKind.AshTreeB },
+            { WildTree.Birch, PropKind.BirchTreeA },
+            { WildTree.BirchGroup, PropKind.BirchTreeB },
+            { WildTree.Plane, PropKind.PlaneTree },
         };
 
         /// <summary>The Blender-built props, for street clutter placed after the town is built.</summary>
@@ -122,6 +145,22 @@ namespace Stilargo.Gameplay.City
             return CopiesOf(SwayingKinds.Select(kind => _propModels[kind]));
         }
 
+        /// <summary>The crowns of the trees in the built town.</summary>
+        public IReadOnlyList<Crown> StandingTrees()
+        {
+            return PlantedCrownRadiusMetres.SelectMany(kind => CopiesOf(new[] { _propModels[kind.Key] })
+                .Select(tree => new Crown(new GroundPose(tree.position.x, tree.position.z, 0f), kind.Value))).ToList();
+        }
+
+        /// <summary>Plants the trees that came up by themselves; only after <see cref="Construct"/> has run.</summary>
+        public void PlantWoodland(IEnumerable<TreeSpot> trees)
+        {
+            foreach (TreeSpot spot in trees ?? throw new ArgumentNullException(nameof(trees)))
+            {
+                _trees.Plant(_props, WildTreeModels[spot.Tree], new Vector3(spot.Crown.Foot.X, 0f, spot.Crown.Foot.Z));
+            }
+        }
+
         /// <summary>Every street lamp in the built town.</summary>
         public List<Transform> StreetLamps()
         {
@@ -150,6 +189,26 @@ namespace Stilargo.Gameplay.City
             }
 
             return walls;
+        }
+
+        /// <summary>What covers the ground everywhere; null before the city is built.</summary>
+        public GroundWearPlan GroundWear { get; private set; }
+
+        /// <summary>Per building the sides that look out on a street or open ground, for climbers; not those against a neighbour.</summary>
+        public IReadOnlyList<IReadOnlyList<WallFace>> OpenWalls()
+        {
+            List<Footprint> buildings = WallsByPlot().Values.ToList();
+            return _buildingModelsByPlot.OrderBy(building => building.Key.X).ThenBy(building => building.Key.Y)
+                .Select(building => building.Value.GetComponent<WallProfile>()).Where(profile => profile != null)
+                .Select(profile => (IReadOnlyList<WallFace>)profile.InWorld().Where(face => IsOpen(face, buildings)).ToList()).ToList();
+        }
+
+        private static bool IsOpen(WallFace face, IEnumerable<Footprint> buildings)
+        {
+            const float LookAheadMetres = 1.2f;
+            float middle = face.Columns * Half;
+            GroundPose ahead = face.PointAt(middle, face.ReachBetween(0, face.Columns, face.Rows) + LookAheadMetres);
+            return !buildings.Any(walls => ahead.X > walls.MinX && ahead.X < walls.MaxX && ahead.Z > walls.MinZ && ahead.Z < walls.MaxZ);
         }
 
         /// <summary>The canal from bank to bank, in metres; only after <see cref="Construct"/> has run.</summary>
@@ -219,8 +278,8 @@ namespace Stilargo.Gameplay.City
             SpawnEntryMarkers(plan.Town, layout.CellSize);
             SpawnShowcaseHouse(showcase, layout.CellSize);
             _roomProps.ExtendWith(RemainsCatalogue.Load());
-            StartHouse = SpawnHouse("StartHouse", startSite, layout.CellSize);
-            Pharmacy = SpawnHouse("Pharmacy", pharmacySite, layout.CellSize);
+            StartHouse = SpawnHouse("StartHouse", startSite);
+            Pharmacy = SpawnHouse("Pharmacy", pharmacySite);
             Thickets = PlantThickets(plan);
             FenceInMapEdges(layout);
             _navMeshSurface.BuildNavMesh();
@@ -318,8 +377,8 @@ namespace Stilargo.Gameplay.City
         // so the flat ground is hidden after it.
         private void ShowWornGround(CityPlan plan, IReadOnlyList<GroundRect> flatGrounds)
         {
-            GroundWearPlan wear = new GroundWearPlanner(plan.GroundWear).Plan(plan.Layout, flatGrounds, plan.GroundSeed);
-            new WornGround(wear, (east, north) => north > _canal.SouthBank && north < _canal.NorthBank).Build(_landmarkMaterials.WornGround, transform);
+            GroundWear = new GroundWearPlanner(plan.GroundWear).Plan(plan.Layout, flatGrounds, plan.GroundSeed);
+            new WornGround(GroundWear, (east, north) => north > _canal.SouthBank && north < _canal.NorthBank).Build(_landmarkMaterials.WornGround, transform);
             foreach (Renderer ground in _flatGround)
             {
                 ground.enabled = false;
@@ -427,7 +486,7 @@ namespace Stilargo.Gameplay.City
         }
 
         // A walkable house stands alone on its own patch of ground; it is part of the NavMesh bake.
-        private StartHouse SpawnHouse(string houseName, WalkableHouseSite site, float cellSize)
+        private StartHouse SpawnHouse(string houseName, WalkableHouseSite site)
         {
             if (site == null)
             {
@@ -436,8 +495,6 @@ namespace Stilargo.Gameplay.City
 
             StartHouseBlueprint blueprint = site.Blueprint;
             var frame = new StartHouseFrame(site.Origin, blueprint.Settings);
-            new StartHouseGrounds(_propModels)
-                .Lay(new PlotFrame(site.Replaced, cellSize, _storeyHeight), site.Ground, _props);
             var root = new GameObject(houseName).transform;
             root.SetParent(transform, false);
             var builder = new StartHouseBuilder(blueprint.Look, new StartHouseMaterials(blueprint.Look))

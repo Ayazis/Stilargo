@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Stilargo.Core.City;
+using Stilargo.Core.City.Growth;
 using Stilargo.Core.City.Remains;
 using Stilargo.Core.Fog;
 using Stilargo.Core.Rendering;
@@ -23,6 +24,9 @@ namespace Stilargo.Gameplay.Composition
     {
         private const float EntryRadiusMetres = 4f;
         private const float RoofSampleMetres = 0.1f;
+
+        // Weeds may drown in the grass; a wreck or a bench may not.
+        private const float LeastShownRadiusMetres = 0.5f;
 
         [SerializeField] private WorldInstaller _world;
         [SerializeField] private Camera _camera;
@@ -46,7 +50,13 @@ namespace Stilargo.Gameplay.Composition
             SurfaceWearView.Apply(config.SurfaceWear);
             InstallCanalMirror(config.Water.CanalMirror);
             InstallStreetDetail(config.StreetDetail);
-            InstallRemains(config.Remains, config.PhotoTour.IsRemainsYardShown);
+            InstallAir(config.Mist, config.CloudShadows);
+            InstallWoodland(config.Woodland);
+            IReadOnlyList<RemainsSpot> remains = InstallRemains(config.Remains, config.PhotoTour.IsRemainsYardShown);
+            var overgrowth = new Overgrowth(_world, _camera);
+            overgrowth.PlantClimbers(config.Climbers);
+            overgrowth.PlantMeadow(config.Meadow, remains.Where(spot => spot.Group.IsBlocking || spot.Group.RadiusMetres >= LeastShownRadiusMetres).Select(spot => spot.Pose));
+            InstallAirLife(config.AirLife);
             InstallBuildingWear(config.BuildingWear);
             InstallWind(config.Wind);
             InstallSkyline(config.Skyline);
@@ -125,12 +135,62 @@ namespace Stilargo.Gameplay.Composition
             new ChimneySmoke(_assets.Smoke, holder).Place(plan, _world.Roofs, _world.City.Chimneys);
         }
 
-        private void InstallRemains(RemainsSettings settings, bool isYardShown)
+        private void InstallAirLife(AirLifeSettings life)
+        {
+            if (!life.IsEnabled)
+            {
+                return;
+            }
+
+            GrowthCatalogue looks = GrowthCatalogue.Load();
+            new GameObject("Falling Leaves").AddComponent<FallingLeaves>().Construct(_camera, life, looks.FallingLeaf);
+            new GameObject("Lamp Moths").AddComponent<LampMoths>().Construct(_camera, LampPlaces.In(_world.City), (life.MothsPerLamp, looks.Moth));
+            new GameObject("Birds").AddComponent<BirdFlock>().Construct(_camera, life, looks.Feathers);
+        }
+
+        private void InstallAir(MistSettings mist, CloudShadowSettings clouds)
+        {
+            if (clouds.IsEnabled)
+            {
+                gameObject.AddComponent<CloudShadows>().Construct(_sun, clouds);
+            }
+
+            if (!mist.IsEnabled)
+            {
+                return;
+            }
+
+            var volumes = new MistVolumes(mist, new GameObject("Mist").transform);
+            volumes.LayOverCanal(_world.City.CanalArea, _world.City.CanalWaterLevelMetres);
+            foreach (StartHouse house in _world.Houses.All)
+            {
+                var size = new Vector3(house.Settings.WidthMetres, house.Frame.LevelHeight(house.Settings.Storeys), house.Settings.DepthMetres);
+                volumes.LayInRoom(house.Frame.Centre + (Vector3.up * (size.y * 0.5f)), size);
+            }
+        }
+
+        // After the NavMesh bake, like everything that grows: units walk under crowns and past trunks.
+        private void InstallWoodland(WoodlandSettings settings)
+        {
+            List<GroundPose> lamps = _world.City.StreetLamps().Select(lamp => new GroundPose(lamp.position.x, lamp.position.z, 0f)).ToList();
+            var site = new WoodlandSite(GroundOfTown(), lamps, _world.City.StandingTrees());
+            IReadOnlyList<TreeSpot> trees = new WoodlandPlanner(settings).Plan(site, _world.Seed);
+            _world.City.PlantWoodland(trees);
+            string perKind = string.Join(", ", trees.GroupBy(spot => spot.Tree).Select(kind => $"{kind.Key} {kind.Count()}"));
+            Debug.Log($"Woodland: {trees.Count} trees beside {site.StandingTrees.Count} planted ones ({perKind}).");
+        }
+
+        private RemainsSite GroundOfTown()
+        {
+            return new RemainsSite(_world.CityLayout, KeptClear()).WithCanal(_world.City.CanalArea).WithWalls(_world.City.WallsByPlot());
+        }
+
+        private IReadOnlyList<RemainsSpot> InstallRemains(RemainsSettings settings, bool isYardShown)
         {
             Transform holder = new GameObject("Remains").transform;
             RemainsCatalogue catalogue = RemainsCatalogue.Load();
             var spawner = new RemainsSpawner(catalogue, holder, _world.City.CanalWaterLevelMetres);
-            RemainsSite site = new RemainsSite(_world.CityLayout, KeptClear()).WithCanal(_world.City.CanalArea).WithWalls(_world.City.WallsByPlot()).WithRoofs(RoofHeightAt, ChimneyTops());
+            RemainsSite site = GroundOfTown().WithRoofs(RoofHeightAt, ChimneyTops());
             IReadOnlyList<RemainsSpot> spots = new RemainsPlanner(settings).Plan(site, _world.Seed);
             spawner.Place(spots);
             string perGroup = string.Join(", ", spots.GroupBy(spot => spot.Group.Name).Select(group => $"{group.Key} {group.Count()}"));
@@ -140,6 +200,8 @@ namespace Stilargo.Gameplay.Composition
                 new RemainsYard(catalogue, spawner).LayOut(holder);
                 LogSpots(spots);
             }
+
+            return spots;
         }
 
         // For aiming a photo tour at a piece.

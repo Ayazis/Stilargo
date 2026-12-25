@@ -32,7 +32,7 @@ namespace Stilargo.Editor.Rendering
             return RuleVersion;
         }
 
-        private bool IsCovered => assetPath.StartsWith(ModelsFolder) && !assetPath.StartsWith(CharactersFolder);
+        private bool IsCovered => assetPath.StartsWith(ModelsFolder) && !assetPath.StartsWith(CharactersFolder) && !World.GrowthAssets.ModelFolders.Any(assetPath.StartsWith);
 
         // Unity's own import-time LODs would be built before the faces are fixed; this rule builds them afterwards.
         private void OnPreprocessModel()

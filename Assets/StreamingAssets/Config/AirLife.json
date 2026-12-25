@@ -1,0 +1,9 @@
+{
+    "isEnabled": true,
+    "leavesPerSecond": 9,
+    "leafAreaMetres": 45,
+    "mothsPerLamp": 7,
+    "birds": 11,
+    "birdHeightMetres": 19,
+    "birdCircleMetres": 34
+}

@@ -51,6 +51,10 @@ namespace Stilargo.Editor.World
         private const string TreeScript = "Tools/Art/build_trees.py";
         private const string LeafCardTextures = "leaf_cards";
         private const string PlaneLeafCardTextures = "plane_leaf_cards";
+        private const string MossTextures = "moss_wood";
+        private const float MossMetresPerTile = 0.8f;
+        private const string AshLeafCardTextures = "ash_leaf_cards";
+        private const string BirchLeafCardTextures = "birch_leaf_cards";
         private const string WheatCardTextures = "wheat_cards";
         private const string GrassTextures = "Grass004";
         private const float GrassMetresPerTile = 2.5f;
@@ -146,6 +150,11 @@ namespace Stilargo.Editor.World
             ("FruitTreeB", TreeScript),
             ("FruitTreeC", TreeScript),
             ("Shrub", TreeScript),
+            ("AshTreeA", TreeScript),
+            ("AshTreeB", TreeScript),
+            ("BirchTreeA", TreeScript),
+            ("BirchTreeB", TreeScript),
+            ("PlaneFallen", TreeScript),
             ("Gazebo", "Tools/Art/build_garden_props.py"),
             ("Monument", "Tools/Art/build_garden_props.py"),
             ("HedgeSegment", "Tools/Art/build_garden_props.py"),
@@ -187,9 +196,10 @@ namespace Stilargo.Editor.World
             { "Stone", HouseMaterialLook.Scanned(new Color(0.68f, 0.74f, 0.82f), MossyStoneTextures, 2.1f).Wearing(SurfaceWear.Quay) },
             { "StoneDark", HouseMaterialLook.Scanned(new Color(0.54f, 0.59f, 0.65f), MossyStoneTextures, 2.6f).Wearing(SurfaceWear.Quay) },
             // The ruin pieces in the streets; the scan is yellowish, so the tint pulls it to the cobbles' grey-brown.
-            { "RuinStone", HouseMaterialLook.Scanned(new Color(0.71f, 0.79f, 0.97f), RuinStoneTextures, StoneMetresPerTile) },
+            { "RuinStone", HouseMaterialLook.Scanned(new Color(0.5f, 0.55f, 0.62f), RuinStoneTextures, StoneMetresPerTile) },
             { "StoneGrime", HouseMaterialLook.Scanned(new Color(0.46f, 0.5f, 0.53f), MossyStoneTextures, 1.9f).Wearing(SurfaceWear.Quay) },
-            { "Moss", HouseMaterialLook.Plastered(new Color(0.3f, 0.32f, 0.17f), 0.1f) },
+            // A painted dark green turned black by moonlight; the scan reflects as much as real moss.
+            { "Moss", HouseMaterialLook.Scanned(new Color(0.92f, 0.95f, 0.75f), MossTextures, MossMetresPerTile) },
             { "RoofTileA", HouseMaterialLook.Weathered(new Color(0.6f, 0.27f, 0.14f), 0.25f) },
             { "RoofTileB", HouseMaterialLook.Weathered(new Color(0.64f, 0.3f, 0.16f), 0.25f) },
             { "RoofTileC", HouseMaterialLook.Weathered(new Color(0.56f, 0.25f, 0.13f), 0.25f) },
@@ -237,11 +247,16 @@ namespace Stilargo.Editor.World
             { "Orange", HouseMaterialLook.Painted(new Color(0.8f, 0.4f, 0.05f), 0.4f) },
             { "Greens", HouseMaterialLook.Painted(new Color(0.2f, 0.4f, 0.1f), 0.3f) },
             { "Bark", HouseMaterialLook.ScannedOnModel(new Color(0.9f, 0.88f, 0.82f), PlaneBarkTextures, BarkMetresPerTile) },
+            { "BarkAsh", HouseMaterialLook.ScannedOnModel(new Color(0.92f, 0.92f, 0.9f), "bark_ash", BarkMetresPerTile) },
+            { "BarkBirch", HouseMaterialLook.ScannedOnModel(new Color(0.95f, 0.94f, 0.92f), "bark_birch", BarkMetresPerTile) },
             { "BarkDark", HouseMaterialLook.ScannedOnModel(new Color(0.85f, 0.8f, 0.75f), PineBarkTextures, BarkMetresPerTile) },
-            { FoliageCards.LeafSlot, HouseMaterialLook.LeafCards(new Color(0.46f, 0.5f, 0.37f), LeafCardTextures) },
-            { FoliageCards.LightLeafSlot, HouseMaterialLook.LeafCards(new Color(0.53f, 0.53f, 0.38f), LeafCardTextures) },
-            // The atlas is rendered in summer green; the tint darkens and greys it for the abandoned town.
-            { TreeCards.PlaneSlot, HouseMaterialLook.FlutteringLeafCards(new Color(0.66f, 0.66f, 0.62f), PlaneLeafCardTextures) },
+            { FoliageCards.LeafSlot, HouseMaterialLook.LeafCards(new Color(0.78f, 0.82f, 0.62f), LeafCardTextures) },
+            { FoliageCards.LightLeafSlot, HouseMaterialLook.LeafCards(new Color(0.94f, 0.92f, 0.66f), LeafCardTextures) },
+            // Late summer: a deep green beside the lighter ash and birch.
+            { TreeCards.PlaneSlot, HouseMaterialLook.FlutteringLeafCards(new Color(0.8f, 0.82f, 0.7f), PlaneLeafCardTextures) },
+            // Lighter and yellower than the planes, so the self-sown trees stand out between them.
+            { TreeCards.AshSlot, HouseMaterialLook.FlutteringLeafCards(Color.white, AshLeafCardTextures) },
+            { TreeCards.BirchSlot, HouseMaterialLook.FlutteringLeafCards(Color.white, BirchLeafCardTextures) },
             { FoliageCards.PineSlot, HouseMaterialLook.LeafCards(new Color(0.46f, 0.5f, 0.42f), LeafCardTextures) },
             { FoliageCards.WheatSlot, HouseMaterialLook.LeafCards(new Color(0.95f, 0.92f, 0.86f), WheatCardTextures) },
             { "Foliage", HouseMaterialLook.Painted(new Color(0.18f, 0.3f, 0.08f), 0.25f) },
@@ -289,8 +304,8 @@ namespace Stilargo.Editor.World
         }
 
         /// <summary>
-        /// Rebuilds the trees' prefabs and materials after their models change, without regenerating the shared
-        /// <c>World.prefab</c> (batch: <c>-executeMethod Stilargo.Editor.World.CanalTownModelAssets.RebuildTrees</c>).
+        /// Rebuilds the trees' prefabs and materials after their models change and lists them in the shared
+        /// <c>World.prefab</c>, without regenerating it (batch: <c>-executeMethod Stilargo.Editor.World.CanalTownModelAssets.RebuildTrees</c>).
         /// </summary>
         [MenuItem("Stilargo/Rebuild Trees")]
         public static void RebuildTrees()
@@ -302,6 +317,8 @@ namespace Stilargo.Editor.World
             }
 
             AssetDatabase.SaveAssets();
+            // A new kind of tree needs its place in the shared list; nothing else in the prefab changes.
+            WorldPrefabEdit.Apply(AssignProps);
         }
 
         /// <summary>
@@ -347,9 +364,19 @@ namespace Stilargo.Editor.World
             AssignProps(spawner);
         }
 
+        /// <summary>Rebuilds every building's prefab, houses and landmarks, with all that is measured from its model.</summary>
+        internal static void RebuildBuildings()
+        {
+            string[] others = { "RowHouse", "CornerHouse", "Townhouse", "DetachedHome", "Farmhouse", "Workshop", "Church", "School", "Tavern" };
+            foreach (string name in others.Concat(RowHouseVariants.Select(variant => variant.Name)).Distinct())
+            {
+                BakeBuilding(Prefab(name));
+            }
+        }
+
         private static GameObject BakeBuilding(GameObject prefab)
         {
-            return ChimneyTopsBaker.BakeInto(RoofProfileBaker.BakeInto(prefab));
+            return WallProfileBaker.BakeInto(ChimneyTopsBaker.BakeInto(RoofProfileBaker.BakeInto(prefab)));
         }
 
         private static void AssignRowHouseVariants(CitySpawner spawner)

@@ -12,6 +12,9 @@ namespace Stilargo.Gameplay.Fog
         private Renderer[] _renderers;
         private Transform _transform;
 
+        /// <summary>Whether the fog shows this object now.</summary>
+        public bool IsShown { get; private set; }
+
         public void Construct(IFogView grid)
         {
             if (grid == null)
@@ -76,10 +79,10 @@ namespace Stilargo.Gameplay.Fog
         private void UpdateVisibility()
         {
             Vector3 position = _transform.position;
-            bool isVisible = _grid.IsVisible(new WorldPoint(position.x, position.y, position.z));
+            IsShown = _grid.IsVisible(new WorldPoint(position.x, position.y, position.z));
             foreach (Renderer childRenderer in _renderers)
             {
-                childRenderer.enabled = isVisible;
+                childRenderer.enabled = IsShown;
             }
         }
     }

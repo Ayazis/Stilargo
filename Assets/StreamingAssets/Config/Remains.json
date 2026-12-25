@@ -152,9 +152,9 @@
         {
             "name": "roofThings",
             "place": "Roof",
-            "chancePerSpot": 0.06,
+            "chancePerSpot": 0.12,
             "offsetMetres": 0,
-            "spacingMetres": 22,
+            "spacingMetres": 12,
             "isBlocking": false,
             "models": ["AerialBent","AerialBent","WeathervaneBent","SirenRusted","RoofSapling"],
             "radiusMetres": 0
@@ -222,9 +222,9 @@
         {
             "name": "canalGrowth",
             "place": "CanalBank",
-            "chancePerSpot": 0.25,
+            "chancePerSpot": 0.7,
             "offsetMetres": 1.0,
-            "spacingMetres": 3,
+            "spacingMetres": 1.8,
             "isBlocking": false,
             "models": ["ReedBedA","ReedBedB","ReedBedA","ReedBedB","AlgaeMat"],
             "radiusMetres": 0.9
@@ -262,9 +262,9 @@
         {
             "name": "youngTrees",
             "place": "OpenGround",
-            "chancePerSpot": 0.012,
+            "chancePerSpot": 0.05,
             "offsetMetres": 0,
-            "spacingMetres": 4.5,
+            "spacingMetres": 3.2,
             "isBlocking": false,
             "models": ["YoungBirch","YoungAsh","YoungWillowBush"],
             "radiusMetres": 0.8
@@ -272,9 +272,9 @@
         {
             "name": "streetTrees",
             "place": "StreetSide",
-            "chancePerSpot": 0.01,
+            "chancePerSpot": 0.025,
             "offsetMetres": 0.6,
-            "spacingMetres": 9,
+            "spacingMetres": 7,
             "isBlocking": false,
             "models": ["YoungBirch","YoungAsh","YoungWillowBush"],
             "radiusMetres": 0.6
@@ -352,7 +352,7 @@
         {
             "name": "kerbGrowth",
             "place": "StreetSide",
-            "chancePerSpot": 0.4,
+            "chancePerSpot": 0.6,
             "offsetMetres": 0.5,
             "spacingMetres": 1.7,
             "isBlocking": false,
@@ -362,9 +362,9 @@
         {
             "name": "streetCracks",
             "place": "StreetSide",
-            "chancePerSpot": 0.35,
+            "chancePerSpot": 0.5,
             "offsetMetres": 2.6,
-            "spacingMetres": 2.2,
+            "spacingMetres": 1.8,
             "isBlocking": false,
             "models": ["CrackWeedsA","CrackWeedsB","CrackWeedsA","CrackWeedsB","LeafDriftB","GrassTuftSmall"],
             "radiusMetres": 0.3
@@ -372,9 +372,9 @@
         {
             "name": "fieldGrowth",
             "place": "OpenGround",
-            "chancePerSpot": 0.13,
+            "chancePerSpot": 0.22,
             "offsetMetres": 0,
-            "spacingMetres": 1.4,
+            "spacingMetres": 1.2,
             "isBlocking": false,
             "models": ["GrassTallA","GrassTallB","GrassTallC","GrassTallA","GrassTallC","HogweedDry","ThistleClump","BrambleMoundA","BrambleMoundB","BrambleStrip","NettleBedLarge","DockPlants","ShrubDryB","ShrubDryC","FernLarge","FlowersWhite","FlowersPale"],
             "radiusMetres": 0.4

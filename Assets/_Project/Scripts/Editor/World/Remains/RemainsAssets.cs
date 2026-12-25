@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Stilargo.Editor.Rendering;
 using Stilargo.Gameplay.City.Remains;
 using UnityEditor;
 using UnityEngine;
@@ -40,6 +41,28 @@ namespace Stilargo.Editor.World.Remains
         public static void RebuildChanged()
         {
             BuildWith(path => IsUpToDate(path) ? AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPathOf(path)) : BuildPrefab(path));
+        }
+
+        /// <summary>
+        /// Gives the plants their colour from <see cref="RemainsLooks"/> and their wind again without touching a model, which takes seconds
+        /// (batch: <c>-executeMethod Stilargo.Editor.World.Remains.RemainsAssets.RefreshPlantColours</c>).
+        /// </summary>
+        [MenuItem("Stilargo/Refresh Plant Colours")]
+        public static void RefreshPlantColours()
+        {
+            foreach (string path in AssetDatabase.FindAssets($"{WildPlants.RemainsPlantPrefix} t:Material", new[] { $"{WorldFolder}/{RemainsLooks.MaterialFolder}" }).Select(AssetDatabase.GUIDToAssetPath))
+            {
+                var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+                if (material.name.StartsWith(WildPlants.RemainsPlantPrefix, System.StringComparison.Ordinal))
+                {
+                    HdrpMaterials.MakeStill(material);
+                    HdrpMaterials.SetLitColor(material, RemainsLooks.For(material.name).Color);
+                    HdrpMaterials.MakeFluttering(material);
+                    EditorUtility.SetDirty(material);
+                }
+            }
+
+            AssetDatabase.SaveAssets();
         }
 
         private static void BuildWith(System.Func<string, GameObject> prefabOf)

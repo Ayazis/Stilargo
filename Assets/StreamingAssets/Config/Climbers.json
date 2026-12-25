@@ -1,0 +1,8 @@
+{
+    "isEnabled": true,
+    "heavyHouseShare": 0.55,
+    "lightHouseShare": 0.33,
+    "heavyWallCover": 0.58,
+    "lightWallCover": 0.24,
+    "openingClearanceMetres": 0.25
+}

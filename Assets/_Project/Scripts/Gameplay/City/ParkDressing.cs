@@ -1,30 +1,27 @@
 using System;
-using System.Linq;
 using Stilargo.Core.City;
 using UnityEngine;
 
 namespace Stilargo.Gameplay.City
 {
     /// <summary>
-    /// A public park: a lawn under plane trees and umbrella pines, benches, wildflowers and, in a
-    /// big enough park, a gazebo or a monument in the middle. Units can cut across it. The same plot always gets the
-    /// same park.
+    /// A public park gone wild: plane trees and ashes, benches and, in a big enough park, a gazebo or a monument in the
+    /// middle and a fallen tree. Units can cut across it. The same plot always gets the same park.
     /// </summary>
     internal sealed class ParkDressing : IPlotDressing
     {
         private const float TreeMarginMetres = 2f;
-        private const int PineEvery = 3;
+        private const int AshEvery = 3;
         private const float CentrepieceMinAreaSquareMetres = 300f;
         private const float CentrepieceClearanceMetres = 5f;
         private const int Benches = 2;
         private const float HalfTurnDegrees = 180f;
         private const float BenchOffsetMetres = 3f;
-        private const float SquareMetresPerFlowerClump = 40f;
+        private const float FallenTreeOffsetShare = 0.27f;
+        private const float FallenTreeHeadingDegrees = 35f;
+        private static readonly Vector3 FallenTreeFootprint = new Vector3(8f, 1f, 1.4f);
         private static readonly Vector3 GazeboFootprint = new Vector3(4.8f, 1f, 4.8f);
         private static readonly Vector3 MonumentFootprint = new Vector3(2.6f, 1f, 2.6f);
-
-        // Wildflower clumps are scattered on their own grid, independent of how far apart the trees stand.
-        private const float FlowerSpacingMetres = 3.5f;
 
         private readonly PropModels _models;
         private readonly TreePlanter _trees;
@@ -47,12 +44,12 @@ namespace Stilargo.Gameplay.City
             }
 
             AddTrees(props, frame, random, hasCentrepiece);
-            AddBenches(props, frame.GroundCentre, hasCentrepiece);
-            int clumps = (int)(frame.Width * frame.Depth / SquareMetresPerFlowerClump);
-            foreach (Vector3 spot in PropScatter.Spots(frame, FlowerSpacingMetres, 1f, random).Take(clumps))
+            if (hasCentrepiece)
             {
-                props.Model(_models[PropKind.WildflowerClump], spot, PropScatter.AnyHeading(random));
+                AddFallenPlane(props, frame);
             }
+
+            AddBenches(props, frame.GroundCentre, hasCentrepiece);
         }
 
         private void AddCentrepiece(PropFactory props, Vector3 centre, System.Random random)
@@ -60,6 +57,15 @@ namespace Stilargo.Gameplay.City
             bool gazebo = random.Next(2) == 0;
             props.Model(_models[gazebo ? PropKind.Gazebo : PropKind.Monument], centre, PropScatter.SquareHeading(random));
             props.Obstacle(centre, gazebo ? GazeboFootprint : MonumentFootprint);
+        }
+
+        // The biggest tree of every large park came down years ago; units walk round its trunk.
+        private void AddFallenPlane(PropFactory props, PlotFrame frame)
+        {
+            Vector3 foot = frame.GroundCentre + new Vector3(-frame.Width * FallenTreeOffsetShare, 0f, -frame.Depth * FallenTreeOffsetShare);
+            Quaternion heading = Quaternion.Euler(0f, FallenTreeHeadingDegrees, 0f);
+            props.Model(_models[PropKind.PlaneFallen], foot, heading);
+            props.Obstacle(foot, FallenTreeFootprint).transform.rotation = heading;
         }
 
         private void AddTrees(PropFactory props, PlotFrame frame, System.Random random, bool hasCentrepiece)
@@ -72,7 +78,7 @@ namespace Stilargo.Gameplay.City
                     continue;
                 }
 
-                PropKind tree = index % PineEvery == PineEvery - 1 ? PropKind.UmbrellaPine : PropKind.PlaneTree;
+                PropKind tree = index % AshEvery == AshEvery - 1 ? PropKind.AshTreeA : PropKind.PlaneTree;
                 _trees.Plant(props, tree, spot);
                 index++;
             }

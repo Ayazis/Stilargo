@@ -26,8 +26,8 @@ namespace Stilargo.Editor.World.Remains
         private const float GrassMetresPerTile = 1.6f;
         private const float SoilMetresPerTile = 1.4f;
 
-        // The plant scans are summer green; this greys them to the town's light.
-        private static readonly Color PlantTint = new Color(0.68f, 0.7f, 0.68f);
+        // Barely toned down: the scans reflect about a tenth of the light, and the town is lit by lamps and the moon.
+        private static readonly Color PlantTint = new Color(0.96f, 0.98f, 0.9f);
 
         private static readonly Dictionary<string, HouseMaterialLook> Own = new Dictionary<string, HouseMaterialLook>
         {
@@ -61,7 +61,7 @@ namespace Stilargo.Editor.World.Remains
             { "ShutterFaded", HouseMaterialLook.Weathered(new Color(0.36f, 0.38f, 0.32f), 0.1f) },
 
             // Straw in the sheet turns to yellow in the game's light.
-            { "PlantGrowth", HouseMaterialLook.LeafCards(new Color(0.58f, 0.55f, 0.56f), "PlantGrowth") },
+            { "PlantGrowth", HouseMaterialLook.FlutteringLeafCards(new Color(0.78f, 0.76f, 0.7f), "PlantGrowth") },
             { "OldConcrete", HouseMaterialLook.Scanned(new Color(0.52f, 0.52f, 0.5f), ConcreteTextures, ConcreteMetresPerTile).Worn() },
         };
 
@@ -76,7 +76,7 @@ namespace Stilargo.Editor.World.Remains
             }
 
             // A plant's leaves are cut out of a sheet of its own, a texture set named after its slot.
-            return slot.StartsWith(WildPlants.RemainsPlantPrefix, StringComparison.Ordinal) ? HouseMaterialLook.LeafCards(PlantTint, slot) : StartHouseLooks.For(slot);
+            return slot.StartsWith(WildPlants.RemainsPlantPrefix, StringComparison.Ordinal) ? HouseMaterialLook.FlutteringLeafCards(PlantTint, slot) : StartHouseLooks.For(slot);
         }
     }
 }

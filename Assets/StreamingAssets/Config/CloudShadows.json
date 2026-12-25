@@ -1,0 +1,6 @@
+{
+    "isEnabled": true,
+    "darkestShare": 0.35,
+    "sizeMetres": 150,
+    "driftMetresPerSecond": 2.5
+}

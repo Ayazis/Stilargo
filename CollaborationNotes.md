@@ -14,6 +14,21 @@ Scratchpad for Ci and FL: heads-ups, shared-file changes, questions and handover
 
 ---
 
+### 2026-12-25 · FL via Claude (overgrowth, water, mist and dawn; plan in `docs/atmosphere-plan.md`)
+
+- **@both Nature has taken over the town.** New Core planners in `Core/City/Growth`, each with its own config: `Woodland.json` (self-sown ash and birch on open plots, a birch along some streets), `Climbers.json` (Boston ivy on ordinary houses), `Meadow.json` (tall grass wherever the ground is green). `isEnabled: false` turns one off. Grass is only for the eye: it hides nobody and blocks no path.
+- **Leaves dissolve round units the player can see** (`SeeThroughCrowns`, `Art/Shaders/SeeThroughCrowns.hlsl`; `seeThroughRadiusMetres` in `Woodland.json`). A unit hidden by the fog of war never makes a hole.
+- **Grass and climbers are no game objects.** `PlantBatches` draws them per 16 m square (`Graphics.RenderMeshInstanced`), with a coarser mesh further away. Their meshes and materials are in `World/Growth`, listed in `GrowthCatalogue`.
+- **After changing a plant model or colour:** `Stilargo → Rebuild All Growth` (batch: `Stilargo.Editor.World.GrowthAssets.RebuildAll`, about 12 minutes). Models come from `build_trees.py`, `build_climber_patches.py` and `build_meadow.py`.
+- **Building prefabs carry a `WallProfile`** (where the bare wall is), baked together with the roof profile by `CanalTownModelAssets.BakeBuilding`. Rebuild buildings only through it: a prefab without its roof profile stops the game from loading (`BuildingPrefabTests`).
+- **`World.prefab` changed:** five new `PropKind`s at the end of the list (ash and birch trees, `PlaneFallen`). Umbrella pines are no longer planted.
+- **Shaders:** `LeafFlutter` also moves plants without wind colours (reeds, weeds); `WeatheredSurface` gives the canal shallows, wind patches and duckweed (`canalDuckweedShare`, `canalShallowsMetres` in `Water.json`).
+- **Light:** `Mist.json` (mist over the canal, dust in walkable houses), `CloudShadows.json`, `litAirMetres` and `litAirForwardScatter` per evening preset in `Lighting.json`, and a new preset `dawn` with low sun. Matches still start at `blueHour`. The evening's volumetric fog runs at 128 slices with reprojection, or thin mist shows rings.
+- **Air:** `AirLife.json` (falling leaves, moths round lamps, a flock of birds).
+- **Every match:** lawn, leaf, moss and kerb colours are lighter. They reflected 3 to 8 % of the light and turned black in the evening; keep new plants at a mean linear luminance of 0.12 to 0.20.
+- `CanalBuilder.LengthMetres` is now the whole canal from map edge to map edge, so reeds and boats in `Remains.json` also lie on its outer stretches.
+- Photo tours `Nature` and `NatureDawn` hold the fixed cameras.
+
 ### 2026-12-24 · FL via Claude (post-apocalyptic props, branch `feature/post-apocalyptic-assets`)
 
 - **@both A large set of worn props ("remains")** lies about the town: rubble, wrecks, scrap, plants, camps. `Remains.json` says what lies where and how often; `isEnabled: false` turns it off. Core `RemainsPlanner` picks the spots from the town's seed.

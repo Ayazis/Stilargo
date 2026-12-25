@@ -1,5 +1,6 @@
 // Leaf cards that flutter in the wind: HDRP/Lit (HDRP 17.7.0, Runtime/Material/Lit/Lit.shader) with one addition, the
-// vertex movement in LeafFlutter.hlsl, run by every pass so shadows, depth and motion vectors move with the leaves.
+// vertex movement in LeafFlutter.hlsl, run by every pass so shadows, depth and motion vectors move with the leaves,
+// and the holes round visible units in SeeThroughCrowns.hlsl.
 // Only the passes the game and the scene view draw are kept (no ray tracing, transparency or lightmap baking).
 // After an HDRP upgrade, take the same passes from the new Lit.shader again. Materials: HdrpMaterials.MakeFluttering.
 Shader "Stilargo/HDRP/LeafFlutter"
@@ -350,6 +351,9 @@ Shader "Stilargo/HDRP/LeafFlutter"
     #define HAVE_MESH_MODIFICATION
     #define ATTRIBUTES_NEED_COLOR
 
+    // SeeThroughCrowns.hlsl puts its own surface function in front of HDRP's, which gets this name.
+    #define GetSurfaceAndBuiltinData LitSurfaceAndBuiltinData
+
     ENDHLSL
 
     SubShader
@@ -387,6 +391,7 @@ Shader "Stilargo/HDRP/LeafFlutter"
             #include "Packages/com.unity.render-pipelines.high-definition/Runtime/Material/Lit/ShaderPass/LitDepthPass.hlsl"
             #include "Packages/com.unity.render-pipelines.high-definition/Runtime/Material/Lit/LitData.hlsl"
             #include "LeafFlutter.hlsl"
+            #include "SeeThroughCrowns.hlsl"
             #include "Packages/com.unity.render-pipelines.high-definition/Runtime/RenderPipeline/ShaderPass/ShaderPassDepthOnly.hlsl"
 
             #pragma vertex Vert
@@ -428,6 +433,7 @@ Shader "Stilargo/HDRP/LeafFlutter"
             #include "Packages/com.unity.render-pipelines.high-definition/Runtime/Material/Lit/ShaderPass/LitDepthPass.hlsl"
             #include "Packages/com.unity.render-pipelines.high-definition/Runtime/Material/Lit/LitData.hlsl"
             #include "LeafFlutter.hlsl"
+            #include "SeeThroughCrowns.hlsl"
             #include "Packages/com.unity.render-pipelines.high-definition/Runtime/RenderPipeline/ShaderPass/ShaderPassDepthOnly.hlsl"
 
             #pragma vertex Vert
@@ -524,6 +530,7 @@ Shader "Stilargo/HDRP/LeafFlutter"
             #include "Packages/com.unity.render-pipelines.high-definition/Runtime/Material/Lit/ShaderPass/LitSharePass.hlsl"
             #include "Packages/com.unity.render-pipelines.high-definition/Runtime/Material/Lit/LitData.hlsl"
             #include "LeafFlutter.hlsl"
+            #include "SeeThroughCrowns.hlsl"
 
             #include "Packages/com.unity.render-pipelines.high-definition/Runtime/RenderPipeline/ShaderPass/ShaderPassGBuffer.hlsl"
 
@@ -564,6 +571,7 @@ Shader "Stilargo/HDRP/LeafFlutter"
             #include "Packages/com.unity.render-pipelines.high-definition/Runtime/Material/Lit/ShaderPass/LitDepthPass.hlsl"
             #include "Packages/com.unity.render-pipelines.high-definition/Runtime/Material/Lit/LitData.hlsl"
             #include "LeafFlutter.hlsl"
+            #include "SeeThroughCrowns.hlsl"
             #include "Packages/com.unity.render-pipelines.high-definition/Runtime/RenderPipeline/ShaderPass/ShaderPassDepthOnly.hlsl"
 
             #pragma vertex Vert
@@ -630,6 +638,7 @@ Shader "Stilargo/HDRP/LeafFlutter"
 
             #include "Packages/com.unity.render-pipelines.high-definition/Runtime/Material/Lit/LitData.hlsl"
             #include "LeafFlutter.hlsl"
+            #include "SeeThroughCrowns.hlsl"
             #include "Packages/com.unity.render-pipelines.high-definition/Runtime/RenderPipeline/ShaderPass/ShaderPassDepthOnly.hlsl"
 
             #pragma vertex Vert
@@ -701,6 +710,7 @@ Shader "Stilargo/HDRP/LeafFlutter"
             #endif
             #include "Packages/com.unity.render-pipelines.high-definition/Runtime/Material/Lit/LitData.hlsl"
             #include "LeafFlutter.hlsl"
+            #include "SeeThroughCrowns.hlsl"
             #include "Packages/com.unity.render-pipelines.high-definition/Runtime/RenderPipeline/ShaderPass/ShaderPassMotionVectors.hlsl"
 
             #pragma vertex Vert
@@ -843,6 +853,7 @@ Shader "Stilargo/HDRP/LeafFlutter"
             #include "Packages/com.unity.render-pipelines.high-definition/Runtime/Material/Lit/ShaderPass/LitSharePass.hlsl"
             #include "Packages/com.unity.render-pipelines.high-definition/Runtime/Material/Lit/LitData.hlsl"
             #include "LeafFlutter.hlsl"
+            #include "SeeThroughCrowns.hlsl"
             #include_with_pragmas "Packages/com.unity.render-pipelines.high-definition/Runtime/RenderPipeline/ShaderPass/ShaderPassForward.hlsl"
 
             #pragma vertex Vert
