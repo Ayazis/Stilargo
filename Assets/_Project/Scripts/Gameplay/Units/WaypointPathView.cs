@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Stilargo.Core.Orders;
+using Stilargo.Gameplay.Rendering;
 using UnityEngine;
 
 namespace Stilargo.Gameplay.Units
@@ -54,6 +55,7 @@ namespace Stilargo.Gameplay.Units
                 return;
             }
 
+            gameObject.layer = WorldMarkers.Layer;
             _line = GetComponent<LineRenderer>();
             _line.useWorldSpace = true;
             _line.enabled = false;

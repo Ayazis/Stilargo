@@ -18,7 +18,8 @@ namespace Stilargo.UI.Hud
     /// right, with alerts above it. Notices, carrying and the legend sit on the left; the focused building, handing over
     /// gear, fortify, training and recruiting on the right. The match result and a found knife show in the middle and
     /// Esc opens the pause menu. Sizes and colours come from <c>Hud.json</c>. It only reads Core state and forwards
-    /// button clicks to Core menus. Until the first house is left, everything about the town stays hidden.
+    /// button clicks to Core menus. Until the first house is left, everything about the town stays hidden. Photo mode
+    /// hides all of it but its own lighting menu.
     /// </summary>
     public sealed class HudView : MonoBehaviour, IUiPointerBlocker
     {
@@ -50,6 +51,9 @@ namespace Stilargo.UI.Hud
         private Gameplay.Orders.FormationLabelView _formation;
         private HudStyle _style;
         private VisualElement _root;
+        private VisualElement _hud;
+        private PhotoMode _photoMode;
+        private PhotoModePanel _photoModePanel;
         private LevelUpPanel _levelUpPanel;
         private ResultOverlay _resultOverlay;
         private PauseMenu _pauseMenu;
@@ -116,7 +120,7 @@ namespace Stilargo.UI.Hud
 
             // Inserted first so every panel draws on top of the bars.
             _healthBars = new HealthBarOverlay(_style, sources, camera);
-            _root.Insert(0, _healthBars);
+            _hud.Insert(0, _healthBars);
         }
 
         /// <summary>Floats an alert icon over every mutant in <paramref name="sources"/> that is not calm. Call once, after <see cref="Construct"/>.</summary>
@@ -133,7 +137,7 @@ namespace Stilargo.UI.Hud
             }
 
             _mutantAlerts = new MutantAlertOverlay(_style, sources, camera);
-            _root.Insert(1, _mutantAlerts);
+            _hud.Insert(1, _mutantAlerts);
         }
 
         /// <summary>Shows the frame rate in the upper left corner. Call once, after <see cref="Construct"/>.</summary>
@@ -165,7 +169,7 @@ namespace Stilargo.UI.Hud
 
             _camera = camera != null ? camera : throw new ArgumentNullException(nameof(camera));
             _hint = new InteractionHint(_style);
-            _root.Insert(0, _hint);
+            _hud.Insert(0, _hint);
         }
 
         /// <summary>Every HUD button, pause menu included, ticks when clicked. Call once, after <see cref="Construct"/>.</summary>
@@ -202,6 +206,11 @@ namespace Stilargo.UI.Hud
                 HandleEscape();
             }
 
+            if (_photoModePanel != null)
+            {
+                UpdatePhotoMode();
+            }
+
             _pauseMenuPanel.Refresh();
             if (_healthBars != null)
             {
@@ -221,9 +230,25 @@ namespace Stilargo.UI.Hud
             RefreshPanelsWhenDue();
         }
 
+        private void UpdatePhotoMode()
+        {
+            if (_input.WasPhotoModePressedThisFrame && !_pauseMenu.IsOpen)
+            {
+                _photoMode.Toggle();
+            }
+
+            _photoModePanel.Tick(_input.PointerDelta, Time.unscaledDeltaTime);
+        }
+
         // An open popup already stops the game, so Esc closes it before it can open the pause menu.
         private void HandleEscape()
         {
+            if (_photoMode != null && _photoMode.IsActive)
+            {
+                _photoMode.Leave();
+                return;
+            }
+
             if (_content.KnifeFoundNotice != null && _content.KnifeFoundNotice.IsOpen)
             {
                 _content.KnifeFoundNotice.Dismiss();
@@ -325,6 +350,8 @@ namespace Stilargo.UI.Hud
                 throw new InvalidOperationException($"{nameof(HudView)} needs the play options in its content.");
             }
 
+            _hud = CreateScreenLayer();
+            _root.Add(_hud);
             VisualElement frame = CreateFrame();
             var matchBar = new MatchBar(_style, _content);
             AddTownPanel(frame, matchBar, matchBar.Refresh).style.alignSelf = Align.Center;
@@ -340,20 +367,52 @@ namespace Stilargo.UI.Hud
             body.Add(BuildLeftColumn());
             body.Add(BuildRightColumn());
             frame.Add(body);
-            _root.Add(frame);
+            _hud.Add(frame);
             AddRoomSearch();
             AddScavengerTalk();
             AddNotes();
 
             _resultOverlay = new ResultOverlay(_style, _content.MatchReport);
-            _root.Add(_resultOverlay);
+            _hud.Add(_resultOverlay);
             if (_content.KnifeFoundNotice != null)
             {
-                _root.Add(new KnifeFoundPopup(_style, _content.KnifeFoundNotice));
+                _hud.Add(new KnifeFoundPopup(_style, _content.KnifeFoundNotice));
             }
 
             _pauseMenuPanel = new PauseMenuPanel(_style, _pauseMenu, _content.Options);
             _root.Add(_pauseMenuPanel);
+            AddPhotoMode();
+        }
+
+        private void AddPhotoMode()
+        {
+            if (!_content.Options.HasPhotoMode)
+            {
+                return;
+            }
+
+            _photoMode = _content.Options.PhotoMode;
+            _photoMode.UseMenu(this);
+            _photoModePanel = new PhotoModePanel(_style, _photoMode, _content.Options.Lighting);
+            _root.Add(_photoModePanel);
+            _photoMode.ActiveChanged += ShowHudOutsidePhotoMode;
+        }
+
+        private void ShowHudOutsidePhotoMode(bool isPhotoModeOn)
+        {
+            HudStyle.SetVisible(_hud, !isPhotoModeOn);
+        }
+
+        // Covers the whole screen and lets the pointer through, so its children sit as they would on the root.
+        private static VisualElement CreateScreenLayer()
+        {
+            VisualElement layer = CreateBox(FlexDirection.Column);
+            layer.style.position = Position.Absolute;
+            layer.style.left = 0;
+            layer.style.right = 0;
+            layer.style.top = 0;
+            layer.style.bottom = 0;
+            return layer;
         }
 
         // How to fight is only a choice once there is something to shoot with, or a town to fight over.
@@ -372,7 +431,7 @@ namespace Stilargo.UI.Hud
             anchor.style.right = 0;
             anchor.style.bottom = _content.Settings.EdgeMarginPixels;
             anchor.style.justifyContent = Justify.Center;
-            _root.Add(anchor);
+            _hud.Add(anchor);
             var roomSearch = new RoomSearchPanel(_style, _content.RoomSearchMenu, _content.FindNotices);
             AddPanel(anchor, roomSearch, roomSearch.Refresh);
         }
@@ -407,7 +466,7 @@ namespace Stilargo.UI.Hud
             anchor.style.right = 0;
             anchor.style.bottom = Length.Percent(ShareOfScreenBelow);
             anchor.style.justifyContent = Justify.Center;
-            _root.Add(anchor);
+            _hud.Add(anchor);
             return anchor;
         }
 

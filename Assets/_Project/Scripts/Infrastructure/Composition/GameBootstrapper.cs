@@ -1,4 +1,5 @@
 using System;
+using Stilargo.Core.Hud;
 using Stilargo.Core.Input;
 using Stilargo.Core.Rendering;
 using Stilargo.Gameplay.Composition;
@@ -33,7 +34,9 @@ namespace Stilargo.Infrastructure.Composition
             GameConfig config = GameConfigLoader.Load();
             var cameraControls = new CameraControlChoice();
             _playerInput = new InputSystemPlayerInput(cameraControls);
-            GameContext context = new GameContext(_playerInput, config, cameraControls)
+            var photoMode = new PhotoMode(config.Hud.PhotoModeTabSeconds);
+            GameContext context = new GameContext(new PhotoModeInput(_playerInput, photoMode), config, cameraControls)
+                .WithPhotoMode(photoMode)
                 .WithGraphics(CreateGraphicsOptions(config))
                 .WithLighting(CreateLightingOptions(config));
 

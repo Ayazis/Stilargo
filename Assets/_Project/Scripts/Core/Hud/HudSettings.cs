@@ -27,6 +27,7 @@ namespace Stilargo.Core.Hud
         public const float DefaultFindingsSeconds = 6f;
         public const int DefaultMaxFindNotices = 4;
         public const bool DefaultHidesTownInFirstHouse = true;
+        public const float DefaultPhotoModeTabSeconds = 2.5f;
         private const float MaxRefreshIntervalSeconds = 5f;
 
         /// <summary>Seconds between text refreshes of the panels; 0 refreshes every frame.</summary>
@@ -78,6 +79,15 @@ namespace Stilargo.Core.Hud
 
         /// <summary>How long the finds of a search stay on screen.</summary>
         public float FindingsSeconds { get; private set; } = DefaultFindingsSeconds;
+
+        /// <summary>How long the folded photo mode menu's tab stays once the pointer rests; 0 keeps it on screen.</summary>
+        public float PhotoModeTabSeconds { get; private set; } = DefaultPhotoModeTabSeconds;
+
+        public HudSettings WithPhotoModeTabSeconds(float seconds)
+        {
+            PhotoModeTabSeconds = RequireNonNegative(seconds, nameof(seconds));
+            return this;
+        }
 
         public HudSettings WithHidesTownInFirstHouse(bool hides)
         {

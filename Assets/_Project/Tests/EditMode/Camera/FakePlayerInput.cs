@@ -49,5 +49,7 @@ namespace Stilargo.Tests.EditMode.Camera
         public bool WasLightTogglePressedThisFrame { get; set; }
 
         public bool WasPauseMenuPressedThisFrame { get; set; }
+
+        public bool WasPhotoModePressedThisFrame { get; set; }
     }
 }

@@ -77,6 +77,17 @@ namespace Stilargo.Core.Hud
             return this;
         }
 
+        /// <summary>Photo mode, entered from the Esc menu; null when the match has none.</summary>
+        public PhotoMode PhotoMode { get; private set; }
+
+        public bool HasPhotoMode => PhotoMode != null;
+
+        public GameOptions WithPhotoMode(PhotoMode photoMode)
+        {
+            PhotoMode = photoMode ?? throw new ArgumentNullException(nameof(photoMode));
+            return this;
+        }
+
         /// <summary>True when the match can hand the player's side to the AI.</summary>
         public bool HasAiVsAi => _aiVsAi != null;
 

@@ -24,6 +24,7 @@
     "findingsSeconds": 6,
     "maxFindNotices": 4,
     "hidesTownInFirstHouse": false,
+    "photoModeTabSeconds": 2.5,
     "colors": {
         "panel": "#3E4433",
         "button": "#3A3E32",

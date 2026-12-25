@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Stilargo.Core.Sound;
+using Stilargo.Gameplay.Rendering;
 using UnityEngine;
 using UnityEngine.Rendering.HighDefinition;
 
@@ -10,7 +11,7 @@ namespace Stilargo.Gameplay.Sound
     /// Shows every sound the player notices as faint waves over the floor, for as long as its recording is heard. They
     /// run out from the source, bend round corners, come weaker through shut doors and bounce off walls. Added at runtime and set up through <see cref="Construct"/>.
     /// </summary>
-    public sealed class SoundWaveView : MonoBehaviour
+    public sealed class SoundWaveView : MonoBehaviour, IMarkerDisplay
     {
         // The shader sits in a Resources folder because nothing in the scene references it.
         private const string ShaderPath = "SoundWave";
@@ -35,6 +36,16 @@ namespace Stilargo.Gameplay.Sound
 
         /// <summary>Draws the waves; whoever owns the fog of war runs it after the fog.</summary>
         public CustomPass Pass => _pass;
+
+        public void HideMarkers()
+        {
+            _pass.enabled = false;
+        }
+
+        public void ShowMarkers()
+        {
+            _pass.enabled = true;
+        }
 
         public void Construct(SoundField sounds, SoundAudience audience, SoundEchoes echoes, SoundTravelSettings settings)
         {
