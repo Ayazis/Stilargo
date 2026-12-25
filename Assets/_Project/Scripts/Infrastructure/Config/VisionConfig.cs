@@ -19,6 +19,7 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private float fogEdgeSoftnessMetres = VisionSettings.DefaultFogEdgeSoftnessMetres;
         [SerializeField] private float fogRefreshIntervalSeconds = VisionSettings.DefaultFogRefreshIntervalSeconds;
         [SerializeField] private float fogMillisecondsPerFrame = VisionSettings.DefaultFogMillisecondsPerFrame;
+        [SerializeField] private bool isViewEndedAtFog = true;
 
         public static VisionSettings Load()
         {
@@ -29,13 +30,14 @@ namespace Stilargo.Infrastructure.Config
         {
             try
             {
-                return new VisionSettings()
+                VisionSettings settings = new VisionSettings()
                     .WithUnitVision(unitVisionRadiusMetres, eyeHeightMetres)
                     .WithHeightBonus(sightMetresPerMetreOfHeight, maxVisionRadiusMetres)
                     .WithFogResolution(fogCellsPerCityCell)
                     .WithFogEdgeSoftness(fogEdgeSoftnessMetres)
                     .WithFogRefreshInterval(fogRefreshIntervalSeconds)
                     .WithFogMillisecondsPerFrame(fogMillisecondsPerFrame);
+                return isViewEndedAtFog ? settings : settings.SeeingBeyondFog();
             }
             catch (ArgumentException exception)
             {

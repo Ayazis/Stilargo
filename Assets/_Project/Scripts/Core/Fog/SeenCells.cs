@@ -13,18 +13,24 @@ namespace Stilargo.Core.Fog
         private readonly VisibilityState[] _states;
         // The refresh in which each cell was last seen.
         private readonly int[] _lastSeenIn;
+        private readonly Action<int> _onFirstSeen;
         private List<int> _visible = new List<int>();
         private List<int> _seenNow = new List<int>();
         // Above zero from the start, or every cell would count as seen in it.
         private int _refresh = 1;
 
-        public SeenCells(int count)
+        /// <param name="onFirstSeen">Told about each cell that was never seen before, once it shows.</param>
+        public SeenCells(int count, Action<int> onFirstSeen = null)
         {
+            _onFirstSeen = onFirstSeen;
             _states = new VisibilityState[count];
             _lastSeenIn = new int[count];
         }
 
         public VisibilityState this[int index] => _states[index];
+
+        /// <summary>Whether any cell is visible.</summary>
+        public bool IsAnyVisible => _visible.Count > 0;
 
         public void CopyTo(VisibilityState[] destination)
         {
@@ -69,6 +75,11 @@ namespace Stilargo.Core.Fog
 
             foreach (int index in _seenNow)
             {
+                if (_states[index] == VisibilityState.Unseen)
+                {
+                    _onFirstSeen?.Invoke(index);
+                }
+
                 if (_states[index] != VisibilityState.Visible)
                 {
                     _states[index] = VisibilityState.Visible;

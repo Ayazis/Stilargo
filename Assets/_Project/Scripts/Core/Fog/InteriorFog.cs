@@ -26,6 +26,9 @@ namespace Stilargo.Core.Fog
         public InteriorSight Sight { get; }
         public int Width => Sight.Layout.WidthCells * SamplesPerLayoutCell;
         public int Depth => Sight.Layout.DepthCells * SamplesPerLayoutCell;
+        /// <summary>Whether someone sees any of the house from the inside or through an opening now.</summary>
+        public bool IsAnyVisible => Array.Exists(_floors, floor => floor.IsAnyVisible);
+
         private float SampleSize => Sight.CellSize / SamplesPerLayoutCell;
 
         // Inside the house, start with just the room; the streets show through its windows from the first refresh.

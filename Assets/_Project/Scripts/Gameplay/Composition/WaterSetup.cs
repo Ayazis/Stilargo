@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Stilargo.Core.City;
+using Stilargo.Core.Fog;
 using Stilargo.Core.Rendering;
 using Stilargo.Core.Water;
 using Stilargo.Gameplay.City;
@@ -23,10 +24,13 @@ namespace Stilargo.Gameplay.Composition
         private readonly CitySpawner _city;
         private readonly Camera _viewer;
         private readonly AtmosphereAssets _assets;
+        private readonly IFogView _fog;
 
-        public WaterSetup(CitySpawner city, Camera viewer, AtmosphereAssets assets)
+        /// <param name="town">The town and the fog of war over it.</param>
+        public WaterSetup((CitySpawner City, IFogView Fog) town, Camera viewer, AtmosphereAssets assets)
         {
-            _city = city != null ? city : throw new ArgumentNullException(nameof(city));
+            _city = town.City != null ? town.City : throw new ArgumentNullException(nameof(town));
+            _fog = town.Fog ?? throw new ArgumentNullException(nameof(town));
             _viewer = viewer != null ? viewer : throw new ArgumentNullException(nameof(viewer));
             _assets = assets != null ? assets : throw new ArgumentNullException(nameof(assets));
         }
@@ -83,7 +87,7 @@ namespace Stilargo.Gameplay.Composition
                 surface.gameObject.SetActive(false);
             }
 
-            return new WaterBody(new GroundRect(area.xMin, area.yMin, area.xMax, area.yMax), sheet, isAlwaysMirrored ? null : surface.gameObject, waves);
+            return new WaterBody(new GroundRect(area.xMin, area.yMin, area.xMax, area.yMax), (sheet, isAlwaysMirrored ? null : surface.gameObject), waves, _fog);
         }
 
         private static FloatingBody Afloat(Transform boat, WaterWavesSettings waves)

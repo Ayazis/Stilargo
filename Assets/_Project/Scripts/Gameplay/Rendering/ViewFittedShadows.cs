@@ -72,7 +72,7 @@ namespace Stilargo.Gameplay.Rendering
             }
 
             FitTo(_graphics.Choices.Quality.Shadows);
-            ShadowCascades cascades = _fit.CascadesFor(CurrentView());
+            ShadowCascades cascades = _fit.CascadesFor(CurrentView(), _camera.farClipPlane);
             if (cascades != _applied)
             {
                 Apply(cascades);

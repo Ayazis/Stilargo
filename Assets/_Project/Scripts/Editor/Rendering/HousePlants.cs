@@ -61,7 +61,12 @@ namespace Stilargo.Editor.Rendering
 
         private static bool IsPlant(Material slot)
         {
-            return slot != null && PlantSlots.Contains(slot.name);
+            return slot != null && IsPlant(slot.name);
+        }
+
+        internal static bool IsPlant(string slotName)
+        {
+            return slotName != null && PlantSlots.Contains(slotName);
         }
 
         private static void EmptyCoarseLevels(List<MeshLodRange> levels)

@@ -14,6 +14,7 @@ namespace Stilargo.Core.Fog
 
         private readonly SeenCells _cells;
         private readonly int _cellCount;
+        private readonly ExploredGround _explored;
         // Parallel lists: the memo at index i remembers what the source at index i can see.
         private readonly List<IVisionSource> _sources = new List<IVisionSource>();
         private readonly List<SightMemo> _memos = new List<SightMemo>();
@@ -42,7 +43,8 @@ namespace Stilargo.Core.Fog
             Height = height;
             CellSize = cellSize;
             _cellCount = width * height;
-            _cells = new SeenCells(_cellCount);
+            _explored = new ExploredGround(width, height, cellSize);
+            _cells = new SeenCells(_cellCount, index => _explored.Add(index % width, index / width));
         }
 
         public event Action Refreshed;
@@ -199,6 +201,16 @@ namespace Stilargo.Core.Fog
             _cells.CopyTo(destination);
         }
 
+        public bool IsExploredAround(WorldPoint point)
+        {
+            return !IsFogEnabled || _explored.IsExploredAround(point);
+        }
+
+        public float FarthestExploredDepth(System.Numerics.Vector3 eye, System.Numerics.Vector3 forward)
+        {
+            return IsFogEnabled ? _explored.FarthestDepth(eye, forward) : float.PositiveInfinity;
+        }
+
         /// <summary>Positions outside the grid count as not visible, so off-map objects stay hidden.</summary>
         public bool IsVisible(WorldPoint position)
         {
@@ -290,6 +302,12 @@ namespace Stilargo.Core.Fog
             foreach (InteriorFog interior in _interiors)
             {
                 hasChanged |= interior.EndRefresh();
+                // The city's own cells inside a walkable house stay unseen for whoever is in there.
+                if (interior.IsAnyVisible)
+                {
+                    WorldPoint corner = interior.Sight.Origin;
+                    _explored.AddBetween(corner, new WorldPoint(corner.X + interior.Sight.Width, corner.Z + interior.Sight.Depth));
+                }
             }
 
             return hasChanged;

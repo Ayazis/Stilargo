@@ -419,6 +419,11 @@ namespace Stilargo.Gameplay.Composition
 
             HearRivalGunfire(context.Config, roster, playerVisibility);
             ShowSoundWaves(new SoundAudience(playerVisibility, roster.PlayerUnits));
+            if (context.Config.Vision.IsViewEndedAtFog)
+            {
+                EndViewAtTheFog();
+            }
+
 
             foreach (CombatUnit enemy in _enemies)
             {
@@ -1134,6 +1139,11 @@ namespace Stilargo.Gameplay.Composition
         }
 
         // Added at runtime on the rig's camera, so no scene change is needed.
+        private void EndViewAtTheFog()
+        {
+            _cameraRig.gameObject.AddComponent<FogHorizonView>().Construct(_world.ShownFog, _soundWaves);
+        }
+
         private void InstallViewFittedShadows(ShadowFitSettings settings, GraphicsOptions graphics)
         {
             if (_cameraRig.GetComponent<UnityEngine.Camera>() == null)

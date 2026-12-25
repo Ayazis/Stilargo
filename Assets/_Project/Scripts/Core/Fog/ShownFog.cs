@@ -82,6 +82,17 @@ namespace Stilargo.Core.Fog
             }
         }
 
+        public bool IsExploredAround(WorldPoint point)
+        {
+            return _player.IsExploredAround(point) || (IsShowingBothSides && _rival.IsExploredAround(point));
+        }
+
+        public float FarthestExploredDepth(System.Numerics.Vector3 eye, System.Numerics.Vector3 forward)
+        {
+            float player = _player.FarthestExploredDepth(eye, forward);
+            return IsShowingBothSides ? Math.Max(player, _rival.FarthestExploredDepth(eye, forward)) : player;
+        }
+
         public bool IsVisible(WorldPoint position)
         {
             return _player.IsVisible(position) || (IsShowingBothSides && _rival.IsVisible(position));

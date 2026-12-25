@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Stilargo.Core.City;
+using Stilargo.Core.Fog;
 using Stilargo.Core.Rendering;
 using Stilargo.Core.Water;
 using Stilargo.Gameplay.Rendering;
@@ -31,18 +32,20 @@ namespace Stilargo.Gameplay.Water
         private readonly List<FloatingBody> _afloat = new List<FloatingBody>();
         private readonly List<(float Seconds, WaveSplash Splash)> _falling = new List<(float, WaveSplash)>();
         private readonly GameObject _stillSurface;
+        private readonly ShownWater _shown;
         private WaveField _waves;
         private WaveProbes _probes;
 
-        /// <param name="sheet">The mirroring sheet, which also shows the waves.</param>
-        /// <param name="stillSurface">What basic water shows instead of the sheet; null for the sheet itself, lying flat.</param>
-        public WaterBody(GroundRect area, WaterMirror sheet, GameObject stillSurface, WaterWavesSettings settings)
+        /// <param name="look">The mirroring sheet, which also shows the waves, and what basic water shows instead of it; null for the sheet itself, lying flat.</param>
+        /// <param name="fog">The fog of war on screen: water under unexplored fog counts as out of view.</param>
+        public WaterBody(GroundRect area, (WaterMirror Mirror, GameObject StillSurface) look, WaterWavesSettings settings, IFogView fog)
         {
             _area = area;
-            _sheet = sheet != null ? sheet : throw new ArgumentNullException(nameof(sheet));
+            _sheet = look.Mirror != null ? look.Mirror : throw new ArgumentNullException(nameof(look));
             _settings = settings ?? throw new ArgumentNullException(nameof(settings));
-            _levelMetres = sheet.transform.position.y;
-            _stillSurface = stillSurface;
+            _levelMetres = _sheet.transform.position.y;
+            _stillSurface = look.StillSurface;
+            _shown = new ShownWater(fog, area, _levelMetres);
             _obstacles = new WaterObstacles(area, _levelMetres);
         }
 
@@ -122,7 +125,7 @@ namespace Stilargo.Gameplay.Water
 
         public void Tick(Camera viewer, float seconds)
         {
-            IsInView = _sheet.IsInView();
+            IsInView = _sheet.IsInView() && _shown.IsInView(viewer);
             RemoveSunk();
             LetFall(seconds);
             if (_waves == null || seconds <= 0f || !IsInView)

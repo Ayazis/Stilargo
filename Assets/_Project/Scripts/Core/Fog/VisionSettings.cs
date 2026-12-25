@@ -43,6 +43,15 @@ namespace Stilargo.Core.Fog
         /// </summary>
         public float FogMillisecondsPerFrame { get; private set; } = DefaultFogMillisecondsPerFrame;
 
+        /// <summary>Whether the town beyond the explored ground, black in the picture anyway, is left undrawn.</summary>
+        public bool IsViewEndedAtFog { get; private set; } = true;
+
+        public VisionSettings SeeingBeyondFog()
+        {
+            IsViewEndedAtFog = false;
+            return this;
+        }
+
         public VisionSettings WithFogMillisecondsPerFrame(float milliseconds)
         {
             FogMillisecondsPerFrame = RequirePositive(milliseconds, nameof(milliseconds));

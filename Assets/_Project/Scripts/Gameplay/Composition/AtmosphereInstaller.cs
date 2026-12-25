@@ -57,7 +57,7 @@ namespace Stilargo.Gameplay.Composition
             InstallWoodland(config.Woodland);
             Transform remainsHolder = new GameObject("Remains").transform;
             IReadOnlyList<RemainsSpot> remains = InstallRemains(remainsHolder, config.Remains, config.PhotoTour.IsRemainsYardShown);
-            Water = new WaterSetup(_world.City, _camera, _assets).Build(context, remainsHolder.GetComponentsInChildren<MeshRenderer>());
+            Water = new WaterSetup((_world.City, _world.ShownFog), _camera, _assets).Build(context, remainsHolder.GetComponentsInChildren<MeshRenderer>());
             var overgrowth = new Overgrowth(_world, _camera, context.Graphics);
             overgrowth.PlantClimbers(config.Climbers);
             overgrowth.PlantMeadow(config.Meadow, remains.Where(spot => spot.Group.IsBlocking || spot.Group.RadiusMetres >= LeastShownRadiusMetres).Select(spot => spot.Pose));

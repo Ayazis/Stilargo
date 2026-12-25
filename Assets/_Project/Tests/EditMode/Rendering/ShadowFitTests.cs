@@ -38,6 +38,14 @@ namespace Stilargo.Tests.EditMode.Rendering
         }
 
         [Test]
+        public void EndOfTheView_EndsTheShadowsToo()
+        {
+            var fit = new ShadowFit(Full(), new ShadowFitSettings(true, 25f, 0f));
+
+            Assert.AreEqual(50f, fit.CascadesFor(VisibleGroundTests.LookingDown(60f), 40f).DistanceMetres, Tolerance);
+        }
+
+        [Test]
         public void LookingAtTheHorizon_KeepsTheFullCascades()
         {
             ShadowCascades full = Full();

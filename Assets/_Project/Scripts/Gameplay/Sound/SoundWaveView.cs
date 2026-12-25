@@ -67,6 +67,18 @@ namespace Stilargo.Gameplay.Sound
             _sounds.SoundMade += OnSoundMade;
         }
 
+        /// <summary>How far along <paramref name="forward"/> the waves on screen reach from <paramref name="eye"/>; zero without any.</summary>
+        public float FarthestDepth(System.Numerics.Vector3 eye, System.Numerics.Vector3 forward)
+        {
+            float farthest = 0f;
+            foreach (SoundWaveMesh wave in _running)
+            {
+                farthest = Mathf.Max(farthest, System.Numerics.Vector3.Dot(wave.Source - eye, forward) + wave.RadiusMetres);
+            }
+
+            return farthest;
+        }
+
         /// <summary>Storeys above the viewed one are cut away, so waves up there would hang in the air.</summary>
         public void UseViewedStorey(Func<int> viewedStorey)
         {

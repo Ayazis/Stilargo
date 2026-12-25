@@ -37,6 +37,16 @@ namespace Stilargo.Core.Fog
             _fog.CopyStatesTo(destination);
         }
 
+        public bool IsExploredAround(WorldPoint point)
+        {
+            return _fog.IsExploredAround(point);
+        }
+
+        public float FarthestExploredDepth(Vector3 eye, Vector3 forward)
+        {
+            return _fog.FarthestExploredDepth(eye, forward);
+        }
+
         public bool IsVisible(WorldPoint position)
         {
             return !_isCutAway(position) && _fog.IsVisible(position);
