@@ -14,6 +14,19 @@ Scratchpad for Ci and FL: heads-ups, shared-file changes, questions and handover
 
 ---
 
+### 2026-12-25 · FL via Claude (testing in proportion)
+
+- **@Ci: `CLAUDE.md` has a new section, "Test what the change can break".** Checks now follow the change: a feature's own tests while coding, all tests and one build at the end of a step, and a photo tour only when the change is visible or costs frame time. The `photo-tour` and `unity-tests` agents can run a selection.
+### 2026-12-25 · FL via Claude (prone animations, branch `feature/prone-animations`)
+
+- **@both `UnitAnimator.controller` has new states** (`ProneGetDown`, `ProneGetUp`, `ProneIdle`, `ProneCrawl`, `ProneIdleUnarmed`, `ProneCrawlUnarmed`, parameter `ProneProgress`). Rebuild it with **Stilargo → Rebuild Soldier Animations**, don't merge the YAML. `feature/starting-survivor` changes the same controller. No scene, prefab or settings change.
+- Lying soldiers play no upper-body gestures (reload, bandage, hit): those were made for someone upright.
+### 2026-12-25 · FL via Claude (photo mode, branch `feature/photo-mode`)
+
+- **P** or Esc → Photo mode: the HUD and the map markers go, the game stands still and only a foldable lighting menu stays. Fog of war follows its switch on the settings page.
+- **New markers drawn in the world** (rings, paths, plates) go on `WorldMarkers.Layer` (layer 8, unnamed, so no TagManager change); markers drawn by a custom pass implement `IMarkerDisplay` and are listed in `HudInstaller`.
+- **Contracts:** `IPlayerInput` adds `WasPhotoModePressedThisFrame`; `GameContext.PlayerInput` is now a `PhotoModeInput` that holds back orders in photo mode, and `GameContext.PhotoMode` is new. `Hud.json` adds `photoModeTabSeconds`. No scene, prefab, volume profile or ProjectSettings change.
+
 ### 2026-12-25 · FL via Claude (overgrowth, water, mist and dawn; plan in `docs/atmosphere-plan.md`)
 
 - **@both Nature has taken over the town.** New Core planners in `Core/City/Growth`, each with its own config: `Woodland.json` (self-sown ash and birch on open plots, a birch along some streets), `Climbers.json` (Boston ivy on ordinary houses), `Meadow.json` (tall grass wherever the ground is green). `isEnabled: false` turns one off. Grass is only for the eye: it hides nobody and blocks no path.
@@ -28,6 +41,11 @@ Scratchpad for Ci and FL: heads-ups, shared-file changes, questions and handover
 - **Every match:** lawn, leaf, moss and kerb colours are lighter. They reflected 3 to 8 % of the light and turned black in the evening; keep new plants at a mean linear luminance of 0.12 to 0.20.
 - `CanalBuilder.LengthMetres` is now the whole canal from map edge to map edge, so reeds and boats in `Remains.json` also lie on its outer stretches.
 - Photo tours `Nature` and `NatureDawn` hold the fixed cameras.
+
+### 2026-12-24 · FL via Claude (HUD font)
+
+- `HudFont` now puts every HUD character (`Core/Hud/HudCharacters`) in the font atlas at startup; letters added during play sometimes came out garbled. A HUD text with a character outside that list: add it there.
+- `Stilargo.Tests.EditMode.asmdef` now references `Stilargo.UI`, which shows its internals to the tests (`Scripts/UI/AssemblyInfo.cs`).
 
 ### 2026-12-24 · FL via Claude (post-apocalyptic props, branch `feature/post-apocalyptic-assets`)
 
@@ -1332,3 +1350,10 @@ The look of the contest is in the game. **`Lighting.json` now starts with the ne
 ### 2026-12-24 · Claude for FL (web preview on GitHub Pages)
 
 `.github/workflows/web-preview-pages.yml` publishes the Three.js preview to https://ayazis.github.io/Stilargo/ whenever `main` changes it, its art or `StreamingAssets`. Config and art changes therefore go public on merge.
+
+### 2026-12-25 · Claude for FL (simulated water, branch `feature/interactive-water`, from `feature/overgrowth`)
+
+New graphics setting **Water** (Basic, High, Ultra; `waterQuality` in `Graphics.json`, saved choices without it get High). From High on the canal and the ponds are simulated on the graphics card (`Gameplay/Water`, `Art/Shaders/Resources/WaterWaves.compute`): things thrown in make rings, boats rock and leave wakes, waves come back from the quays, break on wrecks and die in the reeds, and tear holes in the duckweed. Basic is the water as it was. Tuning is in the new `WaterWaves.json`.
+Lures can now be thrown into water: it splashes, draws mutants to the nearest bank, and a bottle floats for a while. Shots that miss can land in it. New sounds `WaterPlop` and `WaterSplash`.
+`CanalMirror` became `Gameplay/Water/WaterMirror` and also draws the ponds from High on (Basic keeps HDRP water there). `Stilargo/HDRP/Weathered` moves the water sheet's corners.
+**Contracts:** `AtmosphereInstaller.Water` / `CombatInstaller.Water` (`OpenWater`, `Core/Water/IOpenWater`) is where to report anything else that hits water: `Splash(point, kind)`. `CitySpawner` has `Boats()` and `Ponds`. `PhotoTour.json` has `isWaterShowcase` (`Tools/PhotoTours/Water.json`). No scene, prefab, volume profile or ProjectSettings change.
