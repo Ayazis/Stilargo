@@ -17,13 +17,26 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private float mutantDamageMultiplier = 1f;
         [SerializeField] private float companionTimeMultiplier = 1f;
         [SerializeField] private int extraMutantsPerWave;
+        [SerializeField] private bool isPlayerInvulnerable;
+        [SerializeField] private bool isCompanionStable;
 
         public DifficultyLevel ToLevel()
         {
-            return new DifficultyLevel(name, description)
+            DifficultyLevel level = new DifficultyLevel(name, description)
                 .WithSenses(mutantNoticeTimeMultiplier, mutantSightRangeMultiplier, mutantDistractionTimeMultiplier)
                 .WithMutantDamage(mutantDamageMultiplier)
                 .WithScenario(companionTimeMultiplier, extraMutantsPerWave);
+            if (isPlayerInvulnerable)
+            {
+                level.WithInvulnerablePlayer();
+            }
+
+            if (isCompanionStable)
+            {
+                level.WithStableCompanion();
+            }
+
+            return level;
         }
     }
 }

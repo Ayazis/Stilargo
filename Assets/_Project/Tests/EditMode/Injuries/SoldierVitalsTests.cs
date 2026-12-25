@@ -277,6 +277,20 @@ namespace Stilargo.Tests.EditMode.Injuries
             Assert.AreEqual(30f, vitals.Current, Tolerance);
         }
 
+        [Test]
+        public void Invulnerable_TakesNoDamageButStillNeedsItsFirstWoundTreated()
+        {
+            SoldierVitals vitals = Vitals(ArmRoll);
+            vitals.MakeInvulnerable();
+            vitals.StartHurt(0.3f, InjurySite.Leg);
+
+            vitals.TakeDamage(MaxHealth);
+
+            Assert.AreEqual(30f, vitals.Current, Tolerance);
+            Assert.IsTrue(vitals.IsAlive);
+            Assert.IsTrue(vitals.IsWounded);
+        }
+
         private SoldierVitals Vitals(float roll)
         {
             return new SoldierVitals(MaxHealth, _settings, new FakeRandomSource(roll));

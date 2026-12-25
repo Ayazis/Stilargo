@@ -10,7 +10,7 @@ namespace Stilargo.Core.Scenarios
     {
         private readonly float _secondsPerStage;
         private float _secondsLeftInStage;
-        private bool _isWatched;
+        private bool _hasStartedWorsening;
 
         public CompanionCondition(float secondsPerStage)
         {
@@ -29,13 +29,16 @@ namespace Stilargo.Core.Scenarios
 
         public bool IsTreated => Stage == CompanionStage.Treated;
 
+        /// <summary>True while time is running out for the companion.</summary>
+        public bool IsWorsening => _hasStartedWorsening && !IsDead && !IsTreated;
+
         /// <summary>Time until the companion dies without medicine; 0 once dead or treated.</summary>
         public float SecondsToLive => IsDead || IsTreated ? 0f : _secondsLeftInStage + ((CompanionStage.Critical - Stage) * _secondsPerStage);
 
         /// <summary>From now on the companion gets worse.</summary>
         public void StartWorsening()
         {
-            _isWatched = true;
+            _hasStartedWorsening = true;
         }
 
         public void Treat()
@@ -55,7 +58,7 @@ namespace Stilargo.Core.Scenarios
                 throw new ArgumentOutOfRangeException(nameof(deltaSeconds), deltaSeconds, "Delta time must be a non-negative number.");
             }
 
-            if (!_isWatched || IsDead || IsTreated)
+            if (!IsWorsening)
             {
                 return;
             }

@@ -1,4 +1,5 @@
 using System;
+using Stilargo.Core.Combat;
 using Stilargo.Core.Mutants;
 using Stilargo.Core.Scenarios;
 
@@ -22,8 +23,21 @@ namespace Stilargo.Core.Difficulties
                     mutants.SearchSeconds * level.DistractionTimeMultiplier);
         }
 
+        public static void Apply(DifficultyLevel level, CombatSettings combat)
+        {
+            if (level.IsPlayerInvulnerable)
+            {
+                combat.Player.WithInvulnerability();
+            }
+        }
+
         public static void Apply(DifficultyLevel level, PharmacySettings pharmacy)
         {
+            if (level.IsCompanionStable)
+            {
+                pharmacy.WithStableCompanion();
+            }
+
             LightSettings light = pharmacy.Flashlight;
             light.WithNotice(light.NoticeRangeMetres, light.NoticeSeconds * level.NoticeTimeMultiplier);
 

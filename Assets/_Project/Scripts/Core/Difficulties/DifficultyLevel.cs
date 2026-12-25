@@ -37,6 +37,24 @@ namespace Stilargo.Core.Difficulties
         /// <summary>Added to each wave of the siege; negative for fewer.</summary>
         public int ExtraMutantsPerWave { get; private set; }
 
+        /// <summary>God mode: nothing can hurt the player's soldiers.</summary>
+        public bool IsPlayerInvulnerable { get; private set; }
+
+        /// <summary>True when the companion waits for medicine without getting worse.</summary>
+        public bool IsCompanionStable { get; private set; }
+
+        public DifficultyLevel WithInvulnerablePlayer()
+        {
+            IsPlayerInvulnerable = true;
+            return this;
+        }
+
+        public DifficultyLevel WithStableCompanion()
+        {
+            IsCompanionStable = true;
+            return this;
+        }
+
         public DifficultyLevel WithSenses(float noticeTimeMultiplier, float sightRangeMultiplier, float distractionTimeMultiplier)
         {
             NoticeTimeMultiplier = RequirePositive(noticeTimeMultiplier, nameof(noticeTimeMultiplier));

@@ -218,7 +218,13 @@ namespace Stilargo.Gameplay.Composition
 
         private SoldierVitals CreateVitals(UnitSideSettings side)
         {
-            return new SoldierVitals(side.MaxHealth, _settings.Injuries, _random);
+            var vitals = new SoldierVitals(side.MaxHealth, _settings.Injuries, _random);
+            if (side.IsInvulnerable)
+            {
+                vitals.MakeInvulnerable();
+            }
+
+            return vitals;
         }
 
         private CombatUnitSetup Setup(UnitCombat combat, SoldierVitals vitals, IReadOnlyList<ICombatTarget> enemies)

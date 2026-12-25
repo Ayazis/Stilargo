@@ -61,6 +61,15 @@ namespace Stilargo.Core.Scenarios
             return this;
         }
 
+        /// <summary>True when the companion never gets worse, so there is no hurry to bring the medicine.</summary>
+        public bool IsCompanionStable { get; private set; }
+
+        public PharmacySettings WithStableCompanion()
+        {
+            IsCompanionStable = true;
+            return this;
+        }
+
         public ScavengerSettings Scavenger { get; private set; } = new ScavengerSettings();
 
         public PharmacySettings WithScavenger(ScavengerSettings scavenger)

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Stilargo.Core.Interiors.Dressing;
 using Stilargo.Core.Interiors.Layout;
 using UnityEngine;
 
@@ -26,6 +27,15 @@ namespace Stilargo.Gameplay.Interiors
         public StartHouseFrame Frame { get; }
 
         public StartHouseParts Parts { get; }
+
+        /// <summary>The loose props that stand about in its rooms; the layout knows nothing of them.</summary>
+        public IReadOnlyList<DressingPiece> Props { get; private set; } = Array.Empty<DressingPiece>();
+
+        public StartHouse WithProps(IReadOnlyList<DressingPiece> props)
+        {
+            Props = props ?? throw new ArgumentNullException(nameof(props));
+            return this;
+        }
 
         /// <summary>The sizes and times it was made with.</summary>
         public StartHouseSettings Settings => Frame.Settings;

@@ -117,6 +117,7 @@ namespace Stilargo.Infrastructure.Config
             bool isComparison = config.PhotoTour.IsRequested || config.Playtest.IsRequested;
             IDifficultyStore store = isComparison ? new NoSavedDifficulty() : (IDifficultyStore)new DifficultyFile();
             var difficulty = new DifficultyChoice(DifficultyConfig.Load(), store);
+            DifficultyAdjustment.Apply(difficulty.Current, config.Combat);
             DifficultyAdjustment.Apply(difficulty.Current, config.Mutants);
             DifficultyAdjustment.Apply(difficulty.Current, config.Pharmacy);
             config.WithDifficulty(difficulty);

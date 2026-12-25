@@ -14,6 +14,11 @@ Scratchpad for Ci and FL: heads-ups, shared-file changes, questions and handover
 
 ---
 
+### 2026-12-25 · FL via Claude (Story difficulty, branch `feature/story-difficulty`)
+
+- **Story** (god mode) comes before Easy in the Esc settings. New `Difficulty.json` switches: `isPlayerInvulnerable` (nothing hurts the player's soldiers, in every match) and `isCompanionStable` (scenario: the companion doesn't get worse). Houses can still be damaged, and a territory match can still be lost.
+- No scene, prefab or settings change.
+
 ### 2026-12-25 · FL via Claude (parallel import, branch `feature/parallel-import`)
 
 - **@Ci: ProjectSettings changed.** Parallel import is on (`EditorSettings.asset`, `m_RefreshImportMode: 1`): Unity imports models and textures in several processes at once instead of one by one. Pull this before opening Unity on the new `main`, which imports all town models again.
