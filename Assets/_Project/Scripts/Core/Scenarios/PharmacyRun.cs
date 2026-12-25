@@ -14,6 +14,7 @@ namespace Stilargo.Core.Scenarios
     public sealed class PharmacyRun : IMatchDecision
     {
         private readonly HashSet<PharmacyMilestone> _reached = new HashSet<PharmacyMilestone>();
+        private readonly bool _isCompanionStable;
 
         public PharmacyRun(PharmacySettings settings)
         {
@@ -22,6 +23,7 @@ namespace Stilargo.Core.Scenarios
                 throw new ArgumentNullException(nameof(settings));
             }
 
+            _isCompanionStable = settings.IsCompanionStable;
             Companion = new CompanionCondition(settings.CompanionSecondsPerStage);
             Siege = new HouseSiege(settings.Siege);
             Siege.Ended += () => Reach(PharmacyMilestone.SiegeOver);
@@ -72,7 +74,7 @@ namespace Stilargo.Core.Scenarios
                 return;
             }
 
-            if (milestone == PharmacyMilestone.CompanionFound)
+            if (milestone == PharmacyMilestone.CompanionFound && !_isCompanionStable)
             {
                 Companion.StartWorsening();
             }

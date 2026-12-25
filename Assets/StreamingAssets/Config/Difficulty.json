@@ -2,6 +2,18 @@
     "defaultLevel": "Normal",
     "levels": [
         {
+            "name": "Story",
+            "description": "God mode: nothing can hurt your soldiers and your companion holds out. Mutants are as on Easy.",
+            "isPlayerInvulnerable": true,
+            "isCompanionStable": true,
+            "mutantNoticeTimeMultiplier": 1.6,
+            "mutantSightRangeMultiplier": 0.8,
+            "mutantDistractionTimeMultiplier": 1.5,
+            "mutantDamageMultiplier": 0.6,
+            "companionTimeMultiplier": 1.5,
+            "extraMutantsPerWave": -1
+        },
+        {
             "name": "Easy",
             "description": "You survive a hit at the start. Mutants notice you late and stay distracted long.",
             "mutantNoticeTimeMultiplier": 1.6,

@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using NUnit.Framework;
+using Stilargo.Core.Combat;
 using Stilargo.Core.Difficulties;
 using Stilargo.Core.Fog;
 using Stilargo.Core.Hud;
@@ -67,6 +68,20 @@ namespace Stilargo.Tests.EditMode.Difficulties
             Assert.AreEqual(survives, startHealth > Mutants(level).DamagePerHit);
         }
 
+        [TestCase("Story", true)]
+        [TestCase("Easy", false)]
+        [TestCase("Normal", false)]
+        [TestCase("Hard", false)]
+        public void OnlyStoryKeepsThePlayerAndTheCompanionSafe(string level, bool isSafe)
+        {
+            var combat = new CombatSettings();
+            DifficultyAdjustment.Apply(_levels.Find(level), combat);
+
+            Assert.AreEqual(isSafe, combat.Player.IsInvulnerable);
+            Assert.IsFalse(combat.Enemy.IsInvulnerable);
+            Assert.AreEqual(isSafe, Pharmacy(level).IsCompanionStable);
+        }
+
         [Test]
         public void AWaveAlwaysHasAMutant()
         {
@@ -93,7 +108,8 @@ namespace Stilargo.Tests.EditMode.Difficulties
             var choice = new DifficultyChoice(_levels, _store);
             choice.PickNext();
             choice.PickNext();
-            Assert.AreEqual("Easy", choice.Picked.Name);
+            Assert.AreEqual("Story", choice.Picked.Name);
+            choice.PickNext();
             choice.PickNext();
 
             Assert.IsFalse(choice.NeedsRestart);
