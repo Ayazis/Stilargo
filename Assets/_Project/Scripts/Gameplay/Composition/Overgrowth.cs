@@ -5,6 +5,7 @@ using Stilargo.Core.City;
 using Stilargo.Core.City.Growth;
 using Stilargo.Core.City.Remains;
 using Stilargo.Core.Fog;
+using Stilargo.Core.Rendering;
 using Stilargo.Gameplay.Rendering;
 using Stilargo.Gameplay.World;
 using UnityEngine;
@@ -28,20 +29,22 @@ namespace Stilargo.Gameplay.Composition
         // A climber that ends this close to the eaves has grown on over the roof.
         private const float ReachesRoofWithinMetres = 1.3f;
 
-        // Climbers are few and large, grass is many and small.
+        // Climbers are few and large, grass is many and small; no ripple lets it show in the canal.
         private static readonly PlantDetail ClimberDetail = new PlantDetail(new[] { 38f }, 45f, 220f);
-        private static readonly PlantDetail MeadowDetail = new PlantDetail(new[] { 16f, 34f }, 0f, 170f);
+        private static readonly PlantDetail MeadowDetail = new PlantDetail(new[] { 16f, 34f }, 0f, 170f).Unmirrored();
 
         private static readonly int DuckweedMap = Shader.PropertyToID("_DuckweedMap");
 
         private readonly WorldInstaller _world;
         private readonly Camera _camera;
+        private readonly GraphicsOptions _graphics;
         private readonly GrowthCatalogue _catalogue = GrowthCatalogue.Load();
 
-        public Overgrowth(WorldInstaller world, Camera view)
+        public Overgrowth(WorldInstaller world, Camera view, GraphicsOptions graphics)
         {
             _world = world != null ? world : throw new ArgumentNullException(nameof(world));
             _camera = view != null ? view : throw new ArgumentNullException(nameof(view));
+            _graphics = graphics ?? throw new ArgumentNullException(nameof(graphics));
             // Read by the canal's water (Art/Shaders/WeatheredSurface.hlsl).
             Shader.SetGlobalTexture(DuckweedMap, _catalogue.Duckweed);
         }
@@ -80,7 +83,7 @@ namespace Stilargo.Gameplay.Composition
         private PlantBatches CreateBatches(string holderName, PlantDetail detail)
         {
             var batches = new GameObject(holderName).AddComponent<PlantBatches>();
-            batches.Construct(_camera, detail);
+            batches.Construct(_camera, detail, _graphics);
             return batches;
         }
 

@@ -21,14 +21,15 @@ namespace Stilargo.Core.Rendering
         }
 
         /// <summary>The cascades for this view; the same instance while the stepped distance stays the same.</summary>
-        public ShadowCascades CascadesFor(CameraView view)
+        /// <param name="endOfViewMetres">Nothing further away is drawn at all.</param>
+        public ShadowCascades CascadesFor(CameraView view, float endOfViewMetres = float.PositiveInfinity)
         {
             if (!_settings.IsViewFitted)
             {
                 return _full;
             }
 
-            float distance = SteppedDistance(VisibleGround.FarthestDepth(view, _settings.LowestGroundMetres));
+            float distance = SteppedDistance(Math.Min(endOfViewMetres, VisibleGround.FarthestDepth(view, _settings.LowestGroundMetres)));
             if (distance == _fittedDistance)
             {
                 return _fitted;

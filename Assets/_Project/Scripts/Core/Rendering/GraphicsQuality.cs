@@ -17,13 +17,16 @@ namespace Stilargo.Core.Rendering
             Shadows = shadows;
         }
 
-        public UpscalingChoice Upscaling { get; }
+        public UpscalingChoice Upscaling { get; private set; }
 
-        public GraphicsEffects Effects { get; }
+        public GraphicsEffects Effects { get; private set; }
 
-        public ShadowQuality Shadows { get; }
+        public ShadowQuality Shadows { get; private set; }
 
         public WaterQuality Water { get; private set; } = WaterQuality.High;
+
+        /// <summary>Comes with the preset; the graphics menu has no setting of its own for it.</summary>
+        public SceneDetail Scene { get; private set; } = SceneDetail.Default;
 
         public bool IsOn(GraphicsEffects effect)
         {
@@ -32,7 +35,9 @@ namespace Stilargo.Core.Rendering
 
         public GraphicsQuality WithUpscaling(UpscalingChoice upscaling)
         {
-            return new GraphicsQuality(upscaling, Effects, Shadows) { Water = Water };
+            GraphicsQuality changed = Copy();
+            changed.Upscaling = upscaling ?? throw new ArgumentNullException(nameof(upscaling));
+            return changed;
         }
 
         public GraphicsQuality WithEffectToggled(GraphicsEffects effect)
@@ -42,17 +47,35 @@ namespace Stilargo.Core.Rendering
                 throw new ArgumentException("Toggle one effect at a time.", nameof(effect));
             }
 
-            return new GraphicsQuality(Upscaling, Effects ^ effect, Shadows) { Water = Water };
+            GraphicsQuality changed = Copy();
+            changed.Effects ^= effect;
+            return changed;
         }
 
         public GraphicsQuality WithShadows(ShadowQuality shadows)
         {
-            return new GraphicsQuality(Upscaling, Effects, shadows) { Water = Water };
+            GraphicsQuality changed = Copy();
+            changed.Shadows = shadows;
+            return changed;
         }
 
         public GraphicsQuality WithWater(WaterQuality water)
         {
-            return new GraphicsQuality(Upscaling, Effects, Shadows) { Water = water };
+            GraphicsQuality changed = Copy();
+            changed.Water = water;
+            return changed;
+        }
+
+        public GraphicsQuality WithScene(SceneDetail scene)
+        {
+            GraphicsQuality changed = Copy();
+            changed.Scene = scene ?? throw new ArgumentNullException(nameof(scene));
+            return changed;
+        }
+
+        private GraphicsQuality Copy()
+        {
+            return (GraphicsQuality)MemberwiseClone();
         }
     }
 }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using Stilargo.Core.Audio;
 using Stilargo.Core.Sound;
 using Stilargo.Gameplay.Units;
@@ -46,6 +47,7 @@ namespace Stilargo.Gameplay.Audio
         private int _nextVoice;
         private PlayerEars _ears;
         private SoundTravelSettings _travel;
+        private readonly Stopwatch _spentTracing = new Stopwatch();
 
         /// <summary>Raised for every world sound, with the spot it really comes from.</summary>
         public event Action<PlayedSound> Played;
@@ -73,6 +75,20 @@ namespace Stilargo.Gameplay.Audio
             _travel = travel ?? throw new ArgumentNullException(nameof(travel));
         }
 
+        // The ways to the player's ears are kept ready, so a footstep never has to wait for them.
+        private void Update()
+        {
+            if (_ears == null)
+            {
+                return;
+            }
+
+            _spentTracing.Restart();
+            while (!_ears.KeepUp() && _spentTracing.Elapsed.TotalMilliseconds < _travel.TracingMillisecondsPerFrame)
+            {
+            }
+        }
+
         public void Play(SoundCue cue)
         {
             CueSounds sounds = _bank.SoundsFor(cue);
@@ -86,7 +102,7 @@ namespace Stilargo.Gameplay.Audio
             float pitch = _pitch.PickPitch();
             AudioClip close = sounds.PickClose();
             Played?.Invoke(new PlayedSound(position, sounds.LoudnessOf(close)));
-            HeardSound heard = _ears == null ? new HeardSound(position, 1f) : _ears.Hear(position);
+            HeardSound heard = HearFrom(position, sounds);
             if (sounds.IsShortRange)
             {
                 PlayQuietVoice(sounds, close, pitch, heard);
@@ -101,6 +117,16 @@ namespace Stilargo.Gameplay.Audio
 
             PlayVoice(close, _curves.CloseLayer, VolumeOf(sounds), pitch, heard);
             PlayVoice(sounds.PickDistant(), _curves.DistantLayer, VolumeOf(sounds), pitch, heard);
+        }
+
+        private HeardSound HearFrom(System.Numerics.Vector3 position, CueSounds sounds)
+        {
+            if (_ears == null)
+            {
+                return new HeardSound(position, 1f);
+            }
+
+            return sounds.IsShortRange ? _ears.Hear(position, sounds.AudibleMetres) : _ears.Hear(position);
         }
 
         private float VolumeOf(CueSounds sounds)

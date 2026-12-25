@@ -78,7 +78,7 @@ namespace Stilargo.Gameplay.Rendering
             GraphicsQuality quality = _options.Choices.Quality;
             _upscaling.Apply(quality.Upscaling);
             _effects.Apply(quality);
-            QualitySettings.meshLodThreshold = _options.Presets.MeshDetail.ScreenErrorPixelsFor(quality.Upscaling);
+            QualitySettings.meshLodThreshold = quality.Scene.Models.ScreenErrorPixelsFor(quality.Upscaling);
             _sun.SetShadowResolutionLevel((int)quality.Shadows);
             _sun.SetShadowResolutionOverride(false);
             ApplyDisplayIfChanged(_options.Choices.Display);

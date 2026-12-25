@@ -185,7 +185,7 @@ namespace Stilargo.Gameplay.Composition
         public PlayerEars CreateEars(float rangeMetres)
         {
             RequireInstalled();
-            return new PlayerEars(new SoundPropagation(_soundSpace, _soundTravel), () => WorldVectorConversion.ToNumerics(EarPoint()), () => Time.time, rangeMetres);
+            return new PlayerEars(() => new SoundPropagation(_soundSpace, _soundTravel), () => WorldVectorConversion.ToNumerics(EarPoint()), () => Time.time, rangeMetres);
         }
 
         /// <summary>The player's soldiers as placed at the start, including ones that have since died and the people a scenario adds.</summary>
@@ -366,7 +366,7 @@ namespace Stilargo.Gameplay.Composition
 
             _cameraRig.Construct(context.PlayerInput, _cameraSettings, context.Config.CameraLimits);
             OpenInStartHouse(context.Config);
-            InstallViewFittedShadows(context.Config.Shadows);
+            InstallViewFittedShadows(context.Config.Shadows, context.Graphics);
             InstallPhotoTour(context.Config.PhotoTour);
 
             var stances = new StanceSet(new AggressiveStance(), new DefensiveStance(_defensiveLeashRadius), new HoldStance());
@@ -419,6 +419,11 @@ namespace Stilargo.Gameplay.Composition
 
             HearRivalGunfire(context.Config, roster, playerVisibility);
             ShowSoundWaves(new SoundAudience(playerVisibility, roster.PlayerUnits));
+            if (context.Config.Vision.IsViewEndedAtFog)
+            {
+                EndViewAtTheFog();
+            }
+
 
             foreach (CombatUnit enemy in _enemies)
             {
@@ -1134,14 +1139,19 @@ namespace Stilargo.Gameplay.Composition
         }
 
         // Added at runtime on the rig's camera, so no scene change is needed.
-        private void InstallViewFittedShadows(ShadowFitSettings settings)
+        private void EndViewAtTheFog()
+        {
+            _cameraRig.gameObject.AddComponent<FogHorizonView>().Construct(_world.ShownFog, _soundWaves);
+        }
+
+        private void InstallViewFittedShadows(ShadowFitSettings settings, GraphicsOptions graphics)
         {
             if (_cameraRig.GetComponent<UnityEngine.Camera>() == null)
             {
                 throw new InvalidOperationException($"{nameof(RtsCameraRig)} needs a Camera on the same object for view-fitted shadows.");
             }
 
-            _cameraRig.gameObject.AddComponent<ViewFittedShadows>().Construct(settings);
+            _cameraRig.gameObject.AddComponent<ViewFittedShadows>().Construct(settings, graphics);
         }
 
         // Only when the exe was started for a look review (-photoTour); it quits the game when done.

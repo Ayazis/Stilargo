@@ -9,5 +9,6 @@
     "loudNoiseMetres": 20,
     "proneStrideMetres": 0.7,
     "blockedVolumeFraction": 0.4,
-    "blockedCutoffHertz": 900
+    "blockedCutoffHertz": 900,
+    "tracingMillisecondsPerFrame": 1.5
 }

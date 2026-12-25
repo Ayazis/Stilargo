@@ -27,7 +27,7 @@ namespace Stilargo.Tests.EditMode.Rendering
         [Test]
         public void GraphicsJson_WithInvalidMeshDetail_FailsWithFileName()
         {
-            const string json = "{\"defaultPresetName\":\"A\",\"meshDetailErrorPixels\":0,\"presets\":[{\"name\":\"A\",\"quality\":{\"upscaler\":\"dlss\",\"renderScalePercent\":67,\"shadowQuality\":\"high\"}}]}";
+            const string json = "{\"defaultPresetName\":\"A\",\"presets\":[{\"name\":\"A\",\"quality\":{\"meshDetailErrorPixels\":0,\"upscaler\":\"dlss\",\"renderScalePercent\":67,\"shadowQuality\":\"high\"}}]}";
             var config = JsonUtility.FromJson<GraphicsConfig>(json);
 
             var exception = Assert.Throws<InvalidOperationException>(() => config.ToPresets());

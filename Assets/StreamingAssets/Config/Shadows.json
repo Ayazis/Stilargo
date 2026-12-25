@@ -1,5 +1,7 @@
 {
     "isViewFitted": true,
     "distanceStepMetres": 25,
-    "lowestGroundMetres": -3
+    "lowestGroundMetres": -3,
+    "lowQualityCascades": 2,
+    "lowQualityDistanceMetres": 120
 }

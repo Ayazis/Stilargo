@@ -14,6 +14,7 @@ namespace Stilargo.Core.Fog
         private VisibilityState[] _rivalStates = Array.Empty<VisibilityState>();
         private bool _hasPlayerRefreshed;
         private bool _hasRivalRefreshed;
+        private int _switches;
 
         public ShownFog(VisibilityGrid player, VisibilityGrid rival)
         {
@@ -39,17 +40,21 @@ namespace Stilargo.Core.Fog
 
         public float CellSize => _player.CellSize;
 
+        public int Version => _player.Version + _rival.Version + _switches;
+
         public bool IsFogEnabled => _player.IsFogEnabled && (!IsShowingBothSides || _rival.IsFogEnabled);
 
         public void ShowBothSides()
         {
             IsShowingBothSides = true;
+            _switches++;
             Refreshed?.Invoke();
         }
 
         public void ShowPlayerSide()
         {
             IsShowingBothSides = false;
+            _switches++;
             Refreshed?.Invoke();
         }
 
@@ -75,6 +80,17 @@ namespace Stilargo.Core.Fog
                     destination[i] = _rivalStates[i];
                 }
             }
+        }
+
+        public bool IsExploredAround(WorldPoint point)
+        {
+            return _player.IsExploredAround(point) || (IsShowingBothSides && _rival.IsExploredAround(point));
+        }
+
+        public float FarthestExploredDepth(System.Numerics.Vector3 eye, System.Numerics.Vector3 forward)
+        {
+            float player = _player.FarthestExploredDepth(eye, forward);
+            return IsShowingBothSides ? Math.Max(player, _rival.FarthestExploredDepth(eye, forward)) : player;
         }
 
         public bool IsVisible(WorldPoint position)

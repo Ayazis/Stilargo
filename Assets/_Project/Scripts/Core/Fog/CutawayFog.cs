@@ -30,9 +30,21 @@ namespace Stilargo.Core.Fog
 
         public bool IsFogEnabled => _fog.IsFogEnabled;
 
+        public int Version => _fog.Version;
+
         public void CopyStatesTo(VisibilityState[] destination)
         {
             _fog.CopyStatesTo(destination);
+        }
+
+        public bool IsExploredAround(WorldPoint point)
+        {
+            return _fog.IsExploredAround(point);
+        }
+
+        public float FarthestExploredDepth(Vector3 eye, Vector3 forward)
+        {
+            return _fog.FarthestExploredDepth(eye, forward);
         }
 
         public bool IsVisible(WorldPoint position)

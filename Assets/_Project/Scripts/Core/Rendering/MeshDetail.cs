@@ -9,7 +9,7 @@ namespace Stilargo.Core.Rendering
     /// </summary>
     public sealed class MeshDetail
     {
-        public const float DefaultErrorPixels = 1f;
+        public const float DefaultErrorPixels = 4f;
 
         private const float FullScalePercent = 100f;
 

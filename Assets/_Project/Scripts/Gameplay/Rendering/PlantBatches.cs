@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Stilargo.Core.Rendering;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -19,11 +20,13 @@ namespace Stilargo.Gameplay.Rendering
         private readonly Plane[] _view = new Plane[6];
         private Camera _camera;
         private PlantDetail _detail;
+        private GraphicsOptions _graphics;
 
-        public void Construct(Camera view, PlantDetail detail)
+        public void Construct(Camera view, PlantDetail detail, GraphicsOptions graphics)
         {
             _camera = view != null ? view : throw new ArgumentNullException(nameof(view));
             _detail = detail ?? throw new ArgumentNullException(nameof(detail));
+            _graphics = graphics ?? throw new ArgumentNullException(nameof(graphics));
         }
 
         public int Count => _batches.Sum(batch => batch.Places.Length);
@@ -54,9 +57,11 @@ namespace Stilargo.Gameplay.Rendering
         {
             GeometryUtility.CalculateFrustumPlanes(_camera, _view);
             Vector3 eye = _camera.transform.position;
+            // On a preset where plants reach less far, everything counts as further away than it is.
+            float stretch = 1f / _graphics.Choices.Quality.Scene.PlantDistanceShare;
             foreach (Batch batch in _batches)
             {
-                float distance = Mathf.Sqrt(batch.Bounds.SqrDistance(eye));
+                float distance = Mathf.Sqrt(batch.Bounds.SqrDistance(eye)) * stretch;
                 if (distance > _detail.DrawDistanceMetres || !GeometryUtility.TestPlanesAABB(_view, batch.Bounds))
                 {
                     continue;
@@ -74,6 +79,7 @@ namespace Stilargo.Gameplay.Rendering
             {
                 var parameters = new RenderParams(batch.Kind.Materials[submesh])
                 {
+                    camera = _detail.IsMirrored ? null : _camera,
                     worldBounds = batch.Bounds,
                     receiveShadows = true,
                     shadowCastingMode = distance < _detail.ShadowDistanceMetres ? ShadowCastingMode.On : ShadowCastingMode.Off,

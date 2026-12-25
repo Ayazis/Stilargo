@@ -43,6 +43,7 @@ namespace Stilargo.Gameplay.Fog
         private Color32[] _pixels;
         private VisibilityState[] _states;
         private Color32[] _colorByState;
+        private (int Version, bool IsFogOn) _painted;
 
         public void Construct(IFogView grid, VisionSettings vision)
         {
@@ -70,7 +71,7 @@ namespace Stilargo.Gameplay.Fog
             _map = new SoftFogMap(_material, new Vector2Int(_grid.Width, _grid.Height));
             if (isActiveAndEnabled)
             {
-                _grid.Refreshed += Repaint;
+                _grid.Refreshed += RepaintIfChanged;
             }
 
             Repaint();
@@ -125,7 +126,7 @@ namespace Stilargo.Gameplay.Fog
                 return;
             }
 
-            _grid.Refreshed += Repaint;
+            _grid.Refreshed += RepaintIfChanged;
             Repaint();
         }
 
@@ -151,7 +152,7 @@ namespace Stilargo.Gameplay.Fog
                 return;
             }
 
-            _grid.Refreshed -= Repaint;
+            _grid.Refreshed -= RepaintIfChanged;
         }
 
         private void OnDestroy()
@@ -195,8 +196,18 @@ namespace Stilargo.Gameplay.Fog
             });
         }
 
+        // While nobody moves, every refresh shows the same.
+        private void RepaintIfChanged()
+        {
+            if (_painted != (_grid.Version, _grid.IsFogEnabled))
+            {
+                Repaint();
+            }
+        }
+
         private void Repaint()
         {
+            _painted = (_grid.Version, _grid.IsFogEnabled);
             foreach (InteriorFogMap interior in _interiors)
             {
                 interior.Repaint(_material);

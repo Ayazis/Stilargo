@@ -172,7 +172,7 @@ namespace Stilargo.Gameplay.World
                 }
             }
 
-            _fogTicker.Construct(vision.FogRefreshIntervalSeconds, VisibilityGrid, RivalVisibilityGrid);
+            _fogTicker.Construct(vision, VisibilityGrid, RivalVisibilityGrid);
         }
 
         // Each house rolls its own shut doors, so the pharmacy doesn't change the start house's.

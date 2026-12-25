@@ -19,6 +19,7 @@ namespace Stilargo.Core.Sound
         private readonly InteriorSight[] _houses;
         private readonly int _storeyCount;
         private readonly float _earHeightMetres;
+        private BuildingMap _buildings;
 
         public WorldSoundSpace(VisibilityGrid grid, float earHeightMetres)
         {
@@ -117,11 +118,16 @@ namespace Stilargo.Core.Sound
             return true;
         }
 
-        // To the fog a walkable house is a solid block too, but its real walls are checked instead.
+        // To the fog a walkable house is a solid block too, but its real walls are checked instead. The quicker question
+        // comes first: most of the way is open ground.
         private bool IsInBuilding(Vector3 point)
         {
-            return HouseAt(point) == null && _grid.IsObstacleAt(ToPoint(point), _earHeightMetres);
+            return Buildings.IsBuiltAt(point) && HouseAt(point) == null;
         }
+
+        // Read at the first sound: by then the town's buildings are known to the grid, and they don't change.
+        private BuildingMap Buildings => _buildings ??= new BuildingMap(
+            _grid.Width, _grid.Height, _grid.CellSize, middle => _grid.IsObstacleAt(ToPoint(middle), _earHeightMetres));
 
         private static int StoreyIn(InteriorSight house, Vector3 point)
         {

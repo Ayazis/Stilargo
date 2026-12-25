@@ -16,6 +16,7 @@ namespace Stilargo.Core.Fog
         public const int DefaultFogCellsPerCityCell = 4;
         public const float DefaultFogEdgeSoftnessMetres = 1.5f;
         public const float DefaultFogRefreshIntervalSeconds = 0.05f;
+        public const float DefaultFogMillisecondsPerFrame = 1.5f;
 
         /// <summary>How far a soldier on the street sees where nothing is in the way.</summary>
         public float UnitVisionRadiusMetres { get; private set; } = DefaultUnitVisionRadiusMetres;
@@ -35,6 +36,27 @@ namespace Stilargo.Core.Fog
         public float FogEdgeSoftnessMetres { get; private set; } = DefaultFogEdgeSoftnessMetres;
 
         public float FogRefreshIntervalSeconds { get; private set; } = DefaultFogRefreshIntervalSeconds;
+
+        /// <summary>
+        /// How long a refresh may take out of one frame before it goes on in the next. Higher shows changes sooner, lower
+        /// keeps the frames more even.
+        /// </summary>
+        public float FogMillisecondsPerFrame { get; private set; } = DefaultFogMillisecondsPerFrame;
+
+        /// <summary>Whether the town beyond the explored ground, black in the picture anyway, is left undrawn.</summary>
+        public bool IsViewEndedAtFog { get; private set; } = true;
+
+        public VisionSettings SeeingBeyondFog()
+        {
+            IsViewEndedAtFog = false;
+            return this;
+        }
+
+        public VisionSettings WithFogMillisecondsPerFrame(float milliseconds)
+        {
+            FogMillisecondsPerFrame = RequirePositive(milliseconds, nameof(milliseconds));
+            return this;
+        }
 
         public VisionSettings WithFogRefreshInterval(float seconds)
         {

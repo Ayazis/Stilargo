@@ -14,6 +14,8 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private bool isViewFitted = ShadowFitSettings.DefaultIsViewFitted;
         [SerializeField] private float distanceStepMetres = ShadowFitSettings.DefaultDistanceStepMetres;
         [SerializeField] private float lowestGroundMetres = ShadowFitSettings.DefaultLowestGroundMetres;
+        [SerializeField] private int lowQualityCascades = ShadowFitSettings.DefaultLowQualityCascades;
+        [SerializeField] private float lowQualityDistanceMetres = ShadowFitSettings.DefaultLowQualityDistanceMetres;
 
         public static ShadowFitSettings Load()
         {
@@ -24,7 +26,8 @@ namespace Stilargo.Infrastructure.Config
         {
             try
             {
-                return new ShadowFitSettings(isViewFitted, distanceStepMetres, lowestGroundMetres);
+                return new ShadowFitSettings(isViewFitted, distanceStepMetres, lowestGroundMetres)
+                    .WithLowQuality(lowQualityCascades, lowQualityDistanceMetres);
             }
             catch (ArgumentException exception)
             {

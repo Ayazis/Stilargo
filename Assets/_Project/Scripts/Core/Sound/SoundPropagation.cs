@@ -40,6 +40,20 @@ namespace Stilargo.Core.Sound
         /// </summary>
         public SoundWave Spread(Vector3 source, float radiusMetres, float throughWallsMetres = 0f)
         {
+            Begin(source, radiusMetres, throughWallsMetres);
+            while (!Continue())
+            {
+            }
+
+            return _wave;
+        }
+
+        /// <summary>What the last sound reached, or has reached so far while <see cref="Continue"/> has work left.</summary>
+        public SoundWave Wave => _wave;
+
+        /// <summary>Lets a sound out that <see cref="Continue"/> then spreads, for one that needn't be known at once.</summary>
+        public void Begin(Vector3 source, float radiusMetres, float throughWallsMetres = 0f)
+        {
             if (!(radiusMetres > 0f) || float.IsInfinity(radiusMetres))
             {
                 throw new ArgumentOutOfRangeException(nameof(radiusMetres), radiusMetres, "Must be a positive number.");
@@ -49,12 +63,17 @@ namespace Stilargo.Core.Sound
             _wave.Begin(source, radiusMetres, throughWallsMetres, new SoundGrid(_space, source, radiusMetres, cellMetres));
             _pending.Clear();
             LetOut(source, radiusMetres);
-            while (_pending.Count > 0)
+        }
+
+        /// <summary>Spreads the sound on from one more cell; true once it has got everywhere it goes.</summary>
+        public bool Continue()
+        {
+            if (_pending.Count > 0)
             {
                 SpreadFrom(_pending.Dequeue());
             }
 
-            return _wave;
+            return _pending.Count == 0;
         }
 
         // A door's sound starts on the line between two rooms, so the cells round the source count as starts too.

@@ -1,108 +1,108 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using Stilargo.Core.Rendering;
 using UnityEngine;
 using UnityEngine.Rendering;
 
 namespace Stilargo.Editor.Rendering
 {
     /// <summary>
-    /// Lets a building switch to its first lighter model sooner. Unity rates that step by its worst spot, often a window
-    /// pane that vanished, so houses kept their 55,000 to 220,000 triangles past 100 m and drew them again in every shadow
-    /// cascade. With the panes kept at every level (<see cref="KeepSlots"/>) the step doesn't show from about 50 m.
-    /// The coarser levels, where roofs change, still come where Unity put them.
+    /// A house's Mesh LODs: the further away, the more of what doesn't show from outside is left out
+    /// (<see cref="OutsideFaces"/>). Two to three quarters of a house lies inside its walls, under its tiles or behind its
+    /// mouldings. Unity's own simplifier merges faces instead, and on our kitbashed houses, where every wall stands alone,
+    /// it dropped the walls: from some 120 m only the windows were left.
     /// </summary>
     public static class HouseMeshLods
     {
-        /// <summary>
-        /// The first lighter level comes when the allowed error is this share of the building's size on screen: for a
-        /// house of 22 m at about 50 m, at 4K on the High preset.
-        /// </summary>
-        public const float LighterFromErrorShare = 0.0085f;
+        /// <summary>What still shows at each lighter level, in metres; each is twice the one before.</summary>
+        private static readonly float[] SmallestShownMetres = { 0.02f, 0.04f, 0.08f, 0.16f, 0.32f };
 
-        private const int FullDetail = 0;
+        private const int CornersPerTriangle = 3;
+        private const float LevelsPerDoubling = 1f;
         private const int FirstLighter = 1;
-        private const int LeastLevels = 3;
         private const MeshUpdateFlags KeepBounds = MeshUpdateFlags.DontRecalculateBounds;
 
-        // Panes are few triangles, but a lit window that turns dark is seen from any distance.
-        private static readonly HashSet<string> KeptSlots = new HashSet<string> { "Glass", "LampGlow" };
+        // Seen through, so they hide nothing, and few triangles; a lit window that turns dark is seen from any distance.
+        private static readonly HashSet<string> Panes = new HashSet<string> { "Glass", "LampGlow" };
 
-        /// <summary>Draws window panes and lamp glass in full at every level; returns how many sub-meshes that are.</summary>
-        public static int KeepPanes(Mesh mesh, IReadOnlyList<string> slotNames)
+        /// <summary>Gives a freshly imported house its levels.</summary>
+        /// <param name="slotNames">The material names, one per sub-mesh.</param>
+        public static void Generate(Mesh mesh, IReadOnlyList<string> slotNames)
         {
-            int kept = 0;
-            var levels = new List<MeshLodRange>();
-            for (int submesh = 0; submesh < mesh.subMeshCount && submesh < slotNames.Count; submesh++)
+            int[][] full = Enumerable.Range(0, mesh.subMeshCount).Select(part => mesh.GetTriangles(part)).ToArray();
+            int[] solidParts = Enumerable.Range(0, full.Length).Where(part => part >= slotNames.Count || IsSolid(slotNames[part])).ToArray();
+            int[] solid = solidParts.SelectMany(part => full[part]).ToArray();
+            Vector3[] vertices = mesh.vertices;
+            List<bool[]> shownPerLevel = SmallestShownMetres.Select(metres => OutsideFaces.Find(vertices, solid, mesh.bounds, metres)).ToList();
+
+            var lighter = new List<int[]>[full.Length];
+            int first = 0;
+            foreach (int part in solidParts)
             {
-                if (mesh.lodCount <= FirstLighter || !KeptSlots.Contains(slotNames[submesh]))
-                {
-                    continue;
-                }
-
-                mesh.GetLods(levels, submesh);
-                for (int level = FirstLighter; level < levels.Count; level++)
-                {
-                    levels[level] = levels[FullDetail];
-                }
-
-                mesh.SetLods(levels, submesh, KeepBounds);
-                kept++;
+                int start = first;
+                lighter[part] = shownPerLevel.Select(isShown => Shown(full[part], triangle => isShown[start + triangle])).ToList();
+                first += full[part].Length / CornersPerTriangle;
             }
 
-            return kept;
+            Write(mesh, full, lighter);
+            mesh.lodSelectionCurve = CurveFor(mesh.bounds);
         }
 
-        /// <summary>
-        /// Moves the first lighter level forward to <see cref="LighterFromErrorShare"/>, by spreading the same levels
-        /// differently over the distance. False when the mesh is that light by then already.
-        /// </summary>
-        public static bool LightenSooner(Mesh mesh)
+        private static bool IsSolid(string slotName)
         {
-            Mesh.LodSelectionCurve before = mesh.lodSelectionCurve;
-            int last = mesh.lodCount - 1;
-            if (mesh.lodCount < LeastLevels || !(before.lodSlope > 0f) || LevelAt(before, LighterFromErrorShare) >= FirstLighter)
-            {
-                return false;
-            }
+            return !Panes.Contains(slotName) && !HousePlants.IsPlant(slotName);
+        }
 
-            float octaves = ((last - before.lodBias) / before.lodSlope) - Mathf.Log(LighterFromErrorShare, 2f);
-            float slope = (last - FirstLighter) / octaves;
-            var after = new Mesh.LodSelectionCurve(slope, FirstLighter - (slope * Mathf.Log(LighterFromErrorShare, 2f)));
-            int[] sources = SourceLevels(before, after, last);
-            var levels = new List<MeshLodRange>();
-            for (int submesh = 0; submesh < mesh.subMeshCount; submesh++)
+        private static int[] Shown(int[] corners, Func<int, bool> isShown)
+        {
+            return Enumerable.Range(0, corners.Length / CornersPerTriangle).Where(isShown)
+                .SelectMany(triangle => corners.Skip(triangle * CornersPerTriangle).Take(CornersPerTriangle)).ToArray();
+        }
+
+        // A part without lighter levels shows in full at each of them.
+        private static void Write(Mesh mesh, int[][] full, List<int[]>[] lighter)
+        {
+            var indices = new List<int>();
+            var parts = new SubMeshDescriptor[full.Length];
+            var levels = new List<MeshLodRange>[full.Length];
+            for (int part = 0; part < full.Length; part++)
             {
-                mesh.GetLods(levels, submesh);
-                List<MeshLodRange> original = new List<MeshLodRange>(levels);
-                for (int level = 0; level <= last; level++)
+                int start = indices.Count;
+                indices.AddRange(full[part]);
+                var all = new MeshLodRange(0, (uint)full[part].Length);
+                levels[part] = new List<MeshLodRange> { all };
+                for (int level = 0; level < SmallestShownMetres.Length; level++)
                 {
-                    levels[level] = original[sources[level]];
+                    if (lighter[part] == null)
+                    {
+                        levels[part].Add(all);
+                        continue;
+                    }
+
+                    levels[part].Add(new MeshLodRange((uint)(indices.Count - start), (uint)lighter[part][level].Length));
+                    indices.AddRange(lighter[part][level]);
                 }
 
-                mesh.SetLods(levels, submesh, KeepBounds);
+                parts[part] = new SubMeshDescriptor(start, indices.Count - start);
             }
 
-            mesh.lodSelectionCurve = after;
-            return true;
-        }
-
-        // Which of the old levels each new one shows: the one the old curve picked where the new level starts.
-        private static int[] SourceLevels(Mesh.LodSelectionCurve before, Mesh.LodSelectionCurve after, int last)
-        {
-            var sources = new int[last + 1];
-            for (int level = FirstLighter; level <= last; level++)
+            mesh.SetIndexBufferParams(indices.Count, IndexFormat.UInt32);
+            mesh.SetIndexBufferData(indices, 0, 0, indices.Count, KeepBounds);
+            mesh.SetSubMeshes(parts, KeepBounds);
+            mesh.lodCount = SmallestShownMetres.Length + 1;
+            for (int part = 0; part < parts.Length; part++)
             {
-                float share = Mathf.Pow(2f, (level - after.lodBias) / after.lodSlope);
-                sources[level] = Math.Clamp(Mathf.FloorToInt(LevelAt(before, share)), FirstLighter, last);
+                mesh.SetLods(levels[part], part, KeepBounds);
             }
-
-            return sources;
         }
 
-        // Unity's own rule (ComputeMeshLODLevel in the render pipeline's InstanceCuller).
-        private static float LevelAt(Mesh.LodSelectionCurve curve, float errorShare)
+        // Unity picks a level by the error it may have as a share of the model's size on screen. Ours start where the
+        // smallest thing they show is one rendered pixel, at the error every graphics preset allows.
+        private static Mesh.LodSelectionCurve CurveFor(Bounds bounds)
         {
-            return (Mathf.Log(errorShare, 2f) * curve.lodSlope) + curve.lodBias;
+            float errorShare = SmallestShownMetres[0] * MeshDetail.DefaultErrorPixels / (2f * bounds.extents.magnitude);
+            return new Mesh.LodSelectionCurve(LevelsPerDoubling, FirstLighter - (LevelsPerDoubling * Mathf.Log(errorShare, 2f)));
         }
     }
 }

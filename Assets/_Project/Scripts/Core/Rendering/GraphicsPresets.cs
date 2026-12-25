@@ -12,18 +12,12 @@ namespace Stilargo.Core.Rendering
         private readonly List<GraphicsPreset> _presets;
 
         public GraphicsPresets(IReadOnlyList<GraphicsPreset> presets, string defaultName)
-            : this(presets, defaultName, MeshDetail.Default)
-        {
-        }
-
-        public GraphicsPresets(IReadOnlyList<GraphicsPreset> presets, string defaultName, MeshDetail meshDetail)
         {
             if (presets == null || presets.Count == 0)
             {
                 throw new ArgumentException("List at least one graphics preset.", nameof(presets));
             }
 
-            MeshDetail = meshDetail ?? throw new ArgumentNullException(nameof(meshDetail));
             _presets = new List<GraphicsPreset>(presets);
             RequireUniqueNames();
             Default = Find(defaultName);
@@ -41,9 +35,6 @@ namespace Stilargo.Core.Rendering
         public IReadOnlyList<GraphicsPreset> All => _presets;
 
         public GraphicsPreset Default { get; }
-
-        /// <summary>How coarse distant models may get; the same for every preset, relative to its render scale.</summary>
-        public MeshDetail MeshDetail { get; }
 
         public bool Contains(string name)
         {

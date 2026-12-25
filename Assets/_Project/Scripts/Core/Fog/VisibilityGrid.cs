@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 
 namespace Stilargo.Core.Fog
@@ -11,11 +12,14 @@ namespace Stilargo.Core.Fog
     {
         private const float HalfCell = 0.5f;
 
-        private readonly VisibilityState[] _states;
+        private readonly SeenCells _cells;
+        private readonly int _cellCount;
+        private readonly ExploredGround _explored;
         // Parallel lists: the memo at index i remembers what the source at index i can see.
         private readonly List<IVisionSource> _sources = new List<IVisionSource>();
         private readonly List<SightMemo> _memos = new List<SightMemo>();
         private readonly List<InteriorFog> _interiors = new List<InteriorFog>();
+        private IEnumerator _refreshUnderWay;
         private SightLines _sightLines;
 
         public VisibilityGrid(int width, int height, float cellSize)
@@ -38,7 +42,9 @@ namespace Stilargo.Core.Fog
             Width = width;
             Height = height;
             CellSize = cellSize;
-            _states = new VisibilityState[width * height];
+            _cellCount = width * height;
+            _explored = new ExploredGround(width, height, cellSize);
+            _cells = new SeenCells(_cellCount, index => _explored.Add(index % width, index / width));
         }
 
         public event Action Refreshed;
@@ -124,27 +130,49 @@ namespace Stilargo.Core.Fog
             IsFogEnabled = true;
         }
 
+        public int Version { get; private set; }
+
+        /// <summary>A whole refresh at once.</summary>
         public void Refresh()
         {
-            if (!IsFogEnabled)
+            BeginRefresh();
+            while (!ContinueRefresh())
             {
-                Array.Fill(_states, VisibilityState.Visible);
-                Refreshed?.Invoke();
-                return;
             }
+        }
 
-            DemoteVisibleCells();
+        /// <summary>
+        /// Starts a refresh that <see cref="ContinueRefresh"/> works through, so it can be spread over several frames.
+        /// Until it ends everyone keeps reading the previous one. A refresh already under way starts over.
+        /// </summary>
+        public void BeginRefresh()
+        {
+            _cells.BeginRefresh();
             foreach (InteriorFog interior in _interiors)
             {
                 interior.BeginRefresh();
             }
 
-            for (int i = 0; i < _sources.Count; i++)
+            _refreshUnderWay = RevealRowByRow(_sources.ToArray());
+        }
+
+        /// <summary>Does the next small part of the refresh; true once it has ended and shows.</summary>
+        public bool ContinueRefresh()
+        {
+            if (_refreshUnderWay == null)
             {
-                RevealAround(_sources[i], _memos[i]);
+                throw new InvalidOperationException($"Call {nameof(BeginRefresh)} first.");
             }
 
+            if (IsFogEnabled && _refreshUnderWay.MoveNext())
+            {
+                return false;
+            }
+
+            _refreshUnderWay = null;
+            Version += ShowRefreshed() ? 1 : 0;
             Refreshed?.Invoke();
+            return true;
         }
 
         public VisibilityState GetState(int x, int y)
@@ -154,7 +182,7 @@ namespace Stilargo.Core.Fog
                 throw new ArgumentOutOfRangeException(nameof(x), $"Cell ({x}, {y}) is outside the {Width}x{Height} grid.");
             }
 
-            return _states[ToIndex(x, y)];
+            return _cells[ToIndex(x, y)];
         }
 
         /// <summary>Copies every cell's state at once; cell (x, y) lands at index (y * Width) + x.</summary>
@@ -165,12 +193,22 @@ namespace Stilargo.Core.Fog
                 throw new ArgumentNullException(nameof(destination));
             }
 
-            if (destination.Length != _states.Length)
+            if (destination.Length != _cellCount)
             {
-                throw new ArgumentException($"Needs room for exactly {_states.Length} cells.", nameof(destination));
+                throw new ArgumentException($"Needs room for exactly {_cellCount} cells.", nameof(destination));
             }
 
-            Array.Copy(_states, destination, _states.Length);
+            _cells.CopyTo(destination);
+        }
+
+        public bool IsExploredAround(WorldPoint point)
+        {
+            return !IsFogEnabled || _explored.IsExploredAround(point);
+        }
+
+        public float FarthestExploredDepth(System.Numerics.Vector3 eye, System.Numerics.Vector3 forward)
+        {
+            return IsFogEnabled ? _explored.FarthestDepth(eye, forward) : float.PositiveInfinity;
         }
 
         /// <summary>Positions outside the grid count as not visible, so off-map objects stay hidden.</summary>
@@ -184,7 +222,7 @@ namespace Stilargo.Core.Fog
 
             int x = ToCell(position.X);
             int y = ToCell(position.Z);
-            return IsInside(x, y) && _states[ToIndex(x, y)] == VisibilityState.Visible;
+            return IsInside(x, y) && _cells[ToIndex(x, y)] == VisibilityState.Visible;
         }
 
         public bool HasLineOfSight(System.Numerics.Vector3 from, System.Numerics.Vector3 to, float eyeHeightMetres)
@@ -252,78 +290,108 @@ namespace Stilargo.Core.Fog
             return _sightLines.IsClear(origin, target, _sightLines.EyeLevelOf(eyeHeightMetres));
         }
 
-        private void DemoteVisibleCells()
+        // True when anything changed.
+        private bool ShowRefreshed()
         {
-            for (int i = 0; i < _states.Length; i++)
+            if (!IsFogEnabled)
             {
-                if (_states[i] == VisibilityState.Visible)
+                return _cells.SeeAll();
+            }
+
+            bool hasChanged = _cells.EndRefresh();
+            foreach (InteriorFog interior in _interiors)
+            {
+                hasChanged |= interior.EndRefresh();
+                // The city's own cells inside a walkable house stay unseen for whoever is in there.
+                if (interior.IsAnyVisible)
                 {
-                    _states[i] = VisibilityState.Explored;
+                    WorldPoint corner = interior.Sight.Origin;
+                    _explored.AddBetween(corner, new WorldPoint(corner.X + interior.Sight.Width, corner.Z + interior.Sight.Depth));
+                }
+            }
+
+            return hasChanged;
+        }
+
+        // Pauses after every row of cells. A source may leave in the meantime, and with it the unit it looks from.
+        private IEnumerator RevealRowByRow(IVisionSource[] sources)
+        {
+            foreach (IVisionSource source in sources)
+            {
+                int index = _sources.IndexOf(source);
+                if (index < 0)
+                {
+                    continue;
+                }
+
+                foreach (object row in RevealAround(source, _memos[index]))
+                {
+                    yield return row;
                 }
             }
         }
 
         // Reads the source once: its properties may be computed from an engine transform on every call.
-        private void RevealAround(IVisionSource source, SightMemo memo)
+        private IEnumerable RevealAround(IVisionSource source, SightMemo memo)
         {
             float radius = source.VisionRadius;
-            if (!(radius > 0f))
+            WorldPoint centre = source.Position;
+            var min = new FogCell(Math.Max(0, ToCell(centre.X - radius)), Math.Max(0, ToCell(centre.Z - radius)));
+            var max = new FogCell(Math.Min(Width - 1, ToCell(centre.X + radius)), Math.Min(Height - 1, ToCell(centre.Z + radius)));
+            if (!(radius > 0f) || min.X > max.X || min.Y > max.Y)
             {
-                return;
+                yield break;
             }
 
-            WorldPoint center = source.Position;
-            var origin = new FogCell(ToCell(center.X), ToCell(center.Z));
-            int minX = Math.Max(0, ToCell(center.X - radius));
-            int maxX = Math.Min(Width - 1, ToCell(center.X + radius));
-            int minY = Math.Max(0, ToCell(center.Z - radius));
-            int maxY = Math.Min(Height - 1, ToCell(center.Z + radius));
-            if (minX > maxX || minY > maxY)
-            {
-                return;
-            }
-
-            float radiusSquared = radius * radius;
             if (_sightLines != null)
             {
-                int reach = ReachOf(origin, new FogCell(minX, minY), new FogCell(maxX, maxY));
-                memo.LookFrom(origin, _sightLines.EyeLevelOf(source.EyeHeightMetres), reach);
+                var origin = new FogCell(ToCell(centre.X), ToCell(centre.Z));
+                memo.LookFrom(origin, _sightLines.EyeLevelOf(source.EyeHeightMetres), ReachOf(origin, min, max));
             }
 
             foreach (InteriorFog interior in _interiors)
             {
-                RevealIn(interior, source, (center, radius), memo);
+                foreach (object row in RevealIn(interior, source, (centre, radius), memo))
+                {
+                    yield return row;
+                }
             }
 
-            for (int y = minY; y <= maxY; y++)
+            for (int y = min.Y; y <= max.Y; y++)
             {
-                float dz = ((y + HalfCell) * CellSize) - center.Z;
-                float dzSquared = dz * dz;
-                int rowStart = y * Width;
-                for (int x = minX; x <= maxX; x++)
+                RevealRow(source, (centre, radius), memo, (y, min.X, max.X));
+                yield return null;
+            }
+        }
+
+        private void RevealRow(IVisionSource source, (WorldPoint Centre, float Radius) eye, SightMemo memo, (int Y, int MinX, int MaxX) row)
+        {
+            float dz = ((row.Y + HalfCell) * CellSize) - eye.Centre.Z;
+            float reachSquared = (eye.Radius * eye.Radius) - (dz * dz);
+            for (int x = row.MinX; x <= row.MaxX; x++)
+            {
+                // A cell another source already revealed this refresh needs no line of sight traced to it.
+                int index = ToIndex(x, row.Y);
+                float dx = ((x + HalfCell) * CellSize) - eye.Centre.X;
+                if (dx * dx > reachSquared || _cells.IsSeenNow(index))
                 {
-                    // A cell another source already revealed this refresh needs no line of sight traced to it.
-                    int index = rowStart + x;
-                    float dx = ((x + HalfCell) * CellSize) - center.X;
-                    var target = new WorldPoint(center.X + dx, center.Z + dz);
-                    if (_states[index] != VisibilityState.Visible
-                        && (dx * dx) + dzSquared <= radiusSquared
-                        && source.Covers(target)
-                        && CanSee(memo, new FogCell(x, y))
-                        && CanSeePastHouses(center, target))
-                    {
-                        _states[index] = VisibilityState.Visible;
-                    }
+                    continue;
+                }
+
+                var target = new WorldPoint(eye.Centre.X + dx, eye.Centre.Z + dz);
+                if (source.Covers(target) && CanSee(memo, new FogCell(x, row.Y)) && CanSeePastHouses(eye.Centre, target))
+                {
+                    _cells.See(index);
                 }
             }
         }
 
         // From inside a house only its own walls count; the city's obstacles don't.
-        private void RevealIn(InteriorFog interior, IVisionSource source, (WorldPoint Center, float Radius) eye, SightMemo memo)
+        private IEnumerable RevealIn(InteriorFog interior, IVisionSource source, (WorldPoint Centre, float Radius) eye, SightMemo memo)
         {
-            bool isInside = interior.Sight.Contains(eye.Center);
-            interior.Reveal(eye.Center, eye.Radius, point => source.Covers(point)
-                && (isInside || (CanSee(memo, new FogCell(ToCell(point.X), ToCell(point.Z))) && IsClearOfHousesBut(interior, eye.Center, point))));
+            bool isInside = interior.Sight.Contains(eye.Centre);
+            return interior.Reveal(eye.Centre, eye.Radius, point => source.Covers(point)
+                && (isInside || (CanSee(memo, new FogCell(ToCell(point.X), ToCell(point.Z))) && IsClearOfHousesBut(interior, eye.Centre, point))));
         }
 
         // Only the city facade uses the coarse cells inside a footprint. In cutaway view the fine map takes over.

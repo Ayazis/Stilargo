@@ -14,6 +14,7 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private bool isEnabled = true;
         [SerializeField] private float swayDegrees = WindSettings.DefaultSwayDegrees;
         [SerializeField] private float swayPeriodSeconds = WindSettings.DefaultPeriodSeconds;
+        [SerializeField] private float swayReachMetres = WindSettings.DefaultSwayReachMetres;
         [SerializeField] private float gustShare = WindSettings.DefaultGustShare;
         [SerializeField] private float gustPeriodSeconds = WindSettings.DefaultGustPeriodSeconds;
         [SerializeField] private float leafFlutterCentimetres = WindSettings.DefaultLeafFlutterCentimetres;
@@ -30,6 +31,7 @@ namespace Stilargo.Infrastructure.Config
             {
                 var settings = new WindSettings()
                     .WithSway(swayDegrees, swayPeriodSeconds)
+                    .WithSwayReach(swayReachMetres)
                     .WithGusts(gustShare, gustPeriodSeconds)
                     .WithLeafFlutter(leafFlutterCentimetres, leafFlutterPeriodSeconds);
                 return isEnabled ? settings : settings.Disabled();

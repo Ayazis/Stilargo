@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using Stilargo.Core.Rendering;
 using Stilargo.Editor.Rendering;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -9,20 +10,25 @@ namespace Stilargo.Tests.EditMode.Rendering
 {
     public sealed class HouseMeshLodsTests
     {
-        private const int Levels = 8;
-        private const int WallSubmesh = 0;
-        private const int GlassSubmesh = 1;
-        private const int CornersPerTriangle = 3;
-        private const float NoticeablySooner = 0.0085f;
+        private const int WallPart = 0;
+        private const int GlassPart = 1;
+        private const int CubeTriangles = 12;
+        private const float WallMetres = 8f;
+        private const float KnobMetres = 0.05f;
 
         private static readonly string[] Slots = { "PlasterOchre", "Glass" };
 
         private Mesh _house;
+        private Mesh _cube;
 
         [SetUp]
         public void CreateHouse()
         {
-            _house = MeshWithLevels();
+            GameObject primitive = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            _cube = primitive.GetComponent<MeshFilter>().sharedMesh;
+            Object.DestroyImmediate(primitive);
+            _house = House();
+            HouseMeshLods.Generate(_house, Slots);
         }
 
         [TearDown]
@@ -32,101 +38,86 @@ namespace Stilargo.Tests.EditMode.Rendering
         }
 
         [Test]
-        public void KeepPanes_DrawsGlassInFullAtEveryLevel()
+        public void FullDetail_IsLeftAsItWas()
         {
-            int kept = HouseMeshLods.KeepPanes(_house, Slots);
-
-            Assert.AreEqual(1, kept);
-            Assert.That(TrianglesPerLevel(GlassSubmesh), Is.All.EqualTo(Levels));
-            Assert.AreEqual(1, TrianglesPerLevel(WallSubmesh).Last());
+            Assert.AreEqual(3 * CubeTriangles, TrianglesPerLevel(WallPart)[0]);
         }
 
         [Test]
-        public void LightenSooner_StartsTheFirstLighterLevelAtItsShare()
+        public void WhatIsInsideTheWalls_IsLeftOutFromTheFirstLevelOn()
         {
-            Assert.AreEqual(Levels, TrianglesShownAt(NoticeablySooner * 1.05f));
+            List<int> walls = TrianglesPerLevel(WallPart);
 
-            bool isLightened = HouseMeshLods.LightenSooner(_house);
-
-            Assert.IsTrue(isLightened);
-            Assert.AreEqual(Levels, TrianglesShownAt(NoticeablySooner * 0.95f));
-            Assert.AreEqual(Levels - 1, TrianglesShownAt(NoticeablySooner * 1.05f));
+            Assert.LessOrEqual(walls[1], 2 * CubeTriangles, "The cube in the middle of the house shows from nowhere.");
         }
 
         [Test]
-        public void LightenSooner_NeverShowsTheOtherLevelsSooner()
+        public void TheWallsThemselves_StayAtEveryLevel()
         {
-            float[] shares = Enumerable.Range(0, 60).Select(step => NoticeablySooner * Mathf.Pow(2f, step * 0.1f)).ToArray();
-            int[] before = shares.Select(TrianglesShownAt).ToArray();
-
-            HouseMeshLods.LightenSooner(_house);
-
-            for (int i = 0; i < shares.Length; i++)
-            {
-                Assert.GreaterOrEqual(TrianglesShownAt(shares[i]), Mathf.Min(before[i], Levels - 1), $"At an error share of {shares[i]}.");
-            }
+            Assert.That(TrianglesPerLevel(WallPart), Is.All.GreaterThanOrEqualTo(CubeTriangles));
         }
 
         [Test]
-        public void LightenSooner_LeavesAMeshThatIsLightEnoughAlone()
+        public void SomethingSmall_ShowsCloseByAndGoesFurtherOff()
         {
-            _house.lodSelectionCurve = CurveWithFirstLevelAt(NoticeablySooner * 0.5f);
+            List<int> walls = TrianglesPerLevel(WallPart);
 
-            Assert.IsFalse(HouseMeshLods.LightenSooner(_house));
+            Assert.Greater(walls[1], CubeTriangles, "A knob of five centimetres shows where two centimetres is a pixel.");
+            Assert.AreEqual(CubeTriangles, walls.Last());
         }
 
         [Test]
-        public void MeshWithoutLevels_IsLeftAlone()
+        public void Panes_AreDrawnInFullAtEveryLevelAndHideNothing()
         {
-            _house.lodCount = 1;
-
-            Assert.AreEqual(0, HouseMeshLods.KeepPanes(_house, Slots));
-            Assert.IsFalse(HouseMeshLods.LightenSooner(_house));
+            Assert.That(TrianglesPerLevel(GlassPart), Is.All.EqualTo(CubeTriangles));
         }
 
-        // Level by level one triangle less.
-        private static Mesh MeshWithLevels()
+        [Test]
+        public void TheFirstLighterLevel_StartsWhereWhatItLeavesOutIsAPixel()
+        {
+            const float SmallestShownMetres = 0.02f;
+            float errorShare = SmallestShownMetres * MeshDetail.DefaultErrorPixels / (2f * _house.bounds.extents.magnitude);
+
+            Assert.AreEqual(1f, LevelAt(errorShare), 0.001f);
+            Assert.AreEqual(2f, LevelAt(errorShare * 2f), 0.001f, "Each level lasts until things are half the size on screen.");
+        }
+
+        // Walls round a hidden cube, with a small knob on one of them and a pane that covers another wall and the knob.
+        private Mesh House()
+        {
+            Mesh walls = Combined(
+                At(Vector3.zero, WallMetres), At(Vector3.zero, 1f), At(new Vector3(0.7f, 0.3f, -(WallMetres + KnobMetres) * 0.5f), KnobMetres));
+            Mesh glass = Combined(Matrix4x4.TRS(new Vector3(0f, 0f, -(WallMetres * 0.5f) - 0.5f), Quaternion.identity, new Vector3(WallMetres, WallMetres, 0.1f)));
+            var house = new Mesh();
+            house.CombineMeshes(new[] { new CombineInstance { mesh = walls }, new CombineInstance { mesh = glass } }, false, false);
+            Object.DestroyImmediate(walls);
+            Object.DestroyImmediate(glass);
+            return house;
+        }
+
+        private static Matrix4x4 At(Vector3 place, float size)
+        {
+            return Matrix4x4.TRS(place, Quaternion.identity, Vector3.one * size);
+        }
+
+        private Mesh Combined(params Matrix4x4[] cubes)
         {
             var mesh = new Mesh();
-            mesh.SetVertices(new List<Vector3> { Vector3.zero, Vector3.right, Vector3.up });
-            mesh.subMeshCount = Slots.Length;
-            int[] corners = Enumerable.Range(0, Levels * CornersPerTriangle).Select(corner => corner % CornersPerTriangle).ToArray();
-            for (int submesh = 0; submesh < Slots.Length; submesh++)
-            {
-                mesh.SetIndices(corners, MeshTopology.Triangles, submesh);
-            }
-
-            uint[] starts = Enumerable.Range(0, Slots.Length).Select(submesh => mesh.GetLod(submesh, 0).indexStart).ToArray();
-            mesh.lodCount = Levels;
-            mesh.lodSelectionCurve = CurveWithFirstLevelAt(NoticeablySooner * 4f);
-            for (int submesh = 0; submesh < Slots.Length; submesh++)
-            {
-                List<MeshLodRange> levels = Enumerable.Range(0, Levels)
-                    .Select(level => new MeshLodRange(starts[submesh], (uint)((Levels - level) * CornersPerTriangle))).ToList();
-                mesh.SetLods(levels, submesh, MeshUpdateFlags.DontRecalculateBounds);
-            }
-
+            mesh.CombineMeshes(cubes.Select(place => new CombineInstance { mesh = _cube, transform = place }).ToArray(), true, true);
             return mesh;
         }
 
-        private static Mesh.LodSelectionCurve CurveWithFirstLevelAt(float errorShare)
-        {
-            const float Slope = 4f;
-            return new Mesh.LodSelectionCurve(Slope, 1f - (Slope * Mathf.Log(errorShare, 2f)));
-        }
-
-        private List<int> TrianglesPerLevel(int submesh)
-        {
-            var levels = new List<MeshLodRange>();
-            _house.GetLods(levels, submesh);
-            return levels.Select(level => (int)level.indexCount / CornersPerTriangle).ToList();
-        }
-
-        private int TrianglesShownAt(float errorShare)
+        private float LevelAt(float errorShare)
         {
             Mesh.LodSelectionCurve curve = _house.lodSelectionCurve;
-            float level = (Mathf.Log(errorShare, 2f) * curve.lodSlope) + curve.lodBias;
-            return TrianglesPerLevel(WallSubmesh)[Mathf.Clamp(Mathf.FloorToInt(level), 0, _house.lodCount - 1)];
+            return (Mathf.Log(errorShare, 2f) * curve.lodSlope) + curve.lodBias;
+        }
+
+        private List<int> TrianglesPerLevel(int part)
+        {
+            var levels = new List<MeshLodRange>();
+            _house.GetLods(levels, part);
+            return levels.Select(level => (int)level.indexCount / 3).ToList();
         }
     }
 }
