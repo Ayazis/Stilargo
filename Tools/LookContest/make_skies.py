@@ -1,4 +1,4 @@
-"""Paints the blue hour's sky: the gradient and sun glow of Tools/ThreePreview/look.js over the scanned clouds.
+"""Paints the blue hour's sky: the gradient and sun glow of the old web preview over the scanned clouds.
 
 Writes an equirectangular Radiance file under Assets/_Project/Art/Skies. Usage: python make_skies.py <repo root>
 """

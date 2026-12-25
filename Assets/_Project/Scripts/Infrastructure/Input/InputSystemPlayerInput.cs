@@ -36,6 +36,7 @@ namespace Stilargo.Infrastructure.Input
         private const string PeekActionName = "Peek";
         private const string LightToggleActionName = "LightToggle";
         private const string PauseMenuActionName = "PauseMenu";
+        private const string PhotoModeActionName = "PhotoMode";
 
         private const string Vector2ControlType = "Vector2";
         private const string AxisControlType = "Axis";
@@ -65,6 +66,7 @@ namespace Stilargo.Infrastructure.Input
         private readonly InputAction _peek;
         private readonly InputAction _lightToggle;
         private readonly InputAction _pauseMenu;
+        private readonly InputAction _photoMode;
         private readonly float _scrollUnitsPerNotch;
         private readonly CameraControlChoice _controls;
         private readonly DragOrClick _rightButton = new DragOrClick(RightDragThresholdPixels);
@@ -95,6 +97,7 @@ namespace Stilargo.Infrastructure.Input
             _peek = _actionMap.AddAction(PeekActionName, InputActionType.Button, InputBindingPaths.KeyV);
             _lightToggle = _actionMap.AddAction(LightToggleActionName, InputActionType.Button, InputBindingPaths.KeyL);
             _pauseMenu = _actionMap.AddAction(PauseMenuActionName, InputActionType.Button, InputBindingPaths.KeyEscape);
+            _photoMode = _actionMap.AddAction(PhotoModeActionName, InputActionType.Button, InputBindingPaths.KeyP);
             _scrollUnitsPerNotch = ResolveScrollUnitsPerNotch();
         }
 
@@ -142,6 +145,8 @@ namespace Stilargo.Infrastructure.Input
         public bool WasLightTogglePressedThisFrame => _lightToggle.WasPressedThisFrame();
 
         public bool WasPauseMenuPressedThisFrame => _pauseMenu.WasPressedThisFrame();
+
+        public bool WasPhotoModePressedThisFrame => _photoMode.WasPressedThisFrame();
 
         public void Enable()
         {

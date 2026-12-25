@@ -166,6 +166,9 @@ namespace Stilargo.Gameplay.Composition
         /// <summary>The waves on the floor, which last as long as the recordings they are told about.</summary>
         public SoundWaveView SoundWaves => _soundWaves;
 
+        /// <summary>The mutants' sight on the floor; null in matches without it.</summary>
+        public SightConeView SightCones { get; private set; }
+
         /// <summary>Where the player listens from: the middle of the view, on the storey being looked at.</summary>
         public Vector3 EarPoint()
         {
@@ -637,10 +640,10 @@ namespace Stilargo.Gameplay.Composition
                 return;
             }
 
-            SightConeView cones = gameObject.AddComponent<SightConeView>();
-            cones.Construct(MutantAlerts, _roster.PlayerUnits, config.SightCones);
-            cones.UseColors(new SightConeColors(config.Hud.Palette));
-            cones.LeaveOut(IsBelowViewedStorey);
+            SightCones = gameObject.AddComponent<SightConeView>();
+            SightCones.Construct(MutantAlerts, _roster.PlayerUnits, config.SightCones);
+            SightCones.UseColors(new SightConeColors(config.Hud.Palette));
+            SightCones.LeaveOut(IsBelowViewedStorey);
         }
 
         private bool IsBelowViewedStorey(Vector3 point)

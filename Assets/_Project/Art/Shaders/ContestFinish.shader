@@ -1,5 +1,5 @@
 // The look contest's last touch, after post processing: the start house's fog of war and the light colour grade of
-// Tools/ThreePreview/finish.js. Two passes: a pass can't read the buffer it draws to, so the first writes display (sRGB)
+// the old web preview. Two passes: a pass can't read the buffer it draws to, so the first writes display (sRGB)
 // values to HDRP's custom buffer, where eight bits are enough for the darks, and the second copies them back.
 Shader "Stilargo/ContestFinish"
 {

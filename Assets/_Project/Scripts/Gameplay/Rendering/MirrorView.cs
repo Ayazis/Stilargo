@@ -19,7 +19,9 @@ namespace Stilargo.Gameplay.Rendering
             FrameSettingsField.Postprocess, FrameSettingsField.ExposureControl, FrameSettingsField.CustomPass,
             FrameSettingsField.SSAO, FrameSettingsField.SSR, FrameSettingsField.SSGI, FrameSettingsField.ContactShadows,
             FrameSettingsField.Volumetrics, FrameSettingsField.Water, FrameSettingsField.MotionVectors,
-            FrameSettingsField.Refraction, FrameSettingsField.Distortion, FrameSettingsField.SubsurfaceScattering
+            FrameSettingsField.Refraction, FrameSettingsField.Distortion, FrameSettingsField.SubsurfaceScattering,
+            // Decals also make HDRP draw everything twice, for their depth.
+            FrameSettingsField.Decals
         };
 
         public static void Place(Camera mirror, Camera viewer, float planeHeightMetres)

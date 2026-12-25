@@ -1,5 +1,5 @@
 // HDRP's own surface, then wear by world position on top. Included by Weathered.shader in place of LitData.hlsl, whose
-// surface function is renamed so ours can call it. The patterns follow Tools/ThreePreview/materials.js and canal.js.
+// surface function is renamed so ours can call it. The patterns come from the old web preview.
 #ifndef STILARGO_WEATHERED_SURFACE_INCLUDED
 #define STILARGO_WEATHERED_SURFACE_INCLUDED
 

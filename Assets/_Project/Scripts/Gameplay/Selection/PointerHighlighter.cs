@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Stilargo.Core.Selection;
 using Stilargo.Gameplay.Interiors;
 using Stilargo.Gameplay.Mutants;
+using Stilargo.Gameplay.Rendering;
 using UnityEngine;
 using UnityEngine.Rendering.HighDefinition;
 
@@ -12,7 +13,7 @@ namespace Stilargo.Gameplay.Selection
     /// Under the pointer, units, enemies, buildings and usable doors and containers get a white outline and the cursor changes shape; whatever the
     /// player newly selects flashes white for a moment. Nothing is hovered over the HUD or while dragging a box.
     /// </summary>
-    public sealed class PointerHighlighter : MonoBehaviour
+    public sealed class PointerHighlighter : MonoBehaviour, IMarkerDisplay
     {
         private const float HoveredOutline = 1f;
         private const float NoOutline = 0f;
@@ -25,6 +26,7 @@ namespace Stilargo.Gameplay.Selection
         private HoverCursor _cursor;
         private SelectionFlash<GameObject> _flash;
         private StealthRings _stealth;
+        private bool _isHidden;
 
         private bool IsConstructed => _setup != null;
 
@@ -57,6 +59,21 @@ namespace Stilargo.Gameplay.Selection
             _setup.Buildings.Changed += OnBuildingChanged;
         }
 
+        /// <summary>No outline, no rings and the system's own cursor until <see cref="ShowMarkers"/>.</summary>
+        public void HideMarkers()
+        {
+            _isHidden = true;
+            _pass.enabled = false;
+            _cursor.Show(HoverKind.None);
+            _setup.Interactions?.ClearHover();
+        }
+
+        public void ShowMarkers()
+        {
+            _isHidden = false;
+            _pass.enabled = true;
+        }
+
         private void OnDestroy()
         {
             if (!IsConstructed)
@@ -72,7 +89,7 @@ namespace Stilargo.Gameplay.Selection
 
         private void Update()
         {
-            if (!IsConstructed)
+            if (!IsConstructed || _isHidden)
             {
                 return;
             }

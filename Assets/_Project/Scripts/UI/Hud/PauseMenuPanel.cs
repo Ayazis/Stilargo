@@ -101,6 +101,11 @@ namespace Stilargo.UI.Hud
                 _mainPage.Add(_style.CreateButton(PauseMenu.LightingLabel, OpenLighting));
             }
 
+            if (_options.HasPhotoMode)
+            {
+                _mainPage.Add(_style.CreateButton(PhotoMode.Label, EnterPhotoMode));
+            }
+
             _mainPage.Add(_style.CreateButton(PauseMenu.RestartLabel, _menu.Restart));
             _mainPage.Add(_style.CreateButton(PauseMenu.QuitLabel, _menu.Quit));
         }
@@ -268,6 +273,13 @@ namespace Stilargo.UI.Hud
         {
             _menu.ShowLighting();
             ShowLightingSections();
+        }
+
+        // Closes the menu first, so photo mode takes the running game speed as the one to come back to.
+        private void EnterPhotoMode()
+        {
+            _menu.Resume();
+            _options.PhotoMode.Enter();
         }
 
         private void ApplyMoney()

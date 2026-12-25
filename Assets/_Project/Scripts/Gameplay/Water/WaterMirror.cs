@@ -147,7 +147,8 @@ namespace Stilargo.Gameplay.Water
             mirror.depth = _viewer.depth + BeforeViewer;
             mirror.nearClipPlane = NearMetres;
             mirror.farClipPlane = _settings.DrawDistanceMetres;
-            mirror.cullingMask = _viewer.cullingMask;
+            // Map markers are not part of the town, so the water does not show them.
+            mirror.cullingMask = _viewer.cullingMask & ~WorldMarkers.Mask;
             MirrorView.Simplify(mirror);
             // Another set of sun shadow maps would cost more than the whole mirror.
             MirrorView.LeaveOut(holder.GetComponent<HDAdditionalCameraData>(), FrameSettingsField.ShadowMaps);

@@ -19,6 +19,7 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private float findingsSeconds = HudSettings.DefaultFindingsSeconds;
         [SerializeField] private int maxFindNotices = HudSettings.DefaultMaxFindNotices;
         [SerializeField] private bool hidesTownInFirstHouse = HudSettings.DefaultHidesTownInFirstHouse;
+        [SerializeField] private float photoModeTabSeconds = HudSettings.DefaultPhotoModeTabSeconds;
         [SerializeField] private HudColorsEntry colors = new HudColorsEntry();
 
         public static HudSettings Load()
@@ -31,6 +32,7 @@ namespace Stilargo.Infrastructure.Config
             try
             {
                 HudSettings settings = new HudSettings().WithRefreshInterval(refreshIntervalSeconds).WithFindingsSeconds(findingsSeconds).WithMaxFindNotices(maxFindNotices).WithHidesTownInFirstHouse(hidesTownInFirstHouse).WithFontFamily(fontFamily);
+                settings.WithPhotoModeTabSeconds(photoModeTabSeconds);
                 layout.ApplyTo(settings);
                 spacing.ApplyTo(settings);
                 fontSizes.ApplyTo(settings);

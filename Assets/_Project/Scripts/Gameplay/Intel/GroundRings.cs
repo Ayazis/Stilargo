@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Stilargo.Gameplay.Rendering;
 using UnityEngine;
 
 namespace Stilargo.Gameplay.Intel
@@ -80,6 +81,7 @@ namespace Stilargo.Gameplay.Intel
         private LineRenderer CreateRing()
         {
             var ringObject = new GameObject($"{_name}{_rings.Count}");
+            ringObject.layer = WorldMarkers.Layer;
             ringObject.transform.SetParent(_parent, false);
             LineRenderer ring = ringObject.AddComponent<LineRenderer>();
             ring.loop = true;

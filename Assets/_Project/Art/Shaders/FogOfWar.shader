@@ -1,7 +1,7 @@
 // Full-screen fog of war. Runs after post processing, so auto exposure can't brighten the fog back up, and it covers
 // every surface (ground, roofs, water, units) because it works from the depth buffer instead of projecting onto materials.
-// Each pixel takes a tent-weighted average of the fog map over the softness radius, so cell edges blend instead of showing steps, and fades from the
-// previous fog state to the newest one, so revealed ground glides between refreshes.
+// The second pass softens the fog cells once per refresh (SoftFogMap.cs): a tent-weighted average over the softness radius, so cell edges blend instead
+// of showing steps. Each pixel fades from the previous fog state to the newest one, so revealed ground glides between refreshes.
 Shader "Stilargo/FogOfWar"
 {
     Properties
@@ -28,6 +28,7 @@ Shader "Stilargo/FogOfWar"
 
     #include "Packages/com.unity.render-pipelines.high-definition/Runtime/RenderPipeline/RenderPass/CustomPass/CustomPassCommon.hlsl"
 
+    TEXTURE2D(_FogCells);
     TEXTURE2D(_FogMap);
     TEXTURE2D(_InteriorFog);
     TEXTURE2D(_PreviousInteriorFog);
@@ -41,6 +42,9 @@ Shader "Stilargo/FogOfWar"
     float4 _OutsideColor;
     float _FogBlend;
     float _EdgeSoftnessMetres;
+
+    // As in SoftFogMap.cs.
+    #define SOFT_TEXELS_PER_CELL 2.0
 
     #define SOFT_TAPS_PER_AXIS 5
     #define SOFT_WEIGHT_SUM 81.0
@@ -122,15 +126,18 @@ Shader "Stilargo/FogOfWar"
             return SampleCutaway(TEXTURE2D_ARGS(_InteriorFog2, sampler_FogMap), _PreviousInteriorFog2, interiorUv);
         }
 
-        float2 radiusUv = _EdgeSoftnessMetres / _FogMapWorldSize.xy;
-        float4 current = SampleSoft(TEXTURE2D_ARGS(_FogMap, sampler_FogMap), uv, radiusUv);
-        if (_FogBlend < 1)
-        {
-            float4 previous = SampleSoft(TEXTURE2D_ARGS(_PreviousFogMap, sampler_FogMap), uv, radiusUv);
-            current = lerp(previous, current, _FogBlend);
-        }
+        float4 current = SAMPLE_TEXTURE2D_LOD(_FogMap, sampler_FogMap, uv, 0);
+        float4 previous = SAMPLE_TEXTURE2D_LOD(_PreviousFogMap, sampler_FogMap, uv, 0);
+        return lerp(previous, current, saturate(_FogBlend));
+    }
 
-        return current;
+    // The target covers the map corner to corner; its size comes from the cells it is made of.
+    float4 SoftenCells(Varyings varyings) : SV_Target
+    {
+        float2 cells;
+        _FogCells.GetDimensions(cells.x, cells.y);
+        float2 uv = varyings.positionCS.xy / (cells * SOFT_TEXELS_PER_CELL);
+        return SampleSoft(TEXTURE2D_ARGS(_FogCells, s_linear_clamp_sampler), uv, _EdgeSoftnessMetres / _FogMapWorldSize.xy);
     }
 
     ENDHLSL
@@ -148,6 +155,19 @@ Shader "Stilargo/FogOfWar"
 
             HLSLPROGRAM
             #pragma fragment FullScreenPass
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "Soften"
+            ZWrite Off
+            ZTest Always
+            Blend Off
+            Cull Off
+
+            HLSLPROGRAM
+            #pragma fragment SoftenCells
             ENDHLSL
         }
     }

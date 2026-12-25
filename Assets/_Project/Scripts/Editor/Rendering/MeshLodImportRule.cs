@@ -15,7 +15,8 @@ namespace Stilargo.Editor.Rendering
     /// meet at hard edges get their levels from <see cref="GeometryOnlyMeshLods"/>, as Unity's generator stops there.
     /// Trees with twig and bough cards show one set per level (<see cref="TreeCards"/>).
     /// Characters (skinned) are left alone; meshes with leaf cards (<see cref="FoliageCards"/>) get no LODs, the
-    /// plants on houses (<see cref="HousePlants"/>) are drawn at full detail only, and a ruin's weeds and ivy
+    /// plants on houses (<see cref="HousePlants"/>) are drawn at full detail only, houses get lighter sooner than Unity
+    /// would have it (<see cref="HouseMeshLods"/>), and a ruin's weeds and ivy
     /// (<see cref="WildPlants"/>) keep a smaller share of their cards at each level, the outline first. A ruin's ivy is
     /// objects of its own, which take the house's levels (<see cref="IvyMeshLods"/>).
     /// </summary>
@@ -25,7 +26,7 @@ namespace Stilargo.Editor.Rendering
         private const string CharactersFolder = "Assets/_Project/Art/Models/Units/";
 
         // Raise when the rule changes, so Unity re-imports the models it covers.
-        private const uint RuleVersion = 15;
+        private const uint RuleVersion = 16;
 
         public override uint GetVersion()
         {
@@ -80,6 +81,7 @@ namespace Stilargo.Editor.Rendering
                     GenerateLods(mesh, earlierGeometry, importer);
                     DropHousePlants(filter);
                     KeepWildPlants(filter);
+                    LightenHouse(filter);
                     TreeCards.ShowOneSetPerLevel(mesh, SlotNamesOf(filter));
                     house = mesh;
                 }
@@ -115,6 +117,20 @@ namespace Stilargo.Editor.Rendering
             if (dropped > 0)
             {
                 Debug.Log($"{assetPath}: {dropped} plant sub-meshes drawn at full detail only.");
+            }
+        }
+
+        private void LightenHouse(MeshFilter filter)
+        {
+            if (!HousePlants.IsBuilding(assetPath))
+            {
+                return;
+            }
+
+            int panes = HouseMeshLods.KeepPanes(filter.sharedMesh, SlotNamesOf(filter));
+            if (HouseMeshLods.LightenSooner(filter.sharedMesh))
+            {
+                Debug.Log($"{assetPath}: lighter model sooner, {panes} sub-meshes with panes kept in full.");
             }
         }
 

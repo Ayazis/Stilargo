@@ -205,6 +205,9 @@ namespace Stilargo.Gameplay.Fortification
             return barracks;
         }
 
+        /// <summary>The outline under the pointer; null until <see cref="Install"/>.</summary>
+        public PointerHighlighter Highlighter { get; private set; }
+
         private void OnDestroy()
         {
             if (_buildingClicks != null)
@@ -243,7 +246,8 @@ namespace Stilargo.Gameplay.Fortification
 
             var highlighter = new GameObject(HighlighterName);
             highlighter.transform.SetParent(transform, false);
-            highlighter.AddComponent<PointerHighlighter>().Construct(setup);
+            Highlighter = highlighter.AddComponent<PointerHighlighter>();
+            Highlighter.Construct(setup);
         }
 
         // The ticker is added here rather than in the scene, so the scene needs no regenerating for it.
