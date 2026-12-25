@@ -78,6 +78,18 @@ namespace Stilargo.Tests.EditMode.Scenarios
         }
 
         [Test]
+        public void AStableCompanionNeverGetsWorseAndShowsNoTime()
+        {
+            var run = new PharmacyRun(new PharmacySettings().WithCompanionDecline(StageSeconds).WithStableCompanion());
+            run.Reach(PharmacyMilestone.CompanionFound);
+            run.Tick(10f * StageSeconds, 1, 0);
+
+            Assert.AreEqual(CompanionStage.Weak, run.Companion.Stage);
+            Assert.IsFalse(run.IsDecided);
+            Assert.AreEqual("Companion: weak", new PharmacyReport(run).StatusText);
+        }
+
+        [Test]
         public void GoingDownAloneLoses()
         {
             _run.Tick(0.1f, 0, 0);

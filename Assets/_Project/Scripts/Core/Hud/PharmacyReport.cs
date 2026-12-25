@@ -9,7 +9,8 @@ namespace Stilargo.Core.Hud
     /// <summary>The Pharmacy scenario in words: the goal, how the companion and the siege stand, and how it ended.</summary>
     public sealed class PharmacyReport : IMatchReport, IGoalLine
     {
-        private const string CompanionFormat = "Companion: {0} · {1} to live";
+        private const string CompanionFormat = "Companion: {0}";
+        private const string WorseningCompanionFormat = "Companion: {0} · {1} to live";
         private const string SiegeFormat = "Hold out · {0}";
         private const string Separator = "   ";
         private const int SecondsPerMinute = 60;
@@ -72,7 +73,7 @@ namespace Stilargo.Core.Hud
                 CompanionCondition companion = _run.Companion;
                 if (_run.HasReached(PharmacyMilestone.CompanionFound) && !companion.IsTreated)
                 {
-                    parts.Add(string.Format(CompanionFormat, companion.Stage.ToString().ToLowerInvariant(), Minutes(companion.SecondsToLive)));
+                    parts.Add(CompanionText(companion));
                 }
 
                 if (_run.Siege.IsRunning)
@@ -102,6 +103,15 @@ namespace Stilargo.Core.Hud
         public string ResultText()
         {
             return Endings[_run.Ending];
+        }
+
+        // No time for a companion who doesn't get worse: a clock that stands still looks broken.
+        private static string CompanionText(CompanionCondition companion)
+        {
+            string stage = companion.Stage.ToString().ToLowerInvariant();
+            return companion.IsWorsening
+                ? string.Format(WorseningCompanionFormat, stage, Minutes(companion.SecondsToLive))
+                : string.Format(CompanionFormat, stage);
         }
 
         private static string Minutes(float seconds)

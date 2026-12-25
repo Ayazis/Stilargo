@@ -65,6 +65,14 @@ namespace Stilargo.Core.Injuries
 
         public bool IsUnconscious => _unconsciousSeconds > 0f;
 
+        /// <summary>True when no damage counts; a wound the soldier started with still needs treatment.</summary>
+        public bool IsInvulnerable { get; private set; }
+
+        public void MakeInvulnerable()
+        {
+            IsInvulnerable = true;
+        }
+
         /// <summary>Incapacitation uses the same pose and navigation shutdown as a fall, without injury or bleeding.</summary>
         public void KnockOut(float durationSeconds)
         {
@@ -123,7 +131,7 @@ namespace Stilargo.Core.Injuries
                 throw new ArgumentOutOfRangeException(nameof(amount), amount, "Damage must be a non-negative number.");
             }
 
-            if (!IsAlive)
+            if (!IsAlive || IsInvulnerable)
             {
                 return;
             }

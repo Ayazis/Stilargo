@@ -14,6 +14,11 @@ Scratchpad for Ci and FL: heads-ups, shared-file changes, questions and handover
 
 ---
 
+### 2026-12-25 · FL via Claude (Story difficulty, branch `feature/story-difficulty`)
+
+- **Story** (god mode) comes before Easy in the Esc settings. New `Difficulty.json` switches: `isPlayerInvulnerable` (nothing hurts the player's soldiers, in every match) and `isCompanionStable` (scenario: the companion doesn't get worse). Houses can still be damaged, and a territory match can still be lost.
+- No scene, prefab or settings change.
+
 ### 2026-12-25 · FL via Claude (frame rate on Low, branch `feature/low-preset-speed`)
 
 - **Fog of war:** a refresh is now spread over several frames (`fogMillisecondsPerFrame` in `Vision.json`) and shows all at once when it ends. Done in one go it held up every fifth frame. `VisibilityGrid.Refresh()` still does a whole one; `BeginRefresh`/`ContinueRefresh` do it in parts.

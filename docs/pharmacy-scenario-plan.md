@@ -168,6 +168,9 @@ because it needs only the start house, while step 5 is the biggest risk.
   included), sight range, distraction time, mutant damage, companion time, plus or minus mutants per siege wave. The mutant
   numbers count in every match. Photo tours and self-played runs always use Normal. The numbers of Easy and Hard are a
   first guess, not yet played.
+- **Story difficulty** (FL, 2026-12-25). God mode, before Easy in the same setting: the player's soldiers take no damage
+  (`isPlayerInvulnerable`) and the companion doesn't get worse (`isCompanionStable`). The first wound still needs its
+  bandage, and mutants are as on Easy.
 - **The companion is in plain sight** (FL, 2026-12-25, after playing). They lay a metre too low, under
   the upstairs floor. They now lie on open floor, clear of walls, furniture, solid props and doorways (`CasualtyPlacement`), under the same soft
   light as the bandages (`findGlow…` in `Lighting.json`) until they are treated.
