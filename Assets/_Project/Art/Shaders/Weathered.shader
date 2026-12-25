@@ -356,6 +356,11 @@ Shader "Stilargo/HDRP/Weathered"
     #define VARYINGS_NEED_COLOR
     #endif
 
+    // Simulated waves lift the water sheet (ApplyMeshModification in WeatheredSurface.hlsl).
+    #if defined(_WEAR_WATER)
+    #define HAVE_MESH_MODIFICATION
+    #endif
+
     ENDHLSL
 
     SubShader

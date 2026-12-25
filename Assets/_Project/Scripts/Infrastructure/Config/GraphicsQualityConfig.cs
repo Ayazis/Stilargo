@@ -7,7 +7,7 @@ namespace Stilargo.Infrastructure.Config
 {
     /// <summary>
     /// How a <see cref="GraphicsQuality"/> is written in <c>Graphics.json</c>'s presets and in the player's saved
-    /// choices. Upscaler: off, fsr2 or dlss. Shadow quality: low, medium or high.
+    /// choices. Upscaler: off, fsr2 or dlss. Shadow quality: low, medium or high. Water quality: basic, high or ultra.
     /// </summary>
     [Serializable]
     public sealed class GraphicsQualityConfig
@@ -16,6 +16,7 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private string upscaler = "dlss";
         [SerializeField] private float renderScalePercent = 67f;
         [SerializeField] private string shadowQuality = "high";
+        [SerializeField] private string waterQuality = "high";
         [SerializeField] private bool isBounceLightOn = true;
         [SerializeField] private bool isVolumetricFogOn = true;
         [SerializeField] private bool areContactShadowsOn = true;
@@ -34,6 +35,7 @@ namespace Stilargo.Infrastructure.Config
                 upscaler = EnumKeys.KeyOf(quality.Upscaling.Upscaler),
                 renderScalePercent = quality.Upscaling.RenderScalePercent,
                 shadowQuality = EnumKeys.KeyOf(quality.Shadows),
+                waterQuality = EnumKeys.KeyOf(quality.Water),
                 isBounceLightOn = quality.IsOn(GraphicsEffects.BounceLight),
                 isVolumetricFogOn = quality.IsOn(GraphicsEffects.VolumetricFog),
                 areContactShadowsOn = quality.IsOn(GraphicsEffects.ContactShadows),
@@ -46,7 +48,8 @@ namespace Stilargo.Infrastructure.Config
         public GraphicsQuality ToQuality()
         {
             var upscaling = new UpscalingChoice(EnumKeys.Parse<Upscaler>(upscaler, nameof(upscaler)), renderScalePercent);
-            return new GraphicsQuality(upscaling, Effects(), EnumKeys.Parse<ShadowQuality>(shadowQuality, nameof(shadowQuality)));
+            return new GraphicsQuality(upscaling, Effects(), EnumKeys.Parse<ShadowQuality>(shadowQuality, nameof(shadowQuality)))
+                .WithWater(EnumKeys.Parse<WaterQuality>(waterQuality, nameof(waterQuality)));
         }
 
         private GraphicsEffects Effects()

@@ -47,7 +47,7 @@ namespace Stilargo.Gameplay.Rendering
         /// <summary>The painted sky of the blue hour.</summary>
         public Cubemap DuskSky => _duskSky;
 
-        /// <summary>The canal's water when it mirrors the town (<see cref="Rendering.CanalMirror"/>).</summary>
+        /// <summary>The canal's water when it mirrors the town (<see cref="Water.WaterMirror"/>).</summary>
         public Material CanalMirror => _canalMirror;
 
         public bool IsComplete => _wallGrime != null && _puddle != null && _stain != null && _moss != null && _roofMoss != null && _wallFoot != null && _smoke != null && _dust != null && _hills != null && _overcastSky.IsComplete && _duskSky != null && _canalMirror != null;

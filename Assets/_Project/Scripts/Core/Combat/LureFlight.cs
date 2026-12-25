@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using Stilargo.Core.Water;
 
 namespace Stilargo.Core.Combat
 {
@@ -11,6 +12,7 @@ namespace Stilargo.Core.Combat
         private const float HorizontalSpeed = 10f;
         private const float LoftSeconds = 0.16f;
         private readonly SurvivorGear _bottle;
+        private IOpenWater _water;
         private Vector3 _start;
         private float _duration;
         private float _elapsed;
@@ -27,7 +29,18 @@ namespace Stilargo.Core.Combat
         public bool IsBottle => _bottle != null;
         public bool IsReleased => _duration > 0f;
         public bool HasLanded { get; private set; }
+
+        /// <summary>It fell into water instead of on something hard.</summary>
+        public bool IsInWater => HasLanded && _water != null && _water.IsWaterAt(Position);
+
         public float Progress => IsReleased ? _elapsed / _duration : 0f;
+
+        /// <summary>Lets it fall into the town's water.</summary>
+        public LureFlight Over(IOpenWater water)
+        {
+            _water = water;
+            return this;
+        }
 
         public float NoiseRadius(StealthSettings settings)
         {

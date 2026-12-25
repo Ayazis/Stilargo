@@ -30,6 +30,7 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private bool isDoorShowcase;
         [SerializeField] private string startHouseView = nameof(StartHouseView.AsPlayed);
         [SerializeField] private bool isSoundShowcase;
+        [SerializeField] private bool isWaterShowcase;
         [SerializeField] private bool isPharmacyScenario;
         [SerializeField] private bool isRemainsYardShown;
         [SerializeField] private TourSoldierEntry soldier = new TourSoldierEntry();
@@ -99,6 +100,7 @@ namespace Stilargo.Infrastructure.Config
                     .WithDoorShowcase(isDoorShowcase)
                     .WithStartHouseView(ParsedView())
                     .WithSoundShowcase(isSoundShowcase)
+                    .WithWaterShowcase(isWaterShowcase)
                     .WithPharmacyScenario(isPharmacyScenario)
                     .WithRemainsYard(isRemainsYardShown)
                     .WithSoldier(soldier.ToSoldier())

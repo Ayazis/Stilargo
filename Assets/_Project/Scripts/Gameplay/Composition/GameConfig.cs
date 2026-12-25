@@ -34,6 +34,7 @@ using Stilargo.Core.Performance;
 using Stilargo.Core.Rendering;
 using Stilargo.Core.Territory;
 using Stilargo.Core.Training;
+using Stilargo.Core.Water;
 
 namespace Stilargo.Gameplay.Composition
 {
@@ -378,6 +379,15 @@ namespace Stilargo.Gameplay.Composition
         public GameConfig WithSurfaceWear(SurfaceWearSettings surfaceWear)
         {
             SurfaceWear = surfaceWear ?? throw new ArgumentNullException(nameof(surfaceWear));
+            return this;
+        }
+
+        /// <summary>From <c>WaterWaves.json</c>; defaults until <see cref="WithWaterWaves"/> is called.</summary>
+        public WaterWavesSettings WaterWaves { get; private set; } = new WaterWavesSettings();
+
+        public GameConfig WithWaterWaves(WaterWavesSettings waves)
+        {
+            WaterWaves = waves ?? throw new ArgumentNullException(nameof(waves));
             return this;
         }
 

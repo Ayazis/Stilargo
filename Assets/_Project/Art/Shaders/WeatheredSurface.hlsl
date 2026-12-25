@@ -8,13 +8,17 @@
 #undef GetSurfaceAndBuiltinData
 
 #include "WearNoise.hlsl"
+#if defined(_WEAR_WATER)
+#include "SimulatedWaves.hlsl"
+#endif
 
 // Light the scene's lighting sets, in nits; black by day (Gameplay/Rendering/EveningVolume).
 float4 _LampGlow;
 float4 _WindowGlow;    // a lit window at its brightest
 
-// The canal (Gameplay/Rendering/CanalMirror).
-float4 _CanalBand;     // x: middle, y: half its width, z: reach of the shallows, all across the canal in metres; w: duckweed (0-1)
+// A stretch of water (Gameplay/Rendering/WaterMirror).
+float4 _CanalBand;     // x: middle, y: half its width, z: reach of the shallows, all across the water in metres; w: duckweed (0-1)
+float2 _WaterEnds;     // x: west and y: east end in metres
 float _MirrorShare;    // how much of the mirrored light comes back
 float _RippleShare;    // how far ripples bend it
 float _WearTime;       // seconds
@@ -79,6 +83,9 @@ void ApplyWear(FragInputs input, float3 V, float2 screenUv, float3 site, inout S
     float grazing = 0.16 + 0.7 * pow(1.0 - saturate(V.y), 3.0);
     builtin.emissiveColor += Reflected(screenUv, float2(0.0008, 0.0014)) * grazing * pool * (abs(site.y) < 0.06 ? 1.0 : 0.0);
 #elif defined(_WEAR_WATER)
+    // What the simulation adds to the wind's ripples below; site.x runs west, the simulation east.
+    float2 ground = float2(-site.x, site.z);
+    Waves waves = WavesAt(ground);
     float2 w = site.xz;
     float t = _WearTime * 0.34;
     float2 swell = WaveSlope(w, float2(0.89, 0.46), 4.3, t) * 0.016 + WaveSlope(w, float2(0.65, -0.76), 6.2, t) * 0.013;
@@ -91,11 +98,11 @@ void ApplyWear(FragInputs input, float3 V, float2 screenUv, float3 site, inout S
     float ruffle = smoothstep(0.38, 0.62, ValueNoise(site.xz * float2(0.045, 0.09) + drift * 0.12) * 0.65
         + ValueNoise(site.xz * float2(0.13, 0.27) - drift * 0.2) * 0.35);
     float2 slope = (swell + 0.78 * ripples) * _RippleShare * lerp(0.45, 1.35, ruffle);
-    float toBank = _CanalBand.y - abs(site.z - _CanalBand.x);
+    float toBank = min(_CanalBand.y - abs(site.z - _CanalBand.x), min(ground.x - _WaterEnds.x, _WaterEnds.y - ground.x));
     float shade = lerp(0.6, 1.0, smoothstep(0.0, 2.8, toBank));
     float shallow = 1.0 - smoothstep(0.0, _CanalBand.z, toBank + (ValueNoise(site.xz * 0.3) - 0.5) * _CanalBand.z);
     albedo = lerp(surface.baseColor, ShallowWater, shallow);
-    float3 normal = normalize(float3(-slope.x, 1.0, slope.y));
+    float3 normal = normalize(float3(-slope.x - waves.slope.x, 1.0, slope.y - waves.slope.y));
     surface.normalWS = normal;
     surface.specularOcclusion = 0.0;
     // Ripples shift the reflection sideways and, seen from low down, mostly up and down.
@@ -117,17 +124,26 @@ void ApplyWear(FragInputs input, float3 V, float2 screenUv, float3 site, inout S
 
     // Duckweed: rafts that lie along the banks and drift in the open, too slow to see. Noise frays their edges and tears
     // the holes; the photo only gives colour, from two layers turned against each other, or its repeat shows from above.
-    float raft = ValueNoise(site.xz * 0.11 + drift * 0.01) * 0.5 + ValueNoise(site.xz * 0.43) * 0.24
-        + ValueNoise(site.xz * 1.7) * 0.15 + ValueNoise(site.xz * 5.3) * 0.11 + shallow * 0.2;
+    // Passing waves carry them to and fro, and what drops in or sails through tears a hole that slowly closes.
+    float2 weed = site.xz + float2(waves.drift.x, -waves.drift.y);
+    float raft = ValueNoise(weed * 0.11 + drift * 0.01) * 0.5 + ValueNoise(weed * 0.43) * 0.24
+        + ValueNoise(weed * 1.7) * 0.15 + ValueNoise(weed * 5.3) * 0.11 + shallow * 0.2 - waves.clearing * 0.6;
     float cover = smoothstep(0.94 - _CanalBand.w, 0.99 - _CanalBand.w, raft);
-    float2 turned = float2(dot(site.xz, float2(0.8, 0.6)), dot(site.xz, float2(-0.6, 0.8)));
-    float3 fronds = lerp(SAMPLE_TEXTURE2D(_DuckweedMap, s_trilinear_repeat_sampler, site.xz / 1.7).rgb,
-        SAMPLE_TEXTURE2D(_DuckweedMap, s_trilinear_repeat_sampler, turned / 2.9).rgb, ValueNoise(site.xz * 0.9));
+    float2 turned = float2(dot(weed, float2(0.8, 0.6)), dot(weed, float2(-0.6, 0.8)));
+    float3 fronds = lerp(SAMPLE_TEXTURE2D(_DuckweedMap, s_trilinear_repeat_sampler, weed / 1.7).rgb,
+        SAMPLE_TEXTURE2D(_DuckweedMap, s_trilinear_repeat_sampler, turned / 2.9).rgb, ValueNoise(weed * 0.9));
     // Yellower and brighter than the photo, which was taken in the shade.
     albedo = lerp(albedo, fronds * float3(2.1, 1.75, 0.9) * lerp(0.8, 1.25, ValueNoise(site.xz * 0.8)), cover);
     builtin.emissiveColor *= 1.0 - cover;
-    surface.normalWS = normalize(lerp(normal, float3(0.0, 1.0, 0.0), cover));
+    surface.normalWS = normalize(lerp(normal, float3(-waves.slope.x, 1.0, -waves.slope.y), cover));
     surface.perceptualSmoothness = lerp(surface.perceptualSmoothness, 0.35, cover);
+
+    // Foam: bubbles that thin out from their edges, so it breaks up instead of fading like paint.
+    float bubbles = ValueNoise(weed * 9.0) * 0.5 + ValueNoise(weed * 23.0) * 0.3 + ValueNoise(weed * 51.0) * 0.2;
+    float foam = smoothstep(0.0, 0.35, waves.foam - bubbles * 0.85) * 0.85;
+    albedo = lerp(albedo, float3(0.62, 0.66, 0.64), foam);
+    builtin.emissiveColor *= 1.0 - foam;
+    surface.perceptualSmoothness = lerp(surface.perceptualSmoothness, 0.3, foam);
 #elif defined(_WEAR_WINDOW)
     albedo = surface.baseColor;
     float2 room = float2(floor((site.x + 1.0) / 2.0), floor(site.y / 3.0) + sign(site.z) * 12.0);
@@ -142,6 +158,15 @@ void ApplyWear(FragInputs input, float3 V, float2 screenUv, float3 site, inout S
 
     surface.baseColor = saturate(albedo);
 }
+
+#if defined(_WEAR_WATER)
+// Lifts the sheet onto the waves. Its mesh lies flat and unscaled, so its own y is up.
+AttributesMesh ApplyMeshModification(AttributesMesh input, float3 timeParameters)
+{
+    input.positionOS.y += WaveHeight(GetAbsolutePositionWS(TransformObjectToWorld(input.positionOS)).xz);
+    return input;
+}
+#endif
 
 void GetSurfaceAndBuiltinData(FragInputs input, float3 V, inout PositionInputs posInput, out SurfaceData surfaceData, out BuiltinData builtinData RAY_TRACING_OPTIONAL_PARAMETERS)
 {
