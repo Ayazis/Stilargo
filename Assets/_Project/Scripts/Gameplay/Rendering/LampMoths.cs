@@ -51,9 +51,11 @@ namespace Stilargo.Gameplay.Rendering
             area.shapeType = ParticleSystemShapeType.Sphere;
             area.radius = ReachMetres;
             ParticleSystem.VelocityOverLifetimeModule circling = swarm.velocityOverLifetime;
-            circling.enabled = true;
             circling.orbitalY = new ParticleSystem.MinMaxCurve(-TurnsPerSecond, TurnsPerSecond);
             circling.orbitalX = new ParticleSystem.MinMaxCurve(-TurnsPerSecond * 0.4f, TurnsPerSecond * 0.4f);
+            // No turn about this axis, but Unity wants all three as a range or it logs an error every frame.
+            circling.orbitalZ = new ParticleSystem.MinMaxCurve(0f, 0f);
+            circling.enabled = true;
             ParticleSystem.NoiseModule jitter = swarm.noise;
             jitter.enabled = true;
             jitter.strength = 0.8f;
