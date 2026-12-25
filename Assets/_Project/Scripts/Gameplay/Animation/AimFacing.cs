@@ -63,6 +63,8 @@ namespace Stilargo.Gameplay.Animation
         private bool IsUsingHands => _view != null && _view.Actions != null && _view.Actions.IsBusy
             || _combat.Reaction != null && _combat.Reaction.IsActive;
 
+        private bool IsLying => _view != null && _view.IsLying;
+
         public Vector3 Point => _aimPoint;
 
         // A downed or fallen body has its animator off: it no longer aims.
@@ -171,7 +173,8 @@ namespace Stilargo.Gameplay.Animation
         {
             _recoil.Tick(Time.deltaTime);
             // Twisting bones the Animator no longer re-poses would add up frame after frame.
-            if (!IsConstructed || !_combat.IsArmed || !IsPosed || IsUsingHands)
+            // Lying down the rifle already points forwards; the upright twist would wrench the back.
+            if (!IsConstructed || !_combat.IsArmed || !IsPosed || IsUsingHands || IsLying)
             {
                 _twistWeight = 0f;
                 _carryWeight = 0f;

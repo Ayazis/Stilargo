@@ -37,6 +37,19 @@ namespace Stilargo.Gameplay.Animation
         public const float CrouchClipMetresPerSecond = 0.74f;
         private const int LocomotionLayer = 0;
 
+        // The clips kneel down and rise in close to two seconds; played this fast a key press still feels answered.
+        private const float DefaultGetDownSeconds = 1.1f;
+        private const float DefaultGetUpSeconds = 1.1f;
+
+        // Between standing and lying the bodies are far apart, so the blend takes a little longer.
+        private const float ProneCrossFadeSeconds = 0.35f;
+
+        /// <summary>How fast the crawl with a gun covers the ground; a test measures it from the clip.</summary>
+        public const float CrawlClipMetresPerSecond = 0.22f;
+
+        /// <summary>How fast the crawl with empty hands covers the ground; a test measures it from the clip.</summary>
+        public const float UnarmedCrawlClipMetresPerSecond = 0.6f;
+
         /// <summary>How the limping clips cover the ground; a test measures them from the clips.</summary>
         public static readonly Gait LimpWalk = new Gait(1.314f, 1.633f);
         public static readonly Gait LimpRun = new Gait(2.591f, 0.633f);
@@ -44,6 +57,9 @@ namespace Stilargo.Gameplay.Animation
         // Outside this range a sped-up or slowed-down run looks wrong, so the feet slip a little instead.
         private const float MinRunPlaybackRate = 0.4f;
         private const float MaxRunPlaybackRate = 1.6f;
+
+        // The crawl clip is very slow; hurrying it further than a run still looks better than sliding.
+        private const float MaxCrawlPlaybackRate = 2f;
 
         // A walk sped up further than this scurries; the jog takes over.
         private const float MaxWalkPlaybackRate = 1.6f;
@@ -62,6 +78,8 @@ namespace Stilargo.Gameplay.Animation
         [SerializeField, Min(0.1f)] private float _runClipSeconds = DefaultRunClipSeconds;
         [SerializeField, Min(0.1f)] private float _walkClipMetresPerSecond = DefaultWalkClipMetresPerSecond;
         [SerializeField, Min(0.1f)] private float _walkClipSeconds = DefaultWalkClipSeconds;
+        [SerializeField, Min(0.1f)] private float _getDownSeconds = DefaultGetDownSeconds;
+        [SerializeField, Min(0.1f)] private float _getUpSeconds = DefaultGetUpSeconds;
 
         private NavMeshAgent _agent;
         private UnitPosePicker _picker;
@@ -74,6 +92,7 @@ namespace Stilargo.Gameplay.Animation
         private string _stateName = UnitPose.Idle.ToString();
         private bool _isSubscribed;
         private string _upperState;
+        private ProneSequence _prone;
 
         public SoldierActions Actions { get; private set; }
 
@@ -81,6 +100,9 @@ namespace Stilargo.Gameplay.Animation
 
         /// <summary>The avatar that is seen; it stays behind as a body when the unit dies.</summary>
         public Transform Body => _animator.transform;
+
+        /// <summary>True from the first move down onto the belly until the unit is up again.</summary>
+        public bool IsLying => _prone.IsLying;
 
         private bool IsConstructed => _combat != null;
 
@@ -90,6 +112,7 @@ namespace Stilargo.Gameplay.Animation
         {
             _agent = GetComponent<NavMeshAgent>();
             _picker = new UnitPosePicker(_runThresholdMetresPerSecond, _aimHoldSeconds);
+            _prone = new ProneSequence(_getDownSeconds, _getUpSeconds);
         }
 
         private void OnEnable()
@@ -163,15 +186,16 @@ namespace Stilargo.Gameplay.Animation
             bool stepping = HasUpperBodyLayer && speed > StepThresholdMetresPerSecond;
             bool sneaking = stepping && _combat.Movement.IsSneaking;
             UnitPose pose = stepping ? UnitPose.Run : _picker.Pick(CurrentInput(speed));
+            string proneState = AdvanceProne(speed);
             MatchRunToSpeed(speed);
             FadeUpperBody(pose);
             TraceTakedown();
             bool holdsRifle = _combat.IsArmed && Actions?.IsPistol != true;
             string stateName = IsClimbing() ? UnitPoseState.Climb
                 : IsTakingDown() ? SoldierActions.Takedown
-                : sneaking ? SoldierActions.CrouchWalk
-                : _isLimping() ? UnitPoseState.NameForLimping(pose, holdsRifle)
-                : UnitPoseState.NameFor(pose, holdsRifle);
+                : proneState ?? (sneaking ? SoldierActions.CrouchWalk
+                    : _isLimping() ? UnitPoseState.NameForLimping(pose, holdsRifle)
+                    : UnitPoseState.NameFor(pose, holdsRifle));
             if (stateName == _stateName)
             {
                 return;
@@ -182,13 +206,34 @@ namespace Stilargo.Gameplay.Animation
                 Debug.Log($"[TakedownTrace] leaves for {stateName}: action {Actions?.Current} path {_agent.hasPath}");
             }
 
+            float fade = IsProneState(stateName) || IsProneState(_stateName) ? ProneCrossFadeSeconds : _crossFadeSeconds;
             _stateName = stateName;
             if (stateName == SoldierActions.Takedown)
             {
                 Debug.Log($"[TakedownTrace] {name} stabs; state exists: {_animator.HasState(LocomotionLayer, Animator.StringToHash(stateName))}");
             }
 
-            _animator.CrossFadeInFixedTime(stateName, _crossFadeSeconds, LocomotionLayer);
+            _animator.CrossFadeInFixedTime(stateName, fade, LocomotionLayer);
+        }
+
+        private static bool IsProneState(string stateName)
+        {
+            return stateName != null && stateName.StartsWith(ProneSequence.StatePrefix, StringComparison.Ordinal);
+        }
+
+        // Only the soldiers have the clips.
+        private string AdvanceProne(float speedMetresPerSecond)
+        {
+            if (!HasUpperBodyLayer)
+            {
+                return null;
+            }
+
+            bool wantsProne = _combat.Movement.Current == Posture.Prone;
+            bool isMoving = speedMetresPerSecond > StepThresholdMetresPerSecond;
+            string state = _prone.Advance(new ProneInput(wantsProne, isMoving, _combat.IsArmed), Time.deltaTime);
+            _animator.SetFloat(ProneSequence.ProgressParameter, _prone.Progress);
+            return state;
         }
 
         // A new walk ends the gesture, so the legs never slide through the stab. Speed cannot tell: the soldier is
@@ -259,12 +304,19 @@ namespace Stilargo.Gameplay.Animation
             {
                 StrideBlend stride = CurrentStride();
                 _animator.SetFloat(JogWeightParameter, stride.JogWeight(speedMetresPerSecond));
-                rate = _combat.Movement.IsSneaking ? speedMetresPerSecond / CrouchClipMetresPerSecond
+                rate = IsLying ? speedMetresPerSecond / CrawlClipSpeed()
+                    : _combat.Movement.IsSneaking ? speedMetresPerSecond / CrouchClipMetresPerSecond
                     : stride.PlaybackRate(speedMetresPerSecond);
                 slowest = MinStepPlaybackRate;
             }
 
-            _animator.SetFloat(RunSpeedParameter, Mathf.Clamp(rate, slowest, MaxRunPlaybackRate));
+            float fastest = IsLying ? MaxCrawlPlaybackRate : MaxRunPlaybackRate;
+            _animator.SetFloat(RunSpeedParameter, Mathf.Clamp(rate, slowest, fastest));
+        }
+
+        private float CrawlClipSpeed()
+        {
+            return _combat.IsArmed ? CrawlClipMetresPerSecond : UnarmedCrawlClipMetresPerSecond;
         }
 
         private StrideBlend CurrentStride()
@@ -301,6 +353,12 @@ namespace Stilargo.Gameplay.Animation
             else if (Actions != null && Actions.IsBusy)
             {
                 _animator.SetFloat(SoldierActions.ProgressParameter, Actions.Progress);
+            }
+
+            // The gestures were made for someone upright; laid over a lying body they reach into the ground.
+            if (IsLying)
+            {
+                state = null;
             }
 
             if (state != null && state != _upperState)

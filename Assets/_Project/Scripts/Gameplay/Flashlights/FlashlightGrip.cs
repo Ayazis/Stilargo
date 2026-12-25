@@ -37,7 +37,9 @@ namespace Stilargo.Gameplay.Flashlights
 
         private bool IsRifleHeld => _unit.Combat.Gear.Equipped == Equipment.Rifle && (_view.Actions == null || _view.Actions.ShowsGun);
 
-        private bool AreHandsFree => _unit.Combat.Gear.Equipped == Equipment.Melee && (_view.Actions == null || !_view.Actions.IsBusy);
+        // Lying down, a raised forearm would point into the ground.
+        private bool AreHandsFree => _unit.Combat.Gear.Equipped == Equipment.Melee && !_view.IsLying
+            && (_view.Actions == null || !_view.Actions.IsBusy);
 
         /// <param name="aim">Where the beam points; a flashlight in the hand points there too.</param>
         public void Hold(FlashlightModel flashlight, Quaternion aim)

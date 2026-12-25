@@ -10,7 +10,8 @@ namespace Stilargo.Editor.Units
     /// </summary>
     public static class RunClipSpeed
     {
-        private const float PlausibleMinimumMetresPerSecond = 0.5f;
+        // Low enough for a crawl; a clip that stays in place still reads as nothing.
+        private const float PlausibleMinimumMetresPerSecond = 0.15f;
         private const float PlausibleMaximumMetresPerSecond = 8f;
 
         public static float MeasureMetresPerSecond(GameObject avatarPrefab, AnimationClip clip)
