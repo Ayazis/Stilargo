@@ -17,7 +17,7 @@ namespace Stilargo.Editor.LookContest
     /// Takes one round of look-contest shots from the web references' cameras, without building a player. Batch:
     /// <c>-executeMethod Stilargo.Editor.LookContest.ContestShots.Take -contestOut Builds/LookContest/round01</c>, plus
     /// <c>-contestViews waterline,house_start</c> for some of them. Needs <c>Builds/LookContest/layout.json</c>
-    /// (<c>Tools/LookContest/export_layout.mjs</c>).
+    /// (exported by the old web preview).
     /// </summary>
     public static class ContestShots
     {
