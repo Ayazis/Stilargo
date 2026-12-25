@@ -14,6 +14,58 @@ Scratchpad for Ci and FL: heads-ups, shared-file changes, questions and handover
 
 ---
 
+### 2026-12-25 · FL via Claude (testing in proportion)
+
+- **@Ci: `CLAUDE.md` has a new section, "Test what the change can break".** Checks now follow the change: a feature's own tests while coding, all tests and one build at the end of a step, and a photo tour only when the change is visible or costs frame time. The `photo-tour` and `unity-tests` agents can run a selection.
+### 2026-12-25 · FL via Claude (prone animations, branch `feature/prone-animations`)
+
+- **@both `UnitAnimator.controller` has new states** (`ProneGetDown`, `ProneGetUp`, `ProneIdle`, `ProneCrawl`, `ProneIdleUnarmed`, `ProneCrawlUnarmed`, parameter `ProneProgress`). Rebuild it with **Stilargo → Rebuild Soldier Animations**, don't merge the YAML. `feature/starting-survivor` changes the same controller. No scene, prefab or settings change.
+- Lying soldiers play no upper-body gestures (reload, bandage, hit): those were made for someone upright.
+### 2026-12-25 · FL via Claude (photo mode, branch `feature/photo-mode`)
+
+- **P** or Esc → Photo mode: the HUD and the map markers go, the game stands still and only a foldable lighting menu stays. Fog of war follows its switch on the settings page.
+- **New markers drawn in the world** (rings, paths, plates) go on `WorldMarkers.Layer` (layer 8, unnamed, so no TagManager change); markers drawn by a custom pass implement `IMarkerDisplay` and are listed in `HudInstaller`.
+- **Contracts:** `IPlayerInput` adds `WasPhotoModePressedThisFrame`; `GameContext.PlayerInput` is now a `PhotoModeInput` that holds back orders in photo mode, and `GameContext.PhotoMode` is new. `Hud.json` adds `photoModeTabSeconds`. No scene, prefab, volume profile or ProjectSettings change.
+
+### 2026-12-25 · FL via Claude (overgrowth, water, mist and dawn; plan in `docs/atmosphere-plan.md`)
+
+- **@both Nature has taken over the town.** New Core planners in `Core/City/Growth`, each with its own config: `Woodland.json` (self-sown ash and birch on open plots, a birch along some streets), `Climbers.json` (Boston ivy on ordinary houses), `Meadow.json` (tall grass wherever the ground is green). `isEnabled: false` turns one off. Grass is only for the eye: it hides nobody and blocks no path.
+- **Leaves dissolve round units the player can see** (`SeeThroughCrowns`, `Art/Shaders/SeeThroughCrowns.hlsl`; `seeThroughRadiusMetres` in `Woodland.json`). A unit hidden by the fog of war never makes a hole.
+- **Grass and climbers are no game objects.** `PlantBatches` draws them per 16 m square (`Graphics.RenderMeshInstanced`), with a coarser mesh further away. Their meshes and materials are in `World/Growth`, listed in `GrowthCatalogue`.
+- **After changing a plant model or colour:** `Stilargo → Rebuild All Growth` (batch: `Stilargo.Editor.World.GrowthAssets.RebuildAll`, about 12 minutes). Models come from `build_trees.py`, `build_climber_patches.py` and `build_meadow.py`.
+- **Building prefabs carry a `WallProfile`** (where the bare wall is), baked together with the roof profile by `CanalTownModelAssets.BakeBuilding`. Rebuild buildings only through it: a prefab without its roof profile stops the game from loading (`BuildingPrefabTests`).
+- **`World.prefab` changed:** five new `PropKind`s at the end of the list (ash and birch trees, `PlaneFallen`). Umbrella pines are no longer planted.
+- **Shaders:** `LeafFlutter` also moves plants without wind colours (reeds, weeds); `WeatheredSurface` gives the canal shallows, wind patches and duckweed (`canalDuckweedShare`, `canalShallowsMetres` in `Water.json`).
+- **Light:** `Mist.json` (mist over the canal, dust in walkable houses), `CloudShadows.json`, `litAirMetres` and `litAirForwardScatter` per evening preset in `Lighting.json`, and a new preset `dawn` with low sun. Matches still start at `blueHour`. The evening's volumetric fog runs at 128 slices with reprojection, or thin mist shows rings.
+- **Air:** `AirLife.json` (falling leaves, moths round lamps, a flock of birds).
+- **Every match:** lawn, leaf, moss and kerb colours are lighter. They reflected 3 to 8 % of the light and turned black in the evening; keep new plants at a mean linear luminance of 0.12 to 0.20.
+- `CanalBuilder.LengthMetres` is now the whole canal from map edge to map edge, so reeds and boats in `Remains.json` also lie on its outer stretches.
+- Photo tours `Nature` and `NatureDawn` hold the fixed cameras.
+
+### 2026-12-24 · FL via Claude (HUD font)
+
+- `HudFont` now puts every HUD character (`Core/Hud/HudCharacters`) in the font atlas at startup; letters added during play sometimes came out garbled. A HUD text with a character outside that list: add it there.
+- `Stilargo.Tests.EditMode.asmdef` now references `Stilargo.UI`, which shows its internals to the tests (`Scripts/UI/AssemblyInfo.cs`).
+
+### 2026-12-24 · FL via Claude (post-apocalyptic props, branch `feature/post-apocalyptic-assets`)
+
+- **@both A large set of worn props ("remains")** lies about the town: rubble, wrecks, scrap, plants, camps. `Remains.json` says what lies where and how often; `isEnabled: false` turns it off. Core `RemainsPlanner` picks the spots from the town's seed.
+- **Adding a prop:** put its FBX in `Art/Models/Remains/<Package>/` (from a `Tools/Art/build_remains_*.py` script), run `Stilargo → Rebuild Remains` (batch: `Stilargo.Editor.World.Remains.RemainsAssets.Rebuild`) and name it in `Remains.json`, or in `RoomDressing.json` for indoors. Prefabs are listed in `World/Remains/Resources/RemainsCatalogue.asset`, so `World.prefab` doesn't change.
+- In `Remains.json`, `spacingMetres` keeps a group's own pieces apart and `radiusMetres` is the room one takes up towards other groups. Groups are placed in order: large ones first.
+- **Every match:** rooms have more props, also out on the floor (`"place": "Floor"` in `RoomDressing.json`, `PropPlace.Floor`). Solid ones still leave every room reachable; floor holes need free floor, so keep upstairs rooms light.
+- Large remains (`isBlocking`) cut their footprint out of the finished NavMesh with a `NavMeshObstacle`. They are no cover yet, and don't block sight.
+- **Every match:** garden wall, fountain, well, monument, stone bench, milestone, wayside shrine, town sign and gazebo are worn down in place (same names and prefabs). After a rebuild of their models run `Stilargo → Rebuild Worn Props`. They use `World/RemainsMaterials`, not the town's materials.
+- Shared Blender kit for this: `kit/remains.py` (run), `kit/aged_scan.py` (ageing recipes for scans), `kit/bent_sheet.py`, `kit/swept_tube.py`, `kit/foot_bank.py`, `kit/stone_ruin.py`, `kit/slot_merge.py` (fewer material slots). The ageing steps moved there from `room_prop_sheets.py`.
+- Raw downloads (Poly Haven, CC0; list in `Tools/Art/remains_sources.csv`) go to `Tools/Art/Sources/`, which git now ignores: fetch them again with `fetch_cc0_models.py` before rebuilding a scanned prop.
+- Photo tour `RemainsYard` (`isRemainsYardShown`) lays every prop out in rows south of the map; `RemainsTown` shows house fronts, a meadow and the canal bank.
+- War debris (barbed wire, tank traps) and sandbags are built but not placed in the town.
+- `Remains.json` places: `HouseFront`, `StreetSide`, `OpenGround`, `CanalBank` (in the water), `Quayside`, `Roof` (along the ridges) and `Chimney`. Optional keys: `lengthMetres` (only where the street edge runs straight that far, for the bus) and `uses` (only on those plots, e.g. `["Field", "Meadow"]`).
+- The quay's large pieces block walking. If bridges or ferries come back in `Town.json`, keep `Quayside` off their landings.
+- After rebuilding a few models use `Stilargo → Rebuild Changed Remains` (batch: `RemainsAssets.RebuildChanged`); after a pull or a change of looks use the full rebuild.
+- **@Ci Weapons in the hand:** soldiers now hold models instead of code-made shapes: rifle, pistol, knife, and a bandage while treating a wound (`Units/Resources/Held`, from `Tools/Art/build_held_items.py`; rebuild with `Stilargo.Editor.Units.HeldItemAssets.Build`). `SidearmMesh.cs` is gone. This touched `Rifle.prefab`, `Military_*.prefab`, `WeaponHold.cs` and `CombatInstaller.cs`; `feature/starting-survivor` also changes `CombatInstaller.cs`, so expect a merge there.
+- Searched drawers show what was found (bandage, knife, pistol), and the first-aid case is the worn one.
+- Photo tours `GearRifle`, `GearPistol`, `GearKnife` and `GearBandage` show a soldier holding each. With `isRemainsYardShown` the player log lists where every piece lies ("Remains spot …").
+
 ### 2026-12-24 · FL via Claude (Pharmacy scenario, branch `feature/pharmacy-scenario`)
 
 - **@both The game now starts in the Pharmacy scenario** (`docs/pharmacy-scenario-plan.md`). `Pharmacy.json` `isEnabled: false` brings the normal match back. AI vs AI and photo tours (unless a tour sets `isPharmacyScenario`) always play the normal match.
@@ -1298,3 +1350,10 @@ The look of the contest is in the game. **`Lighting.json` now starts with the ne
 ### 2026-12-24 · Claude for FL (web preview on GitHub Pages)
 
 `.github/workflows/web-preview-pages.yml` publishes the Three.js preview to https://ayazis.github.io/Stilargo/ whenever `main` changes it, its art or `StreamingAssets`. Config and art changes therefore go public on merge.
+
+### 2026-12-25 · Claude for FL (simulated water, branch `feature/interactive-water`, from `feature/overgrowth`)
+
+New graphics setting **Water** (Basic, High, Ultra; `waterQuality` in `Graphics.json`, saved choices without it get High). From High on the canal and the ponds are simulated on the graphics card (`Gameplay/Water`, `Art/Shaders/Resources/WaterWaves.compute`): things thrown in make rings, boats rock and leave wakes, waves come back from the quays, break on wrecks and die in the reeds, and tear holes in the duckweed. Basic is the water as it was. Tuning is in the new `WaterWaves.json`.
+Lures can now be thrown into water: it splashes, draws mutants to the nearest bank, and a bottle floats for a while. Shots that miss can land in it. New sounds `WaterPlop` and `WaterSplash`.
+`CanalMirror` became `Gameplay/Water/WaterMirror` and also draws the ponds from High on (Basic keeps HDRP water there). `Stilargo/HDRP/Weathered` moves the water sheet's corners.
+**Contracts:** `AtmosphereInstaller.Water` / `CombatInstaller.Water` (`OpenWater`, `Core/Water/IOpenWater`) is where to report anything else that hits water: `Splash(point, kind)`. `CitySpawner` has `Boats()` and `Ponds`. `PhotoTour.json` has `isWaterShowcase` (`Tools/PhotoTours/Water.json`). No scene, prefab, volume profile or ProjectSettings change.

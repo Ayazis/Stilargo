@@ -1,0 +1,16 @@
+{
+    "warmupSeconds": 20,
+    "settleSeconds": 9,
+    "isFogLifted": true,
+    "isHudHidden": true,
+    "isWaterShowcase": true,
+    "lightingPresetName": "blueHour",
+    "graphicsPresetName": "High",
+    "poses": [
+        { "name": "water_play", "focusEastMetres": 150, "focusNorthMetres": 116, "heightMetres": 14, "pitchDegrees": 55, "yawDegrees": 20 },
+        { "name": "water_close", "focusEastMetres": 150, "focusNorthMetres": 116, "heightMetres": 6, "pitchDegrees": 38, "yawDegrees": 20 },
+        { "name": "water_low", "focusEastMetres": 150, "focusNorthMetres": 116, "heightMetres": 3, "pitchDegrees": 16, "yawDegrees": 90 },
+        { "name": "water_high", "focusEastMetres": 150, "focusNorthMetres": 116, "heightMetres": 30, "pitchDegrees": 60, "yawDegrees": 20 },
+        { "name": "water_bank", "focusEastMetres": 120, "focusNorthMetres": 107, "heightMetres": 8, "pitchDegrees": 45, "yawDegrees": 160 }
+    ]
+}

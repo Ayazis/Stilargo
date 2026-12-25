@@ -34,6 +34,11 @@ namespace Stilargo.Editor.Units
         public const string LimpRunFile = "InjuredRun";
         private const string LimpIdleFile = "InjuredIdle";
         private const string UpperBodyName = "UpperBody";
+        public const string CrawlFile = "Prone/ProneCrawl";
+        public const string UnarmedCrawlFile = "Prone/LowCrawl";
+        private const string ProneIdleFile = "Prone/ProneIdle";
+        private const string GetDownFile = "Prone/KneelToProne";
+        private const string GetUpFile = "Prone/ProneToKneel";
         private static readonly string[] UpperClips =
         {
             SoldierActions.PistolIdle, SoldierActions.PistolAim, SoldierActions.PistolFire,
@@ -67,6 +72,7 @@ namespace Stilargo.Editor.Units
             AddTakedown(controller);
             AddLimp(controller);
             AddClimb(controller);
+            AddProne(controller);
             LayRifleOverUpperBody(controller);
             AddActions(controller);
             DriveRunSpeed(controller);
@@ -121,9 +127,10 @@ namespace Stilargo.Editor.Units
         private static void AddLimp(AnimatorController controller)
         {
             AnimatorStateMachine states = controller.layers[0].stateMachine;
-            BlendWalkIntoRun(controller, GetOrAdd(states, UnitPoseState.Limp), (LimpTreeName, ImportLimp(LimpWalkFile), ImportLimp(LimpRunFile)));
+            var gaits = (LimpTreeName, ImportSkinlessLoop(LimpWalkFile), ImportSkinlessLoop(LimpRunFile));
+            BlendWalkIntoRun(controller, GetOrAdd(states, UnitPoseState.Limp), gaits);
             AnimatorState idle = GetOrAdd(states, UnitPoseState.LimpIdle);
-            idle.motion = ImportLimp(LimpIdleFile);
+            idle.motion = ImportSkinlessLoop(LimpIdleFile);
             idle.iKOnFeet = true;
         }
 
@@ -143,7 +150,35 @@ namespace Stilargo.Editor.Units
             state.timeParameterActive = true;
         }
 
-        private static AnimationClip ImportLimp(string fileName)
+        private static void AddProne(AnimatorController controller)
+        {
+            AddFloat(controller, ProneSequence.ProgressParameter, 0f);
+            AnimatorStateMachine states = controller.layers[0].stateMachine;
+            PlayLying(states, ProneSequence.Idle, ImportSkinlessLoop(ProneIdleFile));
+            PlayLying(states, ProneSequence.Crawl, ImportSkinlessLoop(CrawlFile));
+            AnimationClip unarmedCrawl = ImportSkinlessLoop(UnarmedCrawlFile);
+            PlayLying(states, ProneSequence.UnarmedCrawl, unarmedCrawl);
+            // Mixamo has no clip of lying still with empty hands, so the crawl is held on its first frame.
+            PlayLying(states, ProneSequence.UnarmedIdle, unarmedCrawl).speed = 0f;
+            FollowProne(PlayLying(states, ProneSequence.GetDown, ImportOneShot(GetDownFile)));
+            FollowProne(PlayLying(states, ProneSequence.GetUp, ImportOneShot(GetUpFile)));
+        }
+
+        private static AnimatorState PlayLying(AnimatorStateMachine states, string name, AnimationClip clip)
+        {
+            AnimatorState state = GetOrAdd(states, name);
+            state.motion = clip;
+            state.iKOnFeet = false;
+            return state;
+        }
+
+        private static void FollowProne(AnimatorState state)
+        {
+            state.timeParameter = ProneSequence.ProgressParameter;
+            state.timeParameterActive = true;
+        }
+
+        private static AnimationClip ImportSkinlessLoop(string fileName)
         {
             ImporterAt($"{ClipFolder}/{fileName}.fbx").materialImportMode = ModelImporterMaterialImportMode.None;
             return ImportRifleClip(fileName);
@@ -182,14 +217,14 @@ namespace Stilargo.Editor.Units
         {
             AddFloat(controller, SoldierActions.ProgressParameter, 0f);
             AnimatorState state = GetOrAdd(controller.layers[0].stateMachine, SoldierActions.Takedown);
-            state.motion = ImportTakedownClip();
+            state.motion = ImportOneShot(TakedownFileName);
             state.iKOnFeet = true;
             DriveProgress(state);
         }
 
-        private static AnimationClip ImportTakedownClip()
+        private static AnimationClip ImportOneShot(string fileName)
         {
-            string path = $"{ClipFolder}/{TakedownFileName}.fbx";
+            string path = $"{ClipFolder}/{fileName}.fbx";
             ModelImporter importer = ImporterAt(path);
             importer.materialImportMode = ModelImporterMaterialImportMode.None;
             ModelImporterClipAnimation[] clips = importer.defaultClipAnimations;
@@ -299,7 +334,12 @@ namespace Stilargo.Editor.Units
         private static void DriveRunSpeed(AnimatorController controller)
         {
             AddFloat(controller, UnitAnimationView.RunSpeedParameter, 1f);
-            foreach (string gait in new[] { UnitPose.Run.ToString(), UnitPoseState.Limp, SoldierActions.CrouchWalk })
+            string[] gaits =
+            {
+                UnitPose.Run.ToString(), UnitPoseState.Limp, SoldierActions.CrouchWalk,
+                ProneSequence.Crawl, ProneSequence.UnarmedCrawl
+            };
+            foreach (string gait in gaits)
             {
                 AnimatorState state = GetOrAdd(controller.layers[0].stateMachine, gait);
                 state.speedParameterActive = true;

@@ -10,6 +10,9 @@ namespace Stilargo.Core.Interiors.Dressing
         UnderWindow,
 
         /// <summary>In a corner of the room.</summary>
-        Corner
+        Corner,
+
+        /// <summary>Out on the floor, clear of the walls.</summary>
+        Floor
     }
 }

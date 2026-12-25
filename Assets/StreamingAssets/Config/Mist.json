@@ -1,0 +1,10 @@
+{
+    "isEnabled": true,
+    "canalMeanFreePathMetres": 16,
+    "canalHeightMetres": 4,
+    "canalBankReachMetres": 5,
+    "patchMetres": 26,
+    "driftMetresPerSecond": 0.3,
+    "roomMeanFreePathMetres": 140,
+    "colorLinear": [0.78, 0.84, 0.92]
+}

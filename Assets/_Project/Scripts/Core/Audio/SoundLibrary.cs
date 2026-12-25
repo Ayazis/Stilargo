@@ -61,6 +61,8 @@ namespace Stilargo.Core.Audio
         private const int KeySeed = 97;
         private const int CreakSeed = 101;
         private const int LatchSeed = 103;
+        private const int WaterPlopSeed = 109;
+        private const int WaterSplashSeed = 107;
         private const float CreakHertz = 240f;
         private const float CreakSeconds = 0.7f;
 
@@ -112,6 +114,8 @@ namespace Stilargo.Core.Audio
                 { SoundCue.BoardPry, new GrowlRecipe(CreakHertz, CreakSeconds, BoardPrySeed) },
                 { SoundCue.BoardDrop, new ImpactRecipe(BoardDropSeed) },
                 { SoundCue.DoorSlam, new ImpactRecipe(DoorSlamSeed) },
+                { SoundCue.WaterPlop, new SplashRecipe(WaterPlopSeed) },
+                { SoundCue.WaterSplash, new SplashRecipe(WaterSplashSeed) },
             };
         }
 

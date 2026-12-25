@@ -87,7 +87,7 @@ def moss():
     blob = radial(SIZE, 0.8)
     alpha = np.clip((noise * blob - 0.22) * 5, 0, 0.9)
     tone = fbm(SIZE, RNG, base=16)
-    rgb = np.dstack([0.12 + 0.08 * tone, 0.18 + 0.1 * tone, 0.06 + 0.03 * tone])
+    rgb = np.dstack([0.3 + 0.16 * tone, 0.36 + 0.18 * tone, 0.13 + 0.06 * tone])
     save("Moss", rgb, alpha)
 
 
@@ -99,12 +99,14 @@ def puff(name, r, g, b):
 
 
 def roof_moss():
-    # Dark olive moss and pale lichen crusting old roof tiles in irregular patches.
+    # Yellow-green moss cushions, darker between them, and pale lichen crusting old roof tiles in irregular patches. Moss
+    # reflects 10 to 15 % of the light; darker than that it turns black by moonlight.
     noise = fbm(SIZE, RNG, base=6)
     alpha = np.clip((noise * radial(SIZE, 0.9) - 0.15) * 5, 0, 0.95)
     lichen = np.clip((fbm(SIZE, RNG, base=24) - 0.55) * 6, 0, 1)[:, :, None]
-    moss_rgb = np.array([0.16, 0.19, 0.08])
-    lichen_rgb = np.array([0.45, 0.46, 0.34])
+    cushions = np.clip((fbm(SIZE, np.random.default_rng(53), base=20) - 0.3) * 2.2, 0, 1)[:, :, None]
+    moss_rgb = np.array([0.2, 0.24, 0.09]) + np.array([0.26, 0.28, 0.12]) * cushions
+    lichen_rgb = np.array([0.56, 0.57, 0.42])
     rgb = moss_rgb * (1 - lichen) + lichen_rgb * lichen
     save("RoofMoss", rgb, alpha)
 

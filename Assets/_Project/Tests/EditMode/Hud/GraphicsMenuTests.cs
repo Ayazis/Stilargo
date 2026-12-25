@@ -39,6 +39,32 @@ namespace Stilargo.Tests.EditMode.Hud
         }
 
         [Test]
+        public void ActivatingWater_StepsThroughItsQualities()
+        {
+            GraphicsMenuItem water = _menu.Sections[0].Items[4];
+            Assert.AreEqual("Water: High (real waves)", water.Label);
+
+            water.Activate();
+            Assert.AreEqual("Water: Ultra (finest waves)", water.Label);
+
+            water.Activate();
+            Assert.AreEqual("Water: Basic", water.Label);
+            Assert.AreEqual("Preset: Custom", _menu.PresetLabel);
+        }
+
+        [Test]
+        public void ChangingAnotherSetting_KeepsTheWater()
+        {
+            _options.NextWaterQuality();
+
+            _options.NextShadowQuality();
+            _options.NextRenderScale();
+            _options.ToggleEffect(GraphicsEffects.Reflections);
+
+            Assert.AreEqual(WaterQuality.Ultra, _options.Choices.Quality.Water);
+        }
+
+        [Test]
         public void UpscalerLabel_ShowsFallbackWhenDlssIsMissing()
         {
             _upscalers.IsDlssSupported = false;

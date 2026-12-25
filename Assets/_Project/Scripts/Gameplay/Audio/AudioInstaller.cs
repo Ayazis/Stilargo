@@ -6,6 +6,7 @@ using Stilargo.Core.Combat;
 using Stilargo.Core.Fortification;
 using Stilargo.Core.Interiors.Doors;
 using Stilargo.Core.Match;
+using Stilargo.Core.Water;
 using Stilargo.Gameplay.Combat;
 using Stilargo.Gameplay.Composition;
 using Stilargo.Gameplay.Fortification;
@@ -27,6 +28,9 @@ namespace Stilargo.Gameplay.Audio
     public sealed class AudioInstaller : Installer
     {
         private const string ListenerName = "Focus Listener";
+
+        // Water lies below the streets, where the way a sound travels is not worked out.
+        private const float StreetLevelMetres = 0f;
 
         private OpeningTiming _openingTiming;
 
@@ -137,7 +141,14 @@ namespace Stilargo.Gameplay.Audio
         private void ListenToStealth()
         {
             _combat.StealthOrders.Thrown += (point, isBottle) => _player.PlayAt(isBottle ? SoundCue.BottleShatter : SoundCue.PebbleLand, point);
+            _combat.Water.Splashed += OnSplashed;
             _combat.StealthOrders.KnockedOut += point => _player.PlayAt(SoundCue.PunchStrike, point);
+        }
+
+        private void OnSplashed(System.Numerics.Vector3 point, SplashKind kind)
+        {
+            SoundCue cue = kind == SplashKind.Bottle ? SoundCue.WaterSplash : SoundCue.WaterPlop;
+            _player.PlayAt(cue, new System.Numerics.Vector3(point.X, Math.Max(StreetLevelMetres, point.Y), point.Z));
         }
 
         private void ListenToFortifications()

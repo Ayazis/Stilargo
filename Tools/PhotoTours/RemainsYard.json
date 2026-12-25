@@ -1,0 +1,353 @@
+{
+    "warmupSeconds": 25,
+    "settleSeconds": 2,
+    "isFogLifted": true,
+    "isHudHidden": true,
+    "isRemainsYardShown": true,
+    "lightingPresetName": "ashenOvercast",
+    "poses": [
+        {
+            "name": "yard1_a",
+            "focusEastMetres": 8.5,
+            "focusNorthMetres": -35.8,
+            "heightMetres": 7.5,
+            "pitchDegrees": 50
+        },
+        {
+            "name": "yard1_b",
+            "focusEastMetres": 25.5,
+            "focusNorthMetres": -35.8,
+            "heightMetres": 7.5,
+            "pitchDegrees": 50
+        },
+        {
+            "name": "yard1_c",
+            "focusEastMetres": 42.5,
+            "focusNorthMetres": -35.8,
+            "heightMetres": 7.5,
+            "pitchDegrees": 50
+        },
+        {
+            "name": "yard1_d",
+            "focusEastMetres": 59.5,
+            "focusNorthMetres": -35.8,
+            "heightMetres": 7.5,
+            "pitchDegrees": 50
+        },
+        {
+            "name": "yard2_a",
+            "focusEastMetres": 8.5,
+            "focusNorthMetres": -45.5,
+            "heightMetres": 7.5,
+            "pitchDegrees": 50
+        },
+        {
+            "name": "yard2_b",
+            "focusEastMetres": 25.5,
+            "focusNorthMetres": -45.5,
+            "heightMetres": 7.5,
+            "pitchDegrees": 50
+        },
+        {
+            "name": "yard2_c",
+            "focusEastMetres": 42.5,
+            "focusNorthMetres": -45.5,
+            "heightMetres": 7.5,
+            "pitchDegrees": 50
+        },
+        {
+            "name": "yard2_d",
+            "focusEastMetres": 59.5,
+            "focusNorthMetres": -45.5,
+            "heightMetres": 7.5,
+            "pitchDegrees": 50
+        },
+        {
+            "name": "yard3_a",
+            "focusEastMetres": 8.5,
+            "focusNorthMetres": -51.3,
+            "heightMetres": 7.5,
+            "pitchDegrees": 50
+        },
+        {
+            "name": "yard3_b",
+            "focusEastMetres": 25.5,
+            "focusNorthMetres": -51.3,
+            "heightMetres": 7.5,
+            "pitchDegrees": 50
+        },
+        {
+            "name": "yard3_c",
+            "focusEastMetres": 42.5,
+            "focusNorthMetres": -51.3,
+            "heightMetres": 7.5,
+            "pitchDegrees": 50
+        },
+        {
+            "name": "yard3_d",
+            "focusEastMetres": 59.5,
+            "focusNorthMetres": -51.3,
+            "heightMetres": 7.5,
+            "pitchDegrees": 50
+        },
+        {
+            "name": "yard4_a",
+            "focusEastMetres": 8.5,
+            "focusNorthMetres": -57.8,
+            "heightMetres": 7.5,
+            "pitchDegrees": 50
+        },
+        {
+            "name": "yard4_b",
+            "focusEastMetres": 25.5,
+            "focusNorthMetres": -57.8,
+            "heightMetres": 7.5,
+            "pitchDegrees": 50
+        },
+        {
+            "name": "yard4_c",
+            "focusEastMetres": 42.5,
+            "focusNorthMetres": -57.8,
+            "heightMetres": 7.5,
+            "pitchDegrees": 50
+        },
+        {
+            "name": "yard4_d",
+            "focusEastMetres": 59.5,
+            "focusNorthMetres": -57.8,
+            "heightMetres": 7.5,
+            "pitchDegrees": 50
+        },
+        {
+            "name": "yard6_a",
+            "focusEastMetres": 8.5,
+            "focusNorthMetres": -66.0,
+            "heightMetres": 7.5,
+            "pitchDegrees": 50
+        },
+        {
+            "name": "yard6_b",
+            "focusEastMetres": 25.5,
+            "focusNorthMetres": -66.0,
+            "heightMetres": 7.5,
+            "pitchDegrees": 50
+        },
+        {
+            "name": "yard6_c",
+            "focusEastMetres": 42.5,
+            "focusNorthMetres": -66.0,
+            "heightMetres": 7.5,
+            "pitchDegrees": 50
+        },
+        {
+            "name": "yard6_d",
+            "focusEastMetres": 59.5,
+            "focusNorthMetres": -66.0,
+            "heightMetres": 7.5,
+            "pitchDegrees": 50
+        },
+        {
+            "name": "yard8_a",
+            "focusEastMetres": 8.5,
+            "focusNorthMetres": -74.3,
+            "heightMetres": 7.5,
+            "pitchDegrees": 50
+        },
+        {
+            "name": "yard8_b",
+            "focusEastMetres": 25.5,
+            "focusNorthMetres": -74.3,
+            "heightMetres": 7.5,
+            "pitchDegrees": 50
+        },
+        {
+            "name": "yard8_c",
+            "focusEastMetres": 42.5,
+            "focusNorthMetres": -74.3,
+            "heightMetres": 7.5,
+            "pitchDegrees": 50
+        },
+        {
+            "name": "yard8_d",
+            "focusEastMetres": 59.5,
+            "focusNorthMetres": -74.3,
+            "heightMetres": 7.5,
+            "pitchDegrees": 50
+        },
+        {
+            "name": "yard10_a",
+            "focusEastMetres": 8.5,
+            "focusNorthMetres": -81.8,
+            "heightMetres": 7.5,
+            "pitchDegrees": 50
+        },
+        {
+            "name": "yard10_b",
+            "focusEastMetres": 25.5,
+            "focusNorthMetres": -81.8,
+            "heightMetres": 7.5,
+            "pitchDegrees": 50
+        },
+        {
+            "name": "yard10_c",
+            "focusEastMetres": 42.5,
+            "focusNorthMetres": -81.8,
+            "heightMetres": 7.5,
+            "pitchDegrees": 50
+        },
+        {
+            "name": "yard10_d",
+            "focusEastMetres": 59.5,
+            "focusNorthMetres": -81.8,
+            "heightMetres": 7.5,
+            "pitchDegrees": 50
+        },
+        {
+            "name": "yard12_a",
+            "focusEastMetres": 8.5,
+            "focusNorthMetres": -89.5,
+            "heightMetres": 7.5,
+            "pitchDegrees": 50
+        },
+        {
+            "name": "yard12_b",
+            "focusEastMetres": 25.5,
+            "focusNorthMetres": -89.5,
+            "heightMetres": 7.5,
+            "pitchDegrees": 50
+        },
+        {
+            "name": "yard12_c",
+            "focusEastMetres": 42.5,
+            "focusNorthMetres": -89.5,
+            "heightMetres": 7.5,
+            "pitchDegrees": 50
+        },
+        {
+            "name": "yard12_d",
+            "focusEastMetres": 59.5,
+            "focusNorthMetres": -89.5,
+            "heightMetres": 7.5,
+            "pitchDegrees": 50
+        },
+        {
+            "name": "yard15_a",
+            "focusEastMetres": 8.5,
+            "focusNorthMetres": -96.1,
+            "heightMetres": 7.5,
+            "pitchDegrees": 50
+        },
+        {
+            "name": "yard15_b",
+            "focusEastMetres": 25.5,
+            "focusNorthMetres": -96.1,
+            "heightMetres": 7.5,
+            "pitchDegrees": 50
+        },
+        {
+            "name": "yard15_c",
+            "focusEastMetres": 42.5,
+            "focusNorthMetres": -96.1,
+            "heightMetres": 7.5,
+            "pitchDegrees": 50
+        },
+        {
+            "name": "yard15_d",
+            "focusEastMetres": 59.5,
+            "focusNorthMetres": -96.1,
+            "heightMetres": 7.5,
+            "pitchDegrees": 50
+        },
+        {
+            "name": "yard17s_a",
+            "focusEastMetres": 4.3,
+            "focusNorthMetres": -100.2,
+            "heightMetres": 3.6,
+            "pitchDegrees": 50
+        },
+        {
+            "name": "yard17s_b",
+            "focusEastMetres": 12.9,
+            "focusNorthMetres": -100.2,
+            "heightMetres": 3.6,
+            "pitchDegrees": 50
+        },
+        {
+            "name": "yard17s_c",
+            "focusEastMetres": 21.5,
+            "focusNorthMetres": -100.2,
+            "heightMetres": 3.6,
+            "pitchDegrees": 50
+        },
+        {
+            "name": "yard17s_d",
+            "focusEastMetres": 30.1,
+            "focusNorthMetres": -100.2,
+            "heightMetres": 3.6,
+            "pitchDegrees": 50
+        },
+        {
+            "name": "yard17s_e",
+            "focusEastMetres": 38.7,
+            "focusNorthMetres": -100.2,
+            "heightMetres": 3.6,
+            "pitchDegrees": 50
+        },
+        {
+            "name": "yard17s_f",
+            "focusEastMetres": 47.3,
+            "focusNorthMetres": -100.2,
+            "heightMetres": 3.6,
+            "pitchDegrees": 50
+        },
+        {
+            "name": "yard17s_g",
+            "focusEastMetres": 55.9,
+            "focusNorthMetres": -100.2,
+            "heightMetres": 3.6,
+            "pitchDegrees": 50
+        },
+        {
+            "name": "yard19_a",
+            "focusEastMetres": 8.5,
+            "focusNorthMetres": -103.1,
+            "heightMetres": 7.5,
+            "pitchDegrees": 50
+        },
+        {
+            "name": "yard19_b",
+            "focusEastMetres": 25.5,
+            "focusNorthMetres": -103.1,
+            "heightMetres": 7.5,
+            "pitchDegrees": 50
+        },
+        {
+            "name": "yard19_c",
+            "focusEastMetres": 42.5,
+            "focusNorthMetres": -103.1,
+            "heightMetres": 7.5,
+            "pitchDegrees": 50
+        },
+        {
+            "name": "yard19_d",
+            "focusEastMetres": 59.5,
+            "focusNorthMetres": -103.1,
+            "heightMetres": 7.5,
+            "pitchDegrees": 50
+        },
+        {
+            "name": "yard20s_a",
+            "focusEastMetres": 4.3,
+            "focusNorthMetres": -104.9,
+            "heightMetres": 3.6,
+            "pitchDegrees": 50
+        },
+        {
+            "name": "yard20s_b",
+            "focusEastMetres": 12.9,
+            "focusNorthMetres": -104.9,
+            "heightMetres": 3.6,
+            "pitchDegrees": 50
+        }
+    ]
+}

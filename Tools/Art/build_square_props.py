@@ -3,12 +3,12 @@
 The squares themselves are paved by the game's ground material; these pieces dress them:
 - `SquareInlay`: a 6 m compass-rose inlay set into the paving (the centre of the main square).
 - `ChurchForecourt`: a 14 × 6 m apron of laid paving with stone bands, in front of the church steps.
-- `StoneBench`: a stone slab bench on two blocks.
+- `StoneBench`: a stone slab bench on two blocks, a century abandoned: snapped and grown over.
 - `Planter`: a big terracotta pot with an olive tree, as beside the church portal.
 - `CafeTerrace`: three café tables with chairs under canvas parasols.
 Origin at ground level in the middle of each piece; flat pieces stand 2 cm proud of the ground so they never z-fight it.
 Run headless from the repo root:
-    blender --background --factory-startup --python Tools/Art/build_square_props.py -- [--preview <folder>] [--piece Planter]
+    blender --background --factory-startup --python Tools/Art/build_square_props.py -- [--preview <folder>] [--piece Planter | --ruins]
 """
 import math
 import sys
@@ -16,6 +16,8 @@ from pathlib import Path
 
 sys.path.append(str(Path(__file__).resolve().parent))
 import canal_kit as kit  # noqa: E402
+from kit import merged_ruins  # noqa: E402
+from kit import stone_ruin as ruin  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
 PROUD = 0.02
@@ -60,11 +62,20 @@ def build_forecourt(parts):
         mesh.sphere((x, d - 0.6, 0.72), 0.16, "Stone", subdivisions=2)
 
 
-def build_stone_bench(parts):
-    mesh = parts.stone
-    for x in (-0.6, 0.6):
-        mesh.box((x, 0, 0.21), (0.32, 0.4, 0.42), "StoneDark")
-    mesh.box((0, 0, 0.47), (1.8, 0.48, 0.1), "Stone")
+def build_stone_bench(mesh):
+    """A century on: one support still stands, the other has toppled and the slab has snapped between them."""
+    ruin.bank(mesh, (0.05, 0.0), (0.98, 0.42), 0.09, detail=(3, 18))
+    ruin.block(mesh, (0.3, 0.42, 0.46), (-0.62, 0.0, 0.17), (2, -5, 4), "StoneDark")
+    ruin.block(mesh, (0.3, 0.42, 0.44), (0.66, 0.06, 0.12), (4, 78, -16), "StoneDark", ruin.BATTERED)
+    ruin.block(mesh, (1.12, 0.48, 0.11), (-0.31, 0.0, 0.42), (-3, 9, 1), "Stone")
+    ruin.block(mesh, (0.64, 0.47, 0.11), (0.55, -0.05, 0.22), (8, -19, -7), "Stone", ruin.BATTERED)
+    ruin.chips(mesh, (0.2, -0.1), (0.7, 0.32), 16, (0.03, 0.1))
+    ruin.moss(mesh, ((-0.66, 0.06, 0.2), (-0.2, -0.08, 0.16), (0.62, 0.02, 0.15)))
+    ruin.grass(mesh, [(ruin.rng.uniform(-0.92, 0.92), side * ruin.rng.uniform(0.2, 0.36))
+                      for side in (-1, 1) for _ in range(9)], (5, 9), (0.1, 0.24))
+    ruin.weed(mesh, (0.15, 0.24), 0.3)
+    ruin.creeper(mesh, ((-0.72, -0.28, 0.02), (-0.66, -0.25, 0.36), (-0.48, -0.1, 0.5), (-0.22, 0.14, 0.48)),
+                 size=0.055)
 
 
 def build_planter(parts):
@@ -113,8 +124,8 @@ def build_parasol(mesh, base):
 PIECES = {
     "SquareInlay": kit.Piece(build_inlay),
     "ChurchForecourt": kit.Piece(build_forecourt),
-    "StoneBench": kit.Piece(build_stone_bench),
     "Planter": kit.Piece(build_planter),
     "CafeTerrace": kit.Piece(build_cafe_terrace),
 }
-kit.run_pieces(PIECES, seed=17)
+BENCH_SLOT_LIMIT = 5  # benches stand by the hundred
+merged_ruins.run_pieces({"StoneBench": (build_stone_bench, BENCH_SLOT_LIMIT)}, PIECES, seed=17)

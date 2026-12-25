@@ -3,7 +3,9 @@ using Stilargo.Core.Difficulties;
 using Stilargo.Core.Camera;
 using Stilargo.Core.Capture;
 using Stilargo.Core.City;
+using Stilargo.Core.City.Remains;
 using Stilargo.Core.City.Ground;
+using Stilargo.Core.City.Growth;
 using Stilargo.Core.Combat;
 using Stilargo.Core.Economy;
 using Stilargo.Core.Fog;
@@ -32,6 +34,7 @@ using Stilargo.Core.Performance;
 using Stilargo.Core.Rendering;
 using Stilargo.Core.Territory;
 using Stilargo.Core.Training;
+using Stilargo.Core.Water;
 
 namespace Stilargo.Gameplay.Composition
 {
@@ -379,6 +382,15 @@ namespace Stilargo.Gameplay.Composition
             return this;
         }
 
+        /// <summary>From <c>WaterWaves.json</c>; defaults until <see cref="WithWaterWaves"/> is called.</summary>
+        public WaterWavesSettings WaterWaves { get; private set; } = new WaterWavesSettings();
+
+        public GameConfig WithWaterWaves(WaterWavesSettings waves)
+        {
+            WaterWaves = waves ?? throw new ArgumentNullException(nameof(waves));
+            return this;
+        }
+
         /// <summary>From <c>Water.json</c>; defaults until <see cref="WithWater"/> is called.</summary>
         public WaterSettings Water { get; private set; } = new WaterSettings();
 
@@ -442,6 +454,15 @@ namespace Stilargo.Gameplay.Composition
             return this;
         }
 
+        /// <summary>From <c>Remains.json</c>; nothing lies about until <see cref="WithRemains"/> is called.</summary>
+        public RemainsSettings Remains { get; private set; } = new RemainsSettings();
+
+        public GameConfig WithRemains(RemainsSettings remains)
+        {
+            Remains = remains ?? throw new ArgumentNullException(nameof(remains));
+            return this;
+        }
+
         /// <summary>From <c>OpenGround.json</c>; defaults until <see cref="WithOpenGround"/> is called.</summary>
         public OpenGroundSettings OpenGround { get; private set; } = new OpenGroundSettings();
 
@@ -457,6 +478,55 @@ namespace Stilargo.Gameplay.Composition
         public GameConfig WithVegetation(VegetationSettings vegetation)
         {
             Vegetation = vegetation ?? throw new ArgumentNullException(nameof(vegetation));
+            return this;
+        }
+
+        /// <summary>From <c>Climbers.json</c>; none until <see cref="WithOvergrowth"/> is called.</summary>
+        public ClimberSettings Climbers { get; private set; } = new ClimberSettings().Enabled(false);
+
+        /// <summary>From <c>Meadow.json</c>; none until <see cref="WithOvergrowth"/> is called.</summary>
+        public MeadowSettings Meadow { get; private set; } = new MeadowSettings().Enabled(false);
+
+        public GameConfig WithOvergrowth(ClimberSettings climbers, MeadowSettings meadow)
+        {
+            Climbers = climbers ?? throw new ArgumentNullException(nameof(climbers));
+            Meadow = meadow ?? throw new ArgumentNullException(nameof(meadow));
+            return this;
+        }
+
+        /// <summary>From <c>Mist.json</c>; no mist until <see cref="WithMist"/> is called.</summary>
+        public MistSettings Mist { get; private set; } = new MistSettings().Enabled(false);
+
+        public GameConfig WithMist(MistSettings mist)
+        {
+            Mist = mist ?? throw new ArgumentNullException(nameof(mist));
+            return this;
+        }
+
+        /// <summary>From <c>AirLife.json</c>; none until <see cref="WithAirLife"/> is called.</summary>
+        public AirLifeSettings AirLife { get; private set; } = new AirLifeSettings().Enabled(false);
+
+        public GameConfig WithAirLife(AirLifeSettings airLife)
+        {
+            AirLife = airLife ?? throw new ArgumentNullException(nameof(airLife));
+            return this;
+        }
+
+        /// <summary>From <c>CloudShadows.json</c>; none until <see cref="WithCloudShadows"/> is called.</summary>
+        public CloudShadowSettings CloudShadows { get; private set; } = new CloudShadowSettings().Enabled(false);
+
+        public GameConfig WithCloudShadows(CloudShadowSettings cloudShadows)
+        {
+            CloudShadows = cloudShadows ?? throw new ArgumentNullException(nameof(cloudShadows));
+            return this;
+        }
+
+        /// <summary>From <c>Woodland.json</c>; no woods until <see cref="WithWoodland"/> is called.</summary>
+        public WoodlandSettings Woodland { get; private set; } = new WoodlandSettings().Enabled(false);
+
+        public GameConfig WithWoodland(WoodlandSettings woodland)
+        {
+            Woodland = woodland ?? throw new ArgumentNullException(nameof(woodland));
             return this;
         }
 

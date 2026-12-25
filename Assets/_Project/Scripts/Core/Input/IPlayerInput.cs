@@ -65,5 +65,8 @@ namespace Stilargo.Core.Input
 
         /// <summary>True on the frame the player asks to open or close the pause menu.</summary>
         bool WasPauseMenuPressedThisFrame { get; }
+
+        /// <summary>True on the frame the player asks to enter or leave photo mode.</summary>
+        bool WasPhotoModePressedThisFrame { get; }
     }
 }

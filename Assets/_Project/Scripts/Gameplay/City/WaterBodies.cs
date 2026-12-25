@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Stilargo.Core.Rendering;
 using Unity.AI.Navigation;
 using UnityEngine;
@@ -11,7 +12,8 @@ namespace Stilargo.Gameplay.City
     /// sized exactly to its basin, so no water shows past the quay walls or the pond kerb. The canal is a slow river
     /// (broad waves plus ripples drifting along it), the pond still water with ripples only; the look comes from
     /// <c>Water.json</c>. Caustics, foam, underwater and script interactions stay off: the RTS camera never sees
-    /// them, and each costs GPU time or a CPU readback.
+    /// them, and each costs GPU time or a CPU readback. This is the basic water; from the graphics setting High on,
+    /// <see cref="Stilargo.Gameplay.Water.OpenWater"/> puts simulated water in its place.
     /// </summary>
     internal sealed class WaterBodies
     {
@@ -27,6 +29,7 @@ namespace Stilargo.Gameplay.City
 
         private readonly WaterSettings _settings;
         private readonly Material _bedMaterial;
+        private readonly List<WaterSurface> _ponds = new List<WaterSurface>();
 
         public WaterBodies(WaterSettings settings, Material bedMaterial)
         {
@@ -38,6 +41,9 @@ namespace Stilargo.Gameplay.City
 
             _bedMaterial = bedMaterial;
         }
+
+        /// <summary>Every pond laid so far.</summary>
+        public IReadOnlyList<WaterSurface> Ponds => _ponds;
 
         /// <summary>The dark floor of a basin, seen through the water above it. Units walk round it.</summary>
         public GameObject Bed(PropFactory props, Vector3 centre, Vector3 size)
@@ -70,6 +76,7 @@ namespace Stilargo.Gameplay.City
             Fit(surface, area, levelMetres);
             surface.surfaceType = WaterSurfaceType.Pool;
             surface.ripplesWindSpeed = _settings.PondRippleWindSpeedKilometresPerHour;
+            _ponds.Add(surface);
             return surface;
         }
 

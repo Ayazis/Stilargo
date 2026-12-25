@@ -15,11 +15,19 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private int floor;
         [SerializeField] private float headingDegrees;
         [SerializeField] private bool hasFlashlight;
+        [SerializeField] private string gear = nameof(TourGear.AsPlayed);
 
         /// <summary>The soldier's place, or null when the file sets none.</summary>
         public TourSoldier ToSoldier()
         {
-            return isPlaced ? new TourSoldier(eastMetres, northMetres, floor, headingDegrees).WithFlashlight(hasFlashlight) : null;
+            return isPlaced ? new TourSoldier(eastMetres, northMetres, floor, headingDegrees).WithFlashlight(hasFlashlight).WithGear(ParsedGear()) : null;
+        }
+
+        private TourGear ParsedGear()
+        {
+            return Enum.TryParse(gear, false, out TourGear parsed) && Enum.IsDefined(typeof(TourGear), parsed)
+                ? parsed
+                : throw new ArgumentException($"The soldier's gear '{gear}' is not one of {string.Join(", ", Enum.GetNames(typeof(TourGear)))}.");
         }
     }
 }

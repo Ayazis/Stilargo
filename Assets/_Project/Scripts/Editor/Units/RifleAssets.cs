@@ -11,35 +11,24 @@ using UnityEngine.Rendering.HighDefinition;
 namespace Stilargo.Editor.Units
 {
     /// <summary>
-    /// Builds the soldiers' rifle prefab from the model made by <c>Tools/Art/build_rifle.py</c> and puts it, with a
-    /// <see cref="WeaponHold"/>, on the avatar prefabs. The materials are placeholders for authored PBR ones.
+    /// Builds the soldiers' rifle prefab from the model made by <c>Tools/Art/build_held_items.py</c> and puts it, with a
+    /// <see cref="WeaponHold"/>, on the avatar prefabs.
     /// </summary>
     public static class RifleAssets
     {
         public const string RifleName = "Rifle";
 
-        private const string ModelPath = "Assets/_Project/Art/Models/Rifle/Rifle.fbx";
+        private const string ModelName = "HeldRifle";
         private const string MaterialFolder = "Assets/_Project/Art/Models/Rifle/Materials";
         private const string PrefabFolder = "Assets/_Project/Units";
         private const string PrefabPath = PrefabFolder + "/Rifle.prefab";
-        private const string GunMetalMaterialName = "GunMetal";
-        private const string PolymerMaterialName = "Polymer";
         private const string FlashMaterialName = "RifleMuzzleFlash";
         private const string MuzzleName = "Muzzle";
-        private const float HalfTurnDegrees = 180f;
         private const string FlashName = "MuzzleFlash";
         private const string BurstName = "Burst";
-        private const string MetallicProperty = "_Metallic";
 
-        // Height of the bore above the grip origin; keep in step with BORE_HEIGHT in build_rifle.py.
+        // Height of the bore above the grip origin; keep in step with build_held_items.py.
         private const float BoreHeightMetres = 0.055f;
-
-        // Blued steel and matte polymer, both dark but inside the PBR albedo range.
-        private static readonly Color GunMetalColor = new Color(0.09f, 0.09f, 0.09f);
-        private static readonly Color PolymerColor = new Color(0.12f, 0.12f, 0.11f);
-        private const float GunMetalMetallic = 0.9f;
-        private const float GunMetalSmoothness = 0.55f;
-        private const float PolymerSmoothness = 0.35f;
 
         // A small burst, a little longer than wide, bright enough to read in full sun (see TurretPrefabParts).
         private static readonly Vector3 FlashSizeMetres = new Vector3(0.1f, 0.1f, 0.18f);
@@ -111,15 +100,11 @@ namespace Stilargo.Editor.Units
 
         private static GameObject BuildRifle()
         {
-            GameObject model = ImportModel();
             Directory.CreateDirectory(PrefabFolder);
             var root = new GameObject(RifleName);
             try
             {
-                var modelInstance = (GameObject)PrefabUtility.InstantiatePrefab(model, root.transform);
-                // The FBX comes in with the barrel along -Z; turned round, it points along the rifle's forward (+Z).
-                modelInstance.transform.localRotation = Quaternion.Euler(0f, HalfTurnDegrees, 0f);
-                AddMuzzle(root.transform, MuzzleTip(modelInstance));
+                AddMuzzle(root.transform, MuzzleTip(HeldItemAssets.Stand(ModelName, root.transform)));
                 return PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             }
             finally
@@ -140,25 +125,6 @@ namespace Stilargo.Editor.Units
             {
                 PrefabUtility.UnloadPrefabContents(contents);
             }
-        }
-
-        private static GameObject ImportModel()
-        {
-            if (!(AssetImporter.GetAtPath(ModelPath) is ModelImporter importer))
-            {
-                throw new InvalidOperationException($"No rifle model at {ModelPath}; run Tools/Art/build_rifle.py in Blender.");
-            }
-
-            Remap(importer, GunMetalMaterialName, LoadOrCreate(GunMetalMaterialName, CreateGunMetal));
-            Remap(importer, PolymerMaterialName, LoadOrCreate(PolymerMaterialName, CreatePolymer));
-            importer.animationType = ModelImporterAnimationType.None;
-            importer.SaveAndReimport();
-            return AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
-        }
-
-        private static void Remap(ModelImporter importer, string sourceName, Material material)
-        {
-            importer.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), sourceName), material);
         }
 
         // The barrel runs along +Z from the grip, so the muzzle is the front-most point on the bore line.
@@ -206,21 +172,6 @@ namespace Stilargo.Editor.Units
             light.intensity = FlashLightLumen;
             light.range = FlashLightRangeMetres;
             light.shadows = LightShadows.None;
-        }
-
-        private static Material CreateGunMetal()
-        {
-            Material material = HdrpMaterials.CreateLit(GunMetalColor);
-            material.SetFloat(MetallicProperty, GunMetalMetallic);
-            HdrpMaterials.SetSmoothness(material, GunMetalSmoothness);
-            return material;
-        }
-
-        private static Material CreatePolymer()
-        {
-            Material material = HdrpMaterials.CreateLit(PolymerColor);
-            HdrpMaterials.SetSmoothness(material, PolymerSmoothness);
-            return material;
         }
 
         private static Material LoadOrCreate(string materialName, Func<Material> create)

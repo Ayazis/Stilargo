@@ -42,12 +42,12 @@ namespace Stilargo.Editor.World
         private static readonly Color SoilTint = new Color(0.9f, 0.85f, 0.8f);
 
         // In the abandoned streets the dirt (ambientCG Ground103, CC0) is grey-brown, tinted to just darker than the
-        // cobbles, and the grass dull.
+        // cobbles. The grass keeps nearly its full brightness: by lamp and moonlight a dull lawn is a black one.
         private const string DirtTextures = "Ground103";
         private const float DirtScanMetresPerTile = 2.3f;
         private const float DirtMaxSmoothness = 0.5f;
         private static readonly Color DirtTint = new Color(0.76f, 0.8f, 0.87f);
-        private static readonly Color WornGrassTint = new Color(0.68f, 0.68f, 0.58f);
+        private static readonly Color WornGrassTint = new Color(0.98f, 0.97f, 0.76f);
 
         /// <summary>The ground of the whole map; the wear mask is laid in when the town is built.</summary>
         private static Material WornGroundMaterial()

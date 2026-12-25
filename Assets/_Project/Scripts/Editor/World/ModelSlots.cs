@@ -11,9 +11,14 @@ namespace Stilargo.Editor.World
     {
         public static GameObject Import(string modelPath, string script, string materialFolder, Func<string, HouseMaterialLook> lookOf)
         {
-            Dictionary<string, HouseMaterialLook> looks = In(modelPath, script).ToDictionary(slot => slot, lookOf);
-            new BlenderHouseAssets(materialFolder, script, looks).FromModel(modelPath).ImportMaterials();
+            new BlenderHouseAssets(materialFolder, script, LooksOf(modelPath, script, lookOf)).FromModel(modelPath).ImportMaterials();
             return AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
+        }
+
+        /// <summary>The look of each slot the model really has.</summary>
+        public static IReadOnlyDictionary<string, HouseMaterialLook> LooksOf(string modelPath, string script, Func<string, HouseMaterialLook> lookOf)
+        {
+            return In(modelPath, script).ToDictionary(slot => slot, lookOf);
         }
 
         // Without remaps every slot comes in as a material named after it.
@@ -29,6 +34,8 @@ namespace Stilargo.Editor.World
                 importer.RemoveRemap(remap);
             }
 
+            // None of these models is animated; with a rig each copy in the town would carry an Animator.
+            importer.animationType = ModelImporterAnimationType.None;
             importer.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
             importer.SaveAndReimport();
             return AssetDatabase.LoadAllAssetsAtPath(modelPath).OfType<Material>().Select(material => material.name).Distinct().ToList();

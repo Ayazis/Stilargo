@@ -1,6 +1,7 @@
 using System;
 using Stilargo.Core.City;
 using Stilargo.Core.Selection;
+using Stilargo.Gameplay.Rendering;
 using UnityEngine;
 
 namespace Stilargo.Gameplay.Selection
@@ -36,6 +37,7 @@ namespace Stilargo.Gameplay.Selection
 
             _selection = selection ?? throw new ArgumentNullException(nameof(selection));
             _cellSize = cellSize;
+            gameObject.layer = WorldMarkers.Layer;
             _line = GetComponent<LineRenderer>();
             _line.useWorldSpace = true;
             _line.loop = true;

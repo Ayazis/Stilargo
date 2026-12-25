@@ -52,6 +52,8 @@ namespace Stilargo.Core.Hud
 
         public string ShadowLabel => $"Shadow quality: {_options.Choices.Quality.Shadows}";
 
+        public string WaterLabel => $"Water: {WaterName(_options.Choices.Quality.Water)}";
+
         /// <summary>The size the slider shows: the pending pick if there is one, else the current size.</summary>
         public string ResolutionLabel
         {
@@ -87,7 +89,8 @@ namespace Stilargo.Core.Hud
                 new GraphicsMenuItem(() => PresetLabel, _options.NextPreset),
                 new GraphicsMenuItem(() => UpscalerLabel, _options.NextUpscaler),
                 new GraphicsMenuItem(() => RenderScaleLabel, _options.NextRenderScale),
-                new GraphicsMenuItem(() => ShadowLabel, _options.NextShadowQuality)
+                new GraphicsMenuItem(() => ShadowLabel, _options.NextShadowQuality),
+                new GraphicsMenuItem(() => WaterLabel, _options.NextWaterQuality)
             });
         }
 
@@ -148,6 +151,21 @@ namespace Stilargo.Core.Hud
                     return "Off (native)";
                 default:
                     throw new ArgumentOutOfRangeException(nameof(upscaler), upscaler, "Unknown upscaler.");
+            }
+        }
+
+        private static string WaterName(WaterQuality water)
+        {
+            switch (water)
+            {
+                case WaterQuality.Basic:
+                    return "Basic";
+                case WaterQuality.High:
+                    return "High (real waves)";
+                case WaterQuality.Ultra:
+                    return "Ultra (finest waves)";
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(water), water, "Unknown water quality.");
             }
         }
 

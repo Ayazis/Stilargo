@@ -36,6 +36,8 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private float canalMirrorStrength = CanalMirrorSettings.DefaultStrength;
         [SerializeField] private float canalMirrorRippleStrength = CanalMirrorSettings.DefaultRippleStrength;
         [SerializeField] private float[] canalMirrorColorLinear = LinearColorArray.Of(CanalMirrorSettings.DefaultColor);
+        [SerializeField] private float canalDuckweedShare = CanalMirrorSettings.DefaultDuckweedShare;
+        [SerializeField] private float canalShallowsMetres = CanalMirrorSettings.DefaultShallowsMetres;
 
         public static WaterSettings Load()
         {
@@ -66,7 +68,8 @@ namespace Stilargo.Infrastructure.Config
         private CanalMirrorSettings MirrorOf()
         {
             return new CanalMirrorSettings(canalMirrorResolutionPercent, canalMirrorDrawDistanceMetres)
-                .WithLook(canalMirrorStrength, canalMirrorRippleStrength, LinearColorArray.ToColor(canalMirrorColorLinear, nameof(canalMirrorColorLinear)));
+                .WithLook(canalMirrorStrength, canalMirrorRippleStrength, LinearColorArray.ToColor(canalMirrorColorLinear, nameof(canalMirrorColorLinear)))
+                .WithGrowth(canalDuckweedShare, canalShallowsMetres);
         }
     }
 }

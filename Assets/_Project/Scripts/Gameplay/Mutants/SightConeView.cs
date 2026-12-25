@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Stilargo.Core.Combat;
 using Stilargo.Core.Mutants;
+using Stilargo.Gameplay.Rendering;
 using Stilargo.Gameplay.Units;
 using UnityEngine;
 using UnityEngine.Rendering.HighDefinition;
@@ -13,7 +14,7 @@ namespace Stilargo.Gameplay.Mutants
     /// soldier the way that one moves now, fainter where only someone standing up would be noticed. Added at runtime and set
     /// up through <see cref="Construct"/>.
     /// </summary>
-    public sealed class SightConeView : MonoBehaviour
+    public sealed class SightConeView : MonoBehaviour, IMarkerDisplay
     {
         // The shader sits in a Resources folder because nothing in the scene references it.
         private const string ShaderPath = "SightCone";
@@ -29,6 +30,7 @@ namespace Stilargo.Gameplay.Mutants
         private SightConeSettings _settings;
         private SightConeColors _colors;
         private SightFan _fan;
+        private CustomPassVolume _volume;
         private Func<Vector3, bool> _isBelowView = point => false;
 
         /// <param name="mutants">A live list of the mutants on the map.</param>
@@ -58,6 +60,16 @@ namespace Stilargo.Gameplay.Mutants
             _isBelowView = isBelowView ?? throw new ArgumentNullException(nameof(isBelowView));
         }
 
+        public void HideMarkers()
+        {
+            _volume.enabled = false;
+        }
+
+        public void ShowMarkers()
+        {
+            _volume.enabled = true;
+        }
+
         private void AddPassVolume()
         {
             Shader shader = Resources.Load<Shader>(ShaderPath);
@@ -66,11 +78,11 @@ namespace Stilargo.Gameplay.Mutants
                 throw new InvalidOperationException($"The sight cone shader is missing from Resources/{ShaderPath}.");
             }
 
-            CustomPassVolume volume = gameObject.AddComponent<CustomPassVolume>();
-            volume.isGlobal = true;
-            volume.injectionPoint = CustomPassInjectionPoint.AfterPostProcess;
-            volume.priority = PriorityBeforeFog;
-            volume.customPasses.Add(new SightConePass(shader, _settings, _shown));
+            _volume = gameObject.AddComponent<CustomPassVolume>();
+            _volume.isGlobal = true;
+            _volume.injectionPoint = CustomPassInjectionPoint.AfterPostProcess;
+            _volume.priority = PriorityBeforeFog;
+            _volume.customPasses.Add(new SightConePass(shader, _settings, _shown));
         }
 
         // After the mutants have moved and turned this frame.

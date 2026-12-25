@@ -2,6 +2,7 @@ using Stilargo.Core.Animation;
 using Stilargo.Core.Combat;
 using Stilargo.Gameplay.Combat;
 using Stilargo.Gameplay.Units;
+using Stilargo.Gameplay.Water;
 using UnityEngine;
 using Point = System.Numerics.Vector3;
 
@@ -16,6 +17,9 @@ namespace Stilargo.Gameplay.Animation
         private const float MaxStep = 0.04f;
         private const float ScatterSeconds = 0.43f;
         private const int ShardCount = 10;
+        private const float FloatingTiltDegrees = 74f;
+        private const float FloatingWidthMetres = 0.1f;
+        private const float FloatingLengthMetres = 0.31f;
         private StrikeView _source;
         private LureFlight _flight;
         private Mesh _model;
@@ -25,8 +29,10 @@ namespace Stilargo.Gameplay.Animation
         private Vector3 _spinAxis;
         private Quaternion _releaseRotation;
         private float _afterImpact;
+        private OpenWater _water;
+        private bool _isInWater;
 
-        public static void Hold(StrikeView source, LureFlight flight, Material material)
+        public static ThrownLure Hold(StrikeView source, LureFlight flight, Material material)
         {
             var root = new GameObject(flight.IsBottle ? "Thrown bottle" : "Thrown pebble");
             var view = root.AddComponent<ThrownLure>();
@@ -35,10 +41,23 @@ namespace Stilargo.Gameplay.Animation
             view._material = material;
             view._model = flight.IsBottle ? LureMesh.Bottle(root.transform, material) : LureMesh.Pebble(root.transform, material);
             root.transform.position = source.Palm;
+            return view;
+        }
+
+        /// <summary>What it may fall into; without it a lure only lands on hard ground.</summary>
+        public void UseWater(OpenWater water)
+        {
+            _water = water;
         }
 
         private void LateUpdate()
         {
+            // The water carries it from here on.
+            if (_isInWater)
+            {
+                return;
+            }
+
             if (_flight.HasLanded)
             {
                 Scatter();
@@ -120,6 +139,12 @@ namespace Stilargo.Gameplay.Animation
 
         private void Impact()
         {
+            if (_water != null && _flight.IsInWater)
+            {
+                FallIn();
+                return;
+            }
+
             if (!_flight.IsBottle)
             {
                 return;
@@ -137,6 +162,20 @@ namespace Stilargo.Gameplay.Animation
                 shard.localPosition = Vector3.zero;
                 _shards[i] = shard;
             }
+        }
+
+        // A pebble sinks at once; a bottle lands on its side and floats for a while.
+        private void FallIn()
+        {
+            _isInWater = true;
+            if (!_flight.IsBottle)
+            {
+                Destroy(gameObject);
+                return;
+            }
+
+            transform.rotation = Quaternion.Euler(FloatingTiltDegrees, transform.eulerAngles.y, 0f);
+            _water.SetAdrift(gameObject, new Bounds(Vector3.zero, new Vector3(FloatingWidthMetres, FloatingWidthMetres, FloatingLengthMetres)));
         }
 
         private void Scatter()

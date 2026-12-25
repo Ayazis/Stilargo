@@ -1,0 +1,23 @@
+{
+    "warmupSeconds": 20,
+    "settleSeconds": 4,
+    "isFogLifted": true,
+    "isHudHidden": true,
+    "lightingPresetName": "blueHour",
+    "graphicsPresetName": "High",
+    "startHouseView": "ground",
+    "poses": [
+        { "name": "start_room", "focusEastMetres": 26.75, "focusNorthMetres": 183.25, "heightMetres": 9, "pitchDegrees": 61, "yawDegrees": 0 },
+        { "name": "start_house", "focusEastMetres": 19, "focusNorthMetres": 189, "heightMetres": 26, "pitchDegrees": 60, "yawDegrees": 20 },
+        { "name": "canal_low", "focusEastMetres": 150, "focusNorthMetres": 116, "heightMetres": 4, "pitchDegrees": 9, "yawDegrees": 90 },
+        { "name": "canal", "focusEastMetres": 150, "focusNorthMetres": 116, "heightMetres": 8, "pitchDegrees": 20, "yawDegrees": 90 },
+        { "name": "canal_play", "focusEastMetres": 150, "focusNorthMetres": 118, "heightMetres": 26, "pitchDegrees": 50, "yawDegrees": 30 },
+        { "name": "town_default", "focusEastMetres": 110, "focusNorthMetres": 95, "heightMetres": 35, "pitchDegrees": 55, "yawDegrees": 20 },
+        { "name": "town_low", "focusEastMetres": 110, "focusNorthMetres": 95, "heightMetres": 20, "pitchDegrees": 30, "yawDegrees": 20 },
+        { "name": "meadow", "focusEastMetres": 30, "focusNorthMetres": 40, "heightMetres": 16, "pitchDegrees": 45, "yawDegrees": 30 },
+        { "name": "meadow_near", "focusEastMetres": 34, "focusNorthMetres": 48, "heightMetres": 7, "pitchDegrees": 35, "yawDegrees": 30 },
+        { "name": "front_83", "buildingIndex": 83, "subject": "front", "heightMetres": 11, "pitchDegrees": 48, "yawDegrees": 25 },
+        { "name": "town_max", "focusEastMetres": 110, "focusNorthMetres": 95, "heightMetres": 60, "pitchDegrees": 60, "yawDegrees": 20 },
+        { "name": "street_tree", "focusEastMetres": 143, "focusNorthMetres": 128, "heightMetres": 14, "pitchDegrees": 55, "yawDegrees": 30 }
+    ]
+}

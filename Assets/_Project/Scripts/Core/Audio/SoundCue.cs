@@ -44,6 +44,8 @@ namespace Stilargo.Core.Audio
         DoorBreak,
         BoardPry,
         BoardDrop,
-        DoorSlam
+        DoorSlam,
+        WaterPlop,
+        WaterSplash
     }
 }

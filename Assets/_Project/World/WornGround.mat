@@ -497,7 +497,7 @@ Material:
     - _BaseColor0: {r: 0.95, g: 0.9, b: 0.82, a: 1}
     - _BaseColor1: {r: 0.74, g: 0.7, b: 0.65, a: 1}
     - _BaseColor2: {r: 0.76, g: 0.8, b: 0.87, a: 1}
-    - _BaseColor3: {r: 0.68, g: 0.68, b: 0.58, a: 1}
+    - _BaseColor3: {r: 0.98, g: 0.97, b: 0.76, a: 1}
     - _Color: {r: 1, g: 1, b: 1, a: 1}
     - _DiffusionProfileAsset0: {r: 0, g: 0, b: 0, a: 0}
     - _DiffusionProfileAsset1: {r: 0, g: 0, b: 0, a: 0}

@@ -15,6 +15,9 @@ namespace Stilargo.Tests.EditMode.Animation
         private const float MinimumStabTravel = 0.3f;
         private const string LocomotionPath = "Assets/_Project/Art/Animations/Quaternius/UAL1_Standard_RM.fbx";
         private const float ClipSpeedTolerance = 0.03f;
+        private const float LyingHeadMetres = 0.75f;
+        private const float LyingHipsMetres = 0.45f;
+        private const float GroundToleranceMetres = 0.15f;
 
         [TestCase(UnitAvatars.PlayerAvatarA)]
         [TestCase(UnitAvatars.PlayerAvatarB)]
@@ -126,6 +129,90 @@ namespace Stilargo.Tests.EditMode.Animation
             {
                 Object.DestroyImmediate(instance);
             }
+        }
+
+        [TestCase(UnitAvatars.PlayerAvatarA)]
+        [TestCase(UnitAvatars.PlayerAvatarB)]
+        [TestCase(UnitAvatars.PlayerAvatarC)]
+        public void ProneStatesLieOnTheGround(string avatarName)
+        {
+            GameObject instance = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/_Project/Units/{avatarName}.prefab"));
+            try
+            {
+                Animator animator = instance.GetComponentInChildren<Animator>();
+                animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                animator.Rebind();
+                foreach (string state in new[]
+                {
+                    ProneSequence.Idle, ProneSequence.Crawl, ProneSequence.UnarmedIdle, ProneSequence.UnarmedCrawl
+                })
+                {
+                    AssertLies(animator, state);
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(instance);
+            }
+        }
+
+        [TestCase(ProneSequence.GetDown, 0f, 1f)]
+        [TestCase(ProneSequence.GetUp, 1f, 0f)]
+        public void GettingDownAndUpGoesBetweenTheKneeAndTheGround(string state, float kneeling, float lying)
+        {
+            GameObject instance = Object.Instantiate(
+                AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/_Project/Units/{UnitAvatars.PlayerAvatarA}.prefab"));
+            try
+            {
+                Animator animator = instance.GetComponentInChildren<Animator>();
+                animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                animator.Rebind();
+
+                Assert.Greater(HeightInPose(animator, state, (HumanBodyBones.Head, kneeling)), LyingHeadMetres);
+                Assert.Less(HeightInPose(animator, state, (HumanBodyBones.Hips, lying)), LyingHipsMetres);
+            }
+            finally
+            {
+                Object.DestroyImmediate(instance);
+            }
+        }
+
+        [TestCase(UnitAnimatorAsset.CrawlFile, UnitAnimationView.CrawlClipMetresPerSecond)]
+        [TestCase(UnitAnimatorAsset.UnarmedCrawlFile, UnitAnimationView.UnarmedCrawlClipMetresPerSecond)]
+        public void TheCrawlCoversTheGroundAsFastAsTheViewAssumes(string file, float assumed)
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/_Project/Units/{UnitAvatars.PlayerAvatarA}.prefab");
+            AnimationClip clip = AssetDatabase.LoadAllAssetsAtPath($"Assets/_Project/Art/Animations/Mixamo/{file}.fbx").OfType<AnimationClip>()
+                .First(asset => !asset.name.StartsWith("__preview__"));
+
+            Assert.AreEqual(assumed, RunClipSpeed.MeasureMetresPerSecond(prefab, clip), ClipSpeedTolerance);
+        }
+
+        private static void AssertLies(Animator animator, string state)
+        {
+            for (int step = 0; step <= 4; step++)
+            {
+                animator.Play(state, 0, step / 4f);
+                animator.Update(0f);
+                Assert.IsTrue(animator.GetCurrentAnimatorStateInfo(0).IsName(state), state);
+                Assert.Less(Height(animator, HumanBodyBones.Hips), LyingHipsMetres, state);
+                Assert.Less(Height(animator, HumanBodyBones.Head), LyingHeadMetres, state);
+                Assert.Greater(Height(animator, HumanBodyBones.Hips), -GroundToleranceMetres, state);
+                Assert.Greater(Height(animator, HumanBodyBones.Head), -GroundToleranceMetres, state);
+            }
+        }
+
+        private static float HeightInPose(Animator animator, string state, (HumanBodyBones Bone, float Progress) sample)
+        {
+            animator.SetFloat(ProneSequence.ProgressParameter, sample.Progress);
+            animator.Play(state, 0, 0f);
+            animator.Update(0f);
+            return Height(animator, sample.Bone);
+        }
+
+        private static float Height(Animator animator, HumanBodyBones bone)
+        {
+            return animator.GetBoneTransform(bone).position.y - animator.transform.position.y;
         }
 
         private static float HipsAt(Animator animator, float progress)

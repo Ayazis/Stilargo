@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Stilargo.Core.Garrison;
 using Stilargo.Gameplay.Cover;
+using Stilargo.Gameplay.Rendering;
 using Stilargo.Gameplay.Units;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -138,6 +139,7 @@ namespace Stilargo.Gameplay.GarrisonViews
         private GameObject CreateMarker()
         {
             GameObject marker = new GameObject(MarkerName);
+            marker.layer = WorldMarkers.Layer;
             marker.transform.SetParent(transform, false);
             marker.transform.localScale = new Vector3(DiameterMetres, ThicknessMetres / CylinderMeshHeightMetres, DiameterMetres);
             marker.AddComponent<MeshFilter>().sharedMesh = PrimitiveMeshes.Cylinder;

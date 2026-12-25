@@ -14,10 +14,10 @@ namespace Stilargo.Core.City
         public IReadOnlyList<string> GardenProps { get; private set; } = new[] { "ParkBench", "Shrub", "Shrub" };
 
         /// <summary>Scattered at random over farmyards and workshop yards.</summary>
-        public IReadOnlyList<string> YardProps { get; private set; } = new[] { "Shrub", "WildflowerClump" };
+        public IReadOnlyList<string> YardProps { get; private set; } = new[] { "Shrub", "Shrub" };
 
         /// <summary>Scattered at random over meadows and over fields nobody farms.</summary>
-        public IReadOnlyList<string> MeadowProps { get; private set; } = new[] { "WildflowerClump", "WildflowerClump", "RockA", "RockB", "Shrub" };
+        public IReadOnlyList<string> MeadowProps { get; private set; } = new[] { "RockA", "Shrub", "Shrub", "RockB", "Shrub" };
 
         /// <summary>Placed in turn over a square.</summary>
         public IReadOnlyList<string> PlazaProps { get; private set; } = new[] { "PlaneTree", "StoneBench", "StreetLamp", "PlaneTree", "StoneBench" };

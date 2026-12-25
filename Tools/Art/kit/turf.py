@@ -89,23 +89,24 @@ def _cushion(mesh, surface, spot, slot, rng):
         mesh.poly([rim[k], rim[(k + 1) % MOSS_SIDES], top], slot, (0, 0, 1))
 
 
-def grass_tufts(mesh, tufts, slot, rng):
+def grass_tufts(mesh, tufts, slot, rng, half_width=BLADE_HALF_WIDTH):
     """A tuft for every (x, y, blade count, height), rooted on the surface under it."""
     surface = Surface(mesh)
     for x, y, blades, height in tufts:
         z = surface.height_at(x, y)
         for _ in range(blades):
-            _blade(mesh, Vector((x, y, z - 0.02)), height * rng.uniform(0.6, 1.15), slot, rng)
+            _blade(mesh, Vector((x, y, z - 0.02)), height * rng.uniform(0.6, 1.15), (slot, half_width), rng)
 
 
-def _blade(mesh, root, height, slot, rng):
+def _blade(mesh, root, height, look, rng):
     """A thin three-sided spike, so it is seen from every side without two-sided materials."""
+    slot, half_width = look
     angle = rng.uniform(0.0, math.tau)
     outward = Vector((math.cos(angle), math.sin(angle), 0.0))
     base = root + outward * rng.uniform(0.0, BLADE_SPREAD)
     tip = base + outward * height * rng.uniform(*BLADE_LEAN) + Vector((0.0, 0.0, height))
     corners = [base + Vector((math.cos(angle + k * math.tau / 3), math.sin(angle + k * math.tau / 3), 0.0))
-               * BLADE_HALF_WIDTH for k in range(3)]
+               * half_width for k in range(3)]
     for k in range(3):
         a, b = corners[k], corners[(k + 1) % 3]
         mesh.poly([a, b, tip], slot, (a + b) / 2 - base)

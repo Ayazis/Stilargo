@@ -1,8 +1,16 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Stilargo.Core.City;
+using Stilargo.Core.City.Growth;
+using Stilargo.Core.City.Remains;
+using Stilargo.Core.Fog;
 using Stilargo.Core.Rendering;
 using Stilargo.Gameplay.City;
+using Stilargo.Gameplay.City.Remains;
+using Stilargo.Gameplay.Interiors;
 using Stilargo.Gameplay.Rendering;
+using Stilargo.Gameplay.Water;
 using Stilargo.Gameplay.World;
 using UnityEngine;
 
@@ -15,6 +23,12 @@ namespace Stilargo.Gameplay.Composition
     /// </summary>
     public sealed class AtmosphereInstaller : Installer
     {
+        private const float EntryRadiusMetres = 4f;
+        private const float RoofSampleMetres = 0.1f;
+
+        // Weeds may drown in the grass; a wreck or a bench may not.
+        private const float LeastShownRadiusMetres = 0.5f;
+
         [SerializeField] private WorldInstaller _world;
         [SerializeField] private Camera _camera;
         [SerializeField] private Light _sun;
@@ -23,6 +37,9 @@ namespace Stilargo.Gameplay.Composition
 
         /// <summary>Dust thrown up where shots land; null until <see cref="Install"/> has run.</summary>
         public ImpactDust ImpactDust { get; private set; }
+
+        /// <summary>The canal and the ponds, which things can fall into; null until <see cref="Install"/> has run.</summary>
+        public OpenWater Water { get; private set; }
 
         public override void Install(GameContext context)
         {
@@ -35,8 +52,16 @@ namespace Stilargo.Gameplay.Composition
             GameConfig config = context.Config;
             InstallLighting(config.Lighting, context.Lighting);
             SurfaceWearView.Apply(config.SurfaceWear);
-            InstallCanalMirror(config.Water.CanalMirror);
             InstallStreetDetail(config.StreetDetail);
+            InstallAir(config.Mist, config.CloudShadows);
+            InstallWoodland(config.Woodland);
+            Transform remainsHolder = new GameObject("Remains").transform;
+            IReadOnlyList<RemainsSpot> remains = InstallRemains(remainsHolder, config.Remains, config.PhotoTour.IsRemainsYardShown);
+            Water = new WaterSetup(_world.City, _camera, _assets).Build(context, remainsHolder.GetComponentsInChildren<MeshRenderer>());
+            var overgrowth = new Overgrowth(_world, _camera);
+            overgrowth.PlantClimbers(config.Climbers);
+            overgrowth.PlantMeadow(config.Meadow, remains.Where(spot => spot.Group.IsBlocking || spot.Group.RadiusMetres >= LeastShownRadiusMetres).Select(spot => spot.Pose));
+            InstallAirLife(config.AirLife);
             InstallBuildingWear(config.BuildingWear);
             InstallWind(config.Wind);
             InstallSkyline(config.Skyline);
@@ -75,24 +100,6 @@ namespace Stilargo.Gameplay.Composition
             }
         }
 
-        // Takes the place of the HDRP water surface the town was built with, at the same spot.
-        private void InstallCanalMirror(CanalMirrorSettings settings)
-        {
-            if (!settings.IsOn)
-            {
-                return;
-            }
-
-            Transform water = _world.City.CanalWater.transform;
-            water.gameObject.SetActive(false);
-            Vector3 centre = water.position;
-            Vector3 size = water.localScale;
-            var area = new Rect(centre.x - (size.x * 0.5f), centre.z - (size.z * 0.5f), size.x, size.z);
-            var mirror = new GameObject("Canal Mirror");
-            mirror.transform.position = centre;
-            mirror.AddComponent<CanalMirror>().Construct(settings, _camera, _assets.CanalMirror, area);
-        }
-
         private void InstallGraphics(GraphicsOptions graphics)
         {
             if (graphics == null)
@@ -113,6 +120,123 @@ namespace Stilargo.Gameplay.Composition
             new StreetDecals(_assets, new DecalPlacer(holder)).Place(plan);
             StreetClutter.Place(plan, settings.ClutterKinds, _world.City.Props, holder);
             new ChimneySmoke(_assets.Smoke, holder).Place(plan, _world.Roofs, _world.City.Chimneys);
+        }
+
+        private void InstallAirLife(AirLifeSettings life)
+        {
+            if (!life.IsEnabled)
+            {
+                return;
+            }
+
+            GrowthCatalogue looks = GrowthCatalogue.Load();
+            new GameObject("Falling Leaves").AddComponent<FallingLeaves>().Construct(_camera, life, looks.FallingLeaf);
+            new GameObject("Lamp Moths").AddComponent<LampMoths>().Construct(_camera, LampPlaces.In(_world.City), (life.MothsPerLamp, looks.Moth));
+            new GameObject("Birds").AddComponent<BirdFlock>().Construct(_camera, life, looks.Feathers);
+        }
+
+        private void InstallAir(MistSettings mist, CloudShadowSettings clouds)
+        {
+            if (clouds.IsEnabled)
+            {
+                gameObject.AddComponent<CloudShadows>().Construct(_sun, clouds);
+            }
+
+            if (!mist.IsEnabled)
+            {
+                return;
+            }
+
+            var volumes = new MistVolumes(mist, new GameObject("Mist").transform);
+            volumes.LayOverCanal(_world.City.CanalArea, _world.City.CanalWaterLevelMetres);
+            foreach (StartHouse house in _world.Houses.All)
+            {
+                var size = new Vector3(house.Settings.WidthMetres, house.Frame.LevelHeight(house.Settings.Storeys), house.Settings.DepthMetres);
+                volumes.LayInRoom(house.Frame.Centre + (Vector3.up * (size.y * 0.5f)), size);
+            }
+        }
+
+        // After the NavMesh bake, like everything that grows: units walk under crowns and past trunks.
+        private void InstallWoodland(WoodlandSettings settings)
+        {
+            List<GroundPose> lamps = _world.City.StreetLamps().Select(lamp => new GroundPose(lamp.position.x, lamp.position.z, 0f)).ToList();
+            var site = new WoodlandSite(GroundOfTown(), lamps, _world.City.StandingTrees());
+            IReadOnlyList<TreeSpot> trees = new WoodlandPlanner(settings).Plan(site, _world.Seed);
+            _world.City.PlantWoodland(trees);
+            string perKind = string.Join(", ", trees.GroupBy(spot => spot.Tree).Select(kind => $"{kind.Key} {kind.Count()}"));
+            Debug.Log($"Woodland: {trees.Count} trees beside {site.StandingTrees.Count} planted ones ({perKind}).");
+        }
+
+        private RemainsSite GroundOfTown()
+        {
+            return new RemainsSite(_world.CityLayout, KeptClear()).WithCanal(_world.City.CanalArea).WithWalls(_world.City.WallsByPlot());
+        }
+
+        private IReadOnlyList<RemainsSpot> InstallRemains(Transform holder, RemainsSettings settings, bool isYardShown)
+        {
+            RemainsCatalogue catalogue = RemainsCatalogue.Load();
+            var spawner = new RemainsSpawner(catalogue, holder, _world.City.CanalWaterLevelMetres);
+            RemainsSite site = GroundOfTown().WithRoofs(RoofHeightAt, ChimneyTops());
+            IReadOnlyList<RemainsSpot> spots = new RemainsPlanner(settings).Plan(site, _world.Seed);
+            spawner.Place(spots);
+            string perGroup = string.Join(", ", spots.GroupBy(spot => spot.Group.Name).Select(group => $"{group.Key} {group.Count()}"));
+            Debug.Log($"Remains: {spots.Count} pieces from {catalogue.Models.Count} models ({perGroup}).");
+            if (isYardShown)
+            {
+                new RemainsYard(catalogue, spawner).LayOut(holder);
+                LogSpots(spots);
+            }
+
+            return spots;
+        }
+
+        // For aiming a photo tour at a piece.
+        private static void LogSpots(IEnumerable<RemainsSpot> spots)
+        {
+            IEnumerable<string> lines = spots.Select(spot => FormattableString.Invariant(
+                $"Remains spot {spot.Group.Name} {spot.Model} {spot.Pose.X:F1} {spot.Pose.Z:F1} {spot.Pose.HeightMetres:F1} {spot.Pose.YawDegrees:F0}"));
+            Debug.Log(string.Join("\n", lines));
+        }
+
+        private float RoofHeightAt(float x, float z)
+        {
+            return _world.Roofs.HighestUnder(new WorldPoint(x, z), RoofSampleMetres, float.NaN);
+        }
+
+        private List<GroundPose> ChimneyTops()
+        {
+            CityLayout layout = _world.CityLayout;
+            var tops = new List<GroundPose>();
+            foreach (Plot plot in layout.Plots.Where(plot => plot.HasBuilding))
+            {
+                float centreX = (plot.Area.Min.X + (plot.Area.Width * 0.5f)) * layout.CellSize;
+                float centreZ = (plot.Area.Min.Y + (plot.Area.Height * 0.5f)) * layout.CellSize;
+                if (_world.City.Chimneys.TryTopAt(centreX, centreZ, out System.Numerics.Vector3 top))
+                {
+                    tops.Add(new GroundPose(top.X, top.Z, 0f).RaisedTo(top.Y));
+                }
+            }
+
+            return tops;
+        }
+
+        // Where soldiers come in, and the houses they walk into.
+        private List<GroundRect> KeptClear()
+        {
+            var areas = new List<GroundRect> { Around(_world.PlayerEntry), Around(_world.RivalEntry) };
+            foreach (StartHouse house in _world.Houses.All)
+            {
+                Vector3 origin = house.Frame.Origin;
+                Vector3 farCorner = origin + ((house.Frame.Centre - origin) * 2f);
+                areas.Add(new GroundRect(origin.x, origin.z, farCorner.x, farCorner.z));
+            }
+
+            return areas;
+        }
+
+        private static GroundRect Around(Vector3 point)
+        {
+            return new GroundRect(point.x - EntryRadiusMetres, point.z - EntryRadiusMetres, point.x + EntryRadiusMetres, point.z + EntryRadiusMetres);
         }
 
         // So far only the showcase house (the assets plan's test house) gets dirt along the foot of its walls.

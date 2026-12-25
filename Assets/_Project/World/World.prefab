@@ -501,6 +501,16 @@ MonoBehaviour:
       _prefab: {fileID: 2981339602844711282, guid: fb74b01a294f06642b0097ae5448d2d4, type: 3}
     - _kind: 52
       _prefab: {fileID: 7559985125070182484, guid: 77a53ff42466c6e459a7d9ad88d1ba90, type: 3}
+    - _kind: 53
+      _prefab: {fileID: 3769022600640184576, guid: cfaeba4d16d8a934faf706444be16292, type: 3}
+    - _kind: 54
+      _prefab: {fileID: 188443206063877812, guid: 2d075947ac98c754b85307db6f8fc72a, type: 3}
+    - _kind: 55
+      _prefab: {fileID: 9104176031550273095, guid: c139d1603ecb6a64e88d3d8542747455, type: 3}
+    - _kind: 56
+      _prefab: {fileID: 8780628488637214679, guid: cdd9cfd9ef9825f44bbf4d5360eed656, type: 3}
+    - _kind: 57
+      _prefab: {fileID: 2510688534765259983, guid: 6d02baee0a0970841b7f4ed945535657, type: 3}
   _furnitureModels:
     _pieces:
     - _height: 0

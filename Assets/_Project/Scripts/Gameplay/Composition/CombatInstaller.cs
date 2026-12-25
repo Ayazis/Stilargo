@@ -13,6 +13,7 @@ using Stilargo.Core.Interiors.BreakIns;
 using Stilargo.Core.Interiors.Doors;
 using Stilargo.Core.Interiors.Layout;
 using Stilargo.Core.Mutants;
+using Stilargo.Core.Animation;
 using Stilargo.Core.Rendering;
 using Stilargo.Core.Scenarios;
 using Stilargo.Core.City;
@@ -33,6 +34,7 @@ using Stilargo.Gameplay.Selection;
 using Stilargo.Gameplay.Sound;
 using Stilargo.Gameplay.Stances;
 using Stilargo.Gameplay.Units;
+using Stilargo.Gameplay.Water;
 using Stilargo.Gameplay.World;
 using UnityEngine;
 using UnityEngine.AI;
@@ -164,6 +166,9 @@ namespace Stilargo.Gameplay.Composition
         /// <summary>The waves on the floor, which last as long as the recordings they are told about.</summary>
         public SoundWaveView SoundWaves => _soundWaves;
 
+        /// <summary>The mutants' sight on the floor; null in matches without it.</summary>
+        public SightConeView SightCones { get; private set; }
+
         /// <summary>Where the player listens from: the middle of the view, on the storey being looked at.</summary>
         public Vector3 EarPoint()
         {
@@ -247,6 +252,9 @@ namespace Stilargo.Gameplay.Composition
 
         /// <summary>Sets and reads the selected units' stance; null until <see cref="Install"/> has run.</summary>
         public StealthOrders StealthOrders { get; private set; }
+
+        /// <summary>The canal and the ponds, which throws and stray shots land in.</summary>
+        public OpenWater Water => _atmosphere.Water;
         public GearMenu GearMenu { get; private set; }
 
         public SelectionStance SelectionStance { get; private set; }
@@ -436,6 +444,7 @@ namespace Stilargo.Gameplay.Composition
             StealthOrders = new StealthOrders(_selectionController.Selection, roster.CombatByUnit, _stealth);
             StealthOrders.Watch(LiveMutants, _world.VisibilityGrid);
             StealthOrders.NoiseMade += _sounds.Make;
+            StealthOrders.UseWater(Water);
             if (_pharmacy.IsEnabled)
             {
                 StealthOrders.RequireKnifeToKnockOut();
@@ -479,6 +488,12 @@ namespace Stilargo.Gameplay.Composition
             if (pose.HasFlashlight)
             {
                 _playerUnits[0].Combat.Gear.TakeFlashlight();
+            }
+
+            if (pose.Gear != TourGear.AsPlayed)
+            {
+                SoldierActions actions = ComponentOf<UnitAnimationView>(_playerUnits[0]).Actions;
+                unit.gameObject.AddComponent<GearShowcase>().Construct(pose.Gear, _playerUnits[0].Combat, actions);
             }
         }
 
@@ -610,10 +625,10 @@ namespace Stilargo.Gameplay.Composition
                 return;
             }
 
-            SightConeView cones = gameObject.AddComponent<SightConeView>();
-            cones.Construct(MutantAlerts, _roster.PlayerUnits, config.SightCones);
-            cones.UseColors(new SightConeColors(config.Hud.Palette));
-            cones.LeaveOut(IsBelowViewedStorey);
+            SightCones = gameObject.AddComponent<SightConeView>();
+            SightCones.Construct(MutantAlerts, _roster.PlayerUnits, config.SightCones);
+            SightCones.UseColors(new SightConeColors(config.Hud.Palette));
+            SightCones.LeaveOut(IsBelowViewedStorey);
         }
 
         private bool IsBelowViewedStorey(Vector3 point)
@@ -700,7 +715,7 @@ namespace Stilargo.Gameplay.Composition
             {
                 combatUnit.Combat.Carry(new SurvivorGear(_gear));
                 combatUnit.Combat.StrikeNoiseMade += _sounds.Make;
-                unit.gameObject.AddComponent<StrikeView>();
+                unit.gameObject.AddComponent<StrikeView>().UseWater(Water);
             }
             else
             {
@@ -790,9 +805,15 @@ namespace Stilargo.Gameplay.Composition
             AimFacing aim = unit.gameObject.AddComponent<AimFacing>();
             aim.Construct(unit.Combat);
             hold.Construct(unit.Combat, aim, view.Actions);
+            if (view.Actions != null)
+            {
+                unit.gameObject.AddComponent<BandageHold>().Construct(view.Actions);
+            }
+
             HitEffectView hitEffect = ChildComponentOf<HitEffectView>(unit);
             hitEffect.UseMuzzle(hold.Muzzle);
             hitEffect.UseImpactDust(_atmosphere.ImpactDust);
+            hitEffect.UseWater(Water);
         }
 
         // A soldier that goes down in a building drops out of its slot onto the street by the door.

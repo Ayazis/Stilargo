@@ -38,7 +38,9 @@ namespace Stilargo.Core.Rendering
             StartHouseView = basis.StartHouseView;
             IsSoundShowcase = basis.IsSoundShowcase;
             IsPharmacyScenario = basis.IsPharmacyScenario;
+            IsWaterShowcase = basis.IsWaterShowcase;
             Soldier = basis.Soldier;
+            IsRemainsYardShown = basis.IsRemainsYardShown;
             ShowcaseCopies = basis.ShowcaseCopies;
         }
 
@@ -135,6 +137,22 @@ namespace Stilargo.Core.Rendering
         public PhotoTourSettings WithSoundShowcase(bool isShowcase)
         {
             return new PhotoTourSettings(this) { IsSoundShowcase = isShowcase };
+        }
+
+        /// <summary>Keeps things falling into the water where the camera looks and rows a boat there.</summary>
+        public bool IsWaterShowcase { get; private set; }
+
+        public PhotoTourSettings WithWaterShowcase(bool isShowcase)
+        {
+            return new PhotoTourSettings(this) { IsWaterShowcase = isShowcase };
+        }
+
+        /// <summary>Lays every model of the remains out in rows south of the map, each to be judged by itself.</summary>
+        public bool IsRemainsYardShown { get; private set; }
+
+        public PhotoTourSettings WithRemainsYard(bool isShown)
+        {
+            return new PhotoTourSettings(this) { IsRemainsYardShown = isShown };
         }
 
         /// <summary>True when the tour shoots the Pharmacy scenario instead of the normal match.</summary>

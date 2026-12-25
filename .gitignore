@@ -40,3 +40,7 @@ crashlytics-build.properties
 # Python bytecode caches
 __pycache__/
 *.pyc
+
+# Raw CC0 downloads for the remains (Tools/Art/fetch_cc0_models.py fetches them again; the list is in
+# Tools/Art/remains_sources.csv). Only the aged results are committed.
+/Tools/Art/Sources/*

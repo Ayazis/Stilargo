@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Stilargo.Core.Fortification;
 using Stilargo.Core.Hud;
@@ -6,6 +7,7 @@ using Stilargo.Core.Performance;
 using Stilargo.Gameplay.Audio;
 using Stilargo.Gameplay.Composition;
 using Stilargo.Gameplay.Fortification;
+using Stilargo.Gameplay.Rendering;
 using Stilargo.Gameplay.Units;
 using Stilargo.Gameplay.World;
 using UnityEngine;
@@ -125,6 +127,26 @@ namespace Stilargo.UI.Hud
             _view.UseClickSound(_audio.Sounds);
             _combat.SelectionController.UseUiPointerBlocker(_view);
             ShowFrameRate(context.Config.Performance);
+            if (context.PhotoMode != null)
+            {
+                HideMarkersIn(context.PhotoMode);
+            }
+        }
+
+        private void HideMarkersIn(PhotoMode photoMode)
+        {
+            var displays = new List<IMarkerDisplay>
+            {
+                new CameraMarkerLayer(_combat.Camera),
+                _combat.SoundWaves,
+                _fortification.Highlighter
+            };
+            if (_combat.SightCones != null)
+            {
+                displays.Add(_combat.SightCones);
+            }
+
+            gameObject.AddComponent<PhotoModeMarkers>().Construct(photoMode, displays);
         }
 
         // A scenario plays in the town but not for it, so there the phase never ends.
@@ -166,6 +188,11 @@ namespace Stilargo.UI.Hud
             if (context.Lighting != null)
             {
                 options.WithLighting(new LightingMenu(context.Lighting));
+            }
+
+            if (context.PhotoMode != null)
+            {
+                options.WithPhotoMode(context.PhotoMode);
             }
 
             if (_aiVsAi != null)

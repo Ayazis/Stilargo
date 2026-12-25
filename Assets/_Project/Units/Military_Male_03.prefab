@@ -9,7 +9,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3967898593473730683}
-  - component: {fileID: 3208962281255514147}
+  - component: {fileID: 506815891158172857}
   m_Layer: 0
   m_Name: Military_Male_03
   m_TagString: Untagged
@@ -31,10 +31,10 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 490157901193967964}
-  - {fileID: 1064710444066170634}
+  - {fileID: 4823318551077565847}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &3208962281255514147
+--- !u!114 &506815891158172857
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -46,15 +46,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: efaa5d773fdbd4144a84c4be9094c3bd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Stilargo.Gameplay::Stilargo.Gameplay.Animation.WeaponHold
-  _rifle: {fileID: 1064710444066170634}
-  _muzzle: {fileID: 6468916755035269744}
-  _flash: {fileID: 2965039875262481425}
+  _rifle: {fileID: 4823318551077565847}
+  _muzzle: {fileID: 1580613561523304685}
+  _flash: {fileID: 7281390572375529100}
   _gripOffsetMetres: {x: 0, y: 0, z: 0.05}
   _holdRotationDegrees: {x: 0, y: 0, z: 0}
   _recoilMetres: 0.04
   _recoilPitchDegrees: 4
   _recoverySeconds: 0.12
   _flashSeconds: 0.05
+  _maxAimCorrectionDegrees: 30
 --- !u!1001 &92285854348287671
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -145,7 +146,7 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: f76c6d4d047838d44821beb6205cd936, type: 3}
   m_PrefabInstance: {fileID: 92285854348287671}
   m_PrefabAsset: {fileID: 0}
---- !u!1001 &8294182439359947248
+--- !u!1001 &4554151670625661805
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -202,18 +203,18 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: dc224482951dcd94cb627ce49e5c0ce8, type: 3}
---- !u!4 &1064710444066170634 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 9069201239675455226, guid: dc224482951dcd94cb627ce49e5c0ce8, type: 3}
-  m_PrefabInstance: {fileID: 8294182439359947248}
-  m_PrefabAsset: {fileID: 0}
---- !u!1 &2965039875262481425 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 6502963620542326241, guid: dc224482951dcd94cb627ce49e5c0ce8, type: 3}
-  m_PrefabInstance: {fileID: 8294182439359947248}
-  m_PrefabAsset: {fileID: 0}
---- !u!4 &6468916755035269744 stripped
+--- !u!4 &1580613561523304685 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 3088606743700573056, guid: dc224482951dcd94cb627ce49e5c0ce8, type: 3}
-  m_PrefabInstance: {fileID: 8294182439359947248}
+  m_PrefabInstance: {fileID: 4554151670625661805}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &4823318551077565847 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 9069201239675455226, guid: dc224482951dcd94cb627ce49e5c0ce8, type: 3}
+  m_PrefabInstance: {fileID: 4554151670625661805}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &7281390572375529100 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 6502963620542326241, guid: dc224482951dcd94cb627ce49e5c0ce8, type: 3}
+  m_PrefabInstance: {fileID: 4554151670625661805}
   m_PrefabAsset: {fileID: 0}

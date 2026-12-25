@@ -101,6 +101,8 @@ namespace Stilargo.Editor.Rendering
                 mesh.SetIndexBufferData(indices, 0, 0, indices.Length, KeepBounds);
             }
 
+            // A new index buffer can leave the mesh with fewer sub-meshes than it had.
+            mesh.subMeshCount = copy.subMeshCount;
             for (int submesh = 0; submesh < copy.subMeshCount; submesh++)
             {
                 mesh.SetSubMesh(submesh, copy.GetSubMesh(submesh), KeepBounds);

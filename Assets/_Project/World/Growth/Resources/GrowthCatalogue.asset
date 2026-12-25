@@ -1,0 +1,116 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fcb8ab69cdea8984599ada679406f329, type: 3}
+  m_Name: GrowthCatalogue
+  m_EditorClassIdentifier: Stilargo.Gameplay::Stilargo.Gameplay.Rendering.GrowthCatalogue
+  _kinds:
+  - _name: ClimberColumnA
+    _levels:
+    - {fileID: 4300000, guid: fe4c9cfb6b979214c994fe7bb7f59fc2, type: 2}
+    - {fileID: 4300000, guid: 80ad84bf144f04344bd73d1c47f89ca7, type: 2}
+    _materials:
+    - {fileID: 2100000, guid: ccd667669649bcb43b5354aed84f39d7, type: 2}
+    - {fileID: 2100000, guid: 82c686ffd6c4d46439cb76d55856a79e, type: 2}
+    - {fileID: 2100000, guid: 3d12a95fe4ec12a4ea5b037cc2d82785, type: 2}
+    - {fileID: 2100000, guid: 7874e046b5fc8834c84680c05b906f1d, type: 2}
+  - _name: ClimberColumnB
+    _levels:
+    - {fileID: 4300000, guid: 88ad1d7671d81124a8ead4945af711bc, type: 2}
+    - {fileID: 4300000, guid: 8bec397b591f419498cd7549120f7977, type: 2}
+    _materials:
+    - {fileID: 2100000, guid: ccd667669649bcb43b5354aed84f39d7, type: 2}
+    - {fileID: 2100000, guid: 82c686ffd6c4d46439cb76d55856a79e, type: 2}
+    - {fileID: 2100000, guid: 7874e046b5fc8834c84680c05b906f1d, type: 2}
+    - {fileID: 2100000, guid: 3d12a95fe4ec12a4ea5b037cc2d82785, type: 2}
+  - _name: ClimberCorner
+    _levels:
+    - {fileID: 4300000, guid: f20597b1b9fcad6418a0c88d4a284e14, type: 2}
+    - {fileID: 4300000, guid: ecfb74e3b4c7d5b4c828cde66d94eb08, type: 2}
+    _materials:
+    - {fileID: 2100000, guid: ccd667669649bcb43b5354aed84f39d7, type: 2}
+    - {fileID: 2100000, guid: 82c686ffd6c4d46439cb76d55856a79e, type: 2}
+    - {fileID: 2100000, guid: 3d12a95fe4ec12a4ea5b037cc2d82785, type: 2}
+    - {fileID: 2100000, guid: 7874e046b5fc8834c84680c05b906f1d, type: 2}
+  - _name: ClimberEave
+    _levels:
+    - {fileID: 4300000, guid: b88eae131e7997548b3730e4b494245c, type: 2}
+    - {fileID: 4300000, guid: 4b34398ab0ac7ec488344eb8cb25ba3d, type: 2}
+    _materials:
+    - {fileID: 2100000, guid: ccd667669649bcb43b5354aed84f39d7, type: 2}
+    - {fileID: 2100000, guid: 3d12a95fe4ec12a4ea5b037cc2d82785, type: 2}
+    - {fileID: 2100000, guid: 7874e046b5fc8834c84680c05b906f1d, type: 2}
+  - _name: ClimberFoot
+    _levels:
+    - {fileID: 4300000, guid: e467cdfc410666b4ab639fef89b4d619, type: 2}
+    - {fileID: 4300000, guid: 00d2d39570fa0fe42bc2abf5652d41e5, type: 2}
+    _materials:
+    - {fileID: 2100000, guid: ccd667669649bcb43b5354aed84f39d7, type: 2}
+    - {fileID: 2100000, guid: 7874e046b5fc8834c84680c05b906f1d, type: 2}
+    - {fileID: 2100000, guid: 3d12a95fe4ec12a4ea5b037cc2d82785, type: 2}
+  - _name: ClimberRoofCurl
+    _levels:
+    - {fileID: 4300000, guid: 94dd17bacffc50745ab26a24c7c803b3, type: 2}
+    - {fileID: 4300000, guid: 2c48bed2cf18e7a49883d1df04813f7f, type: 2}
+    _materials:
+    - {fileID: 2100000, guid: ccd667669649bcb43b5354aed84f39d7, type: 2}
+    - {fileID: 2100000, guid: 3d12a95fe4ec12a4ea5b037cc2d82785, type: 2}
+    - {fileID: 2100000, guid: 7874e046b5fc8834c84680c05b906f1d, type: 2}
+  - _name: ClimberSpreadA
+    _levels:
+    - {fileID: 4300000, guid: 4ff9381c8888ff1418fbdfed8b3cf493, type: 2}
+    - {fileID: 4300000, guid: bc86bb3a3ab7aca4d9618f0baebcbc13, type: 2}
+    _materials:
+    - {fileID: 2100000, guid: ccd667669649bcb43b5354aed84f39d7, type: 2}
+    - {fileID: 2100000, guid: 82c686ffd6c4d46439cb76d55856a79e, type: 2}
+    - {fileID: 2100000, guid: 3d12a95fe4ec12a4ea5b037cc2d82785, type: 2}
+    - {fileID: 2100000, guid: 7874e046b5fc8834c84680c05b906f1d, type: 2}
+  - _name: ClimberSpreadB
+    _levels:
+    - {fileID: 4300000, guid: e7ca30cdf4bbd4d45913df1ef1774ff6, type: 2}
+    - {fileID: 4300000, guid: fb6caa1557a3cba4a836afb480819c0e, type: 2}
+    _materials:
+    - {fileID: 2100000, guid: ccd667669649bcb43b5354aed84f39d7, type: 2}
+    - {fileID: 2100000, guid: 82c686ffd6c4d46439cb76d55856a79e, type: 2}
+    - {fileID: 2100000, guid: 7874e046b5fc8834c84680c05b906f1d, type: 2}
+    - {fileID: 2100000, guid: 3d12a95fe4ec12a4ea5b037cc2d82785, type: 2}
+  - _name: MeadowMixed
+    _levels:
+    - {fileID: 4300000, guid: 8aa78bafb5221384ea059c47fcad7313, type: 2}
+    - {fileID: 4300000, guid: 184a1113de55eff4d83eb1af9bf63040, type: 2}
+    - {fileID: 4300000, guid: 2ffd25abd3fd57247aaaa00daf918f6a, type: 2}
+    _materials:
+    - {fileID: 2100000, guid: 3e604a066605a0a4d9f235cceb73ab9f, type: 2}
+  - _name: MeadowShort
+    _levels:
+    - {fileID: 4300000, guid: 2377b12eaa037f548ad9099b79533de3, type: 2}
+    - {fileID: 4300000, guid: 1f560f20ad245974bba984b72cabfd6f, type: 2}
+    - {fileID: 4300000, guid: 8c1e13892fedb864b97a7397d70b9615, type: 2}
+    _materials:
+    - {fileID: 2100000, guid: 3e604a066605a0a4d9f235cceb73ab9f, type: 2}
+  - _name: MeadowTallA
+    _levels:
+    - {fileID: 4300000, guid: b53a4481d168a1049b4319ced5b6f7df, type: 2}
+    - {fileID: 4300000, guid: cd486e5c0bdfc7848a34dd9290b8e98e, type: 2}
+    - {fileID: 4300000, guid: 76036bfa8e40d37499b0f3541816bdf6, type: 2}
+    _materials:
+    - {fileID: 2100000, guid: 3e604a066605a0a4d9f235cceb73ab9f, type: 2}
+  - _name: MeadowTallB
+    _levels:
+    - {fileID: 4300000, guid: 19c8ffe44e0a72f4ea942081ce65fd57, type: 2}
+    - {fileID: 4300000, guid: 1fdd07c682aff7b4fa57a272f1e46604, type: 2}
+    - {fileID: 4300000, guid: 42fb75509c41b154fb6f7b70438c5573, type: 2}
+    _materials:
+    - {fileID: 2100000, guid: 3e604a066605a0a4d9f235cceb73ab9f, type: 2}
+  _duckweed: {fileID: 2800000, guid: dcb5cb0b2475bd7458c4dbb072fe3bd6, type: 3}
+  _fallingLeaf: {fileID: 2100000, guid: c22e1859ed71a85459311365a3163035, type: 2}
+  _moth: {fileID: 2100000, guid: fb9f16cb24127ee45ae780f727439998, type: 2}
+  _feathers: {fileID: 2100000, guid: 45bf691752373f34aa4116430034c948, type: 2}

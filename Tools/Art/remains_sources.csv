@@ -1,0 +1,251 @@
+group,id,source,licence,url,resolution,triangles,width_m,depth_m,height_m,download_mb,disk_mb,folder,state,ageing
+street,covered_car,Poly Haven,CC0,https://polyhaven.com/a/covered_car,2k,12592,1.79,4.38,1.41,12.5,16.6,Assets/_Project/Art/Models/Scanned/covered_car,converted,already worn
+street,street_lamp_01,Poly Haven,CC0,https://polyhaven.com/a/street_lamp_01,2k,30610,0.7,0.39,3.87,10.0,11.3,Assets/_Project/Art/Models/Scanned/street_lamp_01,converted,needs rust/dust/rot
+street,street_lamp_02,Poly Haven,CC0,https://polyhaven.com/a/street_lamp_02,2k,20338,0.39,0.81,1.68,8.7,9.3,Assets/_Project/Art/Models/Scanned/street_lamp_02,converted,needs rust/dust/rot
+street,modular_electricity_poles,Poly Haven,CC0,https://polyhaven.com/a/modular_electricity_poles,2k,200610,13.12,1.96,7.0,61.4,61.4,Tools/Art/Sources/modular_electricity_poles,"raw, unconverted",needs rust/dust/rot
+street,modular_electric_cables,Poly Haven,CC0,https://polyhaven.com/a/modular_electric_cables,2k,42078,2.08,0.21,0.76,54.6,54.6,Tools/Art/Sources/modular_electric_cables,"raw, unconverted",needs rust/dust/rot
+street,utility_box_01,Poly Haven,CC0,https://polyhaven.com/a/utility_box_01,2k,4404,0.52,0.43,1.12,13.9,14.2,Assets/_Project/Art/Models/Scanned/utility_box_01,converted,already worn
+street,utility_box_02,Poly Haven,CC0,https://polyhaven.com/a/utility_box_02,2k,6268,0.92,0.43,1.12,13.7,13.9,Assets/_Project/Art/Models/Scanned/utility_box_02,converted,already worn
+street,concrete_road_barrier,Poly Haven,CC0,https://polyhaven.com/a/concrete_road_barrier,2k,80776,1.55,0.64,0.84,22.8,23.3,Assets/_Project/Art/Models/Scanned/concrete_road_barrier,converted,already worn
+street,concrete_road_barrier_02,Poly Haven,CC0,https://polyhaven.com/a/concrete_road_barrier_02,2k,42578,1.57,0.44,1.11,20.1,21.0,Assets/_Project/Art/Models/Scanned/concrete_road_barrier_02,converted,already worn
+street,fire_hydrant,Poly Haven,CC0,https://polyhaven.com/a/fire_hydrant,2k,86316,0.87,0.32,0.8,83.1,83.1,Tools/Art/Sources/fire_hydrant,"raw, unconverted",already worn
+street,metal_trash_can,Poly Haven,CC0,https://polyhaven.com/a/metal_trash_can,2k,13960,1.85,0.56,0.91,67.6,67.6,Tools/Art/Sources/metal_trash_can,"raw, unconverted",already worn
+street,modular_chainlink_fence,Poly Haven,CC0,https://polyhaven.com/a/modular_chainlink_fence,2k,89232,8.12,2.15,2.52,48.1,48.1,Tools/Art/Sources/modular_chainlink_fence,"raw, unconverted",modern: heavy ageing
+street,modular_street_seating,Poly Haven,CC0,https://polyhaven.com/a/modular_street_seating,2k,25156,4.34,0.77,0.95,47.5,47.5,Tools/Art/Sources/modular_street_seating,"raw, unconverted",needs rust/dust/rot
+street,modular_metal_gutter,Poly Haven,CC0,https://polyhaven.com/a/modular_metal_gutter,2k,16490,2.27,1.51,1.84,10.6,12.3,Assets/_Project/Art/Models/Scanned/modular_metal_gutter,converted,needs rust/dust/rot
+street,rollershutter_door,Poly Haven,CC0,https://polyhaven.com/a/rollershutter_door,2k,1104,3.08,0.3,2.4,12.9,12.9,Tools/Art/Sources/rollershutter_door,"raw, unconverted",modern: heavy ageing
+street,rollershutter_window_01,Poly Haven,CC0,https://polyhaven.com/a/rollershutter_window_01,2k,1104,5.1,0.3,1.85,12.4,12.4,Tools/Art/Sources/rollershutter_window_01,"raw, unconverted",modern: heavy ageing
+street,large_iron_gate,Poly Haven,CC0,https://polyhaven.com/a/large_iron_gate,2k,38140,2.95,0.1,2.93,12.3,15.1,Assets/_Project/Art/Models/Scanned/large_iron_gate,converted,needs rust/dust/rot
+street,hand_truck,Poly Haven,CC0,https://polyhaven.com/a/hand_truck,2k,13220,0.59,0.69,1.4,17.9,21.2,Assets/_Project/Art/Models/Scanned/hand_truck,converted,already worn
+street,old_tyre,Poly Haven,CC0,https://polyhaven.com/a/old_tyre,1k,2880,0.6,0.16,0.6,3.0,4.4,Assets/_Project/Art/Models/Scanned/old_tyre,converted,needs rust/dust/rot
+street,rusted_wheel_rim_01,Poly Haven,CC0,https://polyhaven.com/a/rusted_wheel_rim_01,1k,16440,0.4,0.15,0.4,3.7,4.1,Assets/_Project/Art/Models/Scanned/rusted_wheel_rim_01,converted,already worn
+street,rusted_wheel_rim_02,Poly Haven,CC0,https://polyhaven.com/a/rusted_wheel_rim_02,1k,15256,0.34,0.12,0.34,3.7,4.0,Assets/_Project/Art/Models/Scanned/rusted_wheel_rim_02,converted,already worn
+street,power_box_01,Poly Haven,CC0,https://polyhaven.com/a/power_box_01,1k,21272,0.38,0.42,0.5,5.0,4.9,Assets/_Project/Art/Models/Scanned/power_box_01,converted,needs rust/dust/rot
+street,water_manhole_cover,Poly Haven,CC0,https://polyhaven.com/a/water_manhole_cover,1k,6301,0.69,0.69,0.07,5.0,4.8,Assets/_Project/Art/Models/Scanned/water_manhole_cover,converted,already worn
+street,trashbag,Poly Haven,CC0,https://polyhaven.com/a/trashbag,1k,4482,0.53,0.46,0.57,2.3,3.2,Assets/_Project/Art/Models/Scanned/trashbag,converted,modern: heavy ageing
+base,barrel_stove,Poly Haven,CC0,https://polyhaven.com/a/barrel_stove,2k,11404,0.6,0.6,0.86,10.6,14.2,Assets/_Project/Art/Models/Scanned/barrel_stove,converted,already worn
+base,barrel_03,Poly Haven,CC0,https://polyhaven.com/a/barrel_03,2k,1473,0.63,0.64,0.93,6.9,14.8,Assets/_Project/Art/Models/Scanned/barrel_03,converted,already worn
+base,Barrel_01,Poly Haven,CC0,https://polyhaven.com/a/Barrel_01,2k,2682,0.56,0.56,0.88,14.8,14.8,Tools/Art/Sources/Barrel_01,"raw, unconverted",already worn
+base,wooden_barrels_01,Poly Haven,CC0,https://polyhaven.com/a/wooden_barrels_01,2k,33142,4.44,3.34,0.96,119.6,119.6,Tools/Art/Sources/wooden_barrels_01,"raw, unconverted",needs rust/dust/rot
+base,wooden_military_crate,Poly Haven,CC0,https://polyhaven.com/a/wooden_military_crate,2k,22986,1.24,0.52,0.46,14.5,18.8,Assets/_Project/Art/Models/Scanned/wooden_military_crate,converted,already worn
+base,old_military_crate,Poly Haven,CC0,https://polyhaven.com/a/old_military_crate,2k,10476,1.82,0.98,0.3,13.3,19.1,Assets/_Project/Art/Models/Scanned/old_military_crate,converted,already worn
+base,portable_generator,Poly Haven,CC0,https://polyhaven.com/a/portable_generator,2k,26419,0.82,0.56,0.58,15.6,18.8,Assets/_Project/Art/Models/Scanned/portable_generator,converted,modern: heavy ageing
+base,old_military_compressor,Poly Haven,CC0,https://polyhaven.com/a/old_military_compressor,2k,79042,0.6,1.68,1.18,13.3,18.2,Assets/_Project/Art/Models/Scanned/old_military_compressor,converted,already worn
+base,portable_welding_cart,Poly Haven,CC0,https://polyhaven.com/a/portable_welding_cart,2k,29418,0.84,0.65,1.56,12.9,17.2,Assets/_Project/Art/Models/Scanned/portable_welding_cart,converted,needs rust/dust/rot
+base,stone_fire_pit,Poly Haven,CC0,https://polyhaven.com/a/stone_fire_pit,2k,3887,1.45,1.43,0.39,15.0,19.2,Assets/_Project/Art/Models/Scanned/stone_fire_pit,converted,already worn
+base,wooden_ladder,Poly Haven,CC0,https://polyhaven.com/a/wooden_ladder,2k,8492,0.96,0.5,1.33,11.1,16.0,Assets/_Project/Art/Models/Scanned/wooden_ladder,converted,already worn
+base,worn_metal_rack,Poly Haven,CC0,https://polyhaven.com/a/worn_metal_rack,2k,6372,0.92,0.6,1.9,11.8,15.7,Assets/_Project/Art/Models/Scanned/worn_metal_rack,converted,already worn
+base,tool_cart,Poly Haven,CC0,https://polyhaven.com/a/tool_cart,2k,29394,1.27,0.75,0.96,15.3,20.1,Assets/_Project/Art/Models/Scanned/tool_cart,converted,already worn
+base,industrial_storage_cart,Poly Haven,CC0,https://polyhaven.com/a/industrial_storage_cart,2k,18902,1.6,1.1,1.38,13.3,17.5,Assets/_Project/Art/Models/Scanned/industrial_storage_cart,converted,already worn
+base,drill_press_01,Poly Haven,CC0,https://polyhaven.com/a/drill_press_01,2k,58526,0.37,0.6,0.9,13.2,16.6,Assets/_Project/Art/Models/Scanned/drill_press_01,converted,needs rust/dust/rot
+base,wooden_crate_02,Poly Haven,CC0,https://polyhaven.com/a/wooden_crate_02,1k,5176,1.17,0.53,0.46,3.3,4.1,Assets/_Project/Art/Models/Scanned/wooden_crate_02,converted,needs rust/dust/rot
+base,wooden_ladder_02,Poly Haven,CC0,https://polyhaven.com/a/wooden_ladder_02,1k,6126,0.99,0.62,1.72,3.3,4.5,Assets/_Project/Art/Models/Scanned/wooden_ladder_02,converted,already worn
+base,plastic_crate_01,Poly Haven,CC0,https://polyhaven.com/a/plastic_crate_01,1k,18320,0.3,0.41,0.26,3.6,4.4,Assets/_Project/Art/Models/Scanned/plastic_crate_01,converted,modern: heavy ageing
+base,plastic_crate_02,Poly Haven,CC0,https://polyhaven.com/a/plastic_crate_02,1k,5840,0.51,0.41,0.25,2.1,2.3,Assets/_Project/Art/Models/Scanned/plastic_crate_02,converted,modern: heavy ageing
+base,cement_bag,Poly Haven,CC0,https://polyhaven.com/a/cement_bag,1k,844,0.46,0.7,0.18,1.9,2.9,Assets/_Project/Art/Models/Scanned/cement_bag,converted,modern: heavy ageing
+base,bench_vice_01,Poly Haven,CC0,https://polyhaven.com/a/bench_vice_01,1k,2864,0.2,0.4,0.27,5.2,5.4,Assets/_Project/Art/Models/Scanned/bench_vice_01,converted,already worn
+base,portable_searchlight,Poly Haven,CC0,https://polyhaven.com/a/portable_searchlight,1k,18802,0.17,0.25,0.19,2.6,3.1,Assets/_Project/Art/Models/Scanned/portable_searchlight,converted,modern: heavy ageing
+base,metal_tool_chest,Poly Haven,CC0,https://polyhaven.com/a/metal_tool_chest,1k,14576,0.69,0.41,0.65,3.6,4.0,Assets/_Project/Art/Models/Scanned/metal_tool_chest,converted,already worn
+nature,dead_tree_trunk,Poly Haven,CC0,https://polyhaven.com/a/dead_tree_trunk,2k,101802,3.05,0.28,0.29,21.6,25.2,Assets/_Project/Art/Models/Scanned/dead_tree_trunk,converted,natural
+nature,dead_tree_trunk_02,Poly Haven,CC0,https://polyhaven.com/a/dead_tree_trunk_02,2k,155864,4.05,1.06,1.06,21.6,29.1,Assets/_Project/Art/Models/Scanned/dead_tree_trunk_02,converted,natural
+nature,tree_stump_01,Poly Haven,CC0,https://polyhaven.com/a/tree_stump_01,2k,41046,1.43,1.59,0.57,18.6,23.2,Assets/_Project/Art/Models/Scanned/tree_stump_01,converted,natural
+nature,tree_stump_02,Poly Haven,CC0,https://polyhaven.com/a/tree_stump_02,2k,62345,1.52,1.39,0.52,22.1,27.0,Assets/_Project/Art/Models/Scanned/tree_stump_02,converted,natural
+nature,pine_roots,Poly Haven,CC0,https://polyhaven.com/a/pine_roots,2k,162693,1.77,1.89,0.15,108.2,108.2,Tools/Art/Sources/pine_roots,"raw, unconverted",natural
+nature,root_cluster_01,Poly Haven,CC0,https://polyhaven.com/a/root_cluster_01,2k,225261,4.12,2.68,1.51,27.8,35.1,Assets/_Project/Art/Models/Scanned/root_cluster_01,converted,natural
+nature,rock_moss_set_01,Poly Haven,CC0,https://polyhaven.com/a/rock_moss_set_01,2k,63127,8.0,6.95,1.77,10.5,17.2,Assets/_Project/Art/Models/Scanned/rock_moss_set_01,converted,natural
+nature,rock_moss_set_02,Poly Haven,CC0,https://polyhaven.com/a/rock_moss_set_02,2k,57647,8.28,3.41,1.37,11.0,18.9,Assets/_Project/Art/Models/Scanned/rock_moss_set_02,converted,natural
+nature,boulder_01,Poly Haven,CC0,https://polyhaven.com/a/boulder_01,2k,123976,1.27,1.83,1.0,21.4,27.5,Assets/_Project/Art/Models/Scanned/boulder_01,converted,natural
+nature,nettle_plant,Poly Haven,CC0,https://polyhaven.com/a/nettle_plant,1k,46195,1.08,0.09,0.22,7.0,7.0,Tools/Art/Sources/nettle_plant,"raw, unconverted",natural
+nature,fern_02,Poly Haven,CC0,https://polyhaven.com/a/fern_02,1k,6232,1.97,1.72,0.43,1.7,2.0,Assets/_Project/Art/Models/Scanned/fern_02,converted,natural
+nature,moss_01,Poly Haven,CC0,https://polyhaven.com/a/moss_01,1k,246170,0.84,0.3,0.3,1.7,1.7,Assets/_Project/Art/Models/Scanned/moss_01,converted,natural
+nature,weed_plant_02,Poly Haven,CC0,https://polyhaven.com/a/weed_plant_02,1k,17062,2.13,0.29,0.08,3.1,3.9,Assets/_Project/Art/Models/Scanned/weed_plant_02,converted,natural
+nature,shrub_02,Poly Haven,CC0,https://polyhaven.com/a/shrub_02,1k,52317,5.34,2.06,2.07,2.7,2.6,Assets/_Project/Art/Models/Scanned/shrub_02,converted,natural
+nature,shrub_03,Poly Haven,CC0,https://polyhaven.com/a/shrub_03,1k,16955,1.37,0.15,0.4,2.2,2.7,Assets/_Project/Art/Models/Scanned/shrub_03,converted,natural
+nature,shrub_04,Poly Haven,CC0,https://polyhaven.com/a/shrub_04,1k,47813,0.75,0.19,0.28,2.5,2.5,Assets/_Project/Art/Models/Scanned/shrub_04,converted,natural
+nature,shrub_sorrel_01,Poly Haven,CC0,https://polyhaven.com/a/shrub_sorrel_01,1k,3319,0.35,0.15,0.06,2.1,2.4,Assets/_Project/Art/Models/Scanned/shrub_sorrel_01,converted,natural
+nature,dandelion_01,Poly Haven,CC0,https://polyhaven.com/a/dandelion_01,1k,64099,4.21,0.26,0.17,4.1,4.6,Assets/_Project/Art/Models/Scanned/dandelion_01,converted,natural
+loot,medical_box,Poly Haven,CC0,https://polyhaven.com/a/medical_box,1k,3718,0.53,0.35,0.1,2.9,3.4,Assets/_Project/Art/Models/Scanned/medical_box,converted,needs rust/dust/rot
+loot,medical_tape,Poly Haven,CC0,https://polyhaven.com/a/medical_tape,1k,1408,0.05,0.05,0.03,2.4,2.7,Assets/_Project/Art/Models/Scanned/medical_tape,converted,needs rust/dust/rot
+loot,metal_jerrycan,Poly Haven,CC0,https://polyhaven.com/a/metal_jerrycan,1k,20022,0.35,0.17,0.46,4.7,5.5,Assets/_Project/Art/Models/Scanned/metal_jerrycan,converted,already worn
+loot,metal_jerrycan_green,Poly Haven,CC0,https://polyhaven.com/a/metal_jerrycan_green,1k,9636,0.37,0.17,0.5,4.4,5.1,Assets/_Project/Art/Models/Scanned/metal_jerrycan_green,converted,already worn
+loot,plastic_jerrycan,Poly Haven,CC0,https://polyhaven.com/a/plastic_jerrycan,1k,7348,0.27,0.34,0.32,3.3,4.2,Assets/_Project/Art/Models/Scanned/plastic_jerrycan,converted,already worn
+loot,propane_tank,Poly Haven,CC0,https://polyhaven.com/a/propane_tank,1k,5238,0.34,0.34,0.55,3.8,4.4,Assets/_Project/Art/Models/Scanned/propane_tank,converted,already worn
+loot,small_lpg_tank,Poly Haven,CC0,https://polyhaven.com/a/small_lpg_tank,1k,15042,0.41,0.41,0.64,4.5,5.3,Assets/_Project/Art/Models/Scanned/small_lpg_tank,converted,already worn
+loot,Lantern_01,Poly Haven,CC0,https://polyhaven.com/a/Lantern_01,1k,33902,0.12,0.1,0.29,14.2,14.2,Tools/Art/Sources/Lantern_01,"raw, unconverted",already worn
+loot,vintage_oil_lamp,Poly Haven,CC0,https://polyhaven.com/a/vintage_oil_lamp,1k,7208,0.22,0.22,0.8,2.9,2.9,Tools/Art/Sources/vintage_oil_lamp,"raw, unconverted",needs rust/dust/rot
+loot,wooden_lantern_01,Poly Haven,CC0,https://polyhaven.com/a/wooden_lantern_01,1k,8321,0.22,0.23,0.53,18.5,18.5,Tools/Art/Sources/wooden_lantern_01,"raw, unconverted",needs rust/dust/rot
+loot,wooden_candlestick,Poly Haven,CC0,https://polyhaven.com/a/wooden_candlestick,1k,3328,0.1,0.1,0.22,9.5,10.1,Assets/_Project/Art/Models/Scanned/wooden_candlestick,converted,needs rust/dust/rot
+loot,brass_candleholders,Poly Haven,CC0,https://polyhaven.com/a/brass_candleholders,1k,41936,1.05,0.36,0.84,25.6,25.6,Tools/Art/Sources/brass_candleholders,"raw, unconverted",needs rust/dust/rot
+loot,hatchet,Poly Haven,CC0,https://polyhaven.com/a/hatchet,1k,5250,0.03,0.1,0.29,3.6,4.1,Assets/_Project/Art/Models/Scanned/hatchet,converted,needs rust/dust/rot
+loot,wooden_axe,Poly Haven,CC0,https://polyhaven.com/a/wooden_axe,1k,3348,0.05,0.21,0.63,3.0,3.8,Assets/_Project/Art/Models/Scanned/wooden_axe,converted,needs rust/dust/rot
+loot,wooden_axe_02,Poly Haven,CC0,https://polyhaven.com/a/wooden_axe_02,1k,2218,0.05,0.23,0.7,3.1,4.3,Assets/_Project/Art/Models/Scanned/wooden_axe_02,converted,needs rust/dust/rot
+loot,wooden_axe_03,Poly Haven,CC0,https://polyhaven.com/a/wooden_axe_03,1k,3886,0.05,0.16,0.63,3.7,4.4,Assets/_Project/Art/Models/Scanned/wooden_axe_03,converted,needs rust/dust/rot
+loot,crowbar_01,Poly Haven,CC0,https://polyhaven.com/a/crowbar_01,1k,2300,0.04,0.13,0.56,3.1,2.9,Assets/_Project/Art/Models/Scanned/crowbar_01,converted,needs rust/dust/rot
+loot,adjustable_wrench,Poly Haven,CC0,https://polyhaven.com/a/adjustable_wrench,1k,5390,0.07,0.03,0.25,3.7,4.7,Assets/_Project/Art/Models/Scanned/adjustable_wrench,converted,needs rust/dust/rot
+loot,pipe_wrench,Poly Haven,CC0,https://polyhaven.com/a/pipe_wrench,1k,10746,0.08,0.03,0.4,4.9,5.6,Assets/_Project/Art/Models/Scanned/pipe_wrench,converted,needs rust/dust/rot
+loot,combination_wrench,Poly Haven,CC0,https://polyhaven.com/a/combination_wrench,1k,1986,0.06,0.34,0.02,2.2,2.3,Assets/_Project/Art/Models/Scanned/combination_wrench,converted,needs rust/dust/rot
+loot,ratchet_wrench,Poly Haven,CC0,https://polyhaven.com/a/ratchet_wrench,1k,8796,0.04,0.04,0.25,2.6,2.5,Assets/_Project/Art/Models/Scanned/ratchet_wrench,converted,needs rust/dust/rot
+loot,cross_pein_hammer,Poly Haven,CC0,https://polyhaven.com/a/cross_pein_hammer,1k,2124,0.1,0.02,0.3,2.0,2.9,Assets/_Project/Art/Models/Scanned/cross_pein_hammer,converted,needs rust/dust/rot
+loot,wooden_hammer_01,Poly Haven,CC0,https://polyhaven.com/a/wooden_hammer_01,1k,3617,0.11,0.02,0.28,3.6,3.7,Assets/_Project/Art/Models/Scanned/wooden_hammer_01,converted,needs rust/dust/rot
+loot,sledgehammer_01,Poly Haven,CC0,https://polyhaven.com/a/sledgehammer_01,1k,2596,0.21,0.09,1.01,3.1,3.7,Assets/_Project/Art/Models/Scanned/sledgehammer_01,converted,modern: heavy ageing
+loot,handsaw_wood,Poly Haven,CC0,https://polyhaven.com/a/handsaw_wood,1k,2548,0.04,0.63,0.17,3.9,4.1,Assets/_Project/Art/Models/Scanned/handsaw_wood,converted,already worn
+loot,rusted_hacksaw,Poly Haven,CC0,https://polyhaven.com/a/rusted_hacksaw,1k,6546,0.5,0.03,0.11,3.3,4.5,Assets/_Project/Art/Models/Scanned/rusted_hacksaw,converted,already worn
+loot,rusted_spade_01,Poly Haven,CC0,https://polyhaven.com/a/rusted_spade_01,1k,11436,0.17,0.05,1.1,4.2,4.4,Assets/_Project/Art/Models/Scanned/rusted_spade_01,converted,already worn
+loot,bolt_cutters_01,Poly Haven,CC0,https://polyhaven.com/a/bolt_cutters_01,1k,6719,0.28,0.04,0.94,4.9,5.6,Assets/_Project/Art/Models/Scanned/bolt_cutters_01,converted,already worn
+loot,pliers,Poly Haven,CC0,https://polyhaven.com/a/pliers,1k,4540,0.06,0.02,0.18,2.8,3.8,Assets/_Project/Art/Models/Scanned/pliers,converted,modern: heavy ageing
+loot,flathead_screwdriver,Poly Haven,CC0,https://polyhaven.com/a/flathead_screwdriver,1k,2300,0.03,0.03,0.26,3.0,3.2,Assets/_Project/Art/Models/Scanned/flathead_screwdriver,converted,needs rust/dust/rot
+loot,screwdrivers_02,Poly Haven,CC0,https://polyhaven.com/a/screwdrivers_02,1k,3548,0.1,0.27,0.03,3.0,4.1,Assets/_Project/Art/Models/Scanned/screwdrivers_02,converted,needs rust/dust/rot
+loot,hand_plane_no4,Poly Haven,CC0,https://polyhaven.com/a/hand_plane_no4,1k,8220,0.33,0.08,0.2,4.8,5.6,Assets/_Project/Art/Models/Scanned/hand_plane_no4,converted,already worn
+loot,vintage_hand_drill,Poly Haven,CC0,https://polyhaven.com/a/vintage_hand_drill,1k,8338,0.12,0.14,0.49,5.1,6.3,Assets/_Project/Art/Models/Scanned/vintage_hand_drill,converted,needs rust/dust/rot
+loot,old_gas_mask,Poly Haven,CC0,https://polyhaven.com/a/old_gas_mask,1k,18900,0.21,0.31,1.13,3.3,4.3,Assets/_Project/Art/Models/Scanned/old_gas_mask,converted,needs rust/dust/rot
+loot,russian_food_cans_01,Poly Haven,CC0,https://polyhaven.com/a/russian_food_cans_01,1k,1348,0.14,0.05,0.08,2.1,2.8,Assets/_Project/Art/Models/Scanned/russian_food_cans_01,converted,needs rust/dust/rot
+loot,can_rusted,Poly Haven,CC0,https://polyhaven.com/a/can_rusted,1k,3520,0.12,0.12,0.15,4.0,4.2,Assets/_Project/Art/Models/Scanned/can_rusted,converted,already worn
+loot,long_life_food,Poly Haven,CC0,https://polyhaven.com/a/long_life_food,1k,4712,0.52,0.11,0.24,2.4,3.5,Assets/_Project/Art/Models/Scanned/long_life_food,converted,modern: heavy ageing
+loot,ammo_box,Poly Haven,CC0,https://polyhaven.com/a/ammo_box,1k,4382,0.09,0.26,0.18,1.1,3.1,Assets/_Project/Art/Models/Scanned/ammo_box,converted,already worn
+loot,wooden_bucket_01,Poly Haven,CC0,https://polyhaven.com/a/wooden_bucket_01,1k,5116,0.37,0.34,0.55,3.8,4.4,Assets/_Project/Art/Models/Scanned/wooden_bucket_01,converted,needs rust/dust/rot
+loot,wooden_bucket_02,Poly Haven,CC0,https://polyhaven.com/a/wooden_bucket_02,1k,7252,0.62,0.62,0.35,4.1,4.7,Assets/_Project/Art/Models/Scanned/wooden_bucket_02,converted,needs rust/dust/rot
+loot,vintage_flashlight,Poly Haven,CC0,https://polyhaven.com/a/vintage_flashlight,1k,10562,0.1,0.31,0.14,2.3,2.4,Assets/_Project/Art/Models/Scanned/vintage_flashlight,converted,already worn
+loot,vintage_binocular,Poly Haven,CC0,https://polyhaven.com/a/vintage_binocular,1k,19362,0.19,0.2,0.07,4.0,4.5,Assets/_Project/Art/Models/Scanned/vintage_binocular,converted,needs rust/dust/rot
+loot,vintage_lighter,Poly Haven,CC0,https://polyhaven.com/a/vintage_lighter,1k,3366,0.08,0.01,0.07,2.8,3.3,Assets/_Project/Art/Models/Scanned/vintage_lighter,converted,needs rust/dust/rot
+loot,rubber_boots,Poly Haven,CC0,https://polyhaven.com/a/rubber_boots,1k,35004,0.89,0.27,0.37,10.2,10.2,Tools/Art/Sources/rubber_boots,"raw, unconverted",needs rust/dust/rot
+loot,modified_thermos,Poly Haven,CC0,https://polyhaven.com/a/modified_thermos,1k,11576,0.14,0.1,0.31,3.2,4.2,Assets/_Project/Art/Models/Scanned/modified_thermos,converted,already worn
+loot,plastic_thermos,Poly Haven,CC0,https://polyhaven.com/a/plastic_thermos,1k,5514,0.14,0.11,0.32,1.9,2.3,Assets/_Project/Art/Models/Scanned/plastic_thermos,converted,needs rust/dust/rot
+loot,lubricant_spray,Poly Haven,CC0,https://polyhaven.com/a/lubricant_spray,1k,5476,0.07,0.06,0.16,2.9,2.7,Assets/_Project/Art/Models/Scanned/lubricant_spray,converted,modern: heavy ageing
+loot,oil_tin,Poly Haven,CC0,https://polyhaven.com/a/oil_tin,1k,2834,0.11,0.15,0.21,3.2,4.2,Assets/_Project/Art/Models/Scanned/oil_tin,converted,already worn
+loot,small_oil_can_01,Poly Haven,CC0,https://polyhaven.com/a/small_oil_can_01,1k,16746,0.27,0.1,0.24,2.9,4.5,Assets/_Project/Art/Models/Scanned/small_oil_can_01,converted,already worn
+loot,cleaner_tin_01,Poly Haven,CC0,https://polyhaven.com/a/cleaner_tin_01,1k,3560,0.09,0.09,0.13,3.2,3.2,Assets/_Project/Art/Models/Scanned/cleaner_tin_01,converted,needs rust/dust/rot
+loot,propane_torch,Poly Haven,CC0,https://polyhaven.com/a/propane_torch,1k,4848,0.07,0.06,0.33,2.5,2.9,Assets/_Project/Art/Models/Scanned/propane_torch,converted,needs rust/dust/rot
+loot,brass_blowtorch,Poly Haven,CC0,https://polyhaven.com/a/brass_blowtorch,1k,11750,0.13,0.26,0.21,3.6,4.8,Assets/_Project/Art/Models/Scanned/brass_blowtorch,converted,needs rust/dust/rot
+loot,tire_pump,Poly Haven,CC0,https://polyhaven.com/a/tire_pump,1k,6572,0.25,0.1,0.58,2.9,3.2,Assets/_Project/Art/Models/Scanned/tire_pump,converted,needs rust/dust/rot
+loot,trowel_01,Poly Haven,CC0,https://polyhaven.com/a/trowel_01,1k,5242,0.1,0.35,0.1,4.1,4.0,Assets/_Project/Art/Models/Scanned/trowel_01,converted,already worn
+loot,watering_can_metal_01,Poly Haven,CC0,https://polyhaven.com/a/watering_can_metal_01,1k,11837,0.19,0.45,0.2,4.4,5.1,Assets/_Project/Art/Models/Scanned/watering_can_metal_01,converted,already worn
+loot,machete,Poly Haven,CC0,https://polyhaven.com/a/machete,1k,3032,0.04,0.06,0.75,4.3,4.5,Assets/_Project/Art/Models/Scanned/machete,converted,needs rust/dust/rot
+loot,plastic_bottle_gallon,Poly Haven,CC0,https://polyhaven.com/a/plastic_bottle_gallon,1k,13728,0.17,0.13,0.27,2.4,2.9,Assets/_Project/Art/Models/Scanned/plastic_bottle_gallon,converted,modern: heavy ageing
+rooms,vintage_cabinet_01,Poly Haven,CC0,https://polyhaven.com/a/vintage_cabinet_01,2k,61096,2.02,0.67,2.24,72.9,72.9,Tools/Art/Sources/vintage_cabinet_01,"raw, unconverted",needs rust/dust/rot
+rooms,painted_wooden_cabinet,Poly Haven,CC0,https://polyhaven.com/a/painted_wooden_cabinet,2k,2227,1.19,0.62,1.18,8.9,13.3,Assets/_Project/Art/Models/Scanned/painted_wooden_cabinet,converted,already worn
+rooms,painted_wooden_cabinet_02,Poly Haven,CC0,https://polyhaven.com/a/painted_wooden_cabinet_02,2k,966,1.0,0.73,2.57,9.3,13.0,Assets/_Project/Art/Models/Scanned/painted_wooden_cabinet_02,converted,already worn
+rooms,painted_wooden_bench,Poly Haven,CC0,https://polyhaven.com/a/painted_wooden_bench,2k,630,1.16,0.5,0.89,11.8,14.9,Assets/_Project/Art/Models/Scanned/painted_wooden_bench,converted,already worn
+rooms,painted_wooden_sofa,Poly Haven,CC0,https://polyhaven.com/a/painted_wooden_sofa,2k,5826,2.45,0.79,1.28,9.5,11.6,Assets/_Project/Art/Models/Scanned/painted_wooden_sofa,converted,needs rust/dust/rot
+rooms,Sofa_01,Poly Haven,CC0,https://polyhaven.com/a/Sofa_01,2k,4101,1.57,0.66,0.8,8.1,14.4,Assets/_Project/Art/Models/Scanned/Sofa_01,converted,needs rust/dust/rot
+rooms,sofa_02,Poly Haven,CC0,https://polyhaven.com/a/sofa_02,2k,2728,1.81,0.82,0.71,5.8,11.8,Assets/_Project/Art/Models/Scanned/sofa_02,converted,needs rust/dust/rot
+rooms,sofa_03,Poly Haven,CC0,https://polyhaven.com/a/sofa_03,2k,8004,2.73,0.93,1.12,3.3,10.5,Assets/_Project/Art/Models/Scanned/sofa_03,converted,needs rust/dust/rot
+rooms,ArmChair_01,Poly Haven,CC0,https://polyhaven.com/a/ArmChair_01,2k,5626,0.85,0.77,1.07,10.2,16.9,Assets/_Project/Art/Models/Scanned/ArmChair_01,converted,needs rust/dust/rot
+rooms,GreenChair_01,Poly Haven,CC0,https://polyhaven.com/a/GreenChair_01,2k,4213,0.67,0.66,1.06,6.6,12.9,Assets/_Project/Art/Models/Scanned/GreenChair_01,converted,needs rust/dust/rot
+rooms,wooden_bookshelf_worn,Poly Haven,CC0,https://polyhaven.com/a/wooden_bookshelf_worn,2k,10106,1.37,0.58,2.06,15.5,16.0,Assets/_Project/Art/Models/Scanned/wooden_bookshelf_worn,converted,already worn
+rooms,vintage_day_bed,Poly Haven,CC0,https://polyhaven.com/a/vintage_day_bed,2k,2715,1.97,0.85,1.13,13.8,15.9,Assets/_Project/Art/Models/Scanned/vintage_day_bed,converted,needs rust/dust/rot
+rooms,metal_office_desk,Poly Haven,CC0,https://polyhaven.com/a/metal_office_desk,2k,6898,2.0,0.95,0.79,6.0,8.4,Assets/_Project/Art/Models/Scanned/metal_office_desk,converted,modern: heavy ageing
+rooms,wheelchair_01,Poly Haven,CC0,https://polyhaven.com/a/wheelchair_01,2k,40252,0.82,1.09,1.1,6.9,11.9,Assets/_Project/Art/Models/Scanned/wheelchair_01,converted,needs rust/dust/rot
+rooms,painted_wooden_shelves,Poly Haven,CC0,https://polyhaven.com/a/painted_wooden_shelves,1k,524,0.51,0.37,1.13,3.1,3.8,Assets/_Project/Art/Models/Scanned/painted_wooden_shelves,converted,already worn
+rooms,painted_wooden_stool,Poly Haven,CC0,https://polyhaven.com/a/painted_wooden_stool,1k,676,0.38,0.41,0.58,2.3,3.3,Assets/_Project/Art/Models/Scanned/painted_wooden_stool,converted,already worn
+rooms,Rockingchair_01,Poly Haven,CC0,https://polyhaven.com/a/Rockingchair_01,1k,11866,0.71,0.83,0.99,1.9,3.3,Assets/_Project/Art/Models/Scanned/Rockingchair_01,converted,needs rust/dust/rot
+rooms,WoodenTable_01,Poly Haven,CC0,https://polyhaven.com/a/WoodenTable_01,1k,952,1.8,0.66,0.55,1.5,3.1,Assets/_Project/Art/Models/Scanned/WoodenTable_01,converted,needs rust/dust/rot
+rooms,WoodenTable_03,Poly Haven,CC0,https://polyhaven.com/a/WoodenTable_03,1k,2298,1.33,0.56,0.83,1.9,3.4,Assets/_Project/Art/Models/Scanned/WoodenTable_03,converted,needs rust/dust/rot
+rooms,wooden_table_02,Poly Haven,CC0,https://polyhaven.com/a/wooden_table_02,1k,196,1.13,0.71,0.8,1.6,3.7,Assets/_Project/Art/Models/Scanned/wooden_table_02,converted,needs rust/dust/rot
+rooms,round_wooden_table_01,Poly Haven,CC0,https://polyhaven.com/a/round_wooden_table_01,1k,8640,1.4,1.4,1.01,1.0,2.5,Assets/_Project/Art/Models/Scanned/round_wooden_table_01,converted,needs rust/dust/rot
+rooms,wooden_stool_01,Poly Haven,CC0,https://polyhaven.com/a/wooden_stool_01,1k,10946,0.43,0.44,0.44,2.8,5.2,Assets/_Project/Art/Models/Scanned/wooden_stool_01,converted,needs rust/dust/rot
+rooms,SchoolChair_01,Poly Haven,CC0,https://polyhaven.com/a/SchoolChair_01,1k,5072,0.57,0.68,1.01,2.2,2.8,Assets/_Project/Art/Models/Scanned/SchoolChair_01,converted,needs rust/dust/rot
+rooms,SchoolDesk_01,Poly Haven,CC0,https://polyhaven.com/a/SchoolDesk_01,1k,4162,0.71,0.55,0.88,1.1,2.3,Assets/_Project/Art/Models/Scanned/SchoolDesk_01,converted,needs rust/dust/rot
+rooms,wall_clock,Poly Haven,CC0,https://polyhaven.com/a/wall_clock,1k,3658,0.32,0.05,0.32,2.7,1.9,Assets/_Project/Art/Models/Scanned/wall_clock,converted,needs rust/dust/rot
+rooms,alarm_clock_01,Poly Haven,CC0,https://polyhaven.com/a/alarm_clock_01,1k,13006,0.23,0.17,0.17,2.6,2.9,Assets/_Project/Art/Models/Scanned/alarm_clock_01,converted,needs rust/dust/rot
+rooms,mantel_clock_01,Poly Haven,CC0,https://polyhaven.com/a/mantel_clock_01,1k,29742,0.48,0.25,0.16,4.1,4.5,Assets/_Project/Art/Models/Scanned/mantel_clock_01,converted,needs rust/dust/rot
+rooms,vintage_grandfather_clock_01,Poly Haven,CC0,https://polyhaven.com/a/vintage_grandfather_clock_01,1k,12604,1.0,0.8,2.19,3.3,3.5,Assets/_Project/Art/Models/Scanned/vintage_grandfather_clock_01,converted,needs rust/dust/rot
+rooms,Chandelier_01,Poly Haven,CC0,https://polyhaven.com/a/Chandelier_01,1k,26860,0.75,0.82,0.8,3.1,4.4,Assets/_Project/Art/Models/Scanned/Chandelier_01,converted,needs rust/dust/rot
+rooms,hanging_industrial_lamp,Poly Haven,CC0,https://polyhaven.com/a/hanging_industrial_lamp,1k,9530,0.55,0.55,1.36,9.0,5.6,Assets/_Project/Art/Models/Scanned/hanging_industrial_lamp,converted,needs rust/dust/rot
+rooms,desk_lamp_arm_01,Poly Haven,CC0,https://polyhaven.com/a/desk_lamp_arm_01,1k,25710,0.62,0.41,0.88,6.6,6.5,Assets/_Project/Art/Models/Scanned/desk_lamp_arm_01,converted,needs rust/dust/rot
+rooms,caged_hanging_light,Poly Haven,CC0,https://polyhaven.com/a/caged_hanging_light,1k,22893,1.16,0.31,0.75,4.7,4.9,Assets/_Project/Art/Models/Scanned/caged_hanging_light,converted,needs rust/dust/rot
+rooms,industrial_wall_lamp,Poly Haven,CC0,https://polyhaven.com/a/industrial_wall_lamp,1k,4446,0.27,0.14,0.43,14.9,14.9,Tools/Art/Sources/industrial_wall_lamp,"raw, unconverted",needs rust/dust/rot
+rooms,book_encyclopedia_set_01,Poly Haven,CC0,https://polyhaven.com/a/book_encyclopedia_set_01,1k,67306,0.55,0.16,0.24,3.9,3.9,Tools/Art/Sources/book_encyclopedia_set_01,"raw, unconverted",needs rust/dust/rot
+rooms,decorative_book_set_01,Poly Haven,CC0,https://polyhaven.com/a/decorative_book_set_01,1k,112560,2.51,0.32,0.29,74.7,74.7,Tools/Art/Sources/decorative_book_set_01,"raw, unconverted",needs rust/dust/rot
+rooms,hanging_picture_frame_02,Poly Haven,CC0,https://polyhaven.com/a/hanging_picture_frame_02,1k,3678,0.75,0.03,0.5,7.5,7.5,Tools/Art/Sources/hanging_picture_frame_02,"raw, unconverted",needs rust/dust/rot
+rooms,hanging_picture_frame_03,Poly Haven,CC0,https://polyhaven.com/a/hanging_picture_frame_03,1k,24348,0.39,0.03,0.5,4.9,4.9,Tools/Art/Sources/hanging_picture_frame_03,"raw, unconverted",needs rust/dust/rot
+rooms,fancy_picture_frame_01,Poly Haven,CC0,https://polyhaven.com/a/fancy_picture_frame_01,1k,938,0.6,0.02,0.46,4.2,4.2,Tools/Art/Sources/fancy_picture_frame_01,"raw, unconverted",needs rust/dust/rot
+rooms,fancy_picture_frame_02,Poly Haven,CC0,https://polyhaven.com/a/fancy_picture_frame_02,1k,35102,0.66,0.09,0.77,6.1,6.1,Tools/Art/Sources/fancy_picture_frame_02,"raw, unconverted",needs rust/dust/rot
+rooms,standing_picture_frame_01,Poly Haven,CC0,https://polyhaven.com/a/standing_picture_frame_01,1k,1634,0.2,0.1,0.25,1.1,1.1,Tools/Art/Sources/standing_picture_frame_01,"raw, unconverted",needs rust/dust/rot
+rooms,standing_picture_frame_02,Poly Haven,CC0,https://polyhaven.com/a/standing_picture_frame_02,1k,2986,0.22,0.1,0.27,1.9,1.9,Tools/Art/Sources/standing_picture_frame_02,"raw, unconverted",needs rust/dust/rot
+rooms,ornate_mirror_01,Poly Haven,CC0,https://polyhaven.com/a/ornate_mirror_01,1k,14246,0.49,0.03,0.74,1.2,2.1,Assets/_Project/Art/Models/Scanned/ornate_mirror_01,converted,needs rust/dust/rot
+rooms,pot_enamel_01,Poly Haven,CC0,https://polyhaven.com/a/pot_enamel_01,1k,11416,0.26,0.18,0.18,3.1,3.7,Assets/_Project/Art/Models/Scanned/pot_enamel_01,converted,needs rust/dust/rot
+rooms,brass_pan_01,Poly Haven,CC0,https://polyhaven.com/a/brass_pan_01,1k,4340,0.19,0.45,0.05,2.6,3.2,Assets/_Project/Art/Models/Scanned/brass_pan_01,converted,needs rust/dust/rot
+rooms,brass_pot_01,Poly Haven,CC0,https://polyhaven.com/a/brass_pot_01,1k,3760,0.3,0.3,0.29,2.5,3.1,Assets/_Project/Art/Models/Scanned/brass_pot_01,converted,needs rust/dust/rot
+rooms,brass_pot_02,Poly Haven,CC0,https://polyhaven.com/a/brass_pot_02,1k,3344,0.37,0.3,0.11,2.4,2.9,Assets/_Project/Art/Models/Scanned/brass_pot_02,converted,needs rust/dust/rot
+rooms,tea_set_01,Poly Haven,CC0,https://polyhaven.com/a/tea_set_01,1k,40296,0.92,0.48,0.16,3.6,3.8,Assets/_Project/Art/Models/Scanned/tea_set_01,converted,needs rust/dust/rot
+rooms,wooden_bowl_01,Poly Haven,CC0,https://polyhaven.com/a/wooden_bowl_01,1k,14122,0.31,0.31,0.09,2.9,3.7,Assets/_Project/Art/Models/Scanned/wooden_bowl_01,converted,needs rust/dust/rot
+rooms,jug_01,Poly Haven,CC0,https://polyhaven.com/a/jug_01,1k,5770,0.28,0.17,0.21,2.4,2.6,Assets/_Project/Art/Models/Scanned/jug_01,converted,needs rust/dust/rot
+rooms,metal_jug,Poly Haven,CC0,https://polyhaven.com/a/metal_jug,1k,6040,0.2,0.2,0.29,2.5,3.4,Assets/_Project/Art/Models/Scanned/metal_jug,converted,needs rust/dust/rot
+rooms,ceramic_vase_02,Poly Haven,CC0,https://polyhaven.com/a/ceramic_vase_02,1k,2756,0.22,0.22,0.31,2.2,3.7,Assets/_Project/Art/Models/Scanned/ceramic_vase_02,converted,needs rust/dust/rot
+rooms,wine_bottles_01,Poly Haven,CC0,https://polyhaven.com/a/wine_bottles_01,1k,28848,0.68,0.08,0.33,10.3,10.3,Tools/Art/Sources/wine_bottles_01,"raw, unconverted",needs rust/dust/rot
+rooms,bleach_bottle,Poly Haven,CC0,https://polyhaven.com/a/bleach_bottle,1k,4052,0.09,0.06,0.29,9.7,9.7,Tools/Art/Sources/bleach_bottle,"raw, unconverted",modern: heavy ageing
+rooms,cardboard_box_01,Poly Haven,CC0,https://polyhaven.com/a/cardboard_box_01,1k,16952,0.39,0.52,0.34,3.6,3.8,Assets/_Project/Art/Models/Scanned/cardboard_box_01,converted,already worn
+rooms,vintage_suitcase,Poly Haven,CC0,https://polyhaven.com/a/vintage_suitcase,1k,16474,1.61,0.24,0.57,15.0,15.0,Tools/Art/Sources/vintage_suitcase,"raw, unconverted",needs rust/dust/rot
+rooms,vintage_telephone_wall_clock,Poly Haven,CC0,https://polyhaven.com/a/vintage_telephone_wall_clock,1k,15864,0.34,0.19,0.5,4.1,4.6,Assets/_Project/Art/Models/Scanned/vintage_telephone_wall_clock,converted,needs rust/dust/rot
+rooms,vintage_radio_transceiver,Poly Haven,CC0,https://polyhaven.com/a/vintage_radio_transceiver,1k,42350,0.62,0.42,0.43,16.6,16.6,Tools/Art/Sources/vintage_radio_transceiver,"raw, unconverted",needs rust/dust/rot
+rooms,boombox,Poly Haven,CC0,https://polyhaven.com/a/boombox,1k,10168,0.72,0.19,0.47,4.3,4.3,Tools/Art/Sources/boombox,"raw, unconverted",modern: heavy ageing
+rooms,vintage_microwave,Poly Haven,CC0,https://polyhaven.com/a/vintage_microwave,1k,8120,1.07,0.75,0.53,2.2,2.7,Assets/_Project/Art/Models/Scanned/vintage_microwave,converted,needs rust/dust/rot
+rooms,vintage_electric_kettle,Poly Haven,CC0,https://polyhaven.com/a/vintage_electric_kettle,1k,14838,0.32,0.25,0.3,3.6,4.3,Assets/_Project/Art/Models/Scanned/vintage_electric_kettle,converted,needs rust/dust/rot
+rooms,wicker_basket_01,Poly Haven,CC0,https://polyhaven.com/a/wicker_basket_01,1k,22276,0.38,0.3,0.12,3.6,4.9,Assets/_Project/Art/Models/Scanned/wicker_basket_01,converted,needs rust/dust/rot
+rooms,wicker_basket_02,Poly Haven,CC0,https://polyhaven.com/a/wicker_basket_02,1k,17850,0.37,0.27,0.22,4.3,5.5,Assets/_Project/Art/Models/Scanned/wicker_basket_02,converted,needs rust/dust/rot
+rooms,wooden_broom,Poly Haven,CC0,https://polyhaven.com/a/wooden_broom,1k,14258,0.49,0.11,1.45,7.5,7.5,Tools/Art/Sources/wooden_broom,"raw, unconverted",already worn
+rooms,dustpan,Poly Haven,CC0,https://polyhaven.com/a/dustpan,1k,4332,0.33,0.37,0.1,3.9,4.4,Assets/_Project/Art/Models/Scanned/dustpan,converted,already worn
+rooms,vintage_crutches_01,Poly Haven,CC0,https://polyhaven.com/a/vintage_crutches_01,1k,10628,0.4,0.22,1.61,1.9,3.1,Assets/_Project/Art/Models/Scanned/vintage_crutches_01,converted,needs rust/dust/rot
+rooms,CashRegister_01,Poly Haven,CC0,https://polyhaven.com/a/CashRegister_01,1k,9927,0.6,0.62,0.62,2.9,2.9,Tools/Art/Sources/CashRegister_01,"raw, unconverted",needs rust/dust/rot
+rooms,wooden_spoon,Poly Haven,CC0,https://polyhaven.com/a/wooden_spoon,1k,6576,0.09,0.28,0.03,3.4,3.5,Assets/_Project/Art/Models/Scanned/wooden_spoon,converted,needs rust/dust/rot
+rooms,wooden_cutting_board,Poly Haven,CC0,https://polyhaven.com/a/wooden_cutting_board,1k,3520,0.45,0.25,0.04,2.9,4.1,Assets/_Project/Art/Models/Scanned/wooden_cutting_board,converted,needs rust/dust/rot
+canal,modular_wooden_pier,Poly Haven,CC0,https://polyhaven.com/a/modular_wooden_pier,2k,84780,3.1,19.03,7.52,91.2,91.2,Tools/Art/Sources/modular_wooden_pier,"raw, unconverted",already worn
+canal,modular_industrial_pipes_01,Poly Haven,CC0,https://polyhaven.com/a/modular_industrial_pipes_01,2k,12340,1.4,0.31,1.95,28.9,28.9,Tools/Art/Sources/modular_industrial_pipes_01,"raw, unconverted",already worn
+canal,lifebuoy,Poly Haven,CC0,https://polyhaven.com/a/lifebuoy,1k,10728,0.78,0.16,0.84,4.0,4.5,Assets/_Project/Art/Models/Scanned/lifebuoy,converted,needs rust/dust/rot
+canal,life_jacket,Poly Haven,CC0,https://polyhaven.com/a/life_jacket,1k,8968,0.7,0.18,0.99,3.7,4.6,Assets/_Project/Art/Models/Scanned/life_jacket,converted,modern: heavy ageing
+texture,rusty_metal_02,Poly Haven,CC0,https://polyhaven.com/a/rusty_metal_02,2k,,1.0,1.0,,,7.6,Assets/_Project/Art/Textures/rusty_metal_02,converted,
+texture,rusty_metal_03,Poly Haven,CC0,https://polyhaven.com/a/rusty_metal_03,2k,,1.35,1.35,,,7.6,Assets/_Project/Art/Textures/rusty_metal_03,converted,
+texture,rusty_metal_05,Poly Haven,CC0,https://polyhaven.com/a/rusty_metal_05,2k,,1.25,1.25,,,6.3,Assets/_Project/Art/Textures/rusty_metal_05,converted,
+texture,rusty_metal_sheet,Poly Haven,CC0,https://polyhaven.com/a/rusty_metal_sheet,2k,,2.0,2.0,,,6.8,Assets/_Project/Art/Textures/rusty_metal_sheet,converted,
+texture,rust_coarse_01,Poly Haven,CC0,https://polyhaven.com/a/rust_coarse_01,2k,,2.2,2.2,,,10.2,Assets/_Project/Art/Textures/rust_coarse_01,converted,
+texture,green_metal_rust,Poly Haven,CC0,https://polyhaven.com/a/green_metal_rust,2k,,1.0,1.0,,,6.1,Assets/_Project/Art/Textures/green_metal_rust,converted,
+texture,rusty_metal_shutter,Poly Haven,CC0,https://polyhaven.com/a/rusty_metal_shutter,2k,,1.9,1.9,,,6.8,Assets/_Project/Art/Textures/rusty_metal_shutter,converted,
+texture,rusty_corrugated_iron,Poly Haven,CC0,https://polyhaven.com/a/rusty_corrugated_iron,2k,,2.0,2.0,,,6.0,Assets/_Project/Art/Textures/rusty_corrugated_iron,converted,
+texture,worn_corrugated_iron,Poly Haven,CC0,https://polyhaven.com/a/worn_corrugated_iron,2k,,1.8,1.8,,,9.8,Assets/_Project/Art/Textures/worn_corrugated_iron,converted,
+texture,corrugated_iron_02,Poly Haven,CC0,https://polyhaven.com/a/corrugated_iron_02,2k,,2.7,2.7,,,8.8,Assets/_Project/Art/Textures/corrugated_iron_02,converted,
+texture,box_profile_metal_sheet,Poly Haven,CC0,https://polyhaven.com/a/box_profile_metal_sheet,2k,,2.0,2.0,,,6.8,Assets/_Project/Art/Textures/box_profile_metal_sheet,converted,
+texture,hessian_380,Poly Haven,CC0,https://polyhaven.com/a/hessian_380,2k,,0.27,0.27,,,14.0,Assets/_Project/Art/Textures/hessian_380,converted,
+texture,cracked_concrete,Poly Haven,CC0,https://polyhaven.com/a/cracked_concrete,2k,,2.0,2.0,,,9.0,Assets/_Project/Art/Textures/cracked_concrete,converted,
+texture,cracked_concrete_wall,Poly Haven,CC0,https://polyhaven.com/a/cracked_concrete_wall,2k,,1.0,1.0,,,10.6,Assets/_Project/Art/Textures/cracked_concrete_wall,converted,
+texture,concrete_debris,Poly Haven,CC0,https://polyhaven.com/a/concrete_debris,2k,,2.0,2.0,,,11.6,Assets/_Project/Art/Textures/concrete_debris,converted,
+texture,worn_asphalt,Poly Haven,CC0,https://polyhaven.com/a/worn_asphalt,2k,,2.0,2.0,,,12.4,Assets/_Project/Art/Textures/worn_asphalt,converted,
+texture,wood_peeling_paint_weathered,Poly Haven,CC0,https://polyhaven.com/a/wood_peeling_paint_weathered,2k,,0.76,0.76,,,6.8,Assets/_Project/Art/Textures/wood_peeling_paint_weathered,converted,
+texture,moss_wood,Poly Haven,CC0,https://polyhaven.com/a/moss_wood,2k,,1.0,1.0,,,10.6,Assets/_Project/Art/Textures/moss_wood,converted,
+texture,mossy_stone_wall,Poly Haven,CC0,https://polyhaven.com/a/mossy_stone_wall,2k,,2.0,2.0,,,10.7,Assets/_Project/Art/Textures/mossy_stone_wall,converted,
+texture,mossy_cobblestone,Poly Haven,CC0,https://polyhaven.com/a/mossy_cobblestone,2k,,2.0,2.0,,,11.3,Assets/_Project/Art/Textures/mossy_cobblestone,converted,
+texture,mossy_rock,Poly Haven,CC0,https://polyhaven.com/a/mossy_rock,2k,,3.0,3.0,,,11.4,Assets/_Project/Art/Textures/mossy_rock,converted,
+texture,winter_leaves,Poly Haven,CC0,https://polyhaven.com/a/winter_leaves,2k,,2.0,2.0,,,12.5,Assets/_Project/Art/Textures/winter_leaves,converted,
+texture,leaves_forest_ground,Poly Haven,CC0,https://polyhaven.com/a/leaves_forest_ground,2k,,1.26,1.26,,,11.8,Assets/_Project/Art/Textures/leaves_forest_ground,converted,
+texture,brown_mud_leaves_01,Poly Haven,CC0,https://polyhaven.com/a/brown_mud_leaves_01,2k,,1.3,1.3,,,13.0,Assets/_Project/Art/Textures/brown_mud_leaves_01,converted,
+texture,PaintedMetal006,ambientCG,CC0,https://ambientcg.com/a/PaintedMetal006,2k,,,,,,13.4,Assets/_Project/Art/Textures/PaintedMetal006,converted,
+texture,PaintedMetal007,ambientCG,CC0,https://ambientcg.com/a/PaintedMetal007,2k,,,,,,10.5,Assets/_Project/Art/Textures/PaintedMetal007,converted,
+texture,PaintedMetal008,ambientCG,CC0,https://ambientcg.com/a/PaintedMetal008,2k,,,,,,12.3,Assets/_Project/Art/Textures/PaintedMetal008,converted,
+texture,PaintedMetal009,ambientCG,CC0,https://ambientcg.com/a/PaintedMetal009,2k,,,,,,12.8,Assets/_Project/Art/Textures/PaintedMetal009,converted,
+texture,PaintedMetal010,ambientCG,CC0,https://ambientcg.com/a/PaintedMetal010,2k,,,,,,8.0,Assets/_Project/Art/Textures/PaintedMetal010,converted,
+texture,PaintedMetal011,ambientCG,CC0,https://ambientcg.com/a/PaintedMetal011,2k,,,,,,12.8,Assets/_Project/Art/Textures/PaintedMetal011,converted,
+texture,PaintedMetal013,ambientCG,CC0,https://ambientcg.com/a/PaintedMetal013,2k,,,,,,15.2,Assets/_Project/Art/Textures/PaintedMetal013,converted,
+texture,PaintedMetal014,ambientCG,CC0,https://ambientcg.com/a/PaintedMetal014,2k,,,,,,11.7,Assets/_Project/Art/Textures/PaintedMetal014,converted,
+texture,CorrugatedSteel007B,ambientCG,CC0,https://ambientcg.com/a/CorrugatedSteel007B,2k,,,,,,8.7,Assets/_Project/Art/Textures/CorrugatedSteel007B,converted,
+texture,CorrugatedSteel005,ambientCG,CC0,https://ambientcg.com/a/CorrugatedSteel005,2k,,,,,,7.9,Assets/_Project/Art/Textures/CorrugatedSteel005,converted,
+texture,Fabric066,ambientCG,CC0,https://ambientcg.com/a/Fabric066,2k,,,,,,12.8,Assets/_Project/Art/Textures/Fabric066,converted,
+texture,Fabric030,ambientCG,CC0,https://ambientcg.com/a/Fabric030,2k,,,,,,13.0,Assets/_Project/Art/Textures/Fabric030,converted,
+texture,Rubber004,ambientCG,CC0,https://ambientcg.com/a/Rubber004,2k,,,,,,8.5,Assets/_Project/Art/Textures/Rubber004,converted,
+third,ocean_buoy,Poly Haven,CC0,https://polyhaven.com/a/ocean_buoy,2k,12240,1.07,0.95,2.66,56.8,20.8,Tools/Art/Sources/ocean_buoy,"converted, not yet in Assets",already worn
+third,outdoor_table_chair_set_01,Poly Haven,CC0,https://polyhaven.com/a/outdoor_table_chair_set_01,2k,9828,0.78,1.83,0.86,62.3,62.3,Tools/Art/Sources/outdoor_table_chair_set_01,"raw, unconverted",modern: heavy ageing
+third,plastic_monobloc_chair_01,Poly Haven,CC0,https://polyhaven.com/a/plastic_monobloc_chair_01,2k,3356,0.64,0.63,0.88,39.0,12.5,Tools/Art/Sources/plastic_monobloc_chair_01,"converted, not yet in Assets",modern: heavy ageing
+third,picke_dirty_01,Poly Haven,CC0,https://polyhaven.com/a/picke_dirty_01,2k,6196,0.55,0.07,1.12,47.0,14.9,Tools/Art/Sources/picke_dirty_01,"converted, not yet in Assets",already worn
+third,gothic_statue,Poly Haven,CC0,https://polyhaven.com/a/gothic_statue,2k,27739,1.48,1.56,1.74,51.2,18.1,Tools/Art/Sources/gothic_statue,"converted, not yet in Assets",already worn
+third,lantern_chandelier_01,Poly Haven,CC0,https://polyhaven.com/a/lantern_chandelier_01,2k,5971,0.58,0.57,0.88,17.4,17.4,Tools/Art/Sources/lantern_chandelier_01,"raw, unconverted",needs rust/dust/rot
+third,standing_chalkboard_01,Poly Haven,CC0,https://polyhaven.com/a/standing_chalkboard_01,2k,2372,0.92,0.76,1.51,51.0,51.0,Tools/Art/Sources/standing_chalkboard_01,"raw, unconverted",needs rust/dust/rot
+third,filmstrip_projector_8mm,Poly Haven,CC0,https://polyhaven.com/a/filmstrip_projector_8mm,2k,32697,0.25,0.6,0.35,36.4,11.3,Tools/Art/Sources/filmstrip_projector_8mm,"converted, not yet in Assets",needs rust/dust/rot
+third,chemistry_set,Poly Haven,CC0,https://polyhaven.com/a/chemistry_set,2k,41958,1.08,0.35,0.43,15.9,14.9,Tools/Art/Sources/chemistry_set,"converted, not yet in Assets",needs rust/dust/rot
+third,vintage_microscope,Poly Haven,CC0,https://polyhaven.com/a/vintage_microscope,1k,20631,0.11,0.18,0.4,9.8,2.8,Tools/Art/Sources/vintage_microscope,"converted, not yet in Assets",needs rust/dust/rot
+third,vintage_wooden_drawer_01,Poly Haven,CC0,https://polyhaven.com/a/vintage_wooden_drawer_01,2k,5184,1.72,1.01,1.09,11.5,11.5,Tools/Art/Sources/vintage_wooden_drawer_01,"converted, not yet in Assets",needs rust/dust/rot
+third,korean_fire_extinguisher_01,Poly Haven,CC0,https://polyhaven.com/a/korean_fire_extinguisher_01,2k,9913,0.28,0.37,0.66,108.8,108.8,Tools/Art/Sources/korean_fire_extinguisher_01,"raw, unconverted",needs rust/dust/rot
+third,BarberShopChair_01,Poly Haven,CC0,https://polyhaven.com/a/BarberShopChair_01,2k,4280,0.76,1.33,1.49,13.6,13.7,Tools/Art/Sources/BarberShopChair_01,"converted, not yet in Assets",needs rust/dust/rot
+third,ceiling_fan,Poly Haven,CC0,https://polyhaven.com/a/ceiling_fan,2k,16356,1.46,1.46,0.52,26.6,8.2,Tools/Art/Sources/ceiling_fan,"converted, not yet in Assets",modern: heavy ageing
+third,spinning_wheel_01,Poly Haven,CC0,https://polyhaven.com/a/spinning_wheel_01,2k,52023,0.49,1.02,0.97,56.7,21.3,Tools/Art/Sources/spinning_wheel_01,"converted, not yet in Assets",already worn
+third,metal_stool_01,Poly Haven,CC0,https://polyhaven.com/a/metal_stool_01,2k,8334,0.35,0.35,0.88,46.2,16.1,Tools/Art/Sources/metal_stool_01,"converted, not yet in Assets",needs rust/dust/rot
+third,metal_stool_02,Poly Haven,CC0,https://polyhaven.com/a/metal_stool_02,1k,6532,0.45,0.47,0.46,14.0,5.2,Tools/Art/Sources/metal_stool_02,"converted, not yet in Assets",already worn
+third,mounted_fluorescent_lights,Poly Haven,CC0,https://polyhaven.com/a/mounted_fluorescent_lights,2k,17820,0.91,0.65,0.04,28.2,7.3,Tools/Art/Sources/mounted_fluorescent_lights,"converted, not yet in Assets",modern: heavy ageing
+third,marble_bust_01,Poly Haven,CC0,https://polyhaven.com/a/marble_bust_01,1k,17456,0.27,0.3,0.51,10.9,4.2,Tools/Art/Sources/marble_bust_01,"converted, not yet in Assets",needs rust/dust/rot

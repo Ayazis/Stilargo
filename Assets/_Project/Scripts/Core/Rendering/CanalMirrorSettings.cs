@@ -12,6 +12,8 @@ namespace Stilargo.Core.Rendering
         public const float DefaultStrength = 0.6f;
         public const float DefaultRippleStrength = 1f;
         public const float DefaultDrawDistanceMetres = 160f;
+        public const float DefaultDuckweedShare = 0.25f;
+        public const float DefaultShallowsMetres = 4f;
         public const int MinResolutionPercent = 10;
         public const int MaxResolutionPercent = 100;
         private const float MaxRippleStrength = 4f;
@@ -51,6 +53,29 @@ namespace Stilargo.Core.Rendering
 
         /// <summary>Colour of the water itself where it mirrors nothing.</summary>
         public LinearColor Color { get; private set; } = DefaultColor;
+
+        /// <summary>How much of the canal duckweed covers, most of it along the banks (0–1).</summary>
+        public float DuckweedShare { get; private set; } = DefaultDuckweedShare;
+
+        /// <summary>How far from either bank the water is shallow and green.</summary>
+        public float ShallowsMetres { get; private set; } = DefaultShallowsMetres;
+
+        public CanalMirrorSettings WithGrowth(float duckweedShare, float shallowsMetres)
+        {
+            if (!(duckweedShare >= 0f) || duckweedShare > 1f)
+            {
+                throw new ArgumentOutOfRangeException(nameof(duckweedShare), duckweedShare, "Must be between 0 and 1.");
+            }
+
+            if (!(shallowsMetres > 0f) || float.IsInfinity(shallowsMetres))
+            {
+                throw new ArgumentOutOfRangeException(nameof(shallowsMetres), shallowsMetres, "Must be a positive number.");
+            }
+
+            DuckweedShare = duckweedShare;
+            ShallowsMetres = shallowsMetres;
+            return this;
+        }
 
         public CanalMirrorSettings WithLook(float strength, float rippleStrength, LinearColor color)
         {

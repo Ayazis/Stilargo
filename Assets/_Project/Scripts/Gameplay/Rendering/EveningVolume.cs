@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Stilargo.Core.Rendering;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -17,10 +18,12 @@ namespace Stilargo.Gameplay.Rendering
         // Above MatchLighting's volume, below the view-fitted shadows' and the graphics menu's.
         private const float OverridePriority = 950f;
 
-        // Lamp-lit air close by is computed; further off the plain haze colour takes over, which is cheap and stays blue.
-        private const float LitAirDepthMetres = 28f;
-        private const float LitAirForwardScatter = 0.3f;
         private const float BloomSpread = 0.7f;
+
+        // Twice HDRP's usual slices, blended over time: seen from above, thin mist showed the slices as rings on the canal.
+        // Across the picture one cell per 12 pixels is enough for something this soft; HDRP's 8 took 1 to 2 ms more.
+        private const float LitAirResolutionPercent = 100f / 12f;
+        private const int LitAirSlices = 128;
 
         private static readonly Color LitAirColour = new Color(0.78f, 0.82f, 0.9f);
         private static readonly Color BulbColour = new Color(1f, 0.42f, 0.08f);
@@ -79,6 +82,8 @@ namespace Stilargo.Gameplay.Rendering
             indirect.reflectionLightingMultiplier.Override(evening.AmbientShare);
             LinearColor haze = evening.Haze.Color;
             Part<HdrpFog>().color.Override(new Color(haze.R, haze.G, haze.B) * evening.Haze.Nits);
+            Part<HdrpFog>().depthExtent.Override(evening.Haze.LitAirMetres);
+            Part<HdrpFog>().anisotropy.Override(evening.Haze.ForwardScatter);
             Part<Bloom>().intensity.Override(evening.Finish.Bloom);
             Part<Vignette>().intensity.Override(evening.Finish.Vignette);
             Part<ScreenSpaceAmbientOcclusion>().intensity.Override(evening.Finish.ContactShade);
@@ -95,8 +100,12 @@ namespace Stilargo.Gameplay.Rendering
             HdrpFog fog = _profile.Add<HdrpFog>();
             fog.colorMode.Override(FogColorMode.ConstantColor);
             fog.albedo.Override(LitAirColour);
-            fog.anisotropy.Override(LitAirForwardScatter);
-            fog.depthExtent.Override(LitAirDepthMetres);
+            fog.quality.Override(ScalableSettingLevelParameter.LevelCount);
+            // Its own property sets the value without marking it as overridden, and then the volume leaves it out.
+            fog.parameters.OfType<FogControlParameter>().Single().Override(FogControl.Manual);
+            fog.screenResolutionPercentage.Override(LitAirResolutionPercent);
+            fog.volumeSliceCount.Override(LitAirSlices);
+            fog.denoisingMode.Override(FogDenoisingMode.Both);
         }
 
         private T Part<T>() where T : VolumeComponent

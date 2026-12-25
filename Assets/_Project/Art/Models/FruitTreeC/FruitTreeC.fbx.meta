@@ -12,6 +12,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: AshLeafCard
+    second: {fileID: 2100000, guid: 395fadf994443604484fac539be0bcfb, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Ashlar
     second: {fileID: 2100000, guid: 0f52cd43f66277442ba5ebff6a4e2e21, type: 2}
   - first:
@@ -22,8 +27,23 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: BarkAsh
+    second: {fileID: 2100000, guid: 48f6844c6c83c3e48977e0b98ab6695f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: BarkBirch
+    second: {fileID: 2100000, guid: 9a8037caa6f687340bd3a2bfc0153756, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: BarkDark
     second: {fileID: 2100000, guid: f8ab67728b6bb8d46bf5940b5a2c7a7f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: BirchLeafCard
+    second: {fileID: 2100000, guid: 1645aecbe49f54a499241bc287bd49ba, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule

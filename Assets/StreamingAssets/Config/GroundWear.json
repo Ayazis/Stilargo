@@ -1,7 +1,7 @@
 {
-    "edgeReachMetres": 1.8,
-    "soilPatchShare": 0.22,
-    "grassPatchShare": 0.08,
+    "edgeReachMetres": 2.6,
+    "soilPatchShare": 0.32,
+    "grassPatchShare": 0.3,
     "patchSizeMetres": 7,
     "maxReliefMetres": 0.05,
     "kerbKeptShare": 0.85

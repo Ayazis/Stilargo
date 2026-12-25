@@ -1,0 +1,43 @@
+{
+    "warmupSeconds": 8,
+    "settleSeconds": 1.2,
+    "isFogLifted": true,
+    "isHudHidden": true,
+    "isPharmacyScenario": true,
+    "lightingPresetName": "ashenOvercast",
+    "soldier": {
+        "isPlaced": true,
+        "eastMetres": 26,
+        "northMetres": 174,
+        "floor": 0,
+        "headingDegrees": 200,
+        "hasFlashlight": false,
+        "gear": "Bandage"
+    },
+    "poses": [
+        {
+            "name": "Bandage_front",
+            "focusEastMetres": 26,
+            "focusNorthMetres": 174.3,
+            "heightMetres": 3.4,
+            "pitchDegrees": 38,
+            "yawDegrees": 0
+        },
+        {
+            "name": "Bandage_side",
+            "focusEastMetres": 26,
+            "focusNorthMetres": 174,
+            "heightMetres": 3.4,
+            "pitchDegrees": 38,
+            "yawDegrees": -70
+        },
+        {
+            "name": "Bandage_play",
+            "focusEastMetres": 26,
+            "focusNorthMetres": 174,
+            "heightMetres": 9,
+            "pitchDegrees": 50,
+            "yawDegrees": -70
+        }
+    ]
+}

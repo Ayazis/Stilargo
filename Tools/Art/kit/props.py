@@ -339,9 +339,9 @@ def plank(mesh, size, material, matrix, rng, warp=0.0, splinter=0.0, chamfer=0.0
     return verts
 
 
-def sheet(mesh, cells, point, keep, thickness, material, metres):
+def sheet(mesh, cells, point, keep, thickness, material, metres, stray=0.45):
     """A torn piece of thick cloth: `point(u, v)` places its top, `keep(u, v)` decides which cells survive, and `metres`
-    is its (width, length) for the UVs."""
+    is its (width, length) for the UVs; `stray` is how far the grid points stray, as a share of a cell."""
     cols, rows = cells
     top, bottom = {}, {}
 
@@ -352,7 +352,7 @@ def sheet(mesh, cells, point, keep, thickness, material, metres):
             du = Vector(point(min(1, u + 0.02), v)) - Vector(point(max(0, u - 0.02), v))
             dv = Vector(point(u, min(1, v + 0.02))) - Vector(point(u, max(0, v - 0.02)))
             normal = du.cross(dv).normalized()
-            jag = noise.noise_vector(position * 61.0) * min(metres[0] / cols, metres[1] / rows) * 0.45
+            jag = noise.noise_vector(position * 61.0) * min(metres[0] / cols, metres[1] / rows) * stray
             top[i, j] = mesh.bm.verts.new(position + jag)
             bottom[i, j] = mesh.bm.verts.new(position + jag - normal * thickness)
         return top[i, j], bottom[i, j]
@@ -413,6 +413,13 @@ def lump(mesh, centre, size, material, rng, roughness=0.35):
 
 
 def to_model(mesh, name):
+    """to_grounded_model, resting on the floor: a prop that was tilted or settled stands on it again."""
+    obj = to_grounded_model(mesh, name)
+    obj.data.transform(Matrix.Translation((0.0, 0.0, -min(vertex.co.z for vertex in obj.data.vertices))))
+    return obj
+
+
+def to_grounded_model(mesh, name):
     """The finished prop as one object at the world origin, smooth with creased edges, holding only its own slots."""
     data = bpy.data.meshes.new(name)
     bmesh.ops.dissolve_degenerate(mesh.bm, dist=DEGENERATE_EDGE, edges=list(mesh.bm.edges))
@@ -426,8 +433,6 @@ def to_model(mesh, name):
     used = [polygon.material_index for polygon in data.polygons]
     add_material_slots(obj)
     data.polygons.foreach_set("material_index", used)
-    # The pivot is the floor centre: a prop that was tilted or settled rests on it again.
-    data.transform(Matrix.Translation((0.0, 0.0, -min(vertex.co.z for vertex in data.vertices))))
     _drop_unused_slots(data)
     data.polygons.foreach_set("use_smooth", [True] * len(data.polygons))
     data.set_sharp_from_angle(angle=SHARP_ANGLE)

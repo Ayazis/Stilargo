@@ -15,6 +15,8 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private float ambientShare = EveningLight.DefaultAmbientShare;
         [SerializeField] private float[] hazeColorLinear = { EveningHaze.DefaultColor.R, EveningHaze.DefaultColor.G, EveningHaze.DefaultColor.B };
         [SerializeField] private float hazeNits = EveningHaze.DefaultNits;
+        [SerializeField] private float litAirMetres = EveningHaze.DefaultLitAirMetres;
+        [SerializeField] private float litAirForwardScatter = EveningHaze.DefaultForwardScatter;
         [SerializeField] private float lampCandela;
         [SerializeField] private float lampRangeMetres = LampLight.DefaultRangeMetres;
         [SerializeField] private float lampTemperatureKelvin = LampLight.DefaultTemperatureKelvin;
@@ -58,6 +60,8 @@ namespace Stilargo.Infrastructure.Config
                 ambientShare = evening.AmbientShare,
                 hazeColorLinear = new[] { haze.R, haze.G, haze.B },
                 hazeNits = evening.Haze.Nits,
+                litAirMetres = evening.Haze.LitAirMetres,
+                litAirForwardScatter = evening.Haze.ForwardScatter,
                 lampCandela = evening.Lamps.Candela,
                 lampRangeMetres = evening.Lamps.RangeMetres,
                 lampTemperatureKelvin = evening.Lamps.TemperatureKelvin,
@@ -96,7 +100,8 @@ namespace Stilargo.Infrastructure.Config
             }
 
             return new EveningLight(exposureEv, skyNits, ambientShare)
-                .WithHaze(new EveningHaze(LinearColorArray.ToColor(hazeColorLinear, nameof(hazeColorLinear)), hazeNits))
+                .WithHaze(new EveningHaze(LinearColorArray.ToColor(hazeColorLinear, nameof(hazeColorLinear)), hazeNits)
+                    .WithLitAir(litAirMetres, litAirForwardScatter))
                 .WithLamps(
                     new LampLight(lampCandela, lampRangeMetres, lampTemperatureKelvin),
                     new LampLight(lanternCandela, lanternRangeMetres, lanternTemperatureKelvin))

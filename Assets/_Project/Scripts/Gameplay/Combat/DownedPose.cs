@@ -49,8 +49,8 @@ namespace Stilargo.Gameplay.Combat
 
             _standing = _body.localRotation;
 
-            // Falls backwards, away from where it was facing, pivoting on its feet.
-            _lying = Quaternion.AngleAxis(-FallDegrees, Vector3.right) * _standing;
+            // Falls backwards, away from where it was facing, pivoting on its feet. Someone already flat stays as is.
+            _lying = _view.IsLying ? _standing : Quaternion.AngleAxis(-FallDegrees, Vector3.right) * _standing;
             _fallAge = 0f;
         }
 

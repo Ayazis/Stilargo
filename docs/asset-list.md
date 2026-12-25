@@ -5,6 +5,8 @@ the design docs, the config files, the project folders and FL's concept images. 
 [concept-art-briefs.md](concept-art-briefs.md); decay rules are in
 [post-apocalyptic-look-plan.md](post-apocalyptic-look-plan.md).
 
+The props of 24 December 2026 are in `Art/Models/Remains`; `Remains.json` and `RoomDressing.json` place them.
+
 ## How to read it
 
 **Status** says what is in the project today. It is not a verdict on how good it looks.
@@ -39,9 +41,9 @@ the design docs, the config files, the project folders and FL's concept images. 
 
 | | Have | Restyle | Stand-in | Missing | Total |
 |---|---|---|---|---|---|
-| P1 | 19 | 8 | 7 | 29 | 63 |
+| P1 | 28 | 7 | 7 | 21 | 63 |
 | P2 | 3 | 11 | 6 | 23 | 43 |
-| P3 | 5 | 28 | 0 | 17 | 50 |
+| P3 | 25 | 18 | 0 | 7 | 50 |
 | P4 | 0 | 0 | 0 | 41 | 41 |
 
 ## 1. First house: rooms
@@ -72,10 +74,10 @@ the layout of a room. In the game, wall tops are cut cleanly by the cutaway view
 | H12 | Brass key, cash tray | Have | Build | P1 | |
 | H13 | **Plank pile**: 3 loose grey boards | Stand-in | Build | P1 | Shown with the canvas pack model today |
 | H14 | **Rusted metal box or toolbox** | Stand-in | Scan | P1 | Replaces the canvas pack in rooms without furniture |
-| H15 | Knife, as an object in the drawer and in the hand | Restyle | Build | P1 | Leather grip, as in the HUD picture |
-| H16 | Pistol (old revolver) | Stand-in | Build | P1 | Made in code today (`SidearmMesh`); the HUD picture shows a revolver |
-| H17 | Bottle and pebble to throw | Stand-in | Scan | P1 | Made in code today (`LureMesh`); the bottle can share H25 |
-| H18 | Bandage roll | Missing | Build | P1 | For the drawer and the first-aid gesture |
+| H15 | Knife, as an object in the drawer and in the hand | Have | Build | P1 | In the drawer and in the hand: `HeldKnife`. Leather grip, as in the HUD picture |
+| H16 | Pistol (old revolver) | Have | Build | P1 | In the drawer and in the hand: `HeldPistol`; the HUD picture shows a revolver |
+| H17 | Bottle and pebble to throw | Stand-in | Scan | P1 | Model ready, not connected: `BottleThrowing`. Made in code today (`LureMesh`); the bottle can share H25 |
+| H18 | Bandage roll | Have | Build | P1 | In the drawer, the first-aid case and the hand while treating: `HeldBandage`, `BandageRoll` |
 | H19 | Barricade boards on the front door | Have | Build | P1 | |
 
 ### Room dressing (only to look at)
@@ -83,23 +85,23 @@ the layout of a room. In the game, wall tops are cut cleanly by the cutaway view
 | ID | Asset | Status | Source | Priority | Notes |
 |---|---|---|---|---|---|
 | H20 | Tube television, empty plastic shell | Missing | Scan | P1 | Living room |
-| H21 | Small portable radio | Missing | Scan | P1 | Living room, on the chest |
+| H21 | Small portable radio | Have | Scan | P1 | `RadioValve`, `RadioOld`. Living room, on the chest |
 | H22 | Armchair frame, rusted, no fabric | Missing | Build | P1 | Living room |
 | H23 | Iron stove with pipe | Missing | Scan | P1 | Living room |
-| H24 | Enamel pots and bucket, 3 kinds | Missing | Scan | P1 | Living room and kitchen |
-| H25 | Glass bottles, 3 kinds, whole and broken | Missing | Scan | P1 | All rooms |
+| H24 | Enamel pots and bucket, 3 kinds | Have | Scan | P1 | `PotsEnamel`, `JugsOld`, `BucketsOld`. Living room and kitchen |
+| H25 | Glass bottles, 3 kinds, whole and broken | Have | Scan | P1 | `BottlesStanding`, `BottlesFallen`. All rooms |
 | H26 | Kitchen sink on a tiled counter | Missing | Build | P1 | Kitchen; ceramic and tile survive |
 | H27 | Cooker, enamelled, rusted | Missing | Scan | P1 | Kitchen |
 | H28 | Fridge, rusted, door hanging open | Missing | Scan | P1 | Kitchen; gives the war's period at a glance |
 | H29 | Table and 2 chairs, one collapsed | Missing | Scan | P1 | Kitchen |
-| H30 | Broken crockery, cups, plates | Missing | Scan | P1 | Kitchen |
+| H30 | Broken crockery, cups, plates | Have | Scan | P1 | `CrockeryBroken`, `CrockeryDusty`. Kitchen |
 | H31 | Bed frames, rusted, single and double | Missing | Build | P1 | Bedrooms; springs, no mattress |
 | H32 | Bedside table, collapsed | Missing | Build | P1 | Bedrooms |
-| H33 | Mirror frame with a few shards | Missing | Build | P1 | Bedroom or hall |
-| H34 | Coat hooks and umbrella stand | Missing | Build | P1 | Hall |
-| H35 | Rotary or push-button telephone | Missing | Scan | P1 | Hall |
-| H36 | Washbasin and toilet, cracked | Missing | Scan | P3 | There is no bathroom in the layout yet |
-| H37 | Ceiling lamp, fallen, with cable | Missing | Build | P1 | Any room |
+| H33 | Mirror frame with a few shards | Have | Build | P1 | `MirrorBroken`. Bedroom or hall |
+| H34 | Coat hooks and umbrella stand | Have | Build | P1 | `CoatHooks`, `UmbrellaStand`. Hall |
+| H35 | Rotary or push-button telephone | Have | Scan | P1 | `TelephoneRotary`. Hall |
+| H36 | Washbasin and toilet, cracked | Have | Scan | P3 | `WashbasinCracked` in kitchens; `ToiletCracked` and `BathtubRusted` have no bathroom yet. There is no bathroom in the layout yet |
+| H37 | Ceiling lamp, fallen, with cable | Have | Build | P1 | `LampHangingFallen`, `ChandelierFallen`. Any room |
 | H38 | Radiator, cast iron, rusted | Missing | Scan | P1 | Under windows |
 
 ### Dirt and growth
@@ -108,7 +110,7 @@ the layout of a room. In the game, wall tops are cut cleanly by the cutaway view
 |---|---|---|---|---|---|
 | H40 | Fallen plaster and brick bits along walls, 4 clusters | Missing | Build | P1 | Reuse the ruin kit's rubble; keep the middle of the floor clear |
 | H41 | Dead leaves along walls and in corners | Restyle | Build | P1 | Leaf litter exists in the ruin kit |
-| H42 | Ferns under windows, 2 sizes | Restyle | Scan | P1 | `fern_02` texture is in the project |
+| H42 | Ferns under windows, 2 sizes | Have | Scan | P1 | `FernLarge`, `FernSmall`; outdoors, not yet under windows. `fern_02` texture is in the project |
 | H43 | Moss patches on floor, sills and damp walls | Restyle | Scan | P1 | As decals |
 | H44 | Ivy over the window sill, 2 pieces | Have | Build | P1 | `StartHouse/Ivy` |
 | H45 | Damp stains, rust streaks, dust outlines where furniture stood | Missing | Scan | P1 | As decals |
@@ -182,11 +184,11 @@ Late 20th century and older, scratched and repaired. Old rifles are fine: scaven
 
 | ID | Asset | Status | Source | Priority | Notes |
 |---|---|---|---|---|---|
-| W01 | Rifle | Restyle | Build | P2 | `Rifle.fbx`; compare with the wooden rifle in the line-up |
-| W02 | Second rifle, 1970s-80s assault type | Missing | Build | P2 | Later, better weapon |
-| W03 | Magazines and loose rounds | Missing | Build | P2 | For reloads and as loot |
-| W04 | Hammer, crowbar, saw | Missing | Scan | P2 | Building, repair, forcing locks |
-| W05 | Muzzle flash, tracer, shell case | Stand-in | Build | P2 | Muzzle flash is a plain sphere |
+| W01 | Rifle | Have | Build | P2 | In the hand and in the cupboard: `HeldRifle`; compare with the wooden rifle in the line-up |
+| W02 | Second rifle, 1970s-80s assault type | Missing | Build | P2 | Model ready, not connected: `RifleAssaultOld` (plain wood and steel, needs wear up close). Later, better weapon |
+| W03 | Magazines and loose rounds | Missing | Build | P2 | Model ready, not connected: `CartridgesLoose`, `PistolMagazine`, `RifleMagazines`. For reloads and as loot |
+| W04 | Hammer, crowbar, saw | Missing | Scan | P2 | Model ready, not connected: `HammerPein`, `HammerWooden`, `CrowbarOld`, `SawOld`. Building, repair, forcing locks |
+| W05 | Muzzle flash, tracer, shell case | Stand-in | Build | P2 | Model ready, not connected: `ShellCases`. Muzzle flash is a plain sphere |
 | W06 | Hunting or sniper rifle with scope | Missing | Build | P4 | |
 | W07 | Machine gun | Missing | Build | P4 | |
 | W08 | Rocket launcher and rocket | Missing | Build | P4 | |
@@ -203,13 +205,13 @@ There is no concept image for a claimed building yet. Make that before the P2 it
 
 | ID | Asset | Status | Source | Priority | Notes |
 |---|---|---|---|---|---|
-| B01 | Building barricade at an entrance | Stand-in | Build | P2 | Plain box today. Reuse H19's boards, plus sandbags and scrap. *Image first.* |
-| B02 | Reinforced window: boards, sheet metal, firing slit | Stand-in | Build | P2 | Plain box today. *Image first.* |
+| B01 | Building barricade at an entrance | Stand-in | Build | P2 | Model ready, not connected: `BarricadeScrap`, `BarricadeBoards`. Plain box today. Reuse H19's boards, plus sandbags and scrap. *Image first.* |
+| B02 | Reinforced window: boards, sheet metal, firing slit | Stand-in | Build | P2 | Model ready, not connected: `WindowPlateScrap`, `WindowPlateBoards`. Plain box today. *Image first.* |
 | B03 | Roof turret | Restyle | Build | P2 | Should look home-made. Its roof deck is a plain box. *Image first.* |
-| B04 | Ownership signs: painted mark, cloth, small flag, blue and red | Missing | Build | P2 | Seen close by, as the design asks. *Image first.* |
+| B04 | Ownership signs: painted mark, cloth, small flag, blue and red | Missing | Build | P2 | Model ready, not connected: `MarkerClothBlue`, `MarkerClothRed`. Seen close by, as the design asks. *Image first.* |
 | B05 | Signs of life: repaired roof patch, curtain, lamp light, chimney smoke | Missing | Build | P2 | Smoke effect exists. *Image first.* |
-| B06 | Loot cache | Stand-in | Build | P2 | Plain box today; can share H14 |
-| B07 | Cover: sandbags, rubble wall, overturned table | Stand-in | Build | P2 | Grey-box material today |
+| B06 | Loot cache | Stand-in | Build | P2 | Model ready, not connected: `SupplyCache`, `CratePile`. Plain box today; can share H14 |
+| B07 | Cover: sandbags, rubble wall, overturned table | Stand-in | Build | P2 | Model ready, not connected: `SandbagWall`, `SandbagCorner`, `SandbagLow`. Grey-box material today |
 | B08 | Damaged and repaired looks for walls, doors and roofs | Missing | Build | P4 | |
 | B09 | Wall breach, with rubble | Missing | Build | P4 | `StartHouse/Breach` can be a base |
 | B10 | Camera, alarm bell, microphone | Missing | Build | P4 | 1970s-90s types |
@@ -254,27 +256,27 @@ parked.
 | ID | Asset | Status | Source | Priority | Notes |
 |---|---|---|---|---|---|
 | S01 | Street ground: broken cobbles, soil, grass, tracks | Restyle | Scan | P3 | The largest surface in view. Needs the street concept image. |
-| S02 | Kerbs and drains, half buried | Missing | Build | P3 | |
-| S03 | Rubble mounds, overgrown, 4 sizes | Missing | Build | P3 | |
-| S04 | Rusted car shells, 3 types from the 1970s-90s | Missing | Scan | P3 | Strongest sign of the period outdoors |
-| S05 | Rusted van or lorry, bus | Missing | Scan | P3 | Also good cover |
-| S06 | Street lamp, standing and fallen | Restyle | Build | P3 | |
-| S07 | Power poles and loose cables | Missing | Build | P3 | |
-| S08 | Road signs, shop signs, faded | Missing | Build | P3 | No real brands |
-| S09 | Telephone box, post box | Missing | Build | P3 | |
-| S10 | Benches, stone and iron | Restyle | Build | P3 | Wooden slats are gone |
-| S11 | Fountain, well, monument | Restyle | Build | P3 | Dry or full of plants |
-| S12 | Gazebo | Restyle | Build | P3 | Iron or stone only |
-| S13 | Market stalls, café terrace | Restyle | Build | P3 | Metal frames only; no cloth |
-| S14 | Garden walls and fences | Restyle | Build | P3 | Fallen parts; wooden fences are gone |
-| S15 | Stone planters, pots | Restyle | Scan | P3 | Weeds instead of flowers |
-| S16 | Milestone, wayside shrine, town sign | Restyle | Build | P3 | |
+| S02 | Kerbs and drains, half buried | Restyle | Build | P3 | `StreetDrainSunk` lies along the streets; kerbs are open |
+| S03 | Rubble mounds, overgrown, 4 sizes | Have | Build | P3 | `RubbleMoundA` to `D`. |
+| S04 | Rusted car shells, 3 types from the 1970s-90s | Have | Scan | P3 | `CarWreckSaloon`, `CarWreckHatchback`, `CarWreckBurnt`, `CarWreckRolled`; also `TractorOld` and loose parts. Strongest sign of the period outdoors |
+| S05 | Rusted van or lorry, bus | Have | Scan | P3 | `VanWreck`, `AmbulanceWreck`, `LorryWreck`, `LorryCabDropped`, `BusWreck`. Also good cover |
+| S06 | Street lamp, standing and fallen | Have | Build | P3 | `StreetLampLeaning`, `StreetLampFallen`, `StreetLampShort`; the lit lamps are still the old model. |
+| S07 | Power poles and loose cables | Have | Build | P3 | `PowerPoleFallen`, `PowerPoleStump`, `ConcretePoleLeaning`. |
+| S08 | Road signs, shop signs, faded | Have | Build | P3 | `RoadSignBent`, `RoadSignRound`, `RoadSignFallen`, `ShopSignFallen`, `ShopSignHanging`. No real brands |
+| S09 | Telephone box, post box | Have | Build | P3 | `PhoneKioskFrame`, `PostBoxRusted`. |
+| S10 | Benches, stone and iron | Have | Build | P3 | `StoneBench` worn in place; `BenchIronOnly`, `BenchTipped`. Wooden slats are gone |
+| S11 | Fountain, well, monument | Have | Build | P3 | Worn in place. Dry or full of plants |
+| S12 | Gazebo | Have | Build | P3 | Worn in place, bare iron. Iron or stone only |
+| S13 | Market stalls, café terrace | Restyle | Build | P3 | `MarketStallFrame`, `TerraceChairsRusted`, `TerraceSetRusted`, `ParasolFrameBent` stand in the town; the café terrace itself is unchanged. Metal frames only; no cloth |
+| S14 | Garden walls and fences | Have | Build | P3 | `GardenWall` worn in place; `GardenWallGap`, `GardenWallFallen`, `GateHanging`, `GateFallen`, `ChainLinkSagging`, `ChainLinkFlattened`. Fallen parts; wooden fences are gone |
+| S15 | Stone planters, pots | Have | Scan | P3 | `PlanterBroken`, `PotsBroken`. Weeds instead of flowers |
+| S16 | Milestone, wayside shrine, town sign | Have | Build | P3 | Worn in place; the milestone is still plain. |
 | S17 | Quay walls and steps | Restyle | Build | P3 | Water line, algae, missing stones |
 | S18 | Bridge | Restyle | Build | P3 | Not placed in the current town |
 | S19 | Rowing boat, usable | Restyle | Build | P3 | Decoration today; the ferry is switched off |
-| S20 | Sunken boat | Missing | Build | P3 | |
+| S20 | Sunken boat | Have | Build | P3 | `BoatSunken`, `BoatBowRibs`, `BargeBowSunken`. |
 | S21 | Wall and street decals: leaks, cracks, moss, puddles, stains | Restyle | Scan | P3 | Some are code-made placeholders |
-| S22 | Barbed wire, tank traps, old craters | Missing | Build | P3 | Open: the look plan has no war debris around House 1 |
+| S22 | Barbed wire, tank traps, old craters | Missing | Build | P3 | Model ready, not connected: `BarbedWireCoil`, `TankTrap`, `SpikeBarrier`; not in the town, pending open question 3. Open: the look plan has no war debris around House 1 |
 
 **Only where people live again.** Crates, barrels, woodpile, handcart, farm cart, washing line, haystack, vegetable
 beds, wheat and sheep already exist. They can't have lasted 100 years, so take them off the abandoned streets and use
@@ -286,15 +288,15 @@ them at claimed buildings and farms.
 |---|---|---|---|---|---|
 | N01 | Large trees: plane, pine, willow | Have | Build | P3 | |
 | N02 | Fruit trees, 3 kinds, overgrown | Have | Build | P3 | |
-| N03 | Young trees growing through streets and roofs, 3 kinds | Missing | Build | P3 | |
-| N04 | Dead and fallen trees | Missing | Scan | P3 | |
+| N03 | Young trees growing through streets and roofs, 3 kinds | Have | Build | P3 | `YoungBirch`, `YoungAsh`, `YoungWillowBush`; in streets and fields, not in roofs. |
+| N04 | Dead and fallen trees | Have | Scan | P3 | `TrunkFallen`, `TrunkFallenThin`, `StumpMossy`, `StumpRotten`, `RootsTorn`, `BranchHeap`. |
 | N05 | Tall grass, for streets and squares | Restyle | Scan | P3 | `grass_medium_02` is in the project |
-| N06 | Shrubs, brambles, nettles | Restyle | Scan | P3 | Shrub model and bramble leaves exist |
-| N07 | Wildflowers, white and small | Restyle | Build | P3 | As around the room in the image |
+| N06 | Shrubs, brambles, nettles | Have | Scan | P3 | `NettlesA`, `NettlesB`, `ShrubDryA` to `C`. Shrub model and bramble leaves exist |
+| N07 | Wildflowers, white and small | Have | Build | P3 | `FlowersWhite`, `FlowersPale`. As around the room in the image |
 | N08 | Ivy for walls | Have | Build | P3 | Parked by FL with the House 1 ruin |
-| N09 | Reeds, lily pads, algae | Restyle | Build | P3 | Algae is missing |
+| N09 | Reeds, lily pads, algae | Have | Build | P3 | `ReedBedA`, `ReedBedB`, `AlgaeMat` in the canal; the pond is unchanged. Algae is missing |
 | N10 | Rocks | Have | Scan | P3 | |
-| N11 | Birds: crows and pigeons, sitting and flying | Missing | Adapt | P3 | Crow sounds exist |
+| N11 | Birds: crows and pigeons, sitting and flying | Restyle | Adapt | P3 | Sitting ones are on roofs and chimneys (`CrowSitting`, `PigeonSitting` and others); flying ones are missing. Crow sounds exist |
 | N12 | Rats | Missing | Adapt | P4 | |
 
 ## 9. Light, weather and effects

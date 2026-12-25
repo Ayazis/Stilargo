@@ -3,6 +3,7 @@ using Stilargo.Core.Fog;
 using Stilargo.Gameplay.Combat;
 using Stilargo.Gameplay.Composition;
 using Stilargo.Gameplay.Fog;
+using Stilargo.Gameplay.Rendering;
 using Stilargo.Gameplay.Scavenging;
 using Stilargo.Gameplay.Units;
 using UnityEngine;
@@ -22,6 +23,7 @@ namespace Stilargo.Gameplay.World
         [SerializeField] private FogHideable[] _fogHideables;
 
         private VisionSettings _vision;
+        private SeeThroughCrowns _crowns;
 
         public override void Install(GameContext context)
         {
@@ -32,9 +34,12 @@ namespace Stilargo.Gameplay.World
 
             ValidateReferences();
             _vision = context.Config.Vision;
+            _crowns = new GameObject("See-through Crowns").AddComponent<SeeThroughCrowns>();
+            _crowns.Construct(context.Config.Woodland.SeeThroughRadiusMetres);
             foreach (VisionSourceComponent visionSource in _visionSources)
             {
                 visionSource.Construct(_world.VisibilityGrid, _vision);
+                FollowOwn(visionSource);
             }
 
             foreach (ScavengerComponent scavenger in _scavengers)
@@ -44,7 +49,7 @@ namespace Stilargo.Gameplay.World
 
             foreach (FogHideable hideable in _fogHideables)
             {
-                hideable.Construct(_world.UnitFog);
+                SetUpHideable(hideable);
             }
 
             context.Recruits.PlayerUnitJoined += SetUpPlayerRecruit;
@@ -55,12 +60,25 @@ namespace Stilargo.Gameplay.World
         private void SetUpPlayerRecruit(SelectableUnit unit)
         {
             RequireComponent<VisionSourceComponent>(unit).Construct(_world.VisibilityGrid, _vision);
+            FollowOwn(unit);
             RequireComponent<ScavengerComponent>(unit).Construct(_world.ScavengingArea);
         }
 
         private void SetUpEnemyRecruit(CombatUnit enemy)
         {
-            RequireComponent<FogHideable>(enemy).Construct(_world.UnitFog);
+            SetUpHideable(RequireComponent<FogHideable>(enemy));
+        }
+
+        private void SetUpHideable(FogHideable hideable)
+        {
+            hideable.Construct(_world.UnitFog);
+            _crowns.Follow(hideable.transform, () => hideable.IsShown);
+        }
+
+        // The player always sees their own soldiers.
+        private void FollowOwn(Component unit)
+        {
+            _crowns.Follow(unit.transform, () => true);
         }
 
         private static T RequireComponent<T>(Component unit) where T : Component

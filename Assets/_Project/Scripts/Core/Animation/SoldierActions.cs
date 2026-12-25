@@ -41,6 +41,7 @@ namespace Stilargo.Core.Animation
         public bool IsPistol => _gear.Equipped == Equipment.Pistol;
         public bool ShowsKnife => Current == HandAction.Slash || Current == HandAction.Takedown
             || !IsBusy && _gear.Equipped == Equipment.Melee && _gear.HasKnife;
+        public bool ShowsBandage => Current == HandAction.Bandage;
         public bool ShowsGun => Current == HandAction.None && _gear.Equipped != Equipment.Melee;
         public float Progress => Current != HandAction.None ? _elapsed / _duration
             : _gear.IsReloading ? 1f - _gear.ReloadLeft / _gear.Settings.ReloadSeconds : 0f;

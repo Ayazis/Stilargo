@@ -20,6 +20,13 @@ from mathutils import Matrix, Vector
 
 from kit.interior_slots import (DEFAULT_FINISH, INTERIOR_CARD_ATLASES, INTERIOR_COLOURS, INTERIOR_FINISHES,
                                 INTERIOR_TEXTURES, UV_MAPPED_SLOTS)
+from kit.remains_slots import REMAINS_COLOURS, REMAINS_FINISHES, REMAINS_TEXTURES, REMAINS_UV_MAPPED
+
+# The remains' slots come last, so no earlier slot changes its index; they are shaded like the start house's.
+INTERIOR_COLOURS = {**INTERIOR_COLOURS, **REMAINS_COLOURS}
+INTERIOR_TEXTURES = {**INTERIOR_TEXTURES, **REMAINS_TEXTURES}
+INTERIOR_FINISHES = {**INTERIOR_FINISHES, **REMAINS_FINISHES}
+UV_MAPPED_SLOTS = (*UV_MAPPED_SLOTS, *REMAINS_UV_MAPPED)
 
 MODEL_ROOT = Path("Assets/_Project/Art/Models")
 BLEND_ROOT = Path("Tools/Art/Blend")
@@ -106,6 +113,11 @@ MATERIALS = {
     "DoorIron": (0.52, 0.45, 0.42),
     # The start house's rooms, props and ground.
     **INTERIOR_COLOURS,
+    # The self-sown ash and birch (woods_trees.py). Last, so no earlier slot changes its index.
+    "BarkAsh": (0.55, 0.55, 0.52),
+    "BarkBirch": (0.95, 0.95, 0.95),
+    "AshLeafCard": (1.0, 1.0, 1.0),
+    "BirchLeafCard": (1.0, 1.0, 1.0),
 }
 # Scanned CC0 textures (Poly Haven) under Assets/_Project/Art/Textures, with the metres one tile covers.
 # Unity applies the same sets; here they only make the .blend and the previews honest.
@@ -123,11 +135,14 @@ TEXTURES = {
     "DoorBoard": ("green_rough_planks", 1.1),
     "DoorIron": ("rusty_painted_metal", 1.0),
     **INTERIOR_TEXTURES,
+    "BarkAsh": ("bark_ash", 1.2),
+    "BarkBirch": ("bark_birch", 1.2),
 }
 # Alpha cards are UV-mapped onto an atlas, the colours above tint it: leaf cards (build_trees.py) onto the one
 # make_leaf_cards.py renders, wheat cards (build_countryside.py) onto make_wheat_cards.py's.
 CARD_ATLASES = {"LeafCard": "leaf_cards", "LeafCardLight": "leaf_cards", "PineCard": "leaf_cards",
-                "PlaneLeafCard": "plane_leaf_cards", "WheatCard": "wheat_cards", **INTERIOR_CARD_ATLASES}
+                "PlaneLeafCard": "plane_leaf_cards", "WheatCard": "wheat_cards", **INTERIOR_CARD_ATLASES,
+                "AshLeafCard": "ash_leaf_cards", "BirchLeafCard": "birch_leaf_cards"}
 # Sunlight shining through thin leaves; without it a crown seen against the light reads as a black cut-out.
 LEAF_TRANSLUCENCY = 0.3
 LEAF_ROUGHNESS = 0.62

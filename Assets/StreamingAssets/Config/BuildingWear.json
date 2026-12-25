@@ -1,6 +1,6 @@
 {
     "isEnabled": true,
-    "maxRoofMossPatches": 5,
+    "maxRoofMossPatches": 18,
     "minRoofMossMetres": 2,
-    "maxRoofMossMetres": 5
+    "maxRoofMossMetres": 4.5
 }

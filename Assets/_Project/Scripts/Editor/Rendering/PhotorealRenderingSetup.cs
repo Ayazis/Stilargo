@@ -2,6 +2,7 @@ using System;
 using Stilargo.Core.Rendering;
 using Stilargo.Gameplay.Rendering;
 using UnityEditor;
+using UnityEditor.Rendering;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.HighDefinition;
@@ -70,6 +71,7 @@ namespace Stilargo.Editor.Rendering
         private const float MinRenderScalePercent = 50f;
         private const float MaxRenderScalePercent = 100f;
         private const string DlssUpscalerName = "DLSS";
+        private const string InstancedDrawingShaderField = "m_BrgStripping";
         private const string Fsr2UpscalerName = "FSR2";
         private const float ExposureLimitMinEv100 = 10f;
         private const float ExposureLimitMaxEv100 = 15f;
@@ -114,6 +116,18 @@ namespace Stilargo.Editor.Rendering
             PlayerSettings.colorSpace = ColorSpace.Linear;
             GraphicsSettings.lightsUseLinearIntensity = true;
             GraphicsSettings.lightsUseColorTemperature = true;
+            KeepInstancedDrawingShaders();
+        }
+
+        // The GPU Resident Drawer draws with these variants; without them its objects are missing from a player.
+        // Unity has no public setter for this Graphics setting.
+        private static void KeepInstancedDrawingShaders()
+        {
+            var fields = new SerializedObject(GraphicsSettings.GetGraphicsSettings());
+            SerializedProperty stripping = fields.FindProperty(InstancedDrawingShaderField)
+                ?? throw new InvalidOperationException($"The Graphics settings have no field '{InstancedDrawingShaderField}' in this Unity version.");
+            stripping.intValue = (int)BatchRendererGroupStrippingMode.KeepAll;
+            fields.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static void ApplyQualitySettings()
@@ -151,6 +165,7 @@ namespace Stilargo.Editor.Rendering
             ApplyWaterSupport(ref settings);
             ApplyDecalSupport(ref settings);
             ApplyUpscaling(ref settings);
+            ApplyInstancedDrawing(ref settings);
             pipeline.currentPlatformRenderPipelineSettings = settings;
             EditorUtility.SetDirty(pipeline);
             return pipeline;
@@ -179,6 +194,17 @@ namespace Stilargo.Editor.Rendering
             dynamicResolution.DLSSUseOptimalSettings = false;
             dynamicResolution.FSR2UseOptimalSettings = false;
             settings.dynamicResolutionSettings = dynamicResolution;
+        }
+
+        // The town repeats a few hundred models thousands of times, and each part was drawn on its own: up to 98,000 draws
+        // a frame in a low view. The GPU Resident Drawer draws equal parts together, a quarter of the draws, which takes
+        // 1 to 3 ms off the main thread. Objects with a property block stay outside it, so tint with shared materials
+        // (TintedMaterials). Its occlusion test stays off: from above little is hidden, and the test itself took 1.1 ms
+        // of the graphics card's time (0.4 ms gained in the lowest view).
+        private static void ApplyInstancedDrawing(ref RenderPipelineSettings settings)
+        {
+            settings.gpuResidentDrawerSettings.mode = GPUResidentDrawerMode.InstancedDrawing;
+            settings.gpuResidentDrawerSettings.enableOcclusionCullingInCameras = false;
         }
 
         // One sun shadow map size per level; the graphics menu's shadow quality picks Low, Medium or High.

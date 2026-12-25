@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Stilargo.Core.Sound;
+using Stilargo.Gameplay.Rendering;
 using Stilargo.Gameplay.Units;
 using UnityEngine;
 
@@ -106,6 +107,7 @@ namespace Stilargo.Gameplay.Sound
         private LineRenderer CreateRing(int index)
         {
             GameObject ringObject = new GameObject($"NoiseRing{index}");
+            ringObject.layer = WorldMarkers.Layer;
             ringObject.transform.SetParent(transform, false);
             LineRenderer ring = ringObject.AddComponent<LineRenderer>();
             ring.loop = true;
