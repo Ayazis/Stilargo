@@ -10,6 +10,7 @@ using Stilargo.Gameplay.City;
 using Stilargo.Gameplay.City.Remains;
 using Stilargo.Gameplay.Interiors;
 using Stilargo.Gameplay.Rendering;
+using Stilargo.Gameplay.Water;
 using Stilargo.Gameplay.World;
 using UnityEngine;
 
@@ -37,6 +38,9 @@ namespace Stilargo.Gameplay.Composition
         /// <summary>Dust thrown up where shots land; null until <see cref="Install"/> has run.</summary>
         public ImpactDust ImpactDust { get; private set; }
 
+        /// <summary>The canal and the ponds, which things can fall into; null until <see cref="Install"/> has run.</summary>
+        public OpenWater Water { get; private set; }
+
         public override void Install(GameContext context)
         {
             if (context == null)
@@ -48,11 +52,12 @@ namespace Stilargo.Gameplay.Composition
             GameConfig config = context.Config;
             InstallLighting(config.Lighting, context.Lighting);
             SurfaceWearView.Apply(config.SurfaceWear);
-            InstallCanalMirror(config.Water.CanalMirror);
             InstallStreetDetail(config.StreetDetail);
             InstallAir(config.Mist, config.CloudShadows);
             InstallWoodland(config.Woodland);
-            IReadOnlyList<RemainsSpot> remains = InstallRemains(config.Remains, config.PhotoTour.IsRemainsYardShown);
+            Transform remainsHolder = new GameObject("Remains").transform;
+            IReadOnlyList<RemainsSpot> remains = InstallRemains(remainsHolder, config.Remains, config.PhotoTour.IsRemainsYardShown);
+            Water = new WaterSetup(_world.City, _camera, _assets).Build(context, remainsHolder.GetComponentsInChildren<MeshRenderer>());
             var overgrowth = new Overgrowth(_world, _camera);
             overgrowth.PlantClimbers(config.Climbers);
             overgrowth.PlantMeadow(config.Meadow, remains.Where(spot => spot.Group.IsBlocking || spot.Group.RadiusMetres >= LeastShownRadiusMetres).Select(spot => spot.Pose));
@@ -93,24 +98,6 @@ namespace Stilargo.Gameplay.Composition
                 var probes = new GameObject("Block Reflection Probes").AddComponent<BlockReflectionProbes>();
                 probes.Construct(_world.CityLayout, settings.ProbeHeightMetres, settings.ProbeBlendDistanceMetres);
             }
-        }
-
-        // Takes the place of the HDRP water surface the town was built with, at the same spot.
-        private void InstallCanalMirror(CanalMirrorSettings settings)
-        {
-            if (!settings.IsOn)
-            {
-                return;
-            }
-
-            Transform water = _world.City.CanalWater.transform;
-            water.gameObject.SetActive(false);
-            Vector3 centre = water.position;
-            Vector3 size = water.localScale;
-            var area = new Rect(centre.x - (size.x * 0.5f), centre.z - (size.z * 0.5f), size.x, size.z);
-            var mirror = new GameObject("Canal Mirror");
-            mirror.transform.position = centre;
-            mirror.AddComponent<CanalMirror>().Construct(settings, _camera, _assets.CanalMirror, area);
         }
 
         private void InstallGraphics(GraphicsOptions graphics)
@@ -185,9 +172,8 @@ namespace Stilargo.Gameplay.Composition
             return new RemainsSite(_world.CityLayout, KeptClear()).WithCanal(_world.City.CanalArea).WithWalls(_world.City.WallsByPlot());
         }
 
-        private IReadOnlyList<RemainsSpot> InstallRemains(RemainsSettings settings, bool isYardShown)
+        private IReadOnlyList<RemainsSpot> InstallRemains(Transform holder, RemainsSettings settings, bool isYardShown)
         {
-            Transform holder = new GameObject("Remains").transform;
             RemainsCatalogue catalogue = RemainsCatalogue.Load();
             var spawner = new RemainsSpawner(catalogue, holder, _world.City.CanalWaterLevelMetres);
             RemainsSite site = GroundOfTown().WithRoofs(RoofHeightAt, ChimneyTops());

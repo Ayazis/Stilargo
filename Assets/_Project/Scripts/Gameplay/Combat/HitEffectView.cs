@@ -1,5 +1,6 @@
 using System;
 using Stilargo.Core.Combat;
+using Stilargo.Core.Water;
 using Stilargo.Gameplay.Rendering;
 using Stilargo.Gameplay.Units;
 using UnityEngine;
@@ -17,6 +18,8 @@ namespace Stilargo.Gameplay.Combat
         private const int ExecutionOrder = 200;
         private const int TracerPointCount = 2;
         private const float DefaultTracerSeconds = 0.1f;
+        private const float ChestMetres = 1f;
+        private const float StrayShotMetres = 80f;
 
         [SerializeField] private LineRenderer _lineRenderer;
         [SerializeField, Min(0f)] private float _tracerSeconds = DefaultTracerSeconds;
@@ -24,6 +27,7 @@ namespace Stilargo.Gameplay.Combat
         private UnitCombat _combat;
         private Transform _muzzle;
         private ImpactDust _impactDust;
+        private IOpenWater _water;
         private float _hideAtTime;
         private bool _isSubscribed;
 
@@ -83,6 +87,12 @@ namespace Stilargo.Gameplay.Combat
             _impactDust = impactDust;
         }
 
+        /// <summary>Lets shots that go wide splash into the water behind their target.</summary>
+        public void UseWater(IOpenWater water)
+        {
+            _water = water ?? throw new ArgumentNullException(nameof(water));
+        }
+
         private void LateUpdate()
         {
             if (_lineRenderer == null || !_lineRenderer.enabled)
@@ -101,11 +111,38 @@ namespace Stilargo.Gameplay.Combat
 
         private void OnFired(ICombatTarget target)
         {
+            DrawTracer(target);
+            ThrowDust(target);
+        }
+
+        // Past the target at chest height the bullet flies on, and comes down in the water if there is any.
+        private void OnMissed(ICombatTarget target)
+        {
+            DrawTracer(target);
+            Vector3 muzzle = TracerStart();
+            Vector3 way = target.Position.ToUnity() + (Vector3.up * ChestMetres) - muzzle;
+            if (_water == null || !_water.TryHit(muzzle.ToNumerics(), way.ToNumerics(), out System.Numerics.Vector3 splash)
+                || Physics.Linecast(target.Position.ToUnity() + (Vector3.up * ChestMetres), splash.ToUnity())
+                || Vector3.Distance(muzzle, splash.ToUnity()) > StrayShotMetres)
+            {
+                ThrowDust(target);
+                return;
+            }
+
+            _water.Splash(splash, SplashKind.Bullet);
+        }
+
+        private void DrawTracer(ICombatTarget target)
+        {
             _lineRenderer.positionCount = TracerPointCount;
             _lineRenderer.SetPosition(0, TracerStart());
             _lineRenderer.SetPosition(1, target.Position.ToUnity());
             _lineRenderer.enabled = true;
             _hideAtTime = Time.time + _tracerSeconds;
+        }
+
+        private void ThrowDust(ICombatTarget target)
+        {
             if (_impactDust != null)
             {
                 Vector3 landed = target.Position.ToUnity();
@@ -135,7 +172,7 @@ namespace Stilargo.Gameplay.Combat
             }
 
             _combat.Fired += OnFired;
-            _combat.Missed += OnFired;
+            _combat.Missed += OnMissed;
             _isSubscribed = true;
         }
 
@@ -147,7 +184,7 @@ namespace Stilargo.Gameplay.Combat
             }
 
             _combat.Fired -= OnFired;
-            _combat.Missed -= OnFired;
+            _combat.Missed -= OnMissed;
             _isSubscribed = false;
         }
     }

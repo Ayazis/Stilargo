@@ -50,6 +50,7 @@ namespace Stilargo.Infrastructure.Config
                 .WithPerformance(PerformanceConfig.Load())
                 .WithShadows(ShadowsConfig.Load())
                 .WithWater(WaterConfig.Load())
+                .WithWaterWaves(WaterWavesConfig.Load())
                 .WithSurfaceWear(SurfaceWearConfig.Load())
                 .WithLighting(LightingConfig.Load())
                 .WithBuildingVariation(BuildingVariationConfig.Load())

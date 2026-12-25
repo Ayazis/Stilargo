@@ -12,6 +12,7 @@ namespace Stilargo.Core.Rendering
     {
         private static readonly IReadOnlyList<Upscaler> UpscalerOrder = new[] { Upscaler.Off, Upscaler.Fsr2, Upscaler.Dlss };
         private static readonly IReadOnlyList<ShadowQuality> ShadowOrder = new[] { ShadowQuality.Low, ShadowQuality.Medium, ShadowQuality.High };
+        private static readonly IReadOnlyList<WaterQuality> WaterOrder = new[] { WaterQuality.Basic, WaterQuality.High, WaterQuality.Ultra };
         private static readonly IReadOnlyList<WindowMode> WindowModeOrder = new[] { WindowMode.Fullscreen, WindowMode.Borderless, WindowMode.Windowed };
 
         private readonly IGraphicsChoicesStore _store;
@@ -69,6 +70,11 @@ namespace Stilargo.Core.Rendering
         public void NextShadowQuality()
         {
             ApplyQuality(Choices.Quality.WithShadows(Cycling.Next(ShadowOrder, Choices.Quality.Shadows)));
+        }
+
+        public void NextWaterQuality()
+        {
+            ApplyQuality(Choices.Quality.WithWater(Cycling.Next(WaterOrder, Choices.Quality.Water)));
         }
 
         /// <summary>How many screen sizes the slider offers.</summary>

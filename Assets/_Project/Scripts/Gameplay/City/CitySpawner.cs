@@ -57,6 +57,7 @@ namespace Stilargo.Gameplay.City
         private PropFactory _props;
         private TreePlanter _trees;
         private CanalBuilder _canal;
+        private WaterBodies _water;
         private RoofHeights _roofs;
         private readonly List<Renderer> _flatGround = new List<Renderer>();
         private BuildingTinter _tinter;
@@ -173,6 +174,15 @@ namespace Stilargo.Gameplay.City
             return CopiesOf(new[] { _canalModels.Bridge });
         }
 
+        /// <summary>The rowing boats on the canal, moored and ferries alike.</summary>
+        public List<Transform> Boats()
+        {
+            return CopiesOf(new[] { _propModels[PropKind.RowingBoat] });
+        }
+
+        /// <summary>The parks' ponds; empty before the city is built.</summary>
+        public IReadOnlyList<WaterSurface> Ponds => _water == null ? Array.Empty<WaterSurface>() : _water.Ponds;
+
         /// <summary>The canal's HDRP water surface; null before the city is built.</summary>
         public WaterSurface CanalWater => _canal?.Water;
 
@@ -253,12 +263,12 @@ namespace Stilargo.Gameplay.City
             RequireAssets();
             CacheComponents();
             CityLayout layout = plan.Layout;
-            var waterBodies = new WaterBodies(water, _landmarkMaterials.Water);
+            _water = new WaterBodies(water, _landmarkMaterials.Water);
             _trees = new TreePlanter(_propModels, plan.Vegetation);
-            _dressings = CreateDressings(waterBodies, plan);
+            _dressings = CreateDressings(_water, plan);
             _props = new PropFactory(transform);
             _roofs = new RoofHeights();
-            _canal = new CanalBuilder(plan.Town.Canal, _canalModels, waterBodies, layout.CellSize);
+            _canal = new CanalBuilder(plan.Town.Canal, _canalModels, _water, layout.CellSize);
 
             SpawnGround(layout);
             _canal.Build(transform, layout.Width * layout.CellSize, _propModels[PropKind.RowingBoat]);

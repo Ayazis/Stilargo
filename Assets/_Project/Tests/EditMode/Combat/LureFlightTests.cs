@@ -1,6 +1,7 @@
 using System.Numerics;
 using NUnit.Framework;
 using Stilargo.Core.Combat;
+using Stilargo.Tests.EditMode.Water;
 
 namespace Stilargo.Tests.EditMode.Combat
 {
@@ -50,6 +51,24 @@ namespace Stilargo.Tests.EditMode.Combat
             Assert.AreEqual(1, impacts);
             Assert.IsFalse(pebble.IsBottle);
             Assert.AreEqual(StealthSettings.DefaultLureNoise, pebble.NoiseRadius(new StealthSettings()));
+        }
+
+        [Test]
+        public void LureOverWaterFallsInUnlessSomethingHardIsInTheWay()
+        {
+            var water = new FakeOpenWater(-1f);
+            var target = new Vector3(9f, -1.2f, 0f);
+            LureFlight splashing = new LureFlight(target, null).Over(water);
+            splashing.Release(Hand);
+            Assert.IsFalse(splashing.IsInWater);
+            splashing.Advance(3f, null);
+            Assert.IsTrue(splashing.IsInWater);
+
+            LureFlight blocked = new LureFlight(target, null).Over(water);
+            blocked.Release(Hand);
+            blocked.Advance(3f, (a, b) => Vector3.UnitX * 4f);
+            Assert.IsTrue(blocked.HasLanded);
+            Assert.IsFalse(blocked.IsInWater);
         }
 
         [Test]

@@ -23,6 +23,8 @@ namespace Stilargo.Core.Rendering
 
         public ShadowQuality Shadows { get; }
 
+        public WaterQuality Water { get; private set; } = WaterQuality.High;
+
         public bool IsOn(GraphicsEffects effect)
         {
             return (Effects & effect) == effect;
@@ -30,7 +32,7 @@ namespace Stilargo.Core.Rendering
 
         public GraphicsQuality WithUpscaling(UpscalingChoice upscaling)
         {
-            return new GraphicsQuality(upscaling, Effects, Shadows);
+            return new GraphicsQuality(upscaling, Effects, Shadows) { Water = Water };
         }
 
         public GraphicsQuality WithEffectToggled(GraphicsEffects effect)
@@ -40,12 +42,17 @@ namespace Stilargo.Core.Rendering
                 throw new ArgumentException("Toggle one effect at a time.", nameof(effect));
             }
 
-            return new GraphicsQuality(Upscaling, Effects ^ effect, Shadows);
+            return new GraphicsQuality(Upscaling, Effects ^ effect, Shadows) { Water = Water };
         }
 
         public GraphicsQuality WithShadows(ShadowQuality shadows)
         {
-            return new GraphicsQuality(Upscaling, Effects, shadows);
+            return new GraphicsQuality(Upscaling, Effects, shadows) { Water = Water };
+        }
+
+        public GraphicsQuality WithWater(WaterQuality water)
+        {
+            return new GraphicsQuality(Upscaling, Effects, Shadows) { Water = water };
         }
     }
 }

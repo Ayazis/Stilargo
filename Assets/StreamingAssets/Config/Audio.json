@@ -161,6 +161,18 @@
             "closeFiles": ["Items/pebble_01.ogg", "Items/pebble_02.ogg", "Items/pebble_03.ogg"]
         },
         {
+            "cue": "WaterPlop",
+            "volume": 0.75,
+            "audibleMetres": 24,
+            "closeFiles": ["Items/water_plop_01.ogg", "Items/water_plop_02.ogg", "Items/water_plop_03.ogg"]
+        },
+        {
+            "cue": "WaterSplash",
+            "volume": 0.6,
+            "audibleMetres": 30,
+            "closeFiles": ["Items/water_splash_01.ogg", "Items/water_splash_02.ogg", "Items/water_splash_03.ogg"]
+        },
+        {
             "cue": "Build",
             "volume": 0.7,
             "closeFiles": ["Building/hammer_01.ogg", "Building/hammer_02.ogg", "Building/hammer_03.ogg"]

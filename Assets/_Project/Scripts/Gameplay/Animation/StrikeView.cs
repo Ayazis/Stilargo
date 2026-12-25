@@ -1,6 +1,7 @@
 using Stilargo.Core.Animation;
 using Stilargo.Core.Combat;
 using Stilargo.Gameplay.Units;
+using Stilargo.Gameplay.Water;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -24,6 +25,7 @@ namespace Stilargo.Gameplay.Animation
         private Transform _elbow;
         private Transform _hand;
         private WeaponHold _weapon;
+        private OpenWater _water;
 
         public bool CanThrow => isActiveAndEnabled && _agent.enabled && _view.enabled
             && _animator != null && _animator.isActiveAndEnabled && Gesture != null;
@@ -45,7 +47,13 @@ namespace Stilargo.Gameplay.Animation
 
         public void HoldLure(LureFlight flight)
         {
-            ThrownLure.Hold(this, flight, _weapon.PropMaterial);
+            ThrownLure.Hold(this, flight, _weapon.PropMaterial).UseWater(_water);
+        }
+
+        /// <summary>What a thrown lure may fall into.</summary>
+        public void UseWater(OpenWater water)
+        {
+            _water = water != null ? water : throw new System.ArgumentNullException(nameof(water));
         }
 
         private void LateUpdate()

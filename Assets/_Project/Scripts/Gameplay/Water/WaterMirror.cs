@@ -1,21 +1,21 @@
 using System;
 using Stilargo.Core.Rendering;
+using Stilargo.Gameplay.Rendering;
 using UnityEngine;
 using UnityEngine.Experimental.Rendering;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.HighDefinition;
 
-namespace Stilargo.Gameplay.Rendering
+namespace Stilargo.Gameplay.Water
 {
     /// <summary>
-    /// The canal's water as a mirror: a flat sheet with rippled reflections of the town, drawn by a second camera from
-    /// below. That camera only runs while some of the sheet is in the viewer's picture.
+    /// The canal's or a pond's water as a mirror: a sheet with rippled reflections of the town, drawn by a second camera
+    /// from below. Drawing the town again is the dear part, so <see cref="OpenWater"/> lets one sheet in view do it and the
+    /// others borrow its picture. Simulated waves lift the sheet and bend its reflections (<see cref="Show"/>).
     /// </summary>
-    // After the camera rig, or the reflection would trail one frame behind.
-    [DefaultExecutionOrder(1000)]
-    public sealed class CanalMirror : MonoBehaviour
+    public sealed class WaterMirror : MonoBehaviour
     {
-        private const string MirrorCameraName = "Canal mirror camera";
+        private const string MirrorCameraName = "Water mirror camera";
         private const float NearMetres = 0.1f;
         private const float PercentToShare = 0.01f;
 
@@ -27,6 +27,8 @@ namespace Stilargo.Gameplay.Rendering
         private static readonly int MirrorShare = Shader.PropertyToID("_MirrorShare");
         private static readonly int RippleShare = Shader.PropertyToID("_RippleShare");
         private static readonly int CanalBand = Shader.PropertyToID("_CanalBand");
+        private static readonly int WaterEnds = Shader.PropertyToID("_WaterEnds");
+        private static readonly int SkyContrast = Shader.PropertyToID("_SkyContrast");
         private static readonly int WearTime = Shader.PropertyToID("_WearTime");
 
         private readonly Plane[] _viewEdges = new Plane[6];
@@ -35,11 +37,26 @@ namespace Stilargo.Gameplay.Rendering
         private Camera _mirror;
         private Material _material;
         private Renderer _sheet;
+        private MaterialPropertyBlock _sheetValues;
         private RenderTexture _picture;
+        private Mesh _sheetMesh;
 
-        /// <param name="area">The water (x and z in metres).</param>
-        public void Construct(CanalMirrorSettings settings, Camera viewer, Material water, Rect area)
+        /// <summary>Whether the viewer has some of the sheet in the picture now.</summary>
+        public bool IsInView()
         {
+            if (!isActiveAndEnabled)
+            {
+                return false;
+            }
+
+            GeometryUtility.CalculateFrustumPlanes(_viewer, _viewEdges);
+            return GeometryUtility.TestPlanesAABB(_viewEdges, _sheet.bounds);
+        }
+
+        /// <param name="place">The water (x and z in metres) and how far from its banks it is shallow.</param>
+        public void Construct(CanalMirrorSettings settings, Camera viewer, Material water, (Rect Area, float ShallowsMetres) place)
+        {
+            Rect area = place.Area;
             _settings = settings ?? throw new ArgumentNullException(nameof(settings));
             _viewer = viewer != null ? viewer : throw new ArgumentNullException(nameof(viewer));
             _material = new Material(water != null ? water : throw new ArgumentNullException(nameof(water)));
@@ -47,46 +64,75 @@ namespace Stilargo.Gameplay.Rendering
             _material.SetColor(BaseColor, new Color(color.R, color.G, color.B).gamma);
             Shader.SetGlobalFloat(MirrorShare, settings.Strength);
             Shader.SetGlobalFloat(RippleShare, settings.RippleStrength);
-            Shader.SetGlobalVector(CanalBand, new Vector4(area.center.y, area.height * 0.5f, settings.ShallowsMetres, settings.DuckweedShare));
+            // On the sheet, not the material: the shader has no material properties for these, and every water has its own.
+            _sheetValues = new MaterialPropertyBlock();
+            _sheetValues.SetVector(CanalBand, new Vector4(area.center.y, area.height * 0.5f, place.ShallowsMetres, settings.DuckweedShare));
+            _sheetValues.SetVector(WaterEnds, new Vector2(area.xMin, area.xMax));
+            _sheetValues.SetFloat(SkyContrast, settings.SkyContrast);
             _sheet = CreateSheet(area);
+            Show(null);
             _mirror = CreateCamera();
         }
 
-        private void LateUpdate()
+        /// <summary>Lets the sheet follow simulated waves, or lie flat for null.</summary>
+        internal void Show(WaveField waves)
         {
-            if (_viewer == null)
+            if (waves == null)
             {
-                return;
+                WaveField.ShowNoneOn(_sheetValues);
+            }
+            else
+            {
+                waves.ShowOn(_sheetValues);
             }
 
-            GeometryUtility.CalculateFrustumPlanes(_viewer, _viewEdges);
-            _mirror.enabled = GeometryUtility.TestPlanesAABB(_viewEdges, _sheet.bounds);
-            if (!_mirror.enabled)
-            {
-                return;
-            }
+            _sheet.SetPropertyBlock(_sheetValues);
+        }
 
+        private void OnDisable()
+        {
+            if (_mirror != null)
+            {
+                _mirror.enabled = false;
+            }
+        }
+
+        /// <summary>Draws the town for this frame; call after the viewer has moved, or the reflection trails behind.</summary>
+        internal void DrawPicture()
+        {
             Shader.SetGlobalFloat(WearTime, Time.time);
             FitPicture();
+            _material.SetTexture(MirrorMap, _picture);
             MirrorView.Place(_mirror, _viewer, transform.position.y);
+            _mirror.enabled = true;
+        }
+
+        internal void StopDrawing()
+        {
+            _mirror.enabled = false;
+        }
+
+        /// <summary>Shows what <paramref name="other"/> drew. It lies a metre higher or lower, which no ripple lets show.</summary>
+        internal void BorrowPicture(WaterMirror other)
+        {
+            _material.SetTexture(MirrorMap, other._picture);
         }
 
         private void OnDestroy()
         {
             ReleasePicture();
             Destroy(_material);
+            Destroy(_sheetMesh);
         }
 
         private Renderer CreateSheet(Rect area)
         {
-            GameObject sheet = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            sheet.name = "Canal sheet";
-            Destroy(sheet.GetComponent<Collider>());
+            var sheet = new GameObject("Water sheet");
             sheet.transform.SetParent(transform, false);
-            sheet.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
             sheet.transform.position = new Vector3(area.center.x, transform.position.y, area.center.y);
-            sheet.transform.localScale = new Vector3(area.width, area.height, 1f);
-            var renderer = sheet.GetComponent<MeshRenderer>();
+            _sheetMesh = WaterSheetMesh.Create(area.width, area.height);
+            sheet.AddComponent<MeshFilter>().sharedMesh = _sheetMesh;
+            var renderer = sheet.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = _material;
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             return renderer;
@@ -121,10 +167,9 @@ namespace Stilargo.Gameplay.Rendering
             ReleasePicture();
             _picture = new RenderTexture(width, height, 24, GraphicsFormat.R16G16B16A16_SFloat)
             {
-                name = "Canal mirror", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear
+                name = "Water mirror", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear
             };
             _mirror.targetTexture = _picture;
-            _material.SetTexture(MirrorMap, _picture);
         }
 
         private void ReleasePicture()

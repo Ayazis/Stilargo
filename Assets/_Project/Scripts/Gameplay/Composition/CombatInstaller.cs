@@ -34,6 +34,7 @@ using Stilargo.Gameplay.Selection;
 using Stilargo.Gameplay.Sound;
 using Stilargo.Gameplay.Stances;
 using Stilargo.Gameplay.Units;
+using Stilargo.Gameplay.Water;
 using Stilargo.Gameplay.World;
 using UnityEngine;
 using UnityEngine.AI;
@@ -248,6 +249,9 @@ namespace Stilargo.Gameplay.Composition
 
         /// <summary>Sets and reads the selected units' stance; null until <see cref="Install"/> has run.</summary>
         public StealthOrders StealthOrders { get; private set; }
+
+        /// <summary>The canal and the ponds, which throws and stray shots land in.</summary>
+        public OpenWater Water => _atmosphere.Water;
         public GearMenu GearMenu { get; private set; }
 
         public SelectionStance SelectionStance { get; private set; }
@@ -437,6 +441,7 @@ namespace Stilargo.Gameplay.Composition
             StealthOrders = new StealthOrders(_selectionController.Selection, roster.CombatByUnit, _stealth);
             StealthOrders.Watch(LiveMutants, _world.VisibilityGrid);
             StealthOrders.NoiseMade += _sounds.Make;
+            StealthOrders.UseWater(Water);
             if (_pharmacy.IsEnabled)
             {
                 StealthOrders.RequireKnifeToKnockOut();
@@ -460,6 +465,21 @@ namespace Stilargo.Gameplay.Composition
             }
 
             PoseForTour(context.Config.PhotoTour.Soldier);
+            ThrowLuresForTour(context.Config.PhotoTour);
+        }
+
+        private void ThrowLuresForTour(PhotoTourSettings tour)
+        {
+            if (tour.WaterShowcase != WaterShowcaseKind.Throws)
+            {
+                return;
+            }
+
+            SelectableUnit unit = _units[0];
+            _selectionController.Selection.Replace(new[] { unit });
+            LureShowcase showcase = gameObject.AddComponent<LureShowcase>();
+            showcase.Construct(StealthOrders, Water, (_playerUnits[0], unit));
+            showcase.LookThrough(_camera);
         }
 
         private void PoseForTour(TourSoldier pose)
@@ -707,7 +727,7 @@ namespace Stilargo.Gameplay.Composition
             {
                 combatUnit.Combat.Carry(new SurvivorGear(_gear));
                 combatUnit.Combat.StrikeNoiseMade += _sounds.Make;
-                unit.gameObject.AddComponent<StrikeView>();
+                unit.gameObject.AddComponent<StrikeView>().UseWater(Water);
             }
             else
             {
@@ -805,6 +825,7 @@ namespace Stilargo.Gameplay.Composition
             HitEffectView hitEffect = ChildComponentOf<HitEffectView>(unit);
             hitEffect.UseMuzzle(hold.Muzzle);
             hitEffect.UseImpactDust(_atmosphere.ImpactDust);
+            hitEffect.UseWater(Water);
         }
 
         // A soldier that goes down in a building drops out of its slot onto the street by the door.

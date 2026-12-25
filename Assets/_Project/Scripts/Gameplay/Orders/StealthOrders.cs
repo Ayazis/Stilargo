@@ -5,6 +5,7 @@ using Stilargo.Core.Combat;
 using Stilargo.Core.Fog;
 using Stilargo.Core.Mutants;
 using Stilargo.Core.Selection;
+using Stilargo.Core.Water;
 using Stilargo.Gameplay.Animation;
 using Stilargo.Gameplay.Combat;
 using Stilargo.Gameplay.Mutants;
@@ -19,6 +20,10 @@ namespace Stilargo.Gameplay.Orders
     {
         private const float GroundTolerance = 0.75f;
         private const float FeedbackSeconds = 2f;
+        private const float StreetLevelMetres = 0f;
+
+        // Half the canal, so a splash anywhere in it draws mutants to its bank.
+        private const float FurthestBankMetres = 15f;
         private const string NoMutantsText = "No mutants in sight";
 
         private readonly UnitSelection _selection;
@@ -28,6 +33,7 @@ namespace Stilargo.Gameplay.Orders
         private readonly Dictionary<ISelectable, TakedownPursuit> _pursuits = new Dictionary<ISelectable, TakedownPursuit>();
         private IReadOnlyList<ICombatTarget> _mutants;
         private VisibilityGrid _visibility;
+        private IOpenWater _water;
         private ISelectable _thrower;
         private SurvivorGear _bottle;
         private string _message;
@@ -42,7 +48,7 @@ namespace Stilargo.Gameplay.Orders
             _actions = new StealthActions(settings);
         }
 
-        /// <summary>A lure landed; the flag says whether it was a bottle rather than a pebble.</summary>
+        /// <summary>A lure landed, on the ground or in water; the flag says whether it was a bottle rather than a pebble.</summary>
         public event Action<System.Numerics.Vector3, bool> Thrown;
 
         public event Action<System.Numerics.Vector3> KnockedOut;
@@ -54,6 +60,12 @@ namespace Stilargo.Gameplay.Orders
         {
             _mutants = mutants ?? throw new ArgumentNullException(nameof(mutants));
             _visibility = visibility ?? throw new ArgumentNullException(nameof(visibility));
+        }
+
+        /// <summary>From now on lures can be thrown into the water too.</summary>
+        public void UseWater(IOpenWater water)
+        {
+            _water = water ?? throw new ArgumentNullException(nameof(water));
         }
 
         /// <summary>From now on bare hands can't knock a mutant out.</summary>
@@ -172,7 +184,7 @@ namespace Stilargo.Gameplay.Orders
 
                 if (IsAiming)
                 {
-                    return $"Right-click visible ground within {_settings.ThrowRange:0.#} m.";
+                    return $"Right-click visible ground or water within {_settings.ThrowRange:0.#} m.";
                 }
 
                 if (IsActive(Posture.Standing))
@@ -266,16 +278,15 @@ namespace Stilargo.Gameplay.Orders
             if (!CanDistract || !(unit is Component body) || body == null
                 || !body.TryGetComponent(out StrikeView hand) || !hand.CanThrow
                 || bottle != null && bottle.Bottles == 0
-                || !Physics.Raycast(pointerRay, out RaycastHit hit)
-                || !NavMesh.SamplePosition(hit.point, out NavMeshHit ground, GroundTolerance, NavMesh.AllAreas)
-                || !CanReach(unit, ground.position.ToNumerics())
-                || !_actions.TryThrow(unit.Position, ground.position.ToNumerics()))
+                || !TryFindLanding(pointerRay, out System.Numerics.Vector3 landing)
+                || !CanReach(unit, AtStreetLevel(landing))
+                || !_actions.TryThrow(unit.Position, landing))
             {
-                Report("Throw cancelled. Choose clear ground in reach.");
+                Report("Throw cancelled. Choose clear ground or water in reach.");
                 return true;
             }
 
-            var flight = new LureFlight(ground.position.ToNumerics(), bottle);
+            LureFlight flight = new LureFlight(landing, bottle).Over(_water);
             flight.Landed += OnLanded;
             _soldiers[unit].UseHands(HandAction.Throw, flight.Target);
             hand.HoldLure(flight);
@@ -287,9 +298,57 @@ namespace Stilargo.Gameplay.Orders
         {
             flight.Landed -= OnLanded;
             float radius = flight.NoiseRadius(_settings);
-            NoiseMade?.Invoke(flight.Position, radius);
+            if (flight.IsInWater)
+            {
+                _water.Splash(flight.Position, flight.IsBottle ? SplashKind.Bottle : SplashKind.Pebble);
+            }
+
+            NoiseMade?.Invoke(flight.IsInWater ? BankNear(flight.Position) : flight.Position, radius);
+            Report($"{WhatHappenedTo(flight)} Noise carries {radius:0.#} m.");
             Thrown?.Invoke(flight.Position, flight.IsBottle);
-            Report(flight.IsBottle ? $"Bottle shattered. Noise carries {radius:0.#} m." : $"Pebble landed. Noise carries {radius:0.#} m.");
+        }
+
+        private static string WhatHappenedTo(LureFlight flight)
+        {
+            if (flight.IsInWater)
+            {
+                return flight.IsBottle ? "Bottle splashed down." : "Pebble splashed down.";
+            }
+
+            return flight.IsBottle ? "Bottle shattered." : "Pebble landed.";
+        }
+
+        // Water in front of whatever solid thing the pointer is on, else the ground there.
+        private bool TryFindLanding(Ray pointerRay, out System.Numerics.Vector3 landing)
+        {
+            bool isOnSolid = Physics.Raycast(pointerRay, out RaycastHit hit);
+            if (_water != null && _water.TryHit(pointerRay.origin.ToNumerics(), pointerRay.direction.ToNumerics(), out landing)
+                && (!isOnSolid || Vector3.Distance(pointerRay.origin, landing.ToUnity()) < hit.distance))
+            {
+                return true;
+            }
+
+            landing = default;
+            if (!isOnSolid || !NavMesh.SamplePosition(hit.point, out NavMeshHit ground, GroundTolerance, NavMesh.AllAreas))
+            {
+                return false;
+            }
+
+            landing = ground.position.ToNumerics();
+            return true;
+        }
+
+        // Mutants can't walk into the water, so a splash draws them to where they can stand nearest to it.
+        private static System.Numerics.Vector3 BankNear(System.Numerics.Vector3 splash)
+        {
+            return NavMesh.SamplePosition(splash.ToUnity(), out NavMeshHit bank, FurthestBankMetres, NavMesh.AllAreas)
+                ? bank.position.ToNumerics()
+                : AtStreetLevel(splash);
+        }
+
+        private static System.Numerics.Vector3 AtStreetLevel(System.Numerics.Vector3 point)
+        {
+            return new System.Numerics.Vector3(point.X, Mathf.Max(StreetLevelMetres, point.Y), point.Z);
         }
 
         /// <summary>The calm mutant in sight under the pointer that the selected knife wielder could be sent after; null for none.</summary>
