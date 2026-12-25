@@ -1357,3 +1357,7 @@ New graphics setting **Water** (Basic, High, Ultra; `waterQuality` in `Graphics.
 Lures can now be thrown into water: it splashes, draws mutants to the nearest bank, and a bottle floats for a while. Shots that miss can land in it. New sounds `WaterPlop` and `WaterSplash`.
 `CanalMirror` became `Gameplay/Water/WaterMirror` and also draws the ponds from High on (Basic keeps HDRP water there). `Stilargo/HDRP/Weathered` moves the water sheet's corners.
 **Contracts:** `AtmosphereInstaller.Water` / `CombatInstaller.Water` (`OpenWater`, `Core/Water/IOpenWater`) is where to report anything else that hits water: `Splash(point, kind)`. `CitySpawner` has `Boats()` and `Ponds`. `PhotoTour.json` has `isWaterShowcase` (`Tools/PhotoTours/Water.json`). No scene, prefab, volume profile or ProjectSettings change.
+
+### 2026-12-25 · Claude for FL (web preview removed, branch `feature/remove-web-preview`)
+
+FL no longer wants the Three.js version. `Tools/ThreePreview`, its GitHub Pages workflow and the look contest scripts that needed it (`export_layout.mjs`, `capture_web.mjs`, `compare.py`) are gone; git history has them. `make_skies.py` stays, because it paints the blue hour sky. `Editor/LookContest` still works with an existing `Builds/LookContest/layout.json`, but that file can no longer be made again. No game code, scene, prefab or ProjectSettings change.
