@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using Stilargo.Core.Combat;
 using Stilargo.Core.Economy;
@@ -9,7 +10,10 @@ using Stilargo.Core.Soldiers;
 
 namespace Stilargo.Core.Hud
 {
-    /// <summary>Orders for one survivor. A handoff always rechecks the named recipient at click time.</summary>
+    /// <summary>
+    /// What the selected survivors do with their gear: everyone who can follows a weapon, reload, bandage or strike order.
+    /// Counts and handing things over are for a single one. A handoff always rechecks the named recipient at click time.
+    /// </summary>
     public sealed class GearMenu
     {
         private const float HandoffMetres = 2.5f;
@@ -46,10 +50,19 @@ namespace Stilargo.Core.Hud
         private ISelectable Single => _selection.Selected.Count == 1 ? _selection.Selected[0] : null;
         private UnitCombat Combat => Single != null && _units.TryGetValue(Single, out UnitCombat unit)
             && _vitals[Single].IsAlive ? unit : null;
+
+        /// <summary>The gear of the one selected survivor; null for a squad.</summary>
         public SurvivorGear Gear => Combat?.Gear;
-        public bool CanHeal => Gear != null && Gear.Bandages > 0 && _vitals[Single].NeedsTreatment;
-        public bool CanStrike => Gear != null && Combat.NearestInReach(Single.Position) != null;
-        public float StrikeLeft => Combat?.StrikeLeft ?? 0f;
+
+        /// <summary>The gear of every selected survivor who can fight.</summary>
+        public IEnumerable<SurvivorGear> SquadGear => Squad.Select(unit => _units[unit].Gear);
+
+        public bool CanHeal => Squad.Any(NeedsOwnBandage);
+        public bool CanStrike => Squad.Any(unit => TargetOf(unit) != null);
+        public float StrikeLeft => Squad.Select(unit => _units[unit].StrikeLeft).DefaultIfEmpty().Max();
+
+        private IEnumerable<ISelectable> Squad => _selection.Selected
+            .Where(unit => _units.TryGetValue(unit, out UnitCombat combat) && combat.Gear != null && _vitals[unit].IsAlive);
         public bool AtShelter => Gear != null && _shelters != null && _shelters.IsNear(Single.Position);
         public bool CanBuy => AtShelter && _wallet.CanAfford(Gear.Settings.AmmoPrice)
             && Gear.Settings.ReserveLimit - Gear.Reserve >= Gear.Settings.Magazine;
@@ -62,20 +75,46 @@ namespace Stilargo.Core.Hud
             }
         }
 
+        public void Equip(Equipment weapon)
+        {
+            foreach (SurvivorGear gear in SquadGear)
+            {
+                gear.Equip(weapon);
+            }
+        }
+
+        public void Reload()
+        {
+            foreach (SurvivorGear gear in SquadGear)
+            {
+                gear.Reload();
+            }
+        }
+
         public void Heal()
         {
-            if (CanHeal)
+            foreach (ISelectable unit in Squad.Where(NeedsOwnBandage))
             {
-                Gear.TryBandage(_vitals[Single]);
+                _units[unit].Gear.TryBandage(_vitals[unit]);
             }
         }
 
         public void Strike()
         {
-            if (Gear != null)
+            foreach (ISelectable unit in Squad)
             {
-                Combat.TryStrike(Single.Position, Combat.NearestInReach(Single.Position));
+                _units[unit].TryStrike(unit.Position, TargetOf(unit));
             }
+        }
+
+        private bool NeedsOwnBandage(ISelectable unit)
+        {
+            return _units[unit].Gear.Bandages > 0 && _vitals[unit].NeedsTreatment;
+        }
+
+        private ICombatTarget TargetOf(ISelectable unit)
+        {
+            return _units[unit].NearestInReach(unit.Position);
         }
 
         public ISelectable Neighbour()

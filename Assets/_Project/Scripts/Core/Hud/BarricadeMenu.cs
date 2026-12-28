@@ -1,10 +1,11 @@
 using System;
+using System.Linq;
 using Stilargo.Core.Interiors.Doors;
 using Stilargo.Core.Selection;
 
 namespace Stilargo.Core.Hud
 {
-    /// <summary>What the one selected soldier can do with the planks on a door or a window: nail them up or tear them down.</summary>
+    /// <summary>What the selected soldiers can do with the planks on a door or a window: the nearest one who can nails them up or tears them down.</summary>
     public sealed class BarricadeMenu
     {
         private readonly UnitSelection _selection;
@@ -18,43 +19,41 @@ namespace Stilargo.Core.Hud
             _actions = actions ?? throw new ArgumentNullException(nameof(actions));
         }
 
-        private ISelectable Selected => _selection.Selected.Count == 1 ? _selection.Selected[0] : null;
-
         public bool IsWorkingOn(IBarricadable place)
         {
-            DoorWork work = _actions.WorkOf(Selected);
-            return work != null && work.Place == place;
+            return WorkOn(place) != null;
         }
 
-        public bool CanWorkOn(IBarricadable place)
+        /// <param name="isPlaced">Who of the selected is on the right side of it to work on it; everybody without this.</param>
+        public bool CanStartOn(IBarricadable place, Func<ISelectable, bool> isPlaced = null)
         {
-            ISelectable unit = Selected;
-            return unit != null && (place.IsBarricaded ? _actions.CanTearDown(unit, place) : _actions.CanBarricade(unit, place));
+            return WorkerFor(place, isPlaced) != null;
         }
 
-        public void WorkOn(IBarricadable place)
+        public void StartOn(IBarricadable place, Func<ISelectable, bool> isPlaced = null)
         {
-            if (!CanWorkOn(place))
+            ISelectable worker = WorkerFor(place, isPlaced);
+            if (worker == null)
             {
                 return;
             }
 
             if (place.IsBarricaded)
             {
-                _actions.TearDown(Selected, place);
+                _actions.TearDown(worker, place);
                 return;
             }
 
-            _actions.Barricade(Selected, place);
+            _actions.Barricade(worker, place);
         }
 
         /// <param name="invitation">What planks would do here, for a soldier who has too few.</param>
         /// <param name="obstacle">What has to happen first while the place can't be barricaded.</param>
         public string TextFor(IBarricadable place, string invitation, string obstacle)
         {
-            if (IsWorkingOn(place))
+            DoorWork work = WorkOn(place);
+            if (work != null)
             {
-                DoorWork work = _actions.WorkOf(Selected);
                 string job = work.Job == DoorJob.Barricade ? "Barricading" : "Tearing down";
                 return $"{job} · {work.Progress:P0}\nMoving cancels";
             }
@@ -64,14 +63,37 @@ namespace Stilargo.Core.Hud
                 return $"Tear down barricade\nNoise · {_settings.DoorNoiseMetres:0.#} m";
             }
 
-            int carried = _actions.PlanksCarriedBy(Selected);
-            if (Selected != null && carried < _settings.PlanksPerBarricade)
+            int carried = _selection.Selected.Select(_actions.PlanksCarriedBy).DefaultIfEmpty().Max();
+            if (_selection.Selected.Count > 0 && carried < _settings.PlanksPerBarricade)
             {
                 return $"{invitation}\nNeeds {_settings.PlanksPerBarricade} planks · carrying {carried}";
             }
 
             string planks = $"{_settings.PlanksPerBarricade} planks";
             return place.CanBarricade ? $"Barricade · {planks}\nNoise · {_settings.BarricadeNoiseMetres:0.#} m" : $"{obstacle} · {planks}";
+        }
+
+        private DoorWork WorkOn(IBarricadable place)
+        {
+            return _selection.Selected.Select(_actions.WorkOf).FirstOrDefault(work => work != null && work.Place == place);
+        }
+
+        // Null when nobody can, or when one of them is at it already.
+        private ISelectable WorkerFor(IBarricadable place, Func<ISelectable, bool> isPlaced)
+        {
+            if (IsWorkingOn(place))
+            {
+                return null;
+            }
+
+            bool CanWork(ISelectable unit)
+            {
+                return (isPlaced == null || isPlaced(unit))
+                    && (place.IsBarricaded ? _actions.CanTearDown(unit, place) : _actions.CanBarricade(unit, place));
+            }
+
+            ISelectable nearest = _selection.NearestTo(place.Spot.Centre, CanWork);
+            return nearest != null && CanWork(nearest) ? nearest : null;
         }
     }
 }

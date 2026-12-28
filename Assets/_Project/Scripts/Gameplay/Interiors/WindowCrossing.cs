@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Stilargo.Core.Boats;
 using Stilargo.Core.Interiors.BreakIns;
 using Stilargo.Gameplay.Units;
 using UnityEngine;
@@ -9,7 +10,7 @@ namespace Stilargo.Gameplay.Interiors
 {
     /// <summary>
     /// The way over one window's sill. For mutants it is open while nothing keeps them out, for a soldier only while that
-    /// soldier is told to climb, so nobody takes a window as a short cut unasked. Each has a NavMesh area of its own, which
+    /// soldier's way leads through it. Each has a NavMesh area of its own, which
     /// the other leaves out of its walking mask. One climbs at a time; the others wait in front.
     /// </summary>
     public sealed class WindowCrossing : MonoBehaviour, IOffMeshCrossing, IWindowPassage
@@ -77,6 +78,11 @@ namespace Stilargo.Gameplay.Interiors
         public float? ClimbProgress(NavMeshAgent agent)
         {
             return _climbers.Count > 0 && _climbers[0].Agent == agent ? _climbers[0].Climb.Progress : (float?)null;
+        }
+
+        public RiderMotion? RideOf(NavMeshAgent agent)
+        {
+            return null;
         }
 
         public void Carry(NavMeshAgent agent, Action arrive)

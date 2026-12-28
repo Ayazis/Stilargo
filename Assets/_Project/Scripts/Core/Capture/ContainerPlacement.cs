@@ -25,12 +25,6 @@ namespace Stilargo.Core.Capture
             return new SearchContainer(null, centre, _settings) { Approach = centre, IsWoodPile = true };
         }
 
-        /// <summary>A place in plain sight on top of a piece of furniture.</summary>
-        public SearchContainer OnTopOf(SearchContainer furniture)
-        {
-            return new SearchContainer(null, furniture.Centre, _settings, furniture.Piece) { Approach = furniture.Approach, IsInPlainSight = true };
-        }
-
         /// <summary>
         /// The furniture furthest from the room's doors. Low furniture goes first: a cupboard creaks loud enough to wake
         /// a guard anywhere in the room.

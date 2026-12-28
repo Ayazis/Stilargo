@@ -37,7 +37,7 @@ namespace Stilargo.Core.Hud
 
         public float NoiseMetres => 0f;
 
-        private ISelectable Selected => _selection.Selected.Count == 1 ? _selection.Selected[0] : null;
+        private ISelectable Selected => _selection.NearestTo(_flashlight.Position, unit => _flashlight.CanBeTakenBy(CombatOf(unit)));
 
         public void Click()
         {

@@ -15,6 +15,7 @@ namespace Stilargo.Core.Injuries
 
         private readonly InjurySettings _settings;
         private readonly IRandomSource _random;
+        private Func<bool> _isInvulnerable = () => false;
         private float _unconsciousSeconds;
 
         public SoldierVitals(float maxHealth, InjurySettings settings, IRandomSource random)
@@ -66,11 +67,12 @@ namespace Stilargo.Core.Injuries
         public bool IsUnconscious => _unconsciousSeconds > 0f;
 
         /// <summary>True when no damage counts; a wound the soldier started with still needs treatment.</summary>
-        public bool IsInvulnerable { get; private set; }
+        public bool IsInvulnerable => _isInvulnerable();
 
-        public void MakeInvulnerable()
+        /// <summary>Asked at every hit, so the protection can come and go during a match.</summary>
+        public void ProtectWhile(Func<bool> isInvulnerable)
         {
-            IsInvulnerable = true;
+            _isInvulnerable = isInvulnerable ?? throw new ArgumentNullException(nameof(isInvulnerable));
         }
 
         /// <summary>Incapacitation uses the same pose and navigation shutdown as a fall, without injury or bleeding.</summary>
@@ -240,6 +242,11 @@ namespace Stilargo.Core.Injuries
 
         private void Bleed(float seconds)
         {
+            if (IsInvulnerable)
+            {
+                return;
+            }
+
             BleedOutRemainingSeconds = Math.Max(0f, BleedOutRemainingSeconds - seconds);
             if (BleedOutRemainingSeconds > 0f)
             {

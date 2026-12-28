@@ -140,6 +140,38 @@ namespace Stilargo.Tests.EditMode.Combat
         }
 
         [Test]
+        public void UpCloseAGunWithRoundsIsDrawnInsteadOfTheKnife()
+        {
+            _gear.TakeKnife();
+            _gear.TakeRifle();
+            _gear.Equip(Equipment.Melee);
+            _target.Position = Vector3.UnitX;
+            Tick(0f);
+            Assert.AreEqual(Equipment.Rifle, _gear.Equipped);
+            Assert.AreEqual(2, _gear.Loaded);
+            Tick(0.1f);
+            Assert.AreEqual(1, _gear.Loaded, "The first shot, a miss, costs a round");
+            Assert.AreEqual(100f, _target.CurrentHealth);
+            Tick(1f);
+            Assert.AreEqual(90f, _target.CurrentHealth, "The second shot hits with the rifle's damage, not the knife's");
+        }
+
+        [Test]
+        public void WithoutAnyRoundsLeftAnArmedSoldierStillFightsByHand()
+        {
+            _gear.TakeRifle();
+            _target.Position = Vector3.UnitX * 5f;
+            Tick(0f);
+            Tick(1f);
+            Assert.AreEqual(0, _gear.Loaded);
+            _target.Position = Vector3.UnitX;
+            float before = _target.CurrentHealth;
+            Tick(1f);
+            Tick(0.5f);
+            Assert.Less(_target.CurrentHealth, before);
+        }
+
+        [Test]
         public void SneakingRequiresExplicitStrikeAndRechecksVisibilityAndVerticalReach()
         {
             _combat.Movement.Choose(Posture.Crouched);

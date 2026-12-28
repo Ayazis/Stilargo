@@ -101,6 +101,30 @@ namespace Stilargo.Core.Combat
             Equipped = weapon;
         }
 
+        /// <summary>Takes a gun with rounds in hand, rather one that is loaded; false when no gun has any left.</summary>
+        public bool TryDrawGun()
+        {
+            if (HasRifle && _rifle > 0)
+            {
+                Equip(Equipment.Rifle);
+                return true;
+            }
+
+            if (HasPistol && _pistol > 0)
+            {
+                Equip(Equipment.Pistol);
+                return true;
+            }
+
+            if (!HasFirearm || Reserve == 0)
+            {
+                return false;
+            }
+
+            Equip(HasRifle ? Equipment.Rifle : Equipment.Pistol);
+            return true;
+        }
+
         public int StoreRounds(int count)
         {
             if (count < 0)

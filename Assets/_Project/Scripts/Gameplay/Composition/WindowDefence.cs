@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Stilargo.Core.Hud;
 using Stilargo.Core.Interiors.BreakIns;
 using Stilargo.Core.Interiors.Doors;
 using Stilargo.Core.Interiors.Layout;
+using Stilargo.Core.Orders;
 using Stilargo.Core.Selection;
 using Stilargo.Gameplay.Combat;
 using Stilargo.Gameplay.Interiors;
@@ -75,6 +77,12 @@ namespace Stilargo.Gameplay.Composition
             return new WindowClimbing(actions, _settings, window => _places[window].Crossing);
         }
 
+        /// <summary>Lets a soldier sent into or out of a house climb through a window when that is the shorter way.</summary>
+        public IWayOpener WaysFor(ISelectable unit, DoorsOnTheWay doors, WindowClimbing climbing)
+        {
+            return new WindowsOnTheWay(unit, doors, climbing, (Windows, _waysIn.HouseAt));
+        }
+
         /// <summary>Makes every window something to point at.</summary>
         /// <param name="isInSight">Whether the player sees a point now.</param>
         public void ShowOn(HouseInteractions interactions, WindowMenu menu, HousePeekPlaces peeks, (UnitSelection Selection, Func<System.Numerics.Vector3, bool> IsInSight) player)
@@ -126,8 +134,7 @@ namespace Stilargo.Gameplay.Composition
 
         private bool IsNear(UnitSelection selection, HouseWindow window)
         {
-            return selection.Selected.Count == 1
-                && window.Spot.GroundDistanceTo(selection.Selected[0].Position) <= _doorSettings.MarkerRangeMetres;
+            return selection.Selected.Any(unit => window.Spot.GroundDistanceTo(unit.Position) <= _doorSettings.MarkerRangeMetres);
         }
 
         private bool IsShown(HouseWindow window, Func<System.Numerics.Vector3, bool> isInSight)

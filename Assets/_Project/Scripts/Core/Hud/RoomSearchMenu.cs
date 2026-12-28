@@ -9,7 +9,7 @@ using Stilargo.Core.Selection;
 
 namespace Stilargo.Core.Hud
 {
-    /// <summary>What the one selected soldier can do in the room of a walkable house they are in.</summary>
+    /// <summary>What the selected soldiers can do in the rooms of a walkable house they are in: one searches, all take the stairs.</summary>
     public sealed class RoomSearchMenu
     {
         private readonly UnitSelection _selection;
@@ -23,9 +23,14 @@ namespace Stilargo.Core.Hud
             _house = house ?? throw new ArgumentNullException(nameof(house));
         }
 
-        private ISelectable Selected => _selection.Selected.Count == 1 ? _selection.Selected[0] : null;
+        /// <summary>The room of the first selected soldier who is in one.</summary>
+        public RoomSearch Room => Rooms.FirstOrDefault();
 
-        public RoomSearch Room => _house.CurrentRoom(Selected);
+        private IEnumerable<RoomSearch> Rooms => _selection.Selected.Select(_house.CurrentRoom).Where(room => room != null);
+
+        // Rooms with a soldier who isn't on the way elsewhere.
+        private IEnumerable<RoomSearch> RoomsAtRest => _selection.Selected
+            .Where(unit => unit.Orders.IsIdle).Select(_house.CurrentRoom).Where(room => room != null);
 
         /// <summary>Adds the stairs of one house; call once per house.</summary>
         public RoomSearchMenu WithDirections(WalkableInterior interior, Func<GridPosition, int, Vector3> point)
@@ -40,41 +45,53 @@ namespace Stilargo.Core.Hud
             return this;
         }
 
-        public bool CanAct => Room != null && Selected.Orders.IsIdle;
+        public RoomRoute Up => RoomsAtRest.SelectMany(room => _directions.Select(house => house.Up(room))).FirstOrDefault(route => route != null);
 
-        public RoomRoute Up => CanAct ? _directions.Select(house => house.Up(Room)).FirstOrDefault(route => route != null) : null;
+        public RoomRoute Down => RoomsAtRest.SelectMany(room => _directions.Select(house => house.Down(room))).FirstOrDefault(route => route != null);
 
-        public RoomRoute Down => CanAct ? _directions.Select(house => house.Down(Room)).FirstOrDefault(route => route != null) : null;
-
+        /// <summary>The whole squad takes the stairs, also who waits in the next room.</summary>
         public void Go(RoomRoute route)
         {
-            if (route != null && CanAct)
+            if (route == null)
             {
-                Selected.Orders.MoveTo(route.Destination);
+                return;
+            }
+
+            foreach (ISelectable unit in _selection.Selected)
+            {
+                unit.Orders.MoveTo(route.Destination);
             }
         }
 
         public bool CanSee(SearchContainer item)
         {
-            return Room != null && Room.Containers.Contains(item) && _visible(item.Centre);
+            return Rooms.Any(room => room.Containers.Contains(item)) && _visible(item.Centre);
+        }
+
+        /// <summary>True while someone in the item's room isn't on the way elsewhere.</summary>
+        public bool CanSearch(SearchContainer item)
+        {
+            ISelectable searcher = SearcherOf(item);
+            return searcher != null && searcher.Orders.IsIdle;
         }
 
         public void Interact(SearchContainer item)
         {
-            if (CanAct && CanSee(item))
+            if (CanSearch(item) && CanSee(item))
             {
-                _house.Interact(Selected, item);
+                _house.Interact(SearcherOf(item), item);
             }
         }
 
         public Vector3 NoiseOrigin(SearchContainer item)
         {
-            if (!item.InReach(Selected.Position))
+            ISelectable searcher = SearcherOf(item);
+            if (searcher == null || !item.InReach(searcher.Position))
             {
                 return item.Approach;
             }
 
-            return new Vector3(Selected.Position.X, item.Centre.Y, Selected.Position.Z);
+            return new Vector3(searcher.Position.X, item.Centre.Y, searcher.Position.Z);
         }
 
         /// <summary>Extra advice about a container; empty when there is none.</summary>
@@ -98,7 +115,7 @@ namespace Stilargo.Core.Hud
 
             if (item.IsInPlainSight && !item.IsOpen)
             {
-                return "Take the bandages and the key";
+                return item.Supplies.Medicine ? "Take the medicine" : "Take the bandages and the key";
             }
 
             string name = item.IsPack ? "Pack" : item.IsCupboard ? "Cupboard" : "Drawer";
@@ -109,7 +126,7 @@ namespace Stilargo.Core.Hud
                     return "Searched";
                 }
 
-                return _house.IsBlockedByFullPack(Selected, item)
+                return _house.IsBlockedByFullPack(SearcherOf(item), item)
                     ? $"Pack full\n{LeftBehind(item.Supplies)} left here"
                     : $"Take {LeftBehind(item.Supplies)}";
             }
@@ -123,10 +140,26 @@ namespace Stilargo.Core.Hud
             return $"{action}\nNoise · {item.NoiseMetres:0.#} m";
         }
 
-        /// <summary>False for a lock the selected soldier is too hurt to force.</summary>
+        /// <summary>False for a lock the selected soldiers there are too hurt to force.</summary>
         public bool CanOpen(SearchContainer item)
         {
-            return !item.IsLocked || _house.CanForceLocks(Selected);
+            return !item.IsLocked || SearcherOf(item) is ISelectable searcher && CanOpen(searcher, item);
+        }
+
+        private bool CanOpen(ISelectable unit, SearchContainer item)
+        {
+            return !item.IsLocked || _house.CanForceLocks(unit);
+        }
+
+        // Someone in the item's room; rather one who is free, strong enough and has space for what is in it.
+        private ISelectable SearcherOf(SearchContainer item)
+        {
+            return _selection.Selected
+                .Where(unit => _house.CurrentRoom(unit)?.Containers.Contains(item) == true)
+                .OrderByDescending(unit => unit.Orders.IsIdle)
+                .ThenByDescending(unit => CanOpen(unit, item) && !_house.IsBlockedByFullPack(unit, item))
+                .ThenBy(unit => Vector3.DistanceSquared(unit.Position, item.Centre))
+                .FirstOrDefault();
         }
 
         private static string LeftBehind(ContainerSupplies gear)

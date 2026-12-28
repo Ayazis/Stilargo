@@ -26,14 +26,12 @@ namespace Stilargo.Tests.EditMode.Scenarios
 
         public bool HasLeftHouse { get; set; }
 
+        public bool IsStoreroomOpen { get; set; }
+
         public bool CanCarryBody { get; set; }
 
         public bool IsCarryingBody { get; set; }
 
         public bool IsTalking { get; set; }
-
-        public string WayToPharmacy => "over there";
-
-        public string WayHome => "back there";
     }
 }

@@ -13,6 +13,8 @@ namespace Stilargo.Core.Scenarios
     /// </summary>
     public sealed class PharmacyRooms
     {
+        private const string StoreroomName = "Storeroom";
+
         private readonly InteriorLayout _layout;
         private readonly IReadOnlyList<RoomSearch> _rooms;
         private readonly HouseDoors _doors;
@@ -50,11 +52,13 @@ namespace Stilargo.Core.Scenarios
             return _doors.InsideDoorsOf(_layout, firstRoomNumber).Intersect(_doors.InsideDoorsOf(_layout, secondRoomNumber)).FirstOrDefault();
         }
 
-        /// <summary>Locks the storeroom, with the medicine in it, and hides its key in another room.</summary>
+        /// <summary>Locks the storeroom, with the medicine in plain sight in it, and hides its key in another room.</summary>
         public void LockAway(HouseSearch search, StoreroomSettings storeroom)
         {
-            search.WithMedicineIn(LowestIn(Room(storeroom.RoomNumber)))
-                .WithDoorKeyIn(LowestIn(Room(storeroom.KeyRoomNumber)), DoorInto(storeroom.RoomNumber));
+            RoomSearch room = Room(storeroom.RoomNumber);
+            Door door = DoorInto(storeroom.RoomNumber);
+            door.Name = StoreroomName;
+            search.WithMedicineOn(room, LowestIn(room)).WithDoorKeyIn(LowestIn(Room(storeroom.KeyRoomNumber)), door);
         }
 
         // A drawer when there is one: it opens with less noise than a cupboard.

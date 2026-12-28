@@ -29,13 +29,7 @@ namespace Stilargo.Core.Combat
         /// <summary>How far units notice enemies, in metres; at least the weapon's range.</summary>
         public float SightRangeMetres { get; }
 
-        /// <summary>True when nothing can hurt this side's units.</summary>
-        public bool IsInvulnerable { get; private set; }
-
-        public UnitSideSettings WithInvulnerability()
-        {
-            IsInvulnerable = true;
-            return this;
-        }
+        /// <summary>True when nothing can hurt this side's units; it can change during a match.</summary>
+        public bool IsInvulnerable { get; set; }
     }
 }

@@ -128,6 +128,7 @@ namespace Stilargo.Gameplay.World
                 .WithStartHouse(HousePlanOf(config, config.StartHouse, _seed));
             if (config.Pharmacy.IsEnabled)
             {
+                canalTown.Canal.WithFerries(config.Pharmacy.Crossing);
                 PharmacyBuildingSettings pharmacy = config.Pharmacy.Building;
                 plan.WithPharmacy(HousePlanOf(config, pharmacy.BasedOn(config.StartHouse), pharmacy.Seed), pharmacy.MinDistanceMetres)
                     .WithWay(config.Pharmacy.Way);

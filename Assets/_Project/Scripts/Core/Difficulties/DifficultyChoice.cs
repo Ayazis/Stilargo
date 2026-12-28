@@ -4,7 +4,7 @@ namespace Stilargo.Core.Difficulties
 {
     /// <summary>
     /// The difficulty of this match and the one picked for the next: a match is set up with its difficulty, so a new pick
-    /// counts after a restart.
+    /// counts after a restart. Only god mode counts at once, see <see cref="DifficultyAdjustment.ApplyProtection"/>.
     /// </summary>
     public sealed class DifficultyChoice
     {
@@ -22,6 +22,8 @@ namespace Stilargo.Core.Difficulties
             Picked = Current;
         }
 
+        public event Action PickChanged;
+
         /// <summary>What this match is played on.</summary>
         public DifficultyLevel Current { get; }
 
@@ -34,6 +36,7 @@ namespace Stilargo.Core.Difficulties
         {
             Picked = _levels.After(Picked);
             _store.Save(Picked.Name);
+            PickChanged?.Invoke();
         }
     }
 }

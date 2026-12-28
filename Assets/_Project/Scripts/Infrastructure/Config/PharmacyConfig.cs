@@ -14,6 +14,7 @@ namespace Stilargo.Infrastructure.Config
 
         // JsonUtility maps field names to JSON keys, so these fields are named like the keys instead of _camelCase.
         [SerializeField] private bool isEnabled = PharmacySettings.DefaultIsEnabled;
+        [SerializeField] private PharmacyStartEntry start = new PharmacyStartEntry();
         [SerializeField] private float startHealthFraction = PharmacySettings.DefaultStartHealthFraction;
         [SerializeField] private int bandageRoomNumber = PharmacySettings.DefaultBandageRoomNumber;
         [SerializeField] private int knifeRoomNumber = PharmacySettings.DefaultKnifeRoomNumber;
@@ -24,6 +25,7 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private PharmacyWindowsEntry windows = new PharmacyWindowsEntry();
         [SerializeField] private PharmacyStoreroomEntry storeroom = new PharmacyStoreroomEntry();
         [SerializeField] private PharmacyScavengerEntry scavenger = new PharmacyScavengerEntry();
+        [SerializeField] private PharmacyCrossingEntry crossing = new PharmacyCrossingEntry();
         [SerializeField] private PharmacyWayEntry way = new PharmacyWayEntry();
         [SerializeField] private HiddenFindEntry[] hiddenFinds = Array.Empty<HiddenFindEntry>();
         [SerializeField] private PharmacyFlashlightEntry flashlight = new PharmacyFlashlightEntry();
@@ -39,8 +41,9 @@ namespace Stilargo.Infrastructure.Config
         {
             try
             {
-                return new PharmacySettings()
+                return crossing.ApplyTo(new PharmacySettings())
                     .SwitchedTo(isEnabled)
+                    .WithStart(start.ToStart())
                     .WithStartHealth(startHealthFraction)
                     .WithFinds(new FixedFinds(bandageRoomNumber, knifeRoomNumber))
                     .WithCompanionRoom(companionRoomNumber)

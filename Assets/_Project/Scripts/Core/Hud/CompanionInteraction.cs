@@ -41,7 +41,7 @@ namespace Stilargo.Core.Hud
 
         public float NoiseMetres => 0f;
 
-        private ISelectable Selected => _selection.Selected.Count == 1 ? _selection.Selected[0] : null;
+        private ISelectable Selected => _selection.NearestTo(_bed, unit => unit.Orders.IsIdle);
 
         private bool HasMedicine => _run.HasReached(PharmacyMilestone.MedicineTaken);
 

@@ -58,7 +58,7 @@ namespace Stilargo.Tests.EditMode.Scenarios
         {
             _run.Reach(PharmacyMilestone.CompanionFound);
 
-            Assert.AreEqual(PharmacyMilestone.PharmacyReached, _run.Goal);
+            Assert.AreEqual(PharmacyMilestone.CanalCrossed, _run.Goal);
         }
 
         [Test]
@@ -80,7 +80,9 @@ namespace Stilargo.Tests.EditMode.Scenarios
         [Test]
         public void AStableCompanionNeverGetsWorseAndShowsNoTime()
         {
-            var run = new PharmacyRun(new PharmacySettings().WithCompanionDecline(StageSeconds).WithStableCompanion());
+            PharmacySettings settings = new PharmacySettings().WithCompanionDecline(StageSeconds);
+            settings.IsCompanionStable = true;
+            var run = new PharmacyRun(settings);
             run.Reach(PharmacyMilestone.CompanionFound);
             run.Tick(10f * StageSeconds, 1, 0);
 
@@ -152,6 +154,25 @@ namespace Stilargo.Tests.EditMode.Scenarios
             Assert.IsTrue(report.IsDecided);
             Assert.IsEmpty(report.GoalText);
             StringAssert.Contains("lose", report.ResultText());
+        }
+
+        [Test]
+        public void TheGoalSaysWhichWayToGo()
+        {
+            PharmacyReport report = new PharmacyReport(_run)
+                .WithWay(PharmacyMilestone.CanalCrossed, "65 m south")
+                .WithWay(PharmacyMilestone.CanalCrossedBack, "50 m north");
+            StringAssert.DoesNotContain("65 m", report.GoalText);
+
+            _run.Reach(PharmacyMilestone.CompanionFound);
+            StringAssert.EndsWith("65 m south", report.GoalText);
+
+            _run.Reach(PharmacyMilestone.CanalCrossed);
+            Assert.AreEqual(PharmacyMilestone.PharmacyReached, _run.Goal);
+            StringAssert.DoesNotContain("65 m", report.GoalText);
+
+            _run.Reach(PharmacyMilestone.MedicineTaken);
+            StringAssert.EndsWith("50 m north", report.GoalText);
         }
 
         [Test]

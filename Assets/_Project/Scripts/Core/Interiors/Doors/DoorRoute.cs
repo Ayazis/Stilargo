@@ -6,118 +6,58 @@ using System.Numerics;
 namespace Stilargo.Core.Interiors.Doors
 {
     /// <summary>
-    /// The shortest walk to a destination for someone who can open doors: shut, unbarricaded doors count as ways
-    /// through. A shortest-path search over the two faces of every such door, with the walks between them measured
-    /// by the caller.
+    /// The shortest walk to a destination for someone who can open doors: shut, unbarricaded doors count as ways through,
+    /// and so does whatever else the caller adds.
     /// </summary>
     public sealed class DoorRoute
     {
-        private const int Start = 0;
-        private const int Goal = 1;
-        private const int FirstFace = 2;
+        private static readonly IReadOnlyList<IWayThrough> NoOtherWays = Array.Empty<IWayThrough>();
 
         private readonly HouseDoors _doors;
-        private readonly Func<Vector3, Vector3, float> _walkMetres;
+        private readonly CrossingRoute _route;
 
         /// <param name="walkMetres">The length of the walk between two points as things stand; infinity when there is none.</param>
         public DoorRoute(HouseDoors doors, Func<Vector3, Vector3, float> walkMetres)
         {
             _doors = doors ?? throw new ArgumentNullException(nameof(doors));
-            _walkMetres = walkMetres ?? throw new ArgumentNullException(nameof(walkMetres));
+            _route = new CrossingRoute(walkMetres);
         }
 
         /// <summary>The first door to open on the way, and where to stand to open it; false when no door is in the way.</summary>
         public bool TryFindFirstDoor(Vector3 from, Vector3 to, float standOffMetres, out Door door, out Vector3 standPoint)
         {
+            return TryFindFirst((from, to), standOffMetres, NoOtherWays, out door, out _, out standPoint);
+        }
+
+        /// <summary>What comes first on the way, a door or one of <paramref name="others"/>; the one that doesn't is null.</summary>
+        public bool TryFindFirst(
+            (Vector3 From, Vector3 To) walk, float standOffMetres, IReadOnlyList<IWayThrough> others, out Door door, out IWayThrough other, out Vector3 standPoint)
+        {
             door = null;
-            standPoint = default;
+            other = null;
             List<Door> shut = _doors.All.Where(candidate => candidate.CanOpen).ToList();
-            if (shut.Count == 0)
+            List<Crossing> crossings = shut.Select(candidate => Through(candidate, standOffMetres)).Concat(others.Select(way => way.Crossing)).ToList();
+            if (!_route.TryFindFirst(walk, crossings, out int index, out standPoint))
             {
                 return false;
             }
 
-            var points = new List<Vector3> { from, to };
-            foreach (Door candidate in shut)
+            if (index < shut.Count)
             {
-                points.Add(candidate.Spot.Centre + (candidate.Spot.Across * standOffMetres));
-                points.Add(candidate.Spot.Centre - (candidate.Spot.Across * standOffMetres));
+                door = shut[index];
+            }
+            else
+            {
+                other = others[index - shut.Count];
             }
 
-            int face = FirstFaceCrossed(points);
-            if (face < FirstFace)
-            {
-                return false;
-            }
-
-            door = shut[(face - FirstFace) / 2];
-            standPoint = points[face];
             return true;
         }
 
-        // Dijkstra that remembers, for each point, the face where its route first goes through a door.
-        private int FirstFaceCrossed(IReadOnlyList<Vector3> points)
+        private static Crossing Through(Door door, float standOffMetres)
         {
-            var metres = Enumerable.Repeat(float.PositiveInfinity, points.Count).ToArray();
-            var firstFace = new int[points.Count];
-            var isSettled = new bool[points.Count];
-            metres[Start] = 0f;
-            int current = Start;
-            while (current != Goal)
-            {
-                isSettled[current] = true;
-                for (int next = Goal; next < points.Count; next++)
-                {
-                    // A walk is never shorter than the straight line, so most need not be measured.
-                    float atLeast = metres[current] + GroundDistance(points[current], points[next]);
-                    if (isSettled[next] || !IsThroughDoor(current, next) && atLeast >= Math.Min(metres[next], metres[Goal]))
-                    {
-                        continue;
-                    }
-
-                    bool isCrossing = IsThroughDoor(current, next);
-                    float total = isCrossing ? atLeast : metres[current] + _walkMetres(points[current], points[next]);
-                    if (total < metres[next])
-                    {
-                        metres[next] = total;
-                        firstFace[next] = isCrossing && firstFace[current] == Start ? current : firstFace[current];
-                    }
-                }
-
-                current = NearestUnsettled(metres, isSettled);
-                if (current < 0)
-                {
-                    return Start;
-                }
-            }
-
-            return firstFace[Goal];
-        }
-
-        private static bool IsThroughDoor(int from, int to)
-        {
-            return from >= FirstFace && to >= FirstFace && (from - FirstFace) / 2 == (to - FirstFace) / 2;
-        }
-
-        private static int NearestUnsettled(IReadOnlyList<float> metres, IReadOnlyList<bool> isSettled)
-        {
-            int nearest = -1;
-            float best = float.PositiveInfinity;
-            for (int index = 0; index < metres.Count; index++)
-            {
-                if (!isSettled[index] && metres[index] < best)
-                {
-                    nearest = index;
-                    best = metres[index];
-                }
-            }
-
-            return nearest;
-        }
-
-        private static float GroundDistance(Vector3 from, Vector3 to)
-        {
-            return Vector2.Distance(new Vector2(from.X, from.Z), new Vector2(to.X, to.Z));
+            Vector3 standOff = door.Spot.Across * standOffMetres;
+            return new Crossing(door.Spot.Centre + standOff, door.Spot.Centre - standOff, 2f * standOffMetres);
         }
     }
 }

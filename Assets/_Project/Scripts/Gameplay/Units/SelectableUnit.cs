@@ -35,6 +35,7 @@ namespace Stilargo.Gameplay.Units
 
             // The bootstrapper constructs units before their own Awake has run, so fetch the agent here.
             _driver = new NavMeshOrderDriver(GetComponent<NavMeshAgent>());
+            _driver.SettleInCrowds();
 
             if (_pathView != null)
             {

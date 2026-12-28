@@ -15,9 +15,15 @@ namespace Stilargo.Core.City.CanalTown
 
         public int Capacity { get; set; } = Seats;
 
-        public float CrossingSeconds { get; set; } = 12f;
+        public float CrossingSeconds { get; set; } = 22f;
 
         public float BoardingSeconds { get; set; } = 1f;
+
+        /// <summary>
+        /// False: the ferry is a street like any other, so anyone sent across takes it. True: it only takes those who were
+        /// told to use it.
+        /// </summary>
+        public bool IsOnRequest { get; set; }
 
         public void Validate()
         {

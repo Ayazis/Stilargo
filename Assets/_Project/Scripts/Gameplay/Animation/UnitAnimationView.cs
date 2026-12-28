@@ -1,5 +1,6 @@
 using System;
 using Stilargo.Core.Animation;
+using Stilargo.Core.Boats;
 using Stilargo.Core.Combat;
 using Stilargo.Gameplay.Units;
 using UnityEngine;
@@ -93,6 +94,8 @@ namespace Stilargo.Gameplay.Animation
         private bool _isSubscribed;
         private string _upperState;
         private ProneSequence _prone;
+        private RiderMotion _ride;
+        private bool _isRiding;
 
         public SoldierActions Actions { get; private set; }
 
@@ -182,9 +185,10 @@ namespace Stilargo.Gameplay.Animation
             }
 
             Actions?.Tick(Time.deltaTime);
+            LookAtRide();
             float speed = CurrentSpeed();
             bool stepping = HasUpperBodyLayer && speed > StepThresholdMetresPerSecond;
-            bool sneaking = stepping && _combat.Movement.IsSneaking;
+            bool sneaking = stepping && !_isRiding && _combat.Movement.IsSneaking;
             UnitPose pose = stepping ? UnitPose.Run : _picker.Pick(CurrentInput(speed));
             string proneState = AdvanceProne(speed);
             MatchRunToSpeed(speed);
@@ -192,6 +196,7 @@ namespace Stilargo.Gameplay.Animation
             TraceTakedown();
             bool holdsRifle = _combat.IsArmed && Actions?.IsPistol != true;
             string stateName = IsClimbing() ? UnitPoseState.Climb
+                : _isRiding && _ride.Sitting > 0f ? UnitPoseState.Sit
                 : IsTakingDown() ? SoldierActions.Takedown
                 : proneState ?? (sneaking ? SoldierActions.CrouchWalk
                     : _isLimping() ? UnitPoseState.NameForLimping(pose, holdsRifle)
@@ -216,6 +221,16 @@ namespace Stilargo.Gameplay.Animation
             _animator.CrossFadeInFixedTime(stateName, fade, LocomotionLayer);
         }
 
+        // Someone in a boat walks and sits as the boat says, whatever posture was chosen on land. Only soldiers take it.
+        private void LookAtRide()
+        {
+            _isRiding = HasUpperBodyLayer && _agent.TryGetRide(out _ride);
+            if (Actions != null)
+            {
+                Actions.AreHandsTaken = _isRiding && _ride.IsRowing;
+            }
+        }
+
         private static bool IsProneState(string stateName)
         {
             return stateName != null && stateName.StartsWith(ProneSequence.StatePrefix, StringComparison.Ordinal);
@@ -229,7 +244,7 @@ namespace Stilargo.Gameplay.Animation
                 return null;
             }
 
-            bool wantsProne = _combat.Movement.Current == Posture.Prone;
+            bool wantsProne = !_isRiding && _combat.Movement.Current == Posture.Prone;
             bool isMoving = speedMetresPerSecond > StepThresholdMetresPerSecond;
             string state = _prone.Advance(new ProneInput(wantsProne, isMoving, _combat.IsArmed), Time.deltaTime);
             _animator.SetFloat(ProneSequence.ProgressParameter, _prone.Progress);
@@ -305,7 +320,7 @@ namespace Stilargo.Gameplay.Animation
                 StrideBlend stride = CurrentStride();
                 _animator.SetFloat(JogWeightParameter, stride.JogWeight(speedMetresPerSecond));
                 rate = IsLying ? speedMetresPerSecond / CrawlClipSpeed()
-                    : _combat.Movement.IsSneaking ? speedMetresPerSecond / CrouchClipMetresPerSecond
+                    : !_isRiding && _combat.Movement.IsSneaking ? speedMetresPerSecond / CrouchClipMetresPerSecond
                     : stride.PlaybackRate(speedMetresPerSecond);
                 slowest = MinStepPlaybackRate;
             }
@@ -386,6 +401,11 @@ namespace Stilargo.Gameplay.Animation
 
         private float CurrentSpeed()
         {
+            if (_isRiding)
+            {
+                return _ride.WalkMetresPerSecond;
+            }
+
             return _agent.enabled ? _agent.velocity.magnitude : 0f;
         }
 

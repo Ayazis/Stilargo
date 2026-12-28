@@ -27,6 +27,9 @@ namespace Stilargo.Core.Scenarios.Tutorial
 
         bool HasLeftHouse { get; }
 
+        /// <summary>Whether the way into the pharmacy's storeroom is free, by its key or by force.</summary>
+        bool IsStoreroomOpen { get; }
+
         /// <summary>True while a soldier can pick up a felled mutant.</summary>
         bool CanCarryBody { get; }
 
@@ -34,11 +37,5 @@ namespace Stilargo.Core.Scenarios.Tutorial
 
         /// <summary>True while the rival scavenger waits for an answer.</summary>
         bool IsTalking { get; }
-
-        /// <summary>Where the pharmacy lies, e.g. "45 m away, on the right of your screen".</summary>
-        string WayToPharmacy { get; }
-
-        /// <summary>Where the safe house lies.</summary>
-        string WayHome { get; }
     }
 }

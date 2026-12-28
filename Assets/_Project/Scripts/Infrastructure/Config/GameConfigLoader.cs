@@ -75,6 +75,7 @@ namespace Stilargo.Infrastructure.Config
             RequireLevelsWithinSkillCap(config);
             PinTourLighting(config);
             LeaveOutPharmacyWhereItDoesNotFit(config);
+            ChooseStart(config);
             SetDifficulty(config);
             AdaptToPharmacy(config);
             SoftenPlaytest(config.Mutants, config.Playtest);
@@ -110,6 +111,14 @@ namespace Stilargo.Infrastructure.Config
             }
         }
 
+        // Photo tours and self-played runs know their own way from the normal start, whatever the player is trying out.
+        private static void ChooseStart(GameConfig config)
+        {
+            bool isUnattended = config.PhotoTour.IsRequested || config.Playtest.IsRequested;
+            ScenarioStart configured = isUnattended ? ScenarioStart.Normal : config.Pharmacy.Start;
+            config.Pharmacy.WithStart(StartArguments.Parse(Environment.GetCommandLineArgs()) ?? configured);
+        }
+
         // Before the scenario hands its numbers to the mutants. Photo tours and self-played runs compare builds, so they ignore
         // what the player picked.
         private static void SetDifficulty(GameConfig config)
@@ -120,6 +129,7 @@ namespace Stilargo.Infrastructure.Config
             DifficultyAdjustment.Apply(difficulty.Current, config.Combat);
             DifficultyAdjustment.Apply(difficulty.Current, config.Mutants);
             DifficultyAdjustment.Apply(difficulty.Current, config.Pharmacy);
+            difficulty.PickChanged += () => DifficultyAdjustment.ApplyProtection(difficulty, config.Combat, config.Pharmacy);
             config.WithDifficulty(difficulty);
         }
 

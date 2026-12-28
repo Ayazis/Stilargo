@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Stilargo.Core.Boats;
 using Stilargo.Core.Capture;
+using Stilargo.Core.City.CanalTown;
 using Stilargo.Core.Interiors.BreakIns;
 using Stilargo.Core.Mutants;
 using Stilargo.Core.Scenarios.Tutorial;
@@ -20,8 +22,11 @@ namespace Stilargo.Core.Scenarios
         public const int DefaultBandageRoomNumber = 3;
         public const int DefaultKnifeRoomNumber = 4;
         public const int DefaultCompanionRoomNumber = 3;
-        public const float DefaultCompanionSecondsPerStage = 240f;
+        public const float DefaultCompanionSecondsPerStage = 290f;
         public const float DefaultMutantInspectSeconds = 8f;
+        public const float DefaultBoatLandingShare = 0.02f;
+        public const float DefaultBoatCrossingSeconds = 22f;
+        public const float DefaultBoatBoardingSeconds = 0.5f;
 
         public bool IsEnabled { get; private set; } = DefaultIsEnabled;
 
@@ -61,14 +66,8 @@ namespace Stilargo.Core.Scenarios
             return this;
         }
 
-        /// <summary>True when the companion never gets worse, so there is no hurry to bring the medicine.</summary>
-        public bool IsCompanionStable { get; private set; }
-
-        public PharmacySettings WithStableCompanion()
-        {
-            IsCompanionStable = true;
-            return this;
-        }
+        /// <summary>True when the companion never gets worse, so there is no hurry to bring the medicine; it can change during a run.</summary>
+        public bool IsCompanionStable { get; set; }
 
         public ScavengerSettings Scavenger { get; private set; } = new ScavengerSettings();
 
@@ -108,6 +107,41 @@ namespace Stilargo.Core.Scenarios
         {
             Building = building ?? throw new ArgumentNullException(nameof(building));
             return this;
+        }
+
+        /// <summary>The rowing boat between the safe house's bank and the pharmacy's; the only way over the canal.</summary>
+        public FerrySettings Crossing { get; private set; } = BoatAt(DefaultBoatLandingShare);
+
+        /// <param name="landingShare">Where the boat lies, as a share of the town's quay from the west.</param>
+        public PharmacySettings WithCrossing(float landingShare, float crossingSeconds, float boardingSeconds)
+        {
+            FerrySettings boat = BoatAt(landingShare);
+            boat.CrossingSeconds = crossingSeconds;
+            boat.BoardingSeconds = boardingSeconds;
+            boat.Validate();
+            BoatTrip.RequireTimeFor(BoatTrip.MostRiders, crossingSeconds);
+            Crossing = boat;
+            return this;
+        }
+
+        /// <summary>Where the scenario begins, to try one part of it.</summary>
+        public ScenarioStart Start { get; private set; } = ScenarioStart.Normal;
+
+        public PharmacySettings WithStart(ScenarioStart start)
+        {
+            Start = start ?? throw new ArgumentNullException(nameof(start));
+            return this;
+        }
+
+        private static FerrySettings BoatAt(float landingShare)
+        {
+            return new FerrySettings
+            {
+                LandingShares = new[] { landingShare },
+                CrossingSeconds = DefaultBoatCrossingSeconds,
+                BoardingSeconds = DefaultBoatBoardingSeconds,
+                IsOnRequest = true,
+            };
         }
 
         /// <summary>What stands and walks between the two houses.</summary>

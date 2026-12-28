@@ -205,7 +205,8 @@ namespace Stilargo.Core.Combat
 
             if (Gear != null && !Movement.IsSneaking && !situation.IsFollowingMoveOrder && !Gear.IsReloading && !Gear.CanShoot)
             {
-                TryStrike(situation.UnitPosition, NearestInReach(situation.UnitPosition));
+                DefendUpClose(situation.UnitPosition);
+                return CombatCommand.Idle;
             }
 
             if (!IsArmed || Movement.IsSneaking || _strikeLeft > 0f || Gear != null && !Gear.CanShoot)
@@ -220,6 +221,16 @@ namespace Stilargo.Core.Combat
             }
 
             return ApplyStance(situation, target);
+        }
+
+        // Fists and knives are the last resort: while any gun has rounds, the soldier draws it instead.
+        private void DefendUpClose(Vector3 position)
+        {
+            ICombatTarget attacker = NearestInReach(position);
+            if (attacker != null && !Gear.TryDrawGun())
+            {
+                TryStrike(position, attacker);
+            }
         }
 
         public ICombatTarget NearestInReach(Vector3 origin)

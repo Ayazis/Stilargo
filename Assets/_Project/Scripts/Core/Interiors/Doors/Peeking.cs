@@ -42,6 +42,9 @@ namespace Stilargo.Core.Interiors.Doors
         /// <summary>Who is peeking; null while nobody peeks.</summary>
         public ISelectable Peeker => IsPeeking ? _peeker : null;
 
+        /// <summary>Who is peeking, or walking up to do so; null otherwise.</summary>
+        public ISelectable Soldier => _peeker;
+
         public bool CanPeek(ISelectable unit, IPeekPlace place)
         {
             return place.CanPeek && _actions.IsFree(unit);

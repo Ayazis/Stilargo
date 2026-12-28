@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Stilargo.Core.Audio;
 using Stilargo.Core.Hud;
 using Stilargo.Core.Input;
@@ -61,7 +62,9 @@ namespace Stilargo.UI.Hud
         private HealthBarOverlay _healthBars;
         private MutantAlertOverlay _mutantAlerts;
         private FrameRateReadout _frameRate;
+        private CompassDial _compass;
         private VisualElement _leftTop;
+        private VisualElement _rightTop;
         private InteractionHint _hint;
         private HouseInteractions _interactions;
         private Camera _camera;
@@ -152,6 +155,19 @@ namespace Stilargo.UI.Hud
             _leftTop.Insert(0, _frameRate);
         }
 
+        /// <summary>Shows the compass in the upper right corner. Call once, after <see cref="Construct"/>.</summary>
+        /// <param name="cameraYawDegrees">The way the camera looks: 0 is north, 90 is east.</param>
+        public void ShowCompass(Func<float> cameraYawDegrees)
+        {
+            if (_root == null)
+            {
+                throw new InvalidOperationException($"Construct {nameof(HudView)} before showing the compass.");
+            }
+
+            _compass = new CompassDial(_style, cameraYawDegrees);
+            _rightTop.Insert(0, _compass);
+        }
+
         /// <summary>Adds doors and containers to the pointer hints. Call once, after <see cref="ShowPointerHints"/>.</summary>
         public void ShowInteractions(HouseInteractions interactions, Camera camera)
         {
@@ -227,6 +243,11 @@ namespace Stilargo.UI.Hud
                 _frameRate.Tick();
             }
 
+            if (_compass != null)
+            {
+                _compass.Refresh();
+            }
+
             RefreshPanelsWhenDue();
         }
 
@@ -249,9 +270,10 @@ namespace Stilargo.UI.Hud
                 return;
             }
 
-            if (_content.KnifeFoundNotice != null && _content.KnifeFoundNotice.IsOpen)
+            ImportantFindNotice open = _content.ImportantFinds.FirstOrDefault(notice => notice.IsOpen);
+            if (open != null)
             {
-                _content.KnifeFoundNotice.Dismiss();
+                open.Dismiss();
                 return;
             }
 
@@ -374,9 +396,9 @@ namespace Stilargo.UI.Hud
 
             _resultOverlay = new ResultOverlay(_style, _content.MatchReport);
             _hud.Add(_resultOverlay);
-            if (_content.KnifeFoundNotice != null)
+            foreach (ImportantFindNotice notice in _content.ImportantFinds)
             {
-                _hud.Add(new KnifeFoundPopup(_style, _content.KnifeFoundNotice));
+                _hud.Add(new ImportantFindPopup(_style, notice));
             }
 
             _pauseMenuPanel = new PauseMenuPanel(_style, _pauseMenu, _content.Options);
@@ -416,7 +438,7 @@ namespace Stilargo.UI.Hud
         }
 
         // How to fight is only a choice once there is something to shoot with, or a town to fight over.
-        private bool HasUseForStances => !_content.FirstHouse.IsActive || (_gear?.Gear != null && _gear.Gear.HasFirearm);
+        private bool HasUseForStances => !_content.FirstHouse.IsActive || (_gear != null && _gear.SquadGear.Any(gear => gear.HasFirearm));
 
         private void AddRoomSearch()
         {
@@ -565,6 +587,7 @@ namespace Stilargo.UI.Hud
         {
             VisualElement column = CreateColumn(_content.Settings.RightColumnWidthPixels);
             VisualElement top = CreateBox(FlexDirection.Column);
+            _rightTop = top;
             if (_gear != null)
             {
                 var handoff = new HandoffPanel(_style, _gear);

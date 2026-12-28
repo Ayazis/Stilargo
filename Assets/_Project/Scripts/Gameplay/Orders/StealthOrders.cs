@@ -34,8 +34,8 @@ namespace Stilargo.Gameplay.Orders
         private IReadOnlyList<ICombatTarget> _mutants;
         private VisibilityGrid _visibility;
         private IOpenWater _water;
-        private ISelectable _thrower;
-        private SurvivorGear _bottle;
+        private bool _isAiming;
+        private bool _isAimingBottle;
         private string _message;
         private float _messageTime;
         private bool _needsKnifeToKnockOut;
@@ -46,6 +46,9 @@ namespace Stilargo.Gameplay.Orders
             _soldiers = soldiers ?? throw new ArgumentNullException(nameof(soldiers));
             _settings = settings ?? throw new ArgumentNullException(nameof(settings));
             _actions = new StealthActions(settings);
+
+            // Both live as long as the match, so this subscription never needs removing.
+            _selection.Changed += StopAiming;
         }
 
         /// <summary>A lure landed, on the ground or in water; the flag says whether it was a bottle rather than a pebble.</summary>
@@ -75,8 +78,9 @@ namespace Stilargo.Gameplay.Orders
         }
 
         public bool HasSelection => _selection.Selected.Count > 0;
-        public bool CanDistract => Single != null && _soldiers.TryGetValue(Single, out UnitCombat soldier)
-            && soldier.CanUseHands && _actions.RemainingSeconds <= 0f;
+        public bool CanDistract => _actions.RemainingSeconds <= 0f && _selection.Selected.Any(unit => HasFreeHands(unit));
+
+        public bool CanThrowBottle => _actions.RemainingSeconds <= 0f && _selection.Selected.Any(HasBottleInHand);
 
         /// <summary>Whether any selected soldier carries a flashlight.</summary>
         public bool HasFlashlight => Bearers().Any();
@@ -101,12 +105,13 @@ namespace Stilargo.Gameplay.Orders
                 .Where(gear => gear != null && gear.HasFlashlight);
         }
 
-        /// <summary>Whether the selected soldier's flashlight shines; outdoors it never does.</summary>
-        public bool IsLightOn => Single is Component bearer && bearer != null && bearer.TryGetComponent(out CombatUnit unit) && unit.IsShining;
-        public bool IsAiming => _thrower != null && Single == _thrower;
-        public bool IsAimingBottle => IsAiming && _bottle != null;
-        public bool CanKnockOut => FindTarget() != null;
-        public bool CanAmbush => AmbushTarget() != null;
+        /// <summary>Whether any selected soldier's flashlight shines; outdoors it never does.</summary>
+        public bool IsLightOn => _selection.Selected
+            .Any(selected => selected is Component bearer && bearer != null && bearer.TryGetComponent(out CombatUnit unit) && unit.IsShining);
+        public bool IsAiming => _isAiming;
+        public bool IsAimingBottle => _isAimingBottle;
+        public bool CanKnockOut => _selection.Selected.Any(unit => FindTarget(unit) != null);
+        public bool CanAmbush => _selection.Selected.Any(unit => AmbushTarget(unit) != null);
         public float Cooldown => _actions.RemainingSeconds;
 
         public float FootstepRadius
@@ -162,16 +167,14 @@ namespace Stilargo.Gameplay.Orders
             }
         }
 
-        private ISelectable Single => _selection.Selected.Count == 1 ? _selection.Selected[0] : null;
-
         /// <summary>True when <see cref="PatrolStatus"/> tells about a mutant.</summary>
         public bool IsMutantInSight => PatrolStatus != NoMutantsText;
 
         /// <summary>True when <see cref="Hint"/> is about what just happened or is being aimed, not general advice.</summary>
         public bool IsHintNews => _messageTime > 0f || IsAiming;
 
-        private bool IsKnifeCarried => Single != null && _soldiers.TryGetValue(Single, out UnitCombat soldier)
-            && soldier.Gear != null && soldier.Gear.HasKnife;
+        private bool IsKnifeCarried => _selection.Selected
+            .Any(unit => _soldiers.TryGetValue(unit, out UnitCombat soldier) && soldier.Gear != null && soldier.Gear.HasKnife);
 
         public string Hint
         {
@@ -203,11 +206,6 @@ namespace Stilargo.Gameplay.Orders
             _actions.Tick(seconds);
             TickPursuits(seconds);
             _messageTime -= seconds;
-            if (!IsAiming)
-            {
-                _thrower = null;
-                _bottle = null;
-            }
         }
 
         public bool IsActive(Posture posture)
@@ -243,8 +241,8 @@ namespace Stilargo.Gameplay.Orders
         public void AimDistraction()
         {
             _messageTime = 0f;
-            _thrower = CanDistract && !IsAiming ? Single : null;
-            _bottle = null;
+            _isAiming = CanDistract && !_isAiming;
+            _isAimingBottle = false;
         }
 
         public void AimBottle()
@@ -255,13 +253,43 @@ namespace Stilargo.Gameplay.Orders
                 return;
             }
 
-            if (CanDistract && _soldiers.TryGetValue(Single, out UnitCombat soldier)
-                && soldier.Gear != null && soldier.Gear.Bottles > 0)
+            if (CanThrowBottle)
             {
                 _messageTime = 0f;
-                _thrower = Single;
-                _bottle = soldier.Gear;
+                _isAiming = true;
+                _isAimingBottle = true;
             }
+        }
+
+        private void StopAiming()
+        {
+            _isAiming = false;
+            _isAimingBottle = false;
+        }
+
+        private bool HasFreeHands(ISelectable unit)
+        {
+            return _soldiers.TryGetValue(unit, out UnitCombat soldier) && soldier.CanUseHands;
+        }
+
+        private bool HasBottleInHand(ISelectable unit)
+        {
+            return HasFreeHands(unit) && _soldiers[unit].Gear.Bottles > 0;
+        }
+
+        // The nearest of the selected soldiers who can throw it there; null when nobody can.
+        private ISelectable ThrowerFor(System.Numerics.Vector3 landing, bool isBottle)
+        {
+            return _selection.Selected
+                .Where(isBottle ? HasBottleInHand : (Func<ISelectable, bool>)HasFreeHands)
+                .Where(unit => HandOf(unit) != null && HandOf(unit).CanThrow && CanReach(unit, AtStreetLevel(landing)))
+                .OrderBy(unit => System.Numerics.Vector3.DistanceSquared(unit.Position, landing))
+                .FirstOrDefault();
+        }
+
+        private static StrikeView HandOf(ISelectable unit)
+        {
+            return unit is Component body && body != null ? body.GetComponent<StrikeView>() : null;
         }
 
         public bool TryHandle(Ray pointerRay, IReadOnlyList<ISelectable> selected)
@@ -271,25 +299,19 @@ namespace Stilargo.Gameplay.Orders
                 return false;
             }
 
-            ISelectable unit = _thrower;
-            SurvivorGear bottle = _bottle;
-            _bottle = null;
-            _thrower = null;
-            if (!CanDistract || !(unit is Component body) || body == null
-                || !body.TryGetComponent(out StrikeView hand) || !hand.CanThrow
-                || bottle != null && bottle.Bottles == 0
-                || !TryFindLanding(pointerRay, out System.Numerics.Vector3 landing)
-                || !CanReach(unit, AtStreetLevel(landing))
-                || !_actions.TryThrow(unit.Position, landing))
+            bool isBottle = _isAimingBottle;
+            StopAiming();
+            ISelectable unit = TryFindLanding(pointerRay, out System.Numerics.Vector3 landing) ? ThrowerFor(landing, isBottle) : null;
+            if (unit == null || !_actions.TryThrow(unit.Position, landing))
             {
                 Report("Throw cancelled. Choose clear ground or water in reach.");
                 return true;
             }
 
-            LureFlight flight = new LureFlight(landing, bottle).Over(_water);
+            LureFlight flight = new LureFlight(landing, isBottle ? _soldiers[unit].Gear : null).Over(_water);
             flight.Landed += OnLanded;
             _soldiers[unit].UseHands(HandAction.Throw, flight.Target);
-            hand.HoldLure(flight);
+            HandOf(unit).HoldLure(flight);
             Report(flight.IsBottle ? "Throwing bottle…" : "Throwing pebble…");
             return true;
         }
@@ -351,10 +373,10 @@ namespace Stilargo.Gameplay.Orders
             return new System.Numerics.Vector3(point.X, Mathf.Max(StreetLevelMetres, point.Y), point.Z);
         }
 
-        /// <summary>The calm mutant in sight under the pointer that the selected knife wielder could be sent after; null for none.</summary>
+        /// <summary>The calm mutant in sight under the pointer that a selected knife wielder could be sent after; null for none.</summary>
         public MutantWanderer TakedownCandidate(Ray pointerRay)
         {
-            if (KnifeWielder() == null)
+            if (!_selection.Selected.Any(HoldsKnife))
             {
                 return null;
             }
@@ -376,7 +398,7 @@ namespace Stilargo.Gameplay.Orders
 
         public bool IsTakedownCandidate(MutantWanderer mutant)
         {
-            if (mutant == null || KnifeWielder() == null || !mutant.CanKnockOut)
+            if (mutant == null || !_selection.Selected.Any(HoldsKnife) || !mutant.CanKnockOut)
             {
                 return false;
             }
@@ -398,7 +420,7 @@ namespace Stilargo.Gameplay.Orders
             return true;
         }
 
-        /// <summary>Crouches the selected soldier and sends them behind the mutant to stab it at the first opening.</summary>
+        /// <summary>Crouches the nearest selected soldier with a knife and sends them behind the mutant to stab it at the first opening.</summary>
         public void OrderTakedown(MutantWanderer mutant)
         {
             if (!IsTakedownCandidate(mutant))
@@ -406,8 +428,8 @@ namespace Stilargo.Gameplay.Orders
                 return;
             }
 
-            ISelectable unit = Single;
-            _thrower = null;
+            ISelectable unit = _selection.NearestTo(mutant.Target.Position, HoldsKnife);
+            StopAiming();
             // A light in its back would give the soldier away.
             _soldiers[unit].Gear.SwitchLight(false);
             var pursuit = new TakedownPursuit(unit, _soldiers[unit], mutant, _settings);
@@ -416,15 +438,10 @@ namespace Stilargo.Gameplay.Orders
             Report("Closing in for a takedown…");
         }
 
-        private ISelectable KnifeWielder()
+        private bool HoldsKnife(ISelectable unit)
         {
-            ISelectable unit = Single;
-            if (unit == null || !_soldiers.TryGetValue(unit, out UnitCombat soldier))
-            {
-                return null;
-            }
-
-            return soldier.Gear != null && soldier.Gear.HasKnife && soldier.Gear.Equipped == Equipment.Melee ? unit : null;
+            return _soldiers.TryGetValue(unit, out UnitCombat soldier)
+                && soldier.Gear != null && soldier.Gear.HasKnife && soldier.Gear.Equipped == Equipment.Melee;
         }
 
         private void TickPursuits(float seconds)
@@ -465,12 +482,12 @@ namespace Stilargo.Gameplay.Orders
 
         public void KnockOut()
         {
-            ISelectable unit = Single;
-            CombatUnit target = FindTarget();
+            ISelectable unit = _selection.Selected.FirstOrDefault(selected => FindTarget(selected) != null);
+            CombatUnit target = unit == null ? null : FindTarget(unit);
             if (target != null && _soldiers[unit].TryKnockOut(target, () => FinishKnockOut(unit, target)))
             {
                 unit.Orders.Stop();
-                _thrower = null;
+                StopAiming();
             }
         }
 
@@ -488,14 +505,14 @@ namespace Stilargo.Gameplay.Orders
 
         public void Ambush()
         {
-            CombatUnit target = AmbushTarget();
+            ISelectable unit = _selection.Selected.FirstOrDefault(selected => AmbushTarget(selected) != null);
+            CombatUnit target = unit == null ? null : AmbushTarget(unit);
             if (target == null)
             {
                 Report("No silent opening. Stay behind a calm mutant.");
                 return;
             }
 
-            ISelectable unit = Single;
             if (System.Numerics.Vector3.Distance(unit.Position, target.Position) > _settings.TakedownStrikeMetres
                 && target.TryGetComponent(out MutantWanderer distant))
             {
@@ -511,7 +528,7 @@ namespace Stilargo.Gameplay.Orders
                 }
 
                 unit.Orders.Stop();
-                _thrower = null;
+                StopAiming();
             }
         }
 
@@ -532,22 +549,20 @@ namespace Stilargo.Gameplay.Orders
             return target.Vitals.Current;
         }
 
-        private CombatUnit AmbushTarget()
+        private CombatUnit AmbushTarget(ISelectable unit)
         {
-            ISelectable unit = Single;
-            if (unit == null || !_soldiers.TryGetValue(unit, out UnitCombat combat) || !combat.CanAmbush)
+            if (!_soldiers.TryGetValue(unit, out UnitCombat combat) || !combat.CanAmbush)
             {
                 return null;
             }
 
-            CombatUnit mutant = FindTarget();
+            CombatUnit mutant = FindTarget(unit);
             return mutant != null && ReferenceEquals(combat.NearestInReach(unit.Position), mutant) ? mutant : null;
         }
 
-        private CombatUnit FindTarget()
+        private CombatUnit FindTarget(ISelectable unit)
         {
-            ISelectable unit = Single;
-            if (unit == null || !_soldiers.TryGetValue(unit, out UnitCombat soldier) || !soldier.CanUseHands
+            if (!_soldiers.TryGetValue(unit, out UnitCombat soldier) || !soldier.CanUseHands
                 || _needsKnifeToKnockOut && !soldier.Gear.HasKnife)
             {
                 return null;

@@ -5,6 +5,7 @@ namespace Stilargo.UI.Hud
     {
         Knife,
         Revolver,
-        Rifle
+        Rifle,
+        Medicine
     }
 }

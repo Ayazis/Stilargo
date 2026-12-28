@@ -16,6 +16,7 @@ namespace Stilargo.Infrastructure.Config
         [SerializeField] private float climbNoiseMetres = WindowSettings.DefaultClimbNoiseMetres;
         [SerializeField] private float boardedDetourMetres = WindowSettings.DefaultBoardedDetourMetres;
         [SerializeField] private float crowdDetourMetres = WindowSettings.DefaultCrowdDetourMetres;
+        [SerializeField] private float soldierDetourMetres = WindowSettings.DefaultSoldierDetourMetres;
 
         public WindowSettings ToSettings()
         {
@@ -23,7 +24,8 @@ namespace Stilargo.Infrastructure.Config
                 .WithStrength(hitPoints, barricadeHitPoints)
                 .WithClimbing(climberShare, climbSeconds)
                 .WithClimbNoise(climbNoiseMetres)
-                .WithDetours(boardedDetourMetres, crowdDetourMetres);
+                .WithDetours(boardedDetourMetres, crowdDetourMetres)
+                .WithSoldierDetour(soldierDetourMetres);
         }
     }
 }

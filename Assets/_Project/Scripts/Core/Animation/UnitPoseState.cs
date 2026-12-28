@@ -19,6 +19,9 @@ namespace Stilargo.Core.Animation
         public const string Climb = "Climb";
         public const string ClimbProgressParameter = "ClimbProgress";
 
+        /// <summary>Sitting on something low, such as a seat in a boat.</summary>
+        public const string Sit = "Sit";
+
         /// <summary>The state for someone with a wounded leg; those who crouch, aim or hold a gun ready don't show it.</summary>
         public static string NameForLimping(UnitPose pose, bool isArmed)
         {

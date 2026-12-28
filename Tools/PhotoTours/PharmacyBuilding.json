@@ -7,7 +7,7 @@
     "soldier": {
         "isPlaced": true,
         "eastMetres": 17,
-        "northMetres": 248.5,
+        "northMetres": 48.5,
         "floor": 0,
         "headingDegrees": 0,
         "hasFlashlight": true
@@ -16,7 +16,7 @@
         {
             "name": "Building_play",
             "focusEastMetres": 17,
-            "focusNorthMetres": 248.5,
+            "focusNorthMetres": 48.5,
             "heightMetres": 14,
             "pitchDegrees": 58,
             "yawDegrees": 0
@@ -24,7 +24,7 @@
         {
             "name": "Building_near",
             "focusEastMetres": 17,
-            "focusNorthMetres": 248.5,
+            "focusNorthMetres": 48.5,
             "heightMetres": 6,
             "pitchDegrees": 45,
             "yawDegrees": 0
@@ -32,7 +32,7 @@
         {
             "name": "PharmacyOutside",
             "focusEastMetres": 20,
-            "focusNorthMetres": 249,
+            "focusNorthMetres": 49,
             "heightMetres": 30,
             "pitchDegrees": 45,
             "yawDegrees": 0

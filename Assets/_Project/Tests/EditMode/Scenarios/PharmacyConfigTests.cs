@@ -21,6 +21,10 @@ namespace Stilargo.Tests.EditMode.Scenarios
             Assert.AreEqual(defaults.CompanionRoomNumber, shipped.CompanionRoomNumber);
             Assert.AreEqual(defaults.CompanionSecondsPerStage, shipped.CompanionSecondsPerStage);
             Assert.AreEqual(defaults.MutantInspectSeconds, shipped.MutantInspectSeconds);
+            CollectionAssert.AreEqual(defaults.Crossing.LandingShares, shipped.Crossing.LandingShares);
+            Assert.AreEqual(defaults.Crossing.CrossingSeconds, shipped.Crossing.CrossingSeconds);
+            Assert.AreEqual(defaults.Crossing.BoardingSeconds, shipped.Crossing.BoardingSeconds);
+            Assert.IsTrue(shipped.Crossing.IsOnRequest);
             Assert.AreEqual(defaults.Way.PatrolCount, shipped.Way.PatrolCount);
             Assert.AreEqual(defaults.Way.ThicketHeightMetres, shipped.Way.ThicketHeightMetres);
             Assert.AreEqual(defaults.Flashlight.VisibilityMultiplier, shipped.Flashlight.VisibilityMultiplier);
@@ -42,6 +46,22 @@ namespace Stilargo.Tests.EditMode.Scenarios
         public void AWindowThatHoldsNothingIsRefused()
         {
             var config = JsonUtility.FromJson<PharmacyConfig>("{ \"windows\": { \"hitPoints\": 0 } }");
+
+            Assert.Throws<InvalidOperationException>(() => config.ToSettings());
+        }
+
+        [Test]
+        public void ABoatOutsideTheTownIsRefused()
+        {
+            var config = JsonUtility.FromJson<PharmacyConfig>("{ \"crossing\": { \"landingShare\": 1.5 } }");
+
+            Assert.Throws<InvalidOperationException>(() => config.ToSettings());
+        }
+
+        [Test]
+        public void AnUnknownStartIsRefused()
+        {
+            var config = JsonUtility.FromJson<PharmacyConfig>("{ \"start\": { \"place\": \"Moon\", \"soldiers\": 1 } }");
 
             Assert.Throws<InvalidOperationException>(() => config.ToSettings());
         }

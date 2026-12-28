@@ -24,6 +24,7 @@ namespace Stilargo.Editor.Units
         private const string JogClipName = "Jog_Fwd_Loop";
         private const string UnarmedIdleClipName = "Idle_Loop";
         private const string UnarmedCrouchClipName = "Crouch_Idle_Loop";
+        private const string SittingClipName = "Sitting_Idle_Loop";
         // Measured from the feet these clips still hover this much; a positive offset lowers them.
         private const float WalkHeightOffsetMetres = 0.02f;
         private const float UnarmedStandingHeightOffsetMetres = 0.03f;
@@ -69,6 +70,7 @@ namespace Stilargo.Editor.Units
             PlayOn(controller, UnitPoseState.UnarmedIdle, UnarmedIdleClipName);
             PlayOn(controller, UnitPoseState.UnarmedCrouch, UnarmedCrouchClipName);
             PlayOn(controller, SoldierActions.CrouchWalk, SoldierActions.CrouchWalk);
+            PlayOn(controller, UnitPoseState.Sit, SittingClipName);
             AddTakedown(controller);
             AddLimp(controller);
             AddClimb(controller);
@@ -410,7 +412,7 @@ namespace Stilargo.Editor.Units
             ModelImporter importer = ImporterAt(LocomotionPath);
             importer.bakeAxisConversion = true;
             importer.materialImportMode = ModelImporterMaterialImportMode.None;
-            string[] wanted = { WalkClipName, JogClipName, UnarmedIdleClipName, UnarmedCrouchClipName };
+            string[] wanted = { WalkClipName, JogClipName, UnarmedIdleClipName, UnarmedCrouchClipName, SittingClipName };
             ModelImporterClipAnimation[] clips = importer.defaultClipAnimations
                 .Where(clip => wanted.Contains(ShortName(clip.takeName))
                     || ShortName(clip.takeName) == SoldierActions.CrouchWalk

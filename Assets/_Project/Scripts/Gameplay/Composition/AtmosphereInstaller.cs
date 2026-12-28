@@ -24,6 +24,10 @@ namespace Stilargo.Gameplay.Composition
     public sealed class AtmosphereInstaller : Installer
     {
         private const float EntryRadiusMetres = 4f;
+
+        // The boat is 4.2 m long and may lie askew.
+        private const float LandingHalfWidthMetres = 3f;
+        private const float LandingDepthMetres = 4f;
         private const float RoofSampleMetres = 0.1f;
 
         // Weeds may drown in the grass; a wreck or a bench may not.
@@ -220,7 +224,7 @@ namespace Stilargo.Gameplay.Composition
             return tops;
         }
 
-        // Where soldiers come in, and the houses they walk into.
+        // Where soldiers come in, the houses they walk into and the water the boat crosses, with its landings.
         private List<GroundRect> KeptClear()
         {
             var areas = new List<GroundRect> { Around(_world.PlayerEntry), Around(_world.RivalEntry) };
@@ -229,6 +233,14 @@ namespace Stilargo.Gameplay.Composition
                 Vector3 origin = house.Frame.Origin;
                 Vector3 farCorner = origin + ((house.Frame.Centre - origin) * 2f);
                 areas.Add(new GroundRect(origin.x, origin.z, farCorner.x, farCorner.z));
+            }
+
+            if (_world.City.Ferry != null)
+            {
+                float boat = _world.City.Ferry.transform.position.x;
+                GroundRect canal = _world.City.CanalArea;
+                areas.Add(new GroundRect(
+                    boat - LandingHalfWidthMetres, canal.MinZ - LandingDepthMetres, boat + LandingHalfWidthMetres, canal.MaxZ + LandingDepthMetres));
             }
 
             return areas;

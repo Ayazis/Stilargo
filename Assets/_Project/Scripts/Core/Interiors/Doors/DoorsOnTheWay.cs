@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 using Stilargo.Core.Orders;
 
@@ -30,10 +31,19 @@ namespace Stilargo.Core.Interiors.Doors
 
         public IShutWay FirstShutOnTheWay(Vector3 from, Vector3 to)
         {
+            return FirstShutOnTheWay(from, to, Array.Empty<IWayThrough>());
+        }
+
+        /// <param name="others">Ways through the walls this walker can also take.</param>
+        public IShutWay FirstShutOnTheWay(Vector3 from, Vector3 to, IReadOnlyList<IWayThrough> others)
+        {
             float standOff = _doors.Settings.UseReachMetres * StandOffShareOfReach;
-            return _route.TryFindFirstDoor(from, to, standOff, out Door door, out Vector3 standPoint)
-                ? new ShutDoorOnTheWay(this, door, standPoint)
-                : null;
+            if (!_route.TryFindFirst((from, to), standOff, others, out Door door, out IWayThrough other, out Vector3 standPoint))
+            {
+                return null;
+            }
+
+            return door != null ? new ShutDoorOnTheWay(this, door, standPoint) : other.From(standPoint);
         }
 
         internal bool TryOpen(Door door, Vector3 from)

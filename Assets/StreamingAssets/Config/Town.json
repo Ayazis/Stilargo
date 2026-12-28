@@ -44,7 +44,7 @@
         "bridgeCount": 0,
         "ferryLandingShares": [],
         "ferryCapacity": 3,
-        "ferryCrossingSeconds": 12,
+        "ferryCrossingSeconds": 22,
         "ferryBoardingSeconds": 1,
         "minBlockCells": 9,
         "maxBlockCells": 15,

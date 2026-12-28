@@ -2,13 +2,16 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Stilargo.Core.Capture;
+using Stilargo.Core.Boats;
 using Stilargo.Core.City;
 using Stilargo.Core.Combat;
+using Stilargo.Core.Fog;
 using Stilargo.Core.Hud;
 using Stilargo.Core.Input;
 using Stilargo.Core.Interiors.Layout;
 using Stilargo.Core.Scenarios;
 using Stilargo.Core.Scenarios.Tutorial;
+using Stilargo.Gameplay.City;
 using Stilargo.Gameplay.Combat;
 using Stilargo.Gameplay.Composition;
 using Stilargo.Gameplay.Interiors;
@@ -36,6 +39,7 @@ namespace Stilargo.Gameplay.Scenarios
         private ScavengerMeeting _meeting;
         private TutorialWatch _watch;
         private PharmacyTutorial _tutorial;
+        private BoatCrossing _crossing;
 
         public PharmacyRun Run { get; private set; }
 
@@ -58,32 +62,69 @@ namespace Stilargo.Gameplay.Scenarios
             _world = world != null ? world : throw new ArgumentNullException(nameof(world));
             _combat = combat != null ? combat : throw new ArgumentNullException(nameof(combat));
             Run = new PharmacyRun(settings);
-            Report = new PharmacyReport(Run);
+            System.Numerics.Vector3 home = world.StartHouse.Frame.Centre.ToNumerics();
+            System.Numerics.Vector3 pharmacy = world.Pharmacy.Frame.Centre.ToNumerics();
+            IBoat boat = world.City.Ferry;
+            System.Numerics.Vector3 homeLanding = boat.Landing(boat.BankOf(home));
+            System.Numerics.Vector3 farLanding = boat.Landing(boat.BankOf(pharmacy));
+            Report = new PharmacyReport(Run)
+                .WithWay(PharmacyMilestone.CanalCrossed, CompassDirection.Describe(home, homeLanding))
+                .WithWay(PharmacyMilestone.PharmacyReached, CompassDirection.Describe(farLanding, pharmacy))
+                .WithWay(PharmacyMilestone.CanalCrossedBack, CompassDirection.Describe(pharmacy, farLanding))
+                .WithWay(PharmacyMilestone.HomeReached, CompassDirection.Describe(homeLanding, home));
             _attackers = new SiegeAttackers(combat.Mutants, world.StartHouse, settings.Siege.SpawnDistanceMetres);
             Run.Siege.WaveSent += _attackers.Send;
             Run.Siege.Ended += _attackers.GiveUp;
             Run.MilestoneReached += OnMilestone;
             combat.HouseSearch.ItemsFound += OnItemsFound;
             LayCompanionDown();
+            OfferBoat(world.City.Ferry);
             PlaceScavenger();
             PostPatrols();
         }
 
         private void PostPatrols()
         {
-            Vector3 home = _world.StartHouse.Frame.Centre;
-            Vector3 pharmacy = _world.Pharmacy.Frame.Centre;
-            var way = new WayPlan(_settings.Way, new System.Numerics.Vector2(home.x, home.z), new System.Numerics.Vector2(pharmacy.x, pharmacy.z));
-            foreach ((System.Numerics.Vector2 from, System.Numerics.Vector2 to) in way.Patrols())
+            foreach ((System.Numerics.Vector2 from, System.Numerics.Vector2 to) in _world.City.Ways.SelectMany(way => way.Patrols()))
             {
                 _combat.Mutants.PostPatrol(new Vector3(from.X, 0f, from.Y), new Vector3(to.X, 0f, to.Y));
+            }
+        }
+
+        private void OfferBoat(CanalFerry boat)
+        {
+            _crossing = new BoatCrossing(boat);
+            var interaction = new BoatInteraction(
+                _crossing,
+                _combat.SelectionController.Selection,
+                point => _world.VisibilityGrid.IsExploredAround(new WorldPoint(point.X, point.Y, point.Z)));
+            _combat.HouseInteractions.Add(InteractionSpot.OnModel(interaction, boat.gameObject));
+        }
+
+        /// <summary>Skips the story up to that point; the normal start changes nothing.</summary>
+        public void BeginAt(ScenarioStart start)
+        {
+            if (start == null)
+            {
+                throw new ArgumentNullException(nameof(start));
+            }
+
+            if (start.IsNormal)
+            {
+                return;
+            }
+
+            new ScenarioStarter(_world, _combat, CompanionPoint).Begin(start);
+            foreach (PharmacyMilestone milestone in start.Done)
+            {
+                Run.Reach(milestone);
             }
         }
 
         /// <summary>Explains the game along the way, by what the player does.</summary>
         public void Teach(IPlayerInput input)
         {
-            _watch = new TutorialWatch(_combat, _world, input, _meeting);
+            _watch = new TutorialWatch(_combat, _world, input, (_meeting, _combat.PharmacyRooms.DoorInto(StoreroomNumber)));
             _tutorial = new PharmacyTutorial(_watch, _settings.Tutorial);
             Report.WithTutorial(_tutorial);
         }
@@ -107,6 +148,7 @@ namespace Stilargo.Gameplay.Scenarios
                 return;
             }
 
+            _crossing.Tick();
             int standing = 0;
             foreach (ICombatTarget target in _combat.LivePlayerUnits)
             {
@@ -134,6 +176,11 @@ namespace Stilargo.Gameplay.Scenarios
                 Run.Reach(PharmacyMilestone.CompanionFound);
             }
 
+            if (soldier.IsOnFoot)
+            {
+                WatchBank(soldier.Position);
+            }
+
             if (_world.Pharmacy != null && _world.Pharmacy.Frame.Contains(position))
             {
                 Run.Reach(PharmacyMilestone.PharmacyReached);
@@ -142,6 +189,19 @@ namespace Stilargo.Gameplay.Scenarios
             if (Run.HasReached(PharmacyMilestone.MedicineTaken) && _world.StartHouse.Frame.Contains(position))
             {
                 Run.Reach(PharmacyMilestone.HomeReached);
+            }
+        }
+
+        private void WatchBank(System.Numerics.Vector3 position)
+        {
+            IBoat boat = _crossing.Boat;
+            if (boat.BankOf(position) == boat.BankOf(_world.Pharmacy.Frame.Centre.ToNumerics()))
+            {
+                Run.Reach(PharmacyMilestone.CanalCrossed);
+            }
+            else if (Run.HasReached(PharmacyMilestone.MedicineTaken))
+            {
+                Run.Reach(PharmacyMilestone.CanalCrossedBack);
             }
         }
 

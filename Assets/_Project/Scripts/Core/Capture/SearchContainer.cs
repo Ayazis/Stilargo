@@ -54,6 +54,9 @@ namespace Stilargo.Core.Capture
         /// <summary>The locked door that the key in here fits; null without such a key.</summary>
         internal Door DoorKey { get; set; }
 
+        /// <summary>Whether the key to something in another room lies in here.</summary>
+        public bool HoldsKey => KeyTo != null || DoorKey != null;
+
         /// <summary>True when the key to this lock lies in another room.</summary>
         public bool IsKeyElsewhere { get; private set; }
         public bool FoundRifle { get; internal set; }
@@ -93,6 +96,12 @@ namespace Stilargo.Core.Capture
             FoundKey = true;
             KeyTo.IsLocked = false;
             KeyTo.IsUnlockedByKey = true;
+        }
+
+        /// <summary>A place in plain sight on top of this piece of furniture.</summary>
+        internal SearchContainer OnTop()
+        {
+            return new SearchContainer(null, Centre, _settings, Piece) { Approach = Approach, IsInPlainSight = true };
         }
 
         public bool InReach(Vector3 position)

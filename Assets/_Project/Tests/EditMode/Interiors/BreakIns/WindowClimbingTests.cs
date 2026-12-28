@@ -101,6 +101,20 @@ namespace Stilargo.Tests.EditMode.Interiors.BreakIns
         }
 
         [Test]
+        public void WhoArrivesWhileAnotherClimbsWaitsForTheirTurn()
+        {
+            _unit.Position = new Vector3(5.5f, 0f, 4f);
+            _climbing.Climb(_unit, _window);
+            _window.IsClimbed = true;
+            Arrive();
+            Assert.IsFalse(_passage.IsOpen);
+
+            _window.IsClimbed = false;
+            _climbing.Tick();
+            Assert.IsTrue(_passage.IsOpen);
+        }
+
+        [Test]
         public void ABoardedWindowAClimbedOneAndAHurtSoldierDontWork()
         {
             _window.IsClimbed = true;

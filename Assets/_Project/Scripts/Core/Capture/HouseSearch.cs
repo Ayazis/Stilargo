@@ -210,7 +210,7 @@ namespace Stilargo.Core.Capture
             }
 
             SearchContainer furniture = ContainerPlacement.FurthestFromDoors(_layouts[0], finds.BandageRoomNumber - 1, bandageRoom.Containers);
-            SearchContainer bandages = _placement.OnTopOf(furniture);
+            SearchContainer bandages = furniture.OnTop();
             bandages.Supplies.Pocket = PackItem.Bandage;
             bandages.HoldKeyTo(cupboard);
             bandageRoom.Add(bandages);
@@ -232,10 +232,17 @@ namespace Stilargo.Core.Capture
             return this;
         }
 
-        /// <summary>Puts a scenario's medicine in one container.</summary>
-        public HouseSearch WithMedicineIn(SearchContainer container)
+        /// <summary>Puts a scenario's medicine in plain sight on top of one piece of furniture.</summary>
+        public HouseSearch WithMedicineOn(RoomSearch room, SearchContainer furniture)
         {
-            (container ?? throw new ArgumentNullException(nameof(container))).Supplies.Medicine = true;
+            if (room == null || furniture == null)
+            {
+                throw new ArgumentNullException(room == null ? nameof(room) : nameof(furniture));
+            }
+
+            SearchContainer medicine = furniture.OnTop();
+            medicine.Supplies.Medicine = true;
+            room.Add(medicine);
             return this;
         }
 
