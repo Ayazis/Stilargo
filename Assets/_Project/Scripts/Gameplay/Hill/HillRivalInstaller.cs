@@ -147,6 +147,7 @@ namespace Stilargo.Gameplay.Hill
             gameObject.SetActive(true);
             Pharmacy = gameObject.AddComponent<PharmacyScenario>();
             Pharmacy.Construct(settings, _world, _combat);
+            Pharmacy.BeginAt(settings.Start);
             if (settings.Tutorial.IsEnabled)
             {
                 Pharmacy.Teach(context.PlayerInput);

@@ -89,6 +89,11 @@ namespace Stilargo.Gameplay.Fog
         public string DescribeAt(WorldPoint point, Material material)
         {
             InteriorSight sight = _fog.Sight;
+            if (!sight.Contains(point))
+            {
+                return "soldier outside the house";
+            }
+
             float u = (point.X - sight.Origin.X) / sight.Width;
             float v = (point.Z - sight.Origin.Z) / sight.Depth;
             Texture bound = material.GetTexture(_textureId);

@@ -25,18 +25,21 @@ namespace Stilargo.Core.Difficulties
 
         public static void Apply(DifficultyLevel level, CombatSettings combat)
         {
-            if (level.IsPlayerInvulnerable)
-            {
-                combat.Player.WithInvulnerability();
-            }
+            combat.Player.IsInvulnerable = level.IsPlayerInvulnerable;
+        }
+
+        /// <summary>
+        /// Turns god mode on as soon as it is picked. The other numbers wait for the next match, and so does losing god mode.
+        /// </summary>
+        public static void ApplyProtection(DifficultyChoice choice, CombatSettings combat, PharmacySettings pharmacy)
+        {
+            combat.Player.IsInvulnerable = choice.Current.IsPlayerInvulnerable || choice.Picked.IsPlayerInvulnerable;
+            pharmacy.IsCompanionStable = choice.Current.IsCompanionStable || choice.Picked.IsCompanionStable;
         }
 
         public static void Apply(DifficultyLevel level, PharmacySettings pharmacy)
         {
-            if (level.IsCompanionStable)
-            {
-                pharmacy.WithStableCompanion();
-            }
+            pharmacy.IsCompanionStable = level.IsCompanionStable;
 
             LightSettings light = pharmacy.Flashlight;
             light.WithNotice(light.NoticeRangeMetres, light.NoticeSeconds * level.NoticeTimeMultiplier);

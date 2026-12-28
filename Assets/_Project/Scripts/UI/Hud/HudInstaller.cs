@@ -94,7 +94,7 @@ namespace Stilargo.UI.Hud
             {
                 content = content.WithRoomSearch(_combat.RoomSearchMenu)
                     .WithFindNotices(new FindNotices(_combat.HouseSearch, context.Config.Hud))
-                    .WithKnifeFoundNotice(_combat.KnifeFoundNotice)
+                    .WithImportantFinds(_combat.ImportantFinds)
                     .WithNotes(new NoteReader(_combat.HouseSearch));
                 if (context.Config.Pharmacy.IsEnabled || context.Config.Hud.HidesTownInFirstHouse)
                 {
@@ -119,6 +119,7 @@ namespace Stilargo.UI.Hud
             _view.ShowHealthBars(_combat.HealthBars, _combat.Camera);
             _view.ShowMutantAlerts(_combat.MutantAlerts, _combat.Camera);
             _view.ShowPointerHints(_combat.Camera);
+            _view.ShowCompass(() => _combat.CameraRig.FlatFacing.eulerAngles.y);
             if (_combat.HouseInteractions != null)
             {
                 _view.ShowInteractions(_combat.HouseInteractions, _combat.Camera);

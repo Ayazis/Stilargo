@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Stilargo.Core.Economy;
 
 namespace Stilargo.Core.Hud
@@ -54,8 +55,8 @@ namespace Stilargo.Core.Hud
         /// <summary>The small popups for what searches find; null until <see cref="WithFindNotices"/> is called.</summary>
         public FindNotices FindNotices { get; private set; }
 
-        /// <summary>The popup for a found knife; null until <see cref="WithKnifeFoundNotice"/> is called, and then not shown.</summary>
-        public KnifeFoundNotice KnifeFoundNotice { get; private set; }
+        /// <summary>The popups for finds nobody may miss; empty until <see cref="WithImportantFinds"/> is called.</summary>
+        public IReadOnlyList<ImportantFindNotice> ImportantFinds { get; private set; } = Array.Empty<ImportantFindNotice>();
 
         /// <summary>While it is active only what matters inside the first house is shown.</summary>
         public FirstHousePhase FirstHouse { get; private set; } = FirstHousePhase.Over();
@@ -101,10 +102,10 @@ namespace Stilargo.Core.Hud
             return copy;
         }
 
-        public HudContent WithKnifeFoundNotice(KnifeFoundNotice notice)
+        public HudContent WithImportantFinds(IReadOnlyList<ImportantFindNotice> notices)
         {
             HudContent copy = (HudContent)MemberwiseClone();
-            copy.KnifeFoundNotice = notice ?? throw new ArgumentNullException(nameof(notice));
+            copy.ImportantFinds = notices ?? throw new ArgumentNullException(nameof(notices));
             return copy;
         }
 

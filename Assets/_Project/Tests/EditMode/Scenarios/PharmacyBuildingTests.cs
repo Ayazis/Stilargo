@@ -24,7 +24,8 @@ namespace Stilargo.Tests.EditMode.Scenarios
         private const int SideRoom = 2;
         private const int KeyRoom = 3;
         private const int Storeroom = 4;
-        private const float FarthestMetres = 120f;
+        private const float QuaySegmentMetres = 8f;
+        private const float FarthestMetres = 160f;
 
         private PharmacyBuildingSettings _building;
         private StartHouseConfig _startHouseConfig;
@@ -108,7 +109,8 @@ namespace Stilargo.Tests.EditMode.Scenarios
             rooms.LockAway(search, new StoreroomSettings());
 
             Assert.IsTrue(rooms.DoorInto(Storeroom).IsLocked);
-            Assert.AreEqual(1, rooms.Room(Storeroom).Containers.Count(item => item.Supplies.Medicine));
+            Assert.IsTrue(rooms.Room(Storeroom).Containers.Single(item => item.Supplies.Medicine).IsInPlainSight);
+            StringAssert.Contains("storeroom", rooms.DoorInto(Storeroom).Name.ToLowerInvariant());
             Assert.AreEqual(1, search.Rooms.SelectMany(room => room.Containers).Count(item => item.Supplies.Medicine));
         }
 
@@ -142,7 +144,7 @@ namespace Stilargo.Tests.EditMode.Scenarios
         }
 
         [Test]
-        public void Placement_ShippedTown_IsAShortWalkOnThePlayersBank()
+        public void Placement_ShippedTown_IsAcrossTheCanalWithinReachOfTheBoat()
         {
             CanalTown town = new CanalTownGenerator(WorldSeed, TownConfig.Load().CanalTown).Generate();
             CityLayout city = new PlotUsePlanner(BuildingsConfig.Load()).Plan(town.Layout, WorldSeed);
@@ -151,13 +153,17 @@ namespace Stilargo.Tests.EditMode.Scenarios
 
             StartHouseSite pharmacy = PlacementOf(_settings, city)
                 .AtLeastAway(_building.MinDistanceMetres / city.CellSize)
-                .OnlyWhere(area => town.Canal.AreOnSameBank(area, start.Replaced.Area))
+                .OnlyWhere(area => town.Canal.LiesBetween(area, start.Replaced.Area))
                 .Place(city, start.Middle, new[] { showcase, start.Replaced });
 
             float metres = Vector2.Distance(Middle(start), Middle(pharmacy)) * city.CellSize;
             TestContext.Out.WriteLine($"Start house cells {start.House}, pharmacy cells {pharmacy.House}, {metres:0} m apart.");
             Assert.That(metres, Is.InRange(_building.MinDistanceMetres, FarthestMetres));
-            Assert.IsTrue(CanWalk(city, start.Middle, pharmacy.Middle));
+            Assert.IsFalse(CanWalk(city, start.Middle, pharmacy.Middle), "Only the boat gets there.");
+
+            float boat = PharmacyConfig.Load().Crossing.LandingCentres(town.Canal, city.CellSize, QuaySegmentMetres).Single() / city.CellSize;
+            Assert.IsTrue(CanWalk(city, start.Middle, new GridPosition((int)boat, town.Canal.Water.YMax)));
+            Assert.IsTrue(CanWalk(city, new GridPosition((int)boat, town.Canal.Water.Min.Y - 1), pharmacy.Middle));
         }
 
         // Over streets and open ground only: neither through buildings nor over the canal.

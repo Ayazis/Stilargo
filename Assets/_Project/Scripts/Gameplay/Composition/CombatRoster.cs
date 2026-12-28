@@ -219,11 +219,7 @@ namespace Stilargo.Gameplay.Composition
         private SoldierVitals CreateVitals(UnitSideSettings side)
         {
             var vitals = new SoldierVitals(side.MaxHealth, _settings.Injuries, _random);
-            if (side.IsInvulnerable)
-            {
-                vitals.MakeInvulnerable();
-            }
-
+            vitals.ProtectWhile(() => side.IsInvulnerable);
             return vitals;
         }
 

@@ -1,18 +1,27 @@
 {
     "isEnabled": true,
+    "start": {
+        "place": "House",
+        "soldiers": 1
+    },
     "startHealthFraction": 0.3,
     "bandageRoomNumber": 3,
     "knifeRoomNumber": 4,
     "companionRoomNumber": 3,
-    "companionSecondsPerStage": 240,
+    "companionSecondsPerStage": 290,
     "mutantInspectSeconds": 8,
+    "crossing": {
+        "landingShare": 0.02,
+        "crossingSeconds": 22,
+        "boardingSeconds": 0.5
+    },
     "way": {
         "clearOfHousesMetres": 13,
         "thicketSpacingMetres": 8,
         "thicketLengthMetres": 5,
         "thicketDepthMetres": 1.5,
         "thicketHeightMetres": 2.2,
-        "patrolCount": 3,
+        "patrolCount": 2,
         "patrolBeatMetres": 12
     },
     "hiddenFinds": [
@@ -26,7 +35,7 @@
             "house": "StartHouse",
             "floor": 1,
             "roomNumber": 4,
-            "note": "Day nine. The fever is back and the bandages do nothing for it. The pharmacy still had the right pills, but the old man locked them in his storeroom."
+            "note": "Day nine. The fever is back and the bandages do nothing for it. The pharmacy across the canal still had the right pills, but the old man locked them in his storeroom."
         },
         {
             "house": "Pharmacy",
@@ -74,7 +83,8 @@
         "climbSeconds": 2,
         "climbNoiseMetres": 5,
         "boardedDetourMetres": 4,
-        "crowdDetourMetres": 3
+        "crowdDetourMetres": 3,
+        "soldierDetourMetres": 2
     },
     "building": {
         "seed": 3,

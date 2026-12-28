@@ -53,6 +53,17 @@ namespace Stilargo.Tests.EditMode.Cover
         }
 
         [Test]
+        public void Generate_StreetCutAwayAtAPoint_LeavesOnlyThatPointOut()
+        {
+            var steps = new GroundRect(WestPointX - 0.5f, RowCentreZ - 0.5f, WestPointX + 0.5f, RowCentreZ + 0.5f);
+
+            IReadOnlyList<CoverPoint> points = new CoverPointGenerator(CoverSettings.Default).Generate(CreateRoadPlotRoad(), new[] { steps });
+
+            Assert.AreEqual(1, points.Count);
+            AssertNear(new Vector3(EastPointX, 0f, RowCentreZ), points[0].Position);
+        }
+
+        [Test]
         public void Generate_TwoPointsPerEdge_SpreadsThemAlongTheEdge()
         {
             CoverSettings settings = new CoverSettings(new CoverPlacement(CoverPlacement.DefaultWallOffsetMetres, 2), CoverSettings.DefaultHitChanceMultiplier, CoverSettings.DefaultCaptureRadiusMetres);

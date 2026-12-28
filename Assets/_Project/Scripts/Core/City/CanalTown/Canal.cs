@@ -35,13 +35,14 @@ namespace Stilargo.Core.City.CanalTown
         public int BridgeWidthCells { get; }
 
         /// <summary>
-        /// Whether two areas lie wholly on the same bank, so nobody has to cross the canal between them. An area on the
-        /// canal or its quays is on neither bank.
+        /// Whether the canal lies between two areas, so nobody gets from one to the other without crossing it. An area on
+        /// the canal or its quays is on neither bank.
         /// </summary>
-        public bool AreOnSameBank(GridRect first, GridRect second)
+        public bool LiesBetween(GridRect first, GridRect second)
         {
-            CanalBank? bank = BankOf(first);
-            return bank.HasValue && bank == BankOf(second);
+            CanalBank? from = BankOf(first);
+            CanalBank? to = BankOf(second);
+            return from.HasValue && to.HasValue && from != to;
         }
 
         private CanalBank? BankOf(GridRect area)

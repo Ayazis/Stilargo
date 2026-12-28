@@ -6,25 +6,25 @@
     "isPharmacyScenario": true,
     "soldier": {
         "isPlaced": true,
-        "eastMetres": 24,
-        "northMetres": 203,
+        "eastMetres": 44,
+        "northMetres": 128,
         "floor": 0,
-        "headingDegrees": 0,
+        "headingDegrees": 180,
         "hasFlashlight": true
     },
     "poses": [
         {
-            "name": "Meadow_play",
-            "focusEastMetres": 24,
-            "focusNorthMetres": 206,
+            "name": "Boat_play",
+            "focusEastMetres": 44,
+            "focusNorthMetres": 121,
             "heightMetres": 18,
             "pitchDegrees": 58,
             "yawDegrees": 0
         },
         {
             "name": "Way",
-            "focusEastMetres": 19,
-            "focusNorthMetres": 220,
+            "focusEastMetres": 36,
+            "focusNorthMetres": 146,
             "heightMetres": 38,
             "pitchDegrees": 55,
             "yawDegrees": 0

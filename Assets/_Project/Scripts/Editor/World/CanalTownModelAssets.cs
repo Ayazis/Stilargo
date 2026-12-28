@@ -274,6 +274,17 @@ namespace Stilargo.Editor.World
             { "Gravel", HouseMaterialLook.Weathered(new Color(0.62f, 0.58f, 0.5f), 0.1f) },
         };
 
+        // The boat moves: wood mapped in the world would slide over it. Its materials lie beside its prefab, so only those
+        // that build_rowing_boat.py uses are listed.
+        private static readonly Dictionary<string, HouseMaterialLook> BoatLooks = new Dictionary<string, HouseMaterialLook>
+        {
+            ["BoatPaint"] = Looks["BoatPaint"],
+            ["Bronze"] = Looks["Bronze"],
+            ["Shade"] = Looks["Shade"],
+            ["Wood"] = HouseMaterialLook.ScannedOnModel(new Color(0.52f, 0.35f, 0.22f), DoorWoodTextures, WoodMetresPerTile),
+            ["Timber"] = HouseMaterialLook.ScannedOnModel(new Color(0.84f, 0.75f, 0.58f), TimberTextures, WoodMetresPerTile),
+        };
+
         [MenuItem("Stilargo/Build Canal Town Prefabs")]
         public static void BuildAll()
         {
@@ -335,6 +346,17 @@ namespace Stilargo.Editor.World
                 Debug.Log($"Rebuilt worn prop {AssetDatabase.GetAssetPath(prefab)}");
             }
 
+            AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>
+        /// Rebuilds the rowing boat's prefab after its model changed, without regenerating the shared <c>World.prefab</c>
+        /// (batch: <c>-executeMethod Stilargo.Editor.World.CanalTownModelAssets.RebuildRowingBoat</c>).
+        /// </summary>
+        [MenuItem("Stilargo/Rebuild Rowing Boat")]
+        public static void RebuildRowingBoat()
+        {
+            Debug.Log($"Rebuilt {AssetDatabase.GetAssetPath(Prefab(nameof(PropKind.RowingBoat)))}");
             AssetDatabase.SaveAssets();
         }
 
@@ -440,6 +462,11 @@ namespace Stilargo.Editor.World
             {
                 IReadOnlyDictionary<string, HouseMaterialLook> looks = ModelSlots.LooksOf($"Assets/_Project/Art/Models/{name}/{name}.fbx", script, RemainsLooks.For);
                 return new BlenderHouseAssets(name, script, looks, RemainsLooks.MaterialFolder);
+            }
+
+            if (name == nameof(PropKind.RowingBoat))
+            {
+                return new BlenderHouseAssets(name, script, BoatLooks);
             }
 
             return KitBakedModels.Contains(name)

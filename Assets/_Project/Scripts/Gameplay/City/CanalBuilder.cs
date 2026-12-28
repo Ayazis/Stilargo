@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Stilargo.Core.Boats;
 using Stilargo.Core.City;
 using Stilargo.Core.City.CanalTown;
 using UnityEngine;
@@ -54,12 +55,26 @@ namespace Stilargo.Gameplay.City
         /// <summary>The HDRP water surface; null until <see cref="Build"/> has run.</summary>
         public WaterSurface Water { get; private set; }
 
+        /// <summary>The first ferry from the west; null for a canal without one.</summary>
+        public CanalFerry Ferry => _ferries.FirstOrDefault();
+
         /// <summary>Connect the two walking surfaces once the bake is registered.</summary>
         public void LaunchFerries(int agentType)
         {
             foreach (CanalFerry ferry in _ferries)
             {
                 ferry.Connect(_canal.Ferries, agentType, (SouthBank, NorthBank));
+            }
+        }
+
+        /// <summary>Where the steps down to the ferries are cut into the street, on both banks.</summary>
+        public IEnumerable<GroundRect> Steps()
+        {
+            const float HalfWidth = BoatGangway.StepsWidthMetres * Half;
+            foreach (float x in _landings)
+            {
+                yield return new GroundRect(x - HalfWidth, NorthBank, x + HalfWidth, NorthBank + BoatGangway.StepsMetres);
+                yield return new GroundRect(x - HalfWidth, SouthBank - BoatGangway.StepsMetres, x + HalfWidth, SouthBank);
             }
         }
 

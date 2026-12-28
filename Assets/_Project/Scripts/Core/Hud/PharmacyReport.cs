@@ -13,6 +13,7 @@ namespace Stilargo.Core.Hud
         private const string WorseningCompanionFormat = "Companion: {0} · {1} to live";
         private const string SiegeFormat = "Hold out · {0}";
         private const string Separator = "   ";
+        private const string GoalWithWayFormat = "{0} · {1}";
         private const int SecondsPerMinute = 60;
 
         private static readonly IReadOnlyDictionary<PharmacyMilestone, string> Goals = new Dictionary<PharmacyMilestone, string>
@@ -22,8 +23,10 @@ namespace Stilargo.Core.Hud
             { PharmacyMilestone.WoundTreated, "Use the bandage" },
             { PharmacyMilestone.KnifeFound, "Find the cupboard the key fits" },
             { PharmacyMilestone.CompanionFound, "Find your companion upstairs" },
-            { PharmacyMilestone.PharmacyReached, "Barricade the doors with planks, then sneak to the pharmacy" },
+            { PharmacyMilestone.CanalCrossed, "Barricade the doors with planks, then sneak to the rowing boat" },
+            { PharmacyMilestone.PharmacyReached, "Sneak to the pharmacy" },
             { PharmacyMilestone.MedicineTaken, "Find the medicine in the pharmacy's storeroom" },
+            { PharmacyMilestone.CanalCrossedBack, "Get back to the rowing boat with the medicine" },
             { PharmacyMilestone.HomeReached, "Bring the medicine home" },
             { PharmacyMilestone.CompanionTreated, "Give your companion the medicine" },
             { PharmacyMilestone.SiegeOver, "Hold the house" },
@@ -38,6 +41,7 @@ namespace Stilargo.Core.Hud
         };
 
         private readonly PharmacyRun _run;
+        private readonly Dictionary<PharmacyMilestone, string> _ways = new Dictionary<PharmacyMilestone, string>();
         private PharmacyTutorial _tutorial;
 
         public PharmacyReport(PharmacyRun run)
@@ -51,12 +55,19 @@ namespace Stilargo.Core.Hud
             return this;
         }
 
+        /// <summary>Tells with that goal which way to go, the same wherever the soldiers are, e.g. "65 m north".</summary>
+        public PharmacyReport WithWay(PharmacyMilestone goal, string way)
+        {
+            _ways[goal] = way ?? throw new ArgumentNullException(nameof(way));
+            return this;
+        }
+
         /// <summary>False: the top bar has no territory or hill to report.</summary>
         public bool IsActive => false;
 
         public bool IsDecided => _run.IsDecided;
 
-        public string GoalText => _run.IsDecided || !_run.Goal.HasValue ? string.Empty : Goals[_run.Goal.Value];
+        public string GoalText => _run.IsDecided || !_run.Goal.HasValue ? string.Empty : GoalOf(_run.Goal.Value);
 
         public string HintText => _run.IsDecided || _tutorial == null ? string.Empty : _tutorial.Text;
 
@@ -103,6 +114,11 @@ namespace Stilargo.Core.Hud
         public string ResultText()
         {
             return Endings[_run.Ending];
+        }
+
+        private string GoalOf(PharmacyMilestone milestone)
+        {
+            return _ways.TryGetValue(milestone, out string way) ? string.Format(GoalWithWayFormat, Goals[milestone], way) : Goals[milestone];
         }
 
         // No time for a companion who doesn't get worse: a clock that stands still looks broken.

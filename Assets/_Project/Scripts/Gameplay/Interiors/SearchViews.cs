@@ -79,7 +79,7 @@ namespace Stilargo.Gameplay.Interiors
         {
             if (item.IsInPlainSight)
             {
-                AddFirstAidCase(item);
+                AddCase(item);
                 return;
             }
 
@@ -97,7 +97,7 @@ namespace Stilargo.Gameplay.Interiors
         }
 
         // Turned like the furniture it lies on, with the key it comes with beside it.
-        private void AddFirstAidCase(SearchContainer item)
+        private void AddCase(SearchContainer item)
         {
             Vector3 point = item.Centre.ToUnity();
             Quaternion rotation = Quaternion.identity;
@@ -108,8 +108,10 @@ namespace Stilargo.Gameplay.Interiors
                 rotation = item.LiesOn.Area.Width >= item.LiesOn.Area.Height ? Quaternion.identity : Quaternion.Euler(0f, QuarterTurnDegrees, 0f);
             }
 
-            GameObject model = FirstAidCase.Create(_house.Parts.Root, point, rotation);
-            if (_models.Key != null)
+            GameObject model = item.Supplies.Medicine
+                ? FirstAidCase.CreateWithMedicine(_house.Parts.Root, point, rotation)
+                : FirstAidCase.CreateWithBandage(_house.Parts.Root, point, rotation);
+            if (item.HoldsKey && _models.Key != null)
             {
                 Transform key = UnityEngine.Object.Instantiate(_models.Key, model.transform).transform;
                 key.SetPositionAndRotation(point + (rotation * Vector3.right * KeyBesideCaseMetres), rotation);

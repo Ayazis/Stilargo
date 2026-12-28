@@ -13,6 +13,7 @@ using Stilargo.Core.Interiors.BreakIns;
 using Stilargo.Core.Interiors.Doors;
 using Stilargo.Core.Interiors.Layout;
 using Stilargo.Core.Mutants;
+using Stilargo.Core.Orders;
 using Stilargo.Core.Animation;
 using Stilargo.Core.Rendering;
 using Stilargo.Core.Scenarios;
@@ -119,7 +120,7 @@ namespace Stilargo.Gameplay.Composition
         public HouseSearch HouseSearch { get; private set; }
 
         /// <summary>The popup for a found knife, which stops the game until it is dismissed; null without the opening.</summary>
-        public KnifeFoundNotice KnifeFoundNotice { get; private set; }
+        public IReadOnlyList<ImportantFindNotice> ImportantFinds { get; private set; } = Array.Empty<ImportantFindNotice>();
 
         /// <summary>The doors of every walkable house; null when the match has none (AI vs AI).</summary>
         public HouseDoors Doors => _world.Doors;
@@ -633,7 +634,7 @@ namespace Stilargo.Gameplay.Composition
             _doorsOnTheWay = new DoorsOnTheWay(
                 _world.Doors,
                 point => _world.Houses.FloorOf(WorldVectorConversion.ToUnity(point)),
-                new NavMeshWalkDistance(NavMesh.AllAreas & ~WindowCrossing.MutantAreaMask).Between);
+                new NavMeshWalkDistance(NavMesh.AllAreas & ~WindowCrossing.MutantAreaMask & ~WindowCrossing.SoldierAreaMask).Between);
             _doorsOnTheWay.NoiseMade += _sounds.Make;
         }
 
@@ -725,6 +726,11 @@ namespace Stilargo.Gameplay.Composition
             return unit;
         }
 
+        private IWayOpener WaysFor(SelectableUnit unit)
+        {
+            return _windowClimbing == null ? _doorsOnTheWay : _windowDefence.WaysFor(unit, _doorsOnTheWay, _windowClimbing);
+        }
+
         private CombatUnit AddPlayerUnit(CombatRoster roster, SelectableUnit unit)
         {
             ComponentOf<NavMeshAgent>(unit).speed = _playerMoveSpeed;
@@ -735,7 +741,7 @@ namespace Stilargo.Gameplay.Composition
             combatUnit.Combat.UseTargetFilter(_lineOfFire);
             if (_doorsOnTheWay != null)
             {
-                unit.UseWayOpener(_doorsOnTheWay);
+                unit.UseWayOpener(WaysFor(unit));
             }
 
             if (_gear != null)
@@ -960,7 +966,7 @@ namespace Stilargo.Gameplay.Composition
             StockPharmacy();
             HouseSearch.Watch(_roster.CombatByUnit, OccupiedRoom, _world.Wallet);
             HouseSearch.NoiseMade += _sounds.Make;
-            KnifeFoundNotice = new KnifeFoundNotice(HouseSearch);
+            ImportantFinds = new[] { ImportantFindNotice.OfKnife(HouseSearch), ImportantFindNotice.OfMedicine(HouseSearch) };
             var doorways = new DoorwayOccupancy(new[] { _roster.PlayerUnits, _roster.EnemyUnits, LiveMutants });
             DoorActions = new DoorActions(_world.Doors, _roster.CombatByUnit).WithDoorwayCheck(doorways.IsOccupied).WithForcingBy(IsStrongEnoughToForce);
             DoorActions.NoiseMade += _sounds.Make;
@@ -1085,6 +1091,12 @@ namespace Stilargo.Gameplay.Composition
             _windowClimbing.NoiseMade += _sounds.Make;
             var menu = new WindowMenu(selection, new BarricadeMenu(selection, doors, DoorActions), _windowClimbing, PeekMenu);
             _windowDefence.ShowOn(HouseInteractions, menu, peekPlaces, (selection, IsInSight));
+
+            // The first soldiers were there before the windows.
+            foreach (SelectableUnit unit in _roster.CombatByUnit.Keys.OfType<SelectableUnit>())
+            {
+                unit.UseWayOpener(WaysFor(unit));
+            }
         }
 
         private void LetLightBeNoticed(Peeking peeking, GameConfig config)

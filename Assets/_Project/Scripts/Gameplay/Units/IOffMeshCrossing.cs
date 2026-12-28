@@ -1,4 +1,5 @@
 using System;
+using Stilargo.Core.Boats;
 using UnityEngine.AI;
 
 namespace Stilargo.Gameplay.Units
@@ -18,6 +19,9 @@ namespace Stilargo.Gameplay.Units
 
         /// <summary>How far an agent has come that climbs over by itself, 0 to 1; null for one who rides or waits.</summary>
         float? ClimbProgress(NavMeshAgent agent);
+
+        /// <summary>What an agent does that is taken along, for the views that animate it; null for one who climbs or waits.</summary>
+        RiderMotion? RideOf(NavMeshAgent agent);
 
         /// <summary>Puts an agent that stops halfway, e.g. because it was felled, back on solid ground.</summary>
         void PutDown(NavMeshAgent agent);

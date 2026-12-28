@@ -212,6 +212,12 @@ class Mesh:
             face.normal_flip()
         return face
 
+    def smooth_strip(self, edges, material, facing):
+        """Quads between two rows of points, shaded smooth along the strip and creased at its edges."""
+        lower, upper = ([self.bm.verts.new(point) for point in row] for row in edges)
+        for corners in zip(lower, lower[1:], upper[1:], upper):
+            self._face(list(corners), material, facing).smooth = True
+
     def two_sided(self, corners, material, facing):
         """Front and back faces 1 mm apart, so neither renderer nor Unity sees two faces in one plane."""
         offset = Vector(facing).normalized() * 0.0005
@@ -1574,13 +1580,21 @@ def add_box_projected_texture(material, texture_set, metres_per_tile):
 
 
 class Parts:
-    """The meshes a building is made of: bevelled stone and detail, an unbevelled roof, and loose objects (text)."""
+    """The meshes a building is made of: bevelled stone and detail, an unbevelled roof, loose objects (text), and
+    named children that stay separate objects so the game can move them."""
 
     def __init__(self):
         self.stone = Mesh()
         self.detail = Mesh()
         self.roof = Mesh()
         self.extra = []
+        self._children = []
+
+    def child(self, name, location):
+        """The mesh of a part exported as its own object, parented to the building; build it around its own origin."""
+        mesh = Mesh()
+        self._children.append((name, mesh, location))
+        return mesh
 
     def finish(self, name):
         # Real masonry and joinery have worn edges; perfectly sharp boxes are what make a model read as a toy.
@@ -1594,7 +1608,14 @@ class Parts:
         bpy.ops.object.join()
         building = bpy.context.view_layer.objects.active
         building.name = name
+        self._attach_children(building)
         return building
+
+    def _attach_children(self, building):
+        for name, mesh, location in self._children:
+            child = mesh.to_object(name)
+            child.location = location
+            child.parent = building
 
 
 def apply_modifiers(parts):
@@ -1611,7 +1632,8 @@ def export(building, name):
     output = MODEL_ROOT / name / f"{name}.fbx"
     output.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.object.select_all(action="DESELECT")
-    building.select_set(True)
+    for part in (building, *building.children_recursive):
+        part.select_set(True)
     bpy.ops.export_scene.fbx(
         filepath=str(output),
         use_selection=True,

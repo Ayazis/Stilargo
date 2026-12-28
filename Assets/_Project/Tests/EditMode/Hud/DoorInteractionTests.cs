@@ -17,7 +17,9 @@ namespace Stilargo.Tests.EditMode.Hud
         private Door _front;
         private Door _inside;
         private FakeSelectable _unit;
+        private FakeSelectable _other;
         private SurvivorGear _gear;
+        private SurvivorGear _otherGear;
         private UnitSelection _selection;
         private DoorMenu _menu;
         private DoorInteraction _interaction;
@@ -35,7 +37,11 @@ namespace Stilargo.Tests.EditMode.Hud
             combat.Carry(_gear);
             _selection = new UnitSelection();
             _selection.Add(new[] { _unit });
-            var actions = new DoorActions(doors, new Dictionary<ISelectable, UnitCombat> { { _unit, combat } });
+            _other = new FakeSelectable(DoorTestKit.Hall + (Vector3.UnitZ * 3f));
+            var otherCombat = new UnitCombat(new Weapon(new WeaponSettings(1f, 1f, 1f)), new NearestTargetPriority(), new CombatAwareness(5f));
+            _otherGear = new SurvivorGear(new GearSettings());
+            otherCombat.Carry(_otherGear);
+            var actions = new DoorActions(doors, new Dictionary<ISelectable, UnitCombat> { { _unit, combat }, { _other, otherCombat } });
             _menu = new DoorMenu(_selection, doors, actions);
             _interaction = new DoorInteraction(_menu, _front);
         }
@@ -48,6 +54,26 @@ namespace Stilargo.Tests.EditMode.Hud
             _interaction.Click();
             Assert.IsFalse(_front.IsShut);
             StringAssert.Contains("Close door", _interaction.ClickText);
+        }
+
+        [Test]
+        public void WithASquadTheNearestSoldierOpensTheDoor()
+        {
+            _selection.Replace(new[] { _other, _unit });
+            _interaction.Click();
+            Assert.IsFalse(_front.IsShut);
+            Assert.IsEmpty(_other.FakeOrders.MoveTargets);
+        }
+
+        [Test]
+        public void WithASquadWhoeverHasThePlanksBarricades()
+        {
+            _otherGear.TryPack(PackItem.Plank);
+            _otherGear.TryPack(PackItem.Plank);
+            _selection.Replace(new[] { _unit, _other });
+            Assert.IsTrue(_interaction.TryRightClick());
+            Assert.AreEqual(1, _other.FakeOrders.MoveTargets.Count);
+            Assert.IsEmpty(_unit.FakeOrders.MoveTargets);
         }
 
         [Test]

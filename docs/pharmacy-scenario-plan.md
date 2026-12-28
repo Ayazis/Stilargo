@@ -1,6 +1,6 @@
 # Stilargo — Scenario: Pharmacy
 
-Status: **all steps (1–12) are in code, waiting for FL's playtest** (2026-12-24). Branch `feature/pharmacy-scenario`, nothing committed.
+Status: **all steps (1–12) are in code, and FL is content with it for now** (2026-12-28). Act 1 has not been measured again on the real rules.
 
 ## Handover (2026-12-24)
 - The exe has played the whole run by itself to a win, with weakened mutants (see "Self-played run"). FL has started
@@ -40,11 +40,11 @@ that already exist.
 
 7. Your companion is hurt too, and bandages don't help. Their condition gets worse over time.
 8. Search for planks and barricade the house.
-9. Sneak to the pharmacy.
+9. Sneak to the rowing boat, cross the canal and sneak to the pharmacy.
 10. Meet a rival scavenger who is after the same medicine.
 11. Find the key to the locked storeroom, or force it (loud).
 12. Take the medicine. Mutants are drawn in.
-13. Get home, hold the house and treat the companion.
+13. Row back, get home, hold the house and treat the companion.
 
 **Win:** the companion is treated and alive, and the attack on the house is over.
 **Lose:** the companion dies, or all the soldiers you control die. In act 1 that is only you.
@@ -170,15 +170,25 @@ because it needs only the start house, while step 5 is the biggest risk.
   first guess, not yet played.
 - **Story difficulty** (FL, 2026-12-25). God mode, before Easy in the same setting: the player's soldiers take no damage
   (`isPlayerInvulnerable`) and the companion doesn't get worse (`isCompanionStable`). The first wound still needs its
-  bandage, and mutants are as on Easy.
+  bandage, and mutants are as on Easy. God mode counts as soon as Story is picked (2026-12-26); the mutant numbers
+  need a restart.
 - **The companion is in plain sight** (FL, 2026-12-25, after playing). They lay a metre too low, under
   the upstairs floor. They now lie on open floor, clear of walls, furniture, solid props and doorways (`CasualtyPlacement`), under the same soft
   light as the bandages (`findGlow…` in `Lighting.json`) until they are treated.
 - **Light button.** The light has a button with its key among the orders, once a selected soldier carries a flashlight.
 - **The way to the pharmacy.** Thickets nobody sees over stand left and right of the straight line in turn; three mutants
   walk up and down across it. `Pharmacy.json` `way`.
+- **Across the canal** (FL, 2026-12-28). The pharmacy stands on the other bank and the small rowing boat is the only way
+  there and back: left-click it and everyone selected walks to it and rows over. It stays where it was left, and mutants
+  can't follow. Thickets and patrols now cover both stretches, from the house to the boat and from the boat to the
+  pharmacy. `Pharmacy.json` `crossing` and `way`. The companion gets 40 s more per stage for the longer trip.
 - **More to find.** Three notes that tell what happened and where the storeroom key is, and a few extra supplies.
   `Pharmacy.json` `hiddenFinds`; a note must stay true when the key's room changes.
+
+## Starting anywhere
+`Tools/PlayTest.cmd` asks where to start and with how many soldiers, and opens the built game there to play by hand. The
+same without the menu: `Stilargo.exe -start <House|Boat|Pharmacy|Storeroom|WayBack|Home> -soldiers <1-3>`. Whatever comes
+before that place counts as done. `start` in `Pharmacy.json` is what the exe does without `-start`.
 
 ## Self-played run
 The exe can play the whole scenario by itself, with the clicks and orders of a player, and logs each step, hint and hit:
@@ -188,8 +198,13 @@ Builds/Windows/Stilargo.exe -playtest <folder> -playtestSpeed 4 -playtestDamage 
 ```
 
 `-playtestDamage` and `-playtestSight` are the shares of a mutant's damage and sight that count: 0.01 and 0.1 to try every
-step, 1 and 1 for the real rules. `-playtestFirstAct` stops at the knife.
+step, 1 and 1 for the real rules. `-playtestFirstAct` stops at the knife; `-playtestCrossing` only takes the
+boat to the pharmacy and back, and `-playtestSquad` takes two soldiers over and three back.
 Lines start with `[Playtest]`. It plays clumsily, so its hits say little about how hard a person finds it.
+
+On 2026-12-28 it played from start to a saved companion with the boat both ways (weakened mutants, speed 4). The
+medicine reached the companion with about 6 of the 14 minutes left. Only the takedown failed: a mutant kept noticing it.
+It runs from hunters to either floor, past none of them, and selects its soldier again after a stray click in the window.
 
 ## Risks
 - **Darkness (step 3).** Too dark and you can't play from the high camera, too light and the flashlight doesn't matter.

@@ -1,11 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Stilargo.Core.Injuries;
 using Stilargo.Core.Selection;
 
 namespace Stilargo.Core.Hud
 {
-    /// <summary>The carry button: shown when the one selected soldier can pick up a downed teammate or a body, or is carrying one.</summary>
+    /// <summary>The carry button: shown when a selected soldier can pick up a downed teammate or a body, or is carrying one.</summary>
     public sealed class CarryMenu
     {
         private const string PickUpText = "Carry wounded";
@@ -71,12 +72,12 @@ namespace Stilargo.Core.Hud
 
         private ICasualtyCarrier SelectedCarrier()
         {
-            if (_selection.Selected.Count != 1)
-            {
-                return null;
-            }
-
-            return _carrierByUnit.TryGetValue(_selection.Selected[0], out ICasualtyCarrier carrier) ? carrier : null;
+            return _selection.Selected
+                .Where(_carrierByUnit.ContainsKey)
+                .Select(unit => _carrierByUnit[unit])
+                .OrderByDescending(carrier => carrier.IsCarrying)
+                .ThenByDescending(carrier => carrier.CanPickUp)
+                .FirstOrDefault();
         }
     }
 }

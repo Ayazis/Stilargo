@@ -29,6 +29,7 @@ namespace Stilargo.Gameplay.City
     {
         private const float Half = 0.5f;
         private const string MapEdgeName = "Map Edge";
+        private const string QuayStepsName = "Quay steps";
         private const string CloneSuffix = "(Clone)";
 
         // Wide enough to cover anything poking past the edge, and from below the canal bed to above every roof.
@@ -180,6 +181,14 @@ namespace Stilargo.Gameplay.City
             return CopiesOf(new[] { _propModels[PropKind.RowingBoat] });
         }
 
+        /// <summary>The boat people can cross the canal with; null for a town without a ferry.</summary>
+        public CanalFerry Ferry => _canal?.Ferry;
+
+        /// <summary>
+        /// From the start house to the boat, and from the boat to the pharmacy; empty without somewhere to sneak to.
+        /// </summary>
+        public IReadOnlyList<WayPlan> Ways { get; private set; } = Array.Empty<WayPlan>();
+
         /// <summary>The parks' ponds; empty before the city is built.</summary>
         public IReadOnlyList<WaterSurface> Ponds => _water == null ? Array.Empty<WaterSurface>() : _water.Ponds;
 
@@ -220,6 +229,9 @@ namespace Stilargo.Gameplay.City
             GroundPose ahead = face.PointAt(middle, face.ReachBetween(0, face.Columns, face.Rows) + LookAheadMetres);
             return !buildings.Any(walls => ahead.X > walls.MinX && ahead.X < walls.MaxX && ahead.Z > walls.MinZ && ahead.Z < walls.MaxZ);
         }
+
+        /// <summary>Where the steps down to the ferries are cut into the street; only after <see cref="Construct"/> has run.</summary>
+        public IReadOnlyCollection<GroundRect> QuaySteps => _canal.Steps().ToList();
 
         /// <summary>The canal from bank to bank, in metres; only after <see cref="Construct"/> has run.</summary>
         public GroundRect CanalArea => new GroundRect(0f, _canal.SouthBank, _canal.LengthMetres, _canal.NorthBank);
@@ -292,6 +304,7 @@ namespace Stilargo.Gameplay.City
             Pharmacy = SpawnHouse("Pharmacy", pharmacySite);
             Thickets = PlantThickets(plan);
             FenceInMapEdges(layout);
+            FenceOffQuaySteps();
             _navMeshSurface.BuildNavMesh();
             ShowWornGround(plan, FlatGrounds(houses, showcase, layout.CellSize));
 
@@ -366,6 +379,16 @@ namespace Stilargo.Gameplay.City
             }
         }
 
+        // The flat ground runs on over the steps, but only the boat takes people down them.
+        private void FenceOffQuaySteps()
+        {
+            foreach (GroundRect steps in QuaySteps)
+            {
+                var foot = new Vector3(steps.CentreX, -MapEdgeBandDepthMetres, steps.CentreZ);
+                _props.Obstacle(foot, new Vector3(steps.Width, MapEdgeBandHeightMetres, steps.Depth)).name = QuayStepsName;
+            }
+        }
+
         // Ground south and north of the canal; the canal's band is left open down to its bed.
         private void SpawnGround(CityLayout layout)
         {
@@ -388,11 +411,18 @@ namespace Stilargo.Gameplay.City
         private void ShowWornGround(CityPlan plan, IReadOnlyList<GroundRect> flatGrounds)
         {
             GroundWear = new GroundWearPlanner(plan.GroundWear).Plan(plan.Layout, flatGrounds, plan.GroundSeed);
-            new WornGround(GroundWear, (east, north) => north > _canal.SouthBank && north < _canal.NorthBank).Build(_landmarkMaterials.WornGround, transform);
+            IReadOnlyCollection<GroundRect> steps = QuaySteps;
+            new WornGround(GroundWear, (east, north) => (north > _canal.SouthBank && north < _canal.NorthBank) || steps.Any(cut => IsWithin(cut, east, north)))
+                .Build(_landmarkMaterials.WornGround, transform);
             foreach (Renderer ground in _flatGround)
             {
                 ground.enabled = false;
             }
+        }
+
+        private static bool IsWithin(GroundRect area, float east, float north)
+        {
+            return east > area.MinX && east < area.MaxX && north > area.MinZ && north < area.MaxZ;
         }
 
         // Only a scenario with somewhere to sneak to has them.
@@ -403,8 +433,15 @@ namespace Stilargo.Gameplay.City
                 return Array.Empty<GroundRect>();
             }
 
-            var way = new WayPlan(plan.Way, OnGround(StartHouse), OnGround(Pharmacy));
-            return new ThicketPlanter(plan.Layout, _canal.IsCanal).Plant(way.Thickets(), plan.Way.ThicketHeightMetres, (_propModels[PropKind.Shrub], _props));
+            float boat = _canal.Ferry.transform.position.x;
+            float homeBank = OnGround(StartHouse).Y > _canal.NorthBank ? _canal.NorthBank : _canal.SouthBank;
+            float farBank = homeBank == _canal.NorthBank ? _canal.SouthBank : _canal.NorthBank;
+            Ways = new[]
+            {
+                new WayPlan(plan.Way, OnGround(StartHouse), new System.Numerics.Vector2(boat, homeBank)),
+                new WayPlan(plan.Way, new System.Numerics.Vector2(boat, farBank), OnGround(Pharmacy)),
+            };
+            return new ThicketPlanter(plan.Layout, _canal.IsCanal).Plant(Ways.SelectMany(way => way.Thickets()), plan.Way.ThicketHeightMetres, (_propModels[PropKind.Shrub], _props));
         }
 
         private static System.Numerics.Vector2 OnGround(StartHouse house)
@@ -479,7 +516,7 @@ namespace Stilargo.Gameplay.City
             return new WalkableHouseSite(plan.StartHouse, site, cellSize);
         }
 
-        // The canal may have no bridge, so the pharmacy stands on the start house's bank.
+        // Getting there takes the boat.
         private static WalkableHouseSite PharmacySiteOf(CityPlan plan, ShowcaseSite showcase, WalkableHouseSite startHouse)
         {
             if (plan.Pharmacy == null || startHouse == null)
@@ -490,7 +527,7 @@ namespace Stilargo.Gameplay.City
             float cellSize = plan.Layout.CellSize;
             StartHouseSite site = plan.Pharmacy.Placement(cellSize)
                 .AtLeastAway(plan.PharmacyDistanceMetres / cellSize)
-                .OnlyWhere(area => plan.Town.Canal.AreOnSameBank(area, startHouse.Replaced.Area))
+                .OnlyWhere(area => plan.Town.Canal.LiesBetween(area, startHouse.Replaced.Area))
                 .Place(plan.Layout, startHouse.Middle, new[] { showcase.Replaced, startHouse.Replaced });
             return new WalkableHouseSite(plan.Pharmacy, site, cellSize);
         }

@@ -14,9 +14,33 @@ Scratchpad for Ci and FL: heads-ups, shared-file changes, questions and handover
 
 ---
 
+### 2026-12-28 · FL via Claude (pharmacy across the canal, branch `feature/squad-controls`)
+
+- **The pharmacy now stands on the south bank** and the rowing boat is the only way there. Left-click the boat: everyone selected walks to it, it leaves when they are all there, and it stays on the other side for the way back. Mutants can't use it. Right-clicking the other bank does not cross.
+- Only in the scenario: `Town.json` still has no ferry landings. `Pharmacy.json` has a new `crossing` part; `way.patrolCount` now counts per bank (2, was 3 in all) and `companionSecondsPerStage` went from 240 to 290 for the longer trip.
+- **Contracts:** `FerrySettings.IsOnRequest` opens a ferry only for who asked (`Core/Boats/BoatCrossing`, `IBoat`). `Canal.AreOnSameBank` became `LiesBetween`, `PharmacyReport.WithWays` became `WithWay`, `CitySpawner` has `Ferry` and `Ways`, and `PharmacyMilestone` gained `CanalCrossed` and `CanalCrossedBack`.
+- Remains and wild trees stay clear of the boat's landings, so a few near them moved.
+- **Taking the boat is animated** (`Core/Boats/BoatTrip`, `Gameplay/City/BoatCrew`): down the quay steps, over the bow, sit, and the one in the middle rows. The street and the NavMesh are left open over those steps. `IOffMeshCrossing` gained `RideOf`. `BoatGangway` holds the measures of the boat and the steps: change it together with `build_rowing_boat.py` or `build_quay.py`.
+- **Several soldiers in one boat:** each has their own place at the landing (`IBoat.WaitingPlace`) and their own NavMesh link, because two sent to one spot kept each other from arriving. The boat waits up to 4 s for everyone who was sent.
+- **Start anywhere in the scenario:** `Tools/PlayTest.cmd` is a menu, `-start <place> -soldiers <1-3>` does the same (`StartPlace`), and `start` in `Pharmacy.json` is what a plain start of the exe does. That is the house with one soldier.
+- **No cover at the steps:** `CoverPointGenerator.Generate` takes the places where the street is cut away (`CitySpawner.QuaySteps`), so no cover stones hang over them and nobody takes cover there.
+- **Changed assets:** the `RowingBoat` model and prefab (a floor, higher seats, loose oars, wood that no longer slides over a moving boat; `Stilargo → Rebuild Rowing Boat`), and a `Sit` state in `UnitAnimator.controller` (`Stilargo → Rebuild Soldier Animations`). Blender models can have loose parts now (`canal_kit.Parts`).
+- **The medicine lies in plain sight** under a light in the storeroom, whose door says what it is, and finding it opens a popup. `KnifeFoundNotice` and `KnifeFoundPopup` became `ImportantFindNotice` and `ImportantFindPopup` for that (`HudContent.WithImportantFinds`).
+- The tours `PharmacyWay`, `PharmacyBuilding` and `PharmacyDoorstep` look at the new places. No scene or settings change.
+
+### 2026-12-26 · FL via Claude (squad controls and compass, branch `feature/squad-controls`)
+
+- **A squad takes the same clicks as one soldier.** Doors, planks, searching, peeking, carrying and takedowns: the nearest selected soldier who can does it (`SquadChoice`). Everyone selected climbs a clicked window, runs through a slammed door, takes the stairs and follows weapon, reload, bandage and strike buttons.
+- **Windows on the way:** a soldier sent into or out of a house climbs through a window when that is shorter than the door, or the doors are locked or barricaded. `soldierDetourMetres` in `Pharmacy.json` `windows` is how much further they would rather walk to a door.
+- **Contracts:** `DoorSlamming.RunThrough` takes several soldiers, `ITutorialFacts` lost its two directions, and `DoorRoute` now searches through `CrossingRoute`.
+- **Guns before fists:** a soldier with rounds left draws a gun when a mutant gets within reach. Fists and knife only without rounds, or on the strike button.
+- **Compass** in the upper right corner; the pharmacy goal gives a fixed direction ("65 m north").
+- No scene, prefab or settings change.
+
 ### 2026-12-25 · FL via Claude (Story difficulty, branch `feature/story-difficulty`)
 
 - **Story** (god mode) comes before Easy in the Esc settings. New `Difficulty.json` switches: `isPlayerInvulnerable` (nothing hurts the player's soldiers, in every match) and `isCompanionStable` (scenario: the companion doesn't get worse). Houses can still be damaged, and a territory match can still be lost.
+- God mode counts as soon as Story is picked (2026-12-26); its other numbers, and switching god mode off again after starting on Story, wait for a restart.
 - No scene, prefab or settings change.
 
 ### 2026-12-25 · FL via Claude (parallel import, branch `feature/parallel-import`)

@@ -10,7 +10,6 @@ using Stilargo.Core.Scenarios;
 using Stilargo.Core.Scenarios.Tutorial;
 using Stilargo.Gameplay.Combat;
 using Stilargo.Gameplay.Composition;
-using Stilargo.Gameplay.Interiors;
 using Stilargo.Gameplay.Units;
 using Stilargo.Gameplay.World;
 using UnityEngine;
@@ -28,15 +27,18 @@ namespace Stilargo.Gameplay.Scenarios
         private readonly WorldInstaller _world;
         private readonly IPlayerInput _input;
         private readonly ScavengerMeeting _meeting;
+        private readonly Door _storeroom;
         private readonly Vector3 _start;
         private Vector3 _leader;
 
-        public TutorialWatch(CombatInstaller combat, WorldInstaller world, IPlayerInput input, ScavengerMeeting meeting)
+        /// <param name="pharmacy">The scavenger to talk to and the locked door to get through.</param>
+        public TutorialWatch(CombatInstaller combat, WorldInstaller world, IPlayerInput input, (ScavengerMeeting Meeting, Door Storeroom) pharmacy)
         {
             _combat = combat != null ? combat : throw new ArgumentNullException(nameof(combat));
             _world = world != null ? world : throw new ArgumentNullException(nameof(world));
             _input = input ?? throw new ArgumentNullException(nameof(input));
-            _meeting = meeting ?? throw new ArgumentNullException(nameof(meeting));
+            _meeting = pharmacy.Meeting ?? throw new ArgumentNullException(nameof(pharmacy));
+            _storeroom = pharmacy.Storeroom ?? throw new ArgumentNullException(nameof(pharmacy));
             _start = Soldiers().First().transform.position;
             _leader = _start;
 
@@ -68,15 +70,13 @@ namespace Stilargo.Gameplay.Scenarios
 
         public bool HasLeftHouse { get; private set; }
 
+        public bool IsStoreroomOpen => !_storeroom.IsLocked;
+
         public bool CanCarryBody => Carriers().Any(carrier => carrier.HandlesBody && carrier.CanPickUp);
 
         public bool IsCarryingBody => Carriers().Any(carrier => carrier.HandlesBody && carrier.IsCarrying);
 
         public bool IsTalking => _meeting.IsTalking;
-
-        public string WayToPharmacy => WayTo(_world.Pharmacy);
-
-        public string WayHome => WayTo(_world.StartHouse);
 
         /// <summary>Call every frame.</summary>
         public void Look()
@@ -100,12 +100,6 @@ namespace Stilargo.Gameplay.Scenarios
             HasDarkened |= Soldiers().Any(soldier => soldier.Combat.Gear.HasFlashlight && !soldier.Combat.Gear.IsLightOn);
             IsHunted = _combat.Mutants.IsAnyHuntingWithin(HuntedMetres, _leader);
             HasPlanks |= Soldiers().Any(soldier => soldier.Combat.Gear.Planks >= _combat.Doors.Settings.PlanksPerBarricade);
-        }
-
-        private string WayTo(StartHouse house)
-        {
-            float yaw = _combat.CameraRig.FlatFacing.eulerAngles.y;
-            return ScreenDirection.Describe(_leader.ToNumerics(), house.Frame.Centre.ToNumerics(), yaw);
         }
 
         private IEnumerable<CombatUnit> Soldiers()

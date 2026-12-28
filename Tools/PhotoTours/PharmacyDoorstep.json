@@ -7,7 +7,7 @@
     "soldier": {
         "isPlaced": true,
         "eastMetres": 22,
-        "northMetres": 243.5,
+        "northMetres": 43.5,
         "floor": 0,
         "headingDegrees": 0,
         "hasFlashlight": true
@@ -16,7 +16,7 @@
         {
             "name": "Doorstep",
             "focusEastMetres": 22,
-            "focusNorthMetres": 244,
+            "focusNorthMetres": 44,
             "heightMetres": 14,
             "pitchDegrees": 58,
             "yawDegrees": 0

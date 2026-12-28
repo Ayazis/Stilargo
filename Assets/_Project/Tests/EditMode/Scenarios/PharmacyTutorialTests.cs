@@ -82,6 +82,14 @@ namespace Stilargo.Tests.EditMode.Scenarios
         }
 
         [Test]
+        public void OnceTheStoreroomIsOpenTheHintTellsWhereTheMedicineIs()
+        {
+            StringAssert.Contains("key", HintFor(PharmacyMilestone.MedicineTaken));
+            _facts.IsStoreroomOpen = true;
+            StringAssert.Contains("under a light", HintFor(PharmacyMilestone.MedicineTaken));
+        }
+
+        [Test]
         public void TheScavengersAnswersAreExplainedDuringTheTalk()
         {
             _facts.IsTalking = true;
@@ -89,10 +97,12 @@ namespace Stilargo.Tests.EditMode.Scenarios
         }
 
         [Test]
-        public void SomeoneWhoLeavesUnpreparedIsToldTheWay()
+        public void SomeoneWhoLeavesUnpreparedIsToldAboutThePatrols()
         {
             _facts.HasLeftHouse = true;
-            StringAssert.Contains(_facts.WayToPharmacy, HintFor(PharmacyMilestone.PharmacyReached));
+            StringAssert.Contains("patrol", HintFor(PharmacyMilestone.CanalCrossed));
+            _tutorial.Tick(PharmacyMilestone.CanalCrossed, OptionalSeconds);
+            StringAssert.Contains("rowing boat", HintFor(PharmacyMilestone.CanalCrossed));
         }
 
         [Test]
@@ -117,15 +127,13 @@ namespace Stilargo.Tests.EditMode.Scenarios
             Assert.AreEqual(_tutorial.Text, report.WithTutorial(_tutorial).HintText);
         }
 
-        [TestCase(0f, 40f, 0f, "at the top")]
-        [TestCase(40f, 0f, 0f, "on the right")]
-        [TestCase(-40f, -40f, 0f, "at the bottom left")]
-        [TestCase(40f, 0f, 90f, "at the top")]
-        [TestCase(0f, 40f, 90f, "on the left")]
-        public void DirectionsAreAsSeenOnScreen(float east, float north, float cameraYaw, string side)
+        [TestCase(0f, 64f, "65 m north")]
+        [TestCase(40f, 0f, "40 m east")]
+        [TestCase(-30f, -30f, "40 m south-west")]
+        [TestCase(-1f, 40f, "40 m north")]
+        public void DirectionsGoByTheCompass(float east, float north, string expected)
         {
-            string way = ScreenDirection.Describe(Vector3.Zero, new Vector3(east, 0f, north), cameraYaw);
-            StringAssert.EndsWith($", {side} of your screen", way);
+            Assert.AreEqual(expected, CompassDirection.Describe(Vector3.Zero, new Vector3(east, 0f, north)));
         }
 
         private string HintFor(PharmacyMilestone goal)

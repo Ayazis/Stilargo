@@ -18,6 +18,11 @@ namespace Stilargo.Gameplay.Units
         // A carving obstacle that was just turned off leaves the NavMesh a frame or two later; repath after that.
         private const int CarveUpdateFrames = 2;
 
+        // Several units sent to one spot can't all stand on it: one held up this close to it for this long has arrived.
+        private const float CrowdRadiusMetres = 1.2f;
+        private const float HeldUpSeconds = 0.6f;
+        private const float StandstillMetresPerSecond = 0.15f;
+
         private readonly NavMeshAgent _agent;
         private readonly NavMeshNavigationAgent _navigation;
         private int _lastOrderFrame = -1;
@@ -25,6 +30,8 @@ namespace Stilargo.Gameplay.Units
         private IWayOpener _wayOpener;
         private IShutWay _shutWay;
         private bool _isRouteStale;
+        private bool _settlesInCrowds;
+        private float _heldUpSince = float.PositiveInfinity;
 
         /// <summary>Places the agent on the NavMesh, so call it after the NavMesh is baked.</summary>
         public NavMeshOrderDriver(NavMeshAgent agent)
@@ -83,9 +90,16 @@ namespace Stilargo.Gameplay.Units
             _wayOpener = opener ?? throw new ArgumentNullException(nameof(opener));
         }
 
+        /// <summary>From now on a unit whose spot is taken stops beside it instead of pushing on.</summary>
+        public void SettleInCrowds()
+        {
+            _settlesInCrowds = true;
+        }
+
         private void OnWaypointsChanged()
         {
             _lastOrderFrame = Time.frameCount;
+            _heldUpSince = float.PositiveInfinity;
             _repathFrame = -1;
             _isRouteStale = true;
         }
@@ -149,7 +163,21 @@ namespace Stilargo.Gameplay.Units
                 return false;
             }
 
-            return _agent.remainingDistance <= _agent.stoppingDistance + ArrivalTolerance;
+            return _agent.remainingDistance <= _agent.stoppingDistance + ArrivalTolerance || IsHeldUpByCrowd();
+        }
+
+        private bool IsHeldUpByCrowd()
+        {
+            bool isHeldUp = _settlesInCrowds && _agent.remainingDistance <= CrowdRadiusMetres
+                && _agent.velocity.magnitude <= StandstillMetresPerSecond;
+            if (!isHeldUp)
+            {
+                _heldUpSince = float.PositiveInfinity;
+                return false;
+            }
+
+            _heldUpSince = Mathf.Min(_heldUpSince, Time.time);
+            return Time.time - _heldUpSince >= HeldUpSeconds;
         }
 
         private void PlaceOnNavMesh()

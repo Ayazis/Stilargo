@@ -6,7 +6,7 @@ using Stilargo.Core.City;
 namespace Stilargo.Core.Scenarios
 {
     /// <summary>
-    /// Lays out the open ground between two houses: thickets left and right of the straight line in turn, so there is
+    /// Lays out the open ground between two places: thickets left and right of the straight line in turn, so there is
     /// always one to reach next, and beats for patrols in the gaps between them. Points are world X and Z.
     /// </summary>
     public sealed class WayPlan

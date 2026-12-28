@@ -34,7 +34,7 @@ namespace Stilargo.Core.Hud
                 return gear.CanReload ? "Empty. Reload or switch weapons." : "Out of rounds. Search cupboards or resupply at a claimed house.";
             }
 
-            return "Crouch or switch to melee to save ammunition.";
+            return "Crouch to hold fire and save ammunition.";
         }
 
         /// <summary>True when the hint is about what is happening now, not general advice.</summary>

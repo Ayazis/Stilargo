@@ -41,8 +41,7 @@ namespace Stilargo.Core.Scenarios
         /// <summary>The share of their range that mutants see, so a run can get to every step; 1 for the real game.</summary>
         public float SightShare { get; private set; } = 1f;
 
-        /// <summary>Stops once the knife is found.</summary>
-        public bool IsFirstActOnly { get; private set; }
+        public PlaytestPart Part { get; private set; } = PlaytestPart.Everything;
 
         public PlaytestSettings WithSight(float share)
         {
@@ -50,9 +49,9 @@ namespace Stilargo.Core.Scenarios
             return this;
         }
 
-        public PlaytestSettings FirstActOnly(bool isOnly)
+        public PlaytestSettings Only(PlaytestPart part)
         {
-            IsFirstActOnly = isOnly;
+            Part = part;
             return this;
         }
     }

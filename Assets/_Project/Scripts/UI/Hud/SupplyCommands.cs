@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Stilargo.Core.Combat;
 using Stilargo.Core.Hud;
 using Stilargo.Gameplay.Orders;
@@ -6,7 +8,7 @@ using Stilargo.Gameplay.Orders;
 namespace Stilargo.UI.Hud
 {
     /// <summary>
-    /// What the one selected soldier can do with the pack and their hands: bandage, throw a bottle, reload, knock out.
+    /// What the selected soldiers can do with their packs and hands: bandage, throw a bottle, reload, knock out.
     /// In the first house only what can be used shows.
     /// </summary>
     internal sealed class SupplyCommands : CommandRow
@@ -27,29 +29,31 @@ namespace Stilargo.UI.Hud
             _firstHouse = firstHouse ?? throw new ArgumentNullException(nameof(firstHouse));
             _bandage = AddSlot(Palette.Button, menu.Heal).WithLook(HudIcon.Bandage, "Bandage");
             _bottle = AddSlot(Palette.Button, stealth.AimBottle);
-            _reload = AddSlot(Palette.Button, () => menu.Gear?.Reload());
+            _reload = AddSlot(Palette.Button, menu.Reload);
             _knockOut = AddSlot(Palette.Button, stealth.KnockOut).WithLook(HudIcon.Knockout, "Knock out");
         }
 
         public override void Refresh()
         {
-            SurvivorGear gear = _menu.Gear;
-            if (gear == null)
+            List<SurvivorGear> squad = _menu.SquadGear.ToList();
+            if (squad.Count == 0)
             {
                 ClearSlots();
                 return;
             }
 
             bool showsAll = !_firstHouse.IsActive;
-            _bandage.SetUsed(showsAll || gear.Bandages > 0);
+            bool canReload = squad.Any(gear => gear.CanReload);
+            float reloadLeft = squad.Max(gear => gear.ReloadLeft);
+            _bandage.SetUsed(showsAll || squad.Any(gear => gear.Bandages > 0));
             _bandage.SetUsable(_menu.CanHeal);
             _bottle.WithLook(HudIcon.Bottle, _stealth.IsAimingBottle ? "Cancel" : "Throw");
-            _bottle.SetUsed(showsAll || gear.Bottles > 0);
-            _bottle.SetUsable(gear.Bottles > 0 && _stealth.CanDistract);
+            _bottle.SetUsed(showsAll || squad.Any(gear => gear.Bottles > 0));
+            _bottle.SetUsable(_stealth.CanThrowBottle);
             _bottle.MarkActive(_stealth.IsAimingBottle);
-            _reload.WithLook(HudIcon.Reload, gear.IsReloading ? $"{gear.ReloadLeft:0.0} s" : "Reload");
-            _reload.SetUsed(showsAll || gear.CanReload || gear.IsReloading);
-            _reload.SetUsable(gear.CanReload);
+            _reload.WithLook(HudIcon.Reload, reloadLeft > 0f && !canReload ? $"{reloadLeft:0.0} s" : "Reload");
+            _reload.SetUsed(showsAll || canReload || reloadLeft > 0f);
+            _reload.SetUsable(canReload);
             _knockOut.SetUsed(showsAll || _stealth.CanKnockOut);
             _knockOut.SetUsable(_stealth.CanKnockOut);
         }

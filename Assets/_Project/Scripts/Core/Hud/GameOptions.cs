@@ -10,6 +10,7 @@ namespace Stilargo.Core.Hud
     public sealed class GameOptions
     {
         public const string DifficultyRestartNote = "Restart to play on it.";
+        public const string GodModeNote = "God mode is on now; the rest needs a restart.";
 
         private readonly CameraControlChoice _cameraControls;
         private readonly VisibilityGrid _fog;
@@ -36,8 +37,10 @@ namespace Stilargo.Core.Hud
 
         /// <summary>What the picked difficulty means, and that it takes a restart when this match is played on another.</summary>
         public string DifficultyDescription => RequireDifficulty().NeedsRestart
-            ? $"{_difficulty.Picked.Description} {DifficultyRestartNote}"
+            ? $"{_difficulty.Picked.Description} {RestartNote}"
             : _difficulty.Picked.Description;
+
+        private string RestartNote => _difficulty.Picked.IsPlayerInvulnerable ? GodModeNote : DifficultyRestartNote;
 
         public GameOptions WithDifficulty(DifficultyChoice difficulty)
         {

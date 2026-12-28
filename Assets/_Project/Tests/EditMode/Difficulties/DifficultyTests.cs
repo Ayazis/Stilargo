@@ -103,6 +103,36 @@ namespace Stilargo.Tests.EditMode.Difficulties
         }
 
         [Test]
+        public void PickingStoryProtectsTheRunningMatchAtOnce()
+        {
+            var choice = new DifficultyChoice(_levels, _store);
+            var combat = new CombatSettings();
+            var pharmacy = new PharmacySettings();
+            choice.PickChanged += () => DifficultyAdjustment.ApplyProtection(choice, combat, pharmacy);
+
+            PickUntil(choice, "Story");
+            Assert.IsTrue(combat.Player.IsInvulnerable);
+            Assert.IsTrue(pharmacy.IsCompanionStable);
+
+            PickUntil(choice, "Normal");
+            Assert.IsFalse(combat.Player.IsInvulnerable);
+            Assert.IsFalse(pharmacy.IsCompanionStable);
+        }
+
+        [Test]
+        public void AMatchStartedOnStoryStaysProtectedUntilTheRestart()
+        {
+            _store.Save("Story");
+            var choice = new DifficultyChoice(_levels, _store);
+            var combat = new CombatSettings();
+
+            PickUntil(choice, "Hard");
+            DifficultyAdjustment.ApplyProtection(choice, combat, new PharmacySettings());
+
+            Assert.IsTrue(combat.Player.IsInvulnerable);
+        }
+
+        [Test]
         public void PickingGoesRoundToTheSameLevel()
         {
             var choice = new DifficultyChoice(_levels, _store);
@@ -134,6 +164,11 @@ namespace Stilargo.Tests.EditMode.Difficulties
 
             Assert.AreEqual("Difficulty: Hard", options.DifficultyLabel);
             StringAssert.EndsWith(GameOptions.DifficultyRestartNote, options.DifficultyDescription);
+
+            options.NextDifficulty();
+
+            Assert.AreEqual("Difficulty: Story", options.DifficultyLabel);
+            StringAssert.EndsWith(GameOptions.GodModeNote, options.DifficultyDescription);
         }
 
         [Test]
@@ -161,6 +196,15 @@ namespace Stilargo.Tests.EditMode.Difficulties
         {
             var exception = Assert.Throws<InvalidOperationException>(() => JsonUtility.FromJson<DifficultyConfig>(json).ToLevels());
             StringAssert.Contains(DifficultyConfig.FileName, exception.Message);
+        }
+
+        private static void PickUntil(DifficultyChoice choice, string name)
+        {
+            do
+            {
+                choice.PickNext();
+            }
+            while (choice.Picked.Name != name);
         }
 
         private MutantSettings Mutants(string level)

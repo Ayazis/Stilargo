@@ -15,6 +15,7 @@ namespace Stilargo.Core.Interiors.BreakIns
         public const float DefaultClimbNoiseMetres = 5f;
         public const float DefaultBoardedDetourMetres = 4f;
         public const float DefaultCrowdDetourMetres = 3f;
+        public const float DefaultSoldierDetourMetres = 2f;
 
         /// <summary>Damage the old frame takes before a mutant can climb through.</summary>
         public float HitPoints { get; private set; } = DefaultHitPoints;
@@ -36,6 +37,15 @@ namespace Stilargo.Core.Interiors.BreakIns
 
         /// <summary>How much further a mutant walks for each other one that is already at a way in.</summary>
         public float CrowdDetourMetres { get; private set; } = DefaultCrowdDetourMetres;
+
+        /// <summary>How much further a soldier walks to a door before climbing in or out through a window instead.</summary>
+        public float SoldierDetourMetres { get; private set; } = DefaultSoldierDetourMetres;
+
+        public WindowSettings WithSoldierDetour(float detourMetres)
+        {
+            SoldierDetourMetres = RequireNotNegative(detourMetres, nameof(detourMetres));
+            return this;
+        }
 
         public WindowSettings WithStrength(float hitPoints, float barricadeHitPoints)
         {

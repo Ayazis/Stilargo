@@ -65,6 +65,9 @@ namespace Stilargo.Core.Interiors.Doors
         /// <summary>A barricade that mutants can't break keeps the door and everything behind it safe.</summary>
         public bool IsImpenetrable => _barricade.IsImpenetrable;
 
+        /// <summary>What the player calls the room behind it, for a door that has to be found; empty for any other.</summary>
+        public string Name { get; set; } = string.Empty;
+
         /// <summary>A locked door needs its key, or force.</summary>
         public bool IsLocked { get; private set; }
 

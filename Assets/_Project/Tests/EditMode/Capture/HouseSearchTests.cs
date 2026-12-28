@@ -301,7 +301,7 @@ namespace Stilargo.Tests.EditMode.Capture
         }
 
         [Test]
-        public void NoLootThroughFogAcrossFloorsOutsideOrWithGroupSelection()
+        public void NoLootThroughFogAcrossFloorsOrOutside()
         {
             _menu.WithSight(point => false);
             Open(_drawer);
@@ -310,11 +310,16 @@ namespace Stilargo.Tests.EditMode.Capture
             Open(_drawer);
             _occupied = null;
             Open(_drawer);
-            _occupied = _interior.StartingRoom;
-            _selection.Add(new[] { new FakeSelectable(Vector3.Zero) });
-            Open(_drawer);
             Assert.IsFalse(_drawer.IsOpen);
             Assert.IsEmpty(_sounds);
+        }
+
+        [Test]
+        public void InASquadTheSoldierInTheRoomSearches()
+        {
+            _selection.Replace(new[] { new FakeSelectable(Vector3.Zero), _unit });
+            Open(_drawer);
+            Assert.IsTrue(_drawer.IsOpen);
         }
 
         [Test]
@@ -425,7 +430,7 @@ namespace Stilargo.Tests.EditMode.Capture
         {
             _combat.Carry(new SurvivorGear(new GearSettings()));
             _house.WithSupplies();
-            var notice = new KnifeFoundNotice(_house);
+            var notice = ImportantFindNotice.OfKnife(_house);
             var changes = new List<bool>();
             notice.OpenChanged += changes.Add;
 
@@ -443,10 +448,30 @@ namespace Stilargo.Tests.EditMode.Capture
         }
 
         [Test]
+        public void TakingTheMedicineOpensItsNoticeAlsoWithAFullPack()
+        {
+            var gear = new SurvivorGear(new GearSettings());
+            while (gear.TryPack(PackItem.Bottle))
+            {
+            }
+
+            _combat.Carry(gear);
+            RoomSearch room = _house.CurrentRoom(_unit);
+            _house.WithMedicineOn(room, _drawer);
+            ImportantFindNotice notice = ImportantFindNotice.OfMedicine(_house);
+
+            Open(_drawer);
+            Assert.IsFalse(notice.IsOpen, "It lies on the drawer, not in it.");
+
+            Open(room.Containers.Single(item => item.Supplies.Medicine));
+            Assert.IsTrue(notice.IsOpen);
+        }
+
+        [Test]
         public void AKnifeLeftBehindOpensTheNoticeWhenItIsTakenLater()
         {
             _house.WithSupplies();
-            var notice = new KnifeFoundNotice(_house);
+            var notice = ImportantFindNotice.OfKnife(_house);
             Open(_drawer);
             Assert.IsFalse(notice.IsOpen, "A soldier without gear takes nothing.");
 
@@ -460,7 +485,7 @@ namespace Stilargo.Tests.EditMode.Capture
         {
             _combat.Carry(new SurvivorGear(new GearSettings()));
             _house.WithSupplies().RevealingAfter(new OpeningTiming(new StartHouseSettings()));
-            var notice = new KnifeFoundNotice(_house);
+            var notice = ImportantFindNotice.OfKnife(_house);
             var reports = 0;
             _house.ItemsFound += _ => reports++;
             float openSeconds = new OpeningTiming(new StartHouseSettings()).RevealSeconds(OpeningKind.Drawer);

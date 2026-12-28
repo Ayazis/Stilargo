@@ -78,7 +78,7 @@ namespace Stilargo.Gameplay.Composition
         private void InstallCover()
         {
             CoverSettings settings = CoverSettings.Default;
-            IReadOnlyList<CoverPoint> points = new CoverPointGenerator(settings).Generate(_world.CityLayout);
+            IReadOnlyList<CoverPoint> points = new CoverPointGenerator(settings).Generate(_world.CityLayout, _world.City.QuaySteps);
             Cover = new CoverMap(points, settings);
             _coverPointView.Construct(points, _world.City.Props);
 

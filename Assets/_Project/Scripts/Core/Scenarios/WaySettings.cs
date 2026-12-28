@@ -3,8 +3,8 @@ using System;
 namespace Stilargo.Core.Scenarios
 {
     /// <summary>
-    /// The <c>way</c> part of <c>Pharmacy.json</c>: what stands and walks on the open ground between the safe house and
-    /// the pharmacy, so that getting there and back takes sneaking.
+    /// The <c>way</c> part of <c>Pharmacy.json</c>: what stands and walks on the open ground between either house and the
+    /// boat, so that getting there and back takes sneaking.
     /// </summary>
     public sealed class WaySettings
     {
@@ -13,10 +13,10 @@ namespace Stilargo.Core.Scenarios
         public const float DefaultThicketLengthMetres = 5f;
         public const float DefaultThicketDepthMetres = 1.5f;
         public const float DefaultThicketHeightMetres = 2.2f;
-        public const int DefaultPatrolCount = 3;
+        public const int DefaultPatrolCount = 2;
         public const float DefaultPatrolBeatMetres = 12f;
 
-        /// <summary>How far thickets and patrols keep from the middle of either house.</summary>
+        /// <summary>How far thickets and patrols keep from the middle of the house and from the boat.</summary>
         public float ClearOfHousesMetres { get; private set; } = DefaultClearOfHousesMetres;
 
         /// <summary>From one thicket to the next along the way.</summary>
@@ -30,7 +30,7 @@ namespace Stilargo.Core.Scenarios
         /// <summary>Taller than anyone's eyes, or it hides nobody.</summary>
         public float ThicketHeightMetres { get; private set; } = DefaultThicketHeightMetres;
 
-        /// <summary>How many mutants walk up and down across the way; 0 for none.</summary>
+        /// <summary>How many mutants walk up and down across the way on each bank; 0 for none.</summary>
         public int PatrolCount { get; private set; } = DefaultPatrolCount;
 
         /// <summary>How far each of them walks before it turns.</summary>

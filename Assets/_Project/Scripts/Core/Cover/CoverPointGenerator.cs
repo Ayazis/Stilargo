@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using Stilargo.Core.City;
 
@@ -9,6 +10,9 @@ namespace Stilargo.Core.Cover
     public sealed class CoverPointGenerator
     {
         private const float Half = 0.5f;
+
+        // Leaves room for the stones that mark cover, which stick out on either side of their point.
+        private const float ClearOfOpeningMetres = 1f;
 
         // South, east, north, west: a fixed order keeps generation deterministic.
         private static readonly GridPosition[] NeighbourDirections =
@@ -28,9 +32,15 @@ namespace Stilargo.Core.Cover
 
         public IReadOnlyList<CoverPoint> Generate(CityLayout layout)
         {
-            if (layout == null)
+            return Generate(layout, Array.Empty<GroundRect>());
+        }
+
+        /// <param name="openings">Where the street is cut away, such as for steps; nobody takes cover in or right beside those.</param>
+        public IReadOnlyList<CoverPoint> Generate(CityLayout layout, IReadOnlyCollection<GroundRect> openings)
+        {
+            if (layout == null || openings == null)
             {
-                throw new ArgumentNullException(nameof(layout));
+                throw new ArgumentNullException(layout == null ? nameof(layout) : nameof(openings));
             }
 
             RequireOffsetFitsCell(layout.CellSize);
@@ -48,7 +58,14 @@ namespace Stilargo.Core.Cover
                 }
             }
 
+            points.RemoveAll(point => openings.Any(opening => IsBeside(opening, point.Position)));
             return points;
+        }
+
+        private static bool IsBeside(GroundRect opening, Vector3 position)
+        {
+            return position.X > opening.MinX - ClearOfOpeningMetres && position.X < opening.MaxX + ClearOfOpeningMetres
+                && position.Z > opening.MinZ - ClearOfOpeningMetres && position.Z < opening.MaxZ + ClearOfOpeningMetres;
         }
 
         private void RequireOffsetFitsCell(float cellSize)

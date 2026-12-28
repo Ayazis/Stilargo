@@ -6,7 +6,7 @@ using Stilargo.Core.Selection;
 
 namespace Stilargo.Core.Hud
 {
-    /// <summary>What the one selected soldier can peek past nearby: shut doors, doorways, windows and corners.</summary>
+    /// <summary>What the selected soldiers can peek past nearby: shut doors, doorways, windows and corners. The nearest one peeks.</summary>
     public sealed class PeekMenu
     {
         private readonly UnitSelection _selection;
@@ -32,8 +32,6 @@ namespace Stilargo.Core.Hud
         /// <summary>What is being peeked past; null while nobody peeks.</summary>
         public IPeekPlace Place => IsPeeking ? _peeking.Place : null;
 
-        private ISelectable Selected => _selection.Selected.Count == 1 ? _selection.Selected[0] : null;
-
         /// <summary>Only places the player can see right now can be peeked past, e.g. on the floor the cutaway shows.</summary>
         public PeekMenu WithSight(Func<IPeekPlace, bool> isVisible)
         {
@@ -50,14 +48,14 @@ namespace Stilargo.Core.Hud
             IPeekPlace place = CanPeek(pointedAt) ? pointedAt : _peeking.Place ?? NearestInReach();
             if (place != null)
             {
-                _peeking.Toggle(Selected, place);
+                _peeking.Toggle(PeekerFor(place), place);
             }
         }
 
         /// <summary>Moves a running peek's view and camera, and ends it when it can't go on.</summary>
         public void Tick(PeekLook look)
         {
-            _peeking.Review(Selected);
+            _peeking.Review(_selection.Selected.FirstOrDefault(unit => unit == _peeking.Soldier));
             _peeking.Look(look);
         }
 
@@ -75,18 +73,26 @@ namespace Stilargo.Core.Hud
 
         public bool CanPeek(IPeekPlace place)
         {
-            ISelectable unit = Selected;
-            return place != null && unit != null && GroundDistance(place.Centre, unit.Position) <= Settings.MarkerRangeMetres
-                && _isVisible(place) && _peeking.CanPeek(unit, place);
+            return place != null && _selection.Selected.Any(unit => IsNearEnough(unit, place)) && _isVisible(place);
         }
 
         private IPeekPlace NearestInReach()
         {
-            ISelectable unit = Selected;
-            return unit == null ? null : Places.All
-                .Where(place => _peeking.IsInReach(unit, place) && CanPeek(place))
-                .OrderBy(place => GroundDistance(place.Centre, unit.Position))
-                .FirstOrDefault();
+            return _selection.Selected
+                .SelectMany(unit => Places.All.Where(place => _peeking.IsInReach(unit, place) && CanPeek(place))
+                    .Select(place => (Place: place, Metres: GroundDistance(place.Centre, unit.Position))))
+                .OrderBy(near => near.Metres)
+                .FirstOrDefault().Place;
+        }
+
+        private ISelectable PeekerFor(IPeekPlace place)
+        {
+            return _selection.NearestTo(place.Centre, unit => IsNearEnough(unit, place));
+        }
+
+        private bool IsNearEnough(ISelectable unit, IPeekPlace place)
+        {
+            return GroundDistance(place.Centre, unit.Position) <= Settings.MarkerRangeMetres && _peeking.CanPeek(unit, place);
         }
 
         private static float GroundDistance(Vector3 from, Vector3 to)

@@ -18,7 +18,7 @@ namespace Stilargo.Core.Hud
 
         public bool IsAvailable => !_item.IsEmpty && _menu.CanSee(_item);
 
-        public bool CanClick => _menu.CanAct;
+        public bool CanClick => _menu.CanSearch(_item);
 
         public string ClickText => _menu.ButtonText(_item);
 

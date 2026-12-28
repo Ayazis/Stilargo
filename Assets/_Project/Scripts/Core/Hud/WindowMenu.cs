@@ -7,7 +7,7 @@ using Stilargo.Core.Selection;
 
 namespace Stilargo.Core.Hud
 {
-    /// <summary>What the one selected soldier can do with a window: board it up from inside, climb through and peek past.</summary>
+    /// <summary>What the selected soldiers can do with a window: all of them climb through, and one boards it up from inside or peeks past.</summary>
     public sealed class WindowMenu
     {
         private const string BoardInvitation = "Board up this window: it keeps mutants out for a while";
@@ -28,31 +28,37 @@ namespace Stilargo.Core.Hud
 
         public float ClimbNoiseMetres => _climbing.NoiseMetres;
 
-        private ISelectable Selected => _selection.Selected.Count == 1 ? _selection.Selected[0] : null;
-
         public bool CanClimb(HouseWindow window)
         {
-            return Selected != null && _climbing.CanClimb(Selected, window);
+            return Climber(window) != null;
         }
 
         public void Climb(HouseWindow window)
         {
-            if (CanClimb(window))
+            ISelectable first = Climber(window);
+            if (first == null)
             {
-                _climbing.Climb(Selected, window);
+                return;
+            }
+
+            // Who is already on the far side stays there.
+            bool isGoingOut = _climbing.IsInside(first, window);
+            foreach (ISelectable unit in _selection.Selected.Where(unit => _climbing.IsInside(unit, window) == isGoingOut))
+            {
+                _climbing.Climb(unit, window);
             }
         }
 
         public bool CanBoard(HouseWindow window)
         {
-            return IsInside(window) && _barricades.CanWorkOn(window);
+            return _barricades.CanStartOn(window, unit => _climbing.IsInside(unit, window));
         }
 
         public void Board(HouseWindow window)
         {
             if (CanBoard(window))
             {
-                _barricades.WorkOn(window);
+                _barricades.StartOn(window, unit => _climbing.IsInside(unit, window));
             }
         }
 
@@ -70,7 +76,7 @@ namespace Stilargo.Core.Hud
 
         public string BoardText(HouseWindow window)
         {
-            if (IsInside(window))
+            if (_selection.Selected.Any(unit => _climbing.IsInside(unit, window)))
             {
                 return _barricades.TextFor(window, BoardInvitation, BoardObstacle);
             }
@@ -80,18 +86,20 @@ namespace Stilargo.Core.Hud
 
         private string ClimbText(HouseWindow window)
         {
-            if (CanClimb(window))
+            ISelectable climber = Climber(window);
+            if (climber != null)
             {
-                return $"Climb {(IsInside(window) ? "out" : "in")}\nNoise · {ClimbNoiseMetres:0.#} m";
+                return $"Climb {(_climbing.IsInside(climber, window) ? "out" : "in")}\nNoise · {ClimbNoiseMetres:0.#} m";
             }
 
-            bool isTooHurt = Selected != null && !window.IsBarricaded && !_climbing.IsFit(Selected);
+            bool isTooHurt = _selection.Selected.Count > 0 && !window.IsBarricaded && !_selection.Selected.Any(_climbing.IsFit);
             return isTooHurt ? "You are too hurt to climb" : string.Empty;
         }
 
-        private bool IsInside(HouseWindow window)
+        private ISelectable Climber(HouseWindow window)
         {
-            return Selected != null && _climbing.IsInside(Selected, window);
+            ISelectable nearest = _selection.NearestTo(window.Spot.Centre, unit => _climbing.CanClimb(unit, window));
+            return nearest != null && _climbing.CanClimb(nearest, window) ? nearest : null;
         }
 
         private static string StateText(HouseWindow window)

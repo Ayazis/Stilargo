@@ -1,10 +1,11 @@
 using System;
+using System.Linq;
 using Stilargo.Core.Interiors.Doors;
 using Stilargo.Core.Selection;
 
 namespace Stilargo.Core.Hud
 {
-    /// <summary>What the one selected soldier can do with the doors nearby: open or close, and barricade outside doors.</summary>
+    /// <summary>What the selected soldiers can do with the doors nearby: the nearest one opens, closes or barricades, and all of them run through together.</summary>
     public sealed class DoorMenu
     {
         private readonly UnitSelection _selection;
@@ -25,8 +26,6 @@ namespace Stilargo.Core.Hud
         }
 
         public HouseDoors Doors => _doors;
-
-        private ISelectable Selected => _selection.Selected.Count == 1 ? _selection.Selected[0] : null;
 
         private DoorSettings Settings => _doors.Settings;
 
@@ -53,15 +52,15 @@ namespace Stilargo.Core.Hud
 
         public bool CanRunThrough(Door door)
         {
-            ISelectable unit = Selected;
-            return _slamming != null && unit != null && (unit.Orders.IsJogging || _isHunted()) && _actions.CanSlam(unit, door);
+            return _slamming != null
+                && _selection.Selected.Any(unit => (unit.Orders.IsJogging || _isHunted()) && _actions.CanSlam(unit, door));
         }
 
         public void RunThrough(Door door)
         {
             if (CanRunThrough(door))
             {
-                _slamming.RunThrough(Selected, door);
+                _slamming.RunThrough(_selection.Selected, door);
             }
         }
 
@@ -79,24 +78,29 @@ namespace Stilargo.Core.Hud
 
         public bool IsShown(Door door)
         {
-            ISelectable unit = Selected;
-            return unit != null && door.Spot.GroundDistanceTo(unit.Position) <= Settings.MarkerRangeMetres && _isVisible(door);
+            return _selection.Selected.Any(unit => door.Spot.GroundDistanceTo(unit.Position) <= Settings.MarkerRangeMetres) && _isVisible(door);
         }
 
         public bool CanUse(Door door)
         {
-            return Selected != null && _actions.CanUse(Selected, door);
+            return ForceOn(door) == null && _actions.CanUse(UserOf(door), door);
         }
 
         public void Use(Door door)
         {
             if (CanUse(door))
             {
-                _actions.Use(Selected, door);
+                _actions.Use(UserOf(door), door);
             }
         }
 
         public string UseText(Door door)
+        {
+            string text = StateText(door);
+            return door.Name.Length == 0 ? text : $"{door.Name} · {text}";
+        }
+
+        private string StateText(Door door)
         {
             switch (door.State)
             {
@@ -119,13 +123,13 @@ namespace Stilargo.Core.Hud
 
         private string LockedText(Door door)
         {
-            DoorWork work = _actions.WorkOf(Selected);
-            if (work != null && work.Door == door)
+            DoorWork work = ForceOn(door);
+            if (work != null)
             {
                 return $"Forcing the door · {work.Progress:P0}\nMoving cancels";
             }
 
-            return _actions.CanForceLock(Selected, door)
+            return _actions.CanForceLock(UserOf(door), door)
                 ? $"Locked · Force the door\nNoise · {UseNoiseMetres(door):0.#} m"
                 : "Locked";
         }
@@ -143,12 +147,12 @@ namespace Stilargo.Core.Hud
 
         public bool CanWorkOnBarricade(Door door)
         {
-            return _barricades.CanWorkOn(door);
+            return _barricades.CanStartOn(door);
         }
 
         public void WorkOnBarricade(Door door)
         {
-            _barricades.WorkOn(door);
+            _barricades.StartOn(door);
         }
 
         public string BarricadeText(Door door)
@@ -157,6 +161,17 @@ namespace Stilargo.Core.Hud
                 ? "Fortify this door: a barricade keeps mutants out for a while"
                 : "Fortify this door: mutants can't break a barricade";
             return _barricades.TextFor(door, invitation, "Close to barricade");
+        }
+
+        private ISelectable UserOf(Door door)
+        {
+            return _selection.NearestTo(door.Spot.Centre, unit => _actions.CanUse(unit, door));
+        }
+
+        // One soldier forcing a lock is enough; the others leave it alone.
+        private DoorWork ForceOn(Door door)
+        {
+            return _selection.Selected.Select(_actions.WorkOf).FirstOrDefault(work => work != null && work.Door == door && work.Job == DoorJob.ForceLock);
         }
 
         private static string BarricadedText(Door door)

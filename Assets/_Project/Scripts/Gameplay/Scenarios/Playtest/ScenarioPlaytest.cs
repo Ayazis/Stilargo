@@ -3,12 +3,14 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using Stilargo.Core.Capture;
+using Stilargo.Core.City.CanalTown;
 using Stilargo.Core.Combat;
 using Stilargo.Core.Combat.Stances;
 using Stilargo.Core.Hud;
 using Stilargo.Core.Interiors.BreakIns;
 using Stilargo.Core.Interiors.Doors;
 using Stilargo.Core.Scenarios;
+using Stilargo.Gameplay.City;
 using Stilargo.Gameplay.Combat;
 using Stilargo.Gameplay.Composition;
 using Stilargo.Gameplay.Interiors;
@@ -27,7 +29,7 @@ namespace Stilargo.Gameplay.Scenarios.Playtest
     public sealed class ScenarioPlaytest : MonoBehaviour
     {
         private const float WarmupSeconds = 4f;
-        private const float LongestRunSeconds = 290f;
+        private const float LongestRunSeconds = 360f;
         private const float DoorAtHandMetres = 4f;
         private const float RetrySeconds = 0.6f;
         private const float NearMetres = 1.2f;
@@ -35,13 +37,21 @@ namespace Stilargo.Gameplay.Scenarios.Playtest
         private const float StepSeconds = 0.02f;
         private const float SlowSpeed = 0.6f;
         private const float ClimbPictureSeconds = 0.22f;
+        private const float BoatPictureSeconds = 0.7f;
+        private const float WatchHeightMetres = 15f;
+        private const float StartFromBoatMetres = 12f;
+        private const float LongestSquadCrossingSeconds = 50f;
+        private const float FindBoatSeconds = 15f;
+        private const float LongestDetourSeconds = 40f;
         private const float CloseHeightMetres = 5f;
         private const float HuntersNearMetres = 9f;
 
         // A unit's own position is a metre above its feet.
+        private const float FeetBelowMetres = 1f;
         private const float StoreyToleranceMetres = 2f;
         private const float FlightSeconds = 3f;
         private const float OutdoorFlightMetres = 14f;
+        private const float HunterClearanceMetres = 2.5f;
         private const float EvasionGraceSeconds = 0.5f;
         private const float LureSeconds = 0.8f;
         private const int LureAttempts = 5;
@@ -88,13 +98,11 @@ namespace Stilargo.Gameplay.Scenarios.Playtest
                 return;
             }
 
+            KeepChosen();
             _log.Look();
             _log.Follow(_combat.StealthOrders.IsHintNews ? _combat.StealthOrders.Hint : string.Empty, _combat.Mutants.IsAnyHuntingWithin(HuntersNearMetres, Position));
             StrikeBack();
-            if (_combat.KnifeFoundNotice.IsOpen)
-            {
-                _combat.KnifeFoundNotice.Dismiss();
-            }
+            ReadNotices();
 
             // A stall must not keep the exe open for ever.
             if (Time.realtimeSinceStartup > LongestRunSeconds)
@@ -103,6 +111,30 @@ namespace Stilargo.Gameplay.Scenarios.Playtest
                 Application.Quit(ErrorExitCode);
                 enabled = false;
             }
+        }
+
+        // A popup stops the game until it is closed; it stays long enough for a picture.
+        private void ReadNotices()
+        {
+            ImportantFindNotice open = _combat.ImportantFinds.FirstOrDefault(notice => notice.IsOpen);
+            if (open == null || _isReading)
+            {
+                return;
+            }
+
+            _isReading = true;
+            StartCoroutine(Read(open));
+        }
+
+        private IEnumerator Read(ImportantFindNotice notice)
+        {
+            yield return new WaitForSecondsRealtime(SettleSeconds);
+            yield return new WaitForEndOfFrame();
+            _log.Picture($"popup_{notice.Kind.ToString().ToLowerInvariant()}");
+            yield return null;
+            yield return null;
+            notice.Dismiss();
+            _isReading = false;
         }
 
         // Another script sets the game's own speed every frame, so this comes after it. A stopped game stays stopped.
@@ -114,6 +146,16 @@ namespace Stilargo.Gameplay.Scenarios.Playtest
 
                 // As many physics steps per real second as in a normal game, or they eat up every frame.
                 Time.fixedDeltaTime = StepSeconds * _settings.Speed;
+            }
+        }
+
+        // A real click in the window deselects the soldier, and then every menu does nothing.
+        private void KeepChosen()
+        {
+            if (_soldier.IsAlive && !_combat.SelectionController.Selection.Contains(_unit))
+            {
+                _log.Write("lost the selection, chose the soldier again");
+                Choose(_unit);
             }
         }
 
@@ -135,7 +177,7 @@ namespace Stilargo.Gameplay.Scenarios.Playtest
             _log.Watch(_soldier);
             _isStubborn = _settings.DamageShare < 1f;
             Choose(_unit);
-            foreach (Func<IEnumerator> act in _settings.IsFirstActOnly ? new Func<IEnumerator>[] { DarkHouse } : new Func<IEnumerator>[] { DarkHouse, SafeHouse, Pharmacy, HomeAndHold })
+            foreach (Func<IEnumerator> act in Acts())
             {
                 if (!_scenario.Run.IsDecided)
                 {
@@ -148,6 +190,115 @@ namespace Stilargo.Gameplay.Scenarios.Playtest
             Application.Quit(_log.Failures == 0 ? 0 : ErrorExitCode);
         }
 
+        private IEnumerable<Func<IEnumerator>> Acts()
+        {
+            switch (_settings.Part)
+            {
+                case PlaytestPart.FirstAct:
+                    return new Func<IEnumerator>[] { DarkHouse };
+                case PlaytestPart.Crossing:
+                    return new Func<IEnumerator>[] { ThereAndBack };
+                case PlaytestPart.SquadCrossing:
+                    return new Func<IEnumerator>[] { SquadThereAndBack };
+                default:
+                    return new Func<IEnumerator>[] { DarkHouse, SafeHouse, Pharmacy, HomeAndHold };
+            }
+        }
+
+        private IEnumerator SquadThereAndBack()
+        {
+            CanalFerry boat = _world.City.Ferry;
+            StandInlandOf(boat);
+            Vector3 landing = boat.Landing(boat.BankOf(_soldier.Position)).ToUnity();
+            BoatInteraction click = _combat.HouseInteractions.Spots.Select(spot => spot.Interaction).OfType<BoatInteraction>().First();
+            yield return Do("find the boat", FindBoatSeconds, () => Walk(landing), () => click.IsAvailable);
+            var squad = new List<SelectableUnit> { _unit, RecruitBeside() };
+            yield return SquadAcross(boat, squad);
+            squad.Add(RecruitBeside());
+            yield return SquadAcross(boat, squad);
+        }
+
+        private SelectableUnit RecruitBeside()
+        {
+            return _combat.RecruitPlayerUnit(_combat.Mutants.GroundNear(Position + (Vector3.right * NearMetres)));
+        }
+
+        // One click for everyone, as a player gives it: whoever gets stuck stays stuck.
+        private IEnumerator SquadAcross(CanalFerry boat, IReadOnlyList<SelectableUnit> squad)
+        {
+            CanalBank from = boat.BankOf(_soldier.Position);
+            _combat.SelectionController.Selection.Replace(squad);
+            Click<BoatInteraction>(_ => true);
+            StartCoroutine(PictureCrossing(boat));
+            float start = Time.time;
+            bool isAcross = false;
+            while (!isAcross && Time.time - start < LongestSquadCrossingSeconds)
+            {
+                yield return null;
+                isAcross = !boat.IsSailing && squad.All(unit => boat.BankOf(unit.Position) != from);
+            }
+
+            _log.Step($"row {squad.Count} soldiers across together", isAcross, Time.time - start);
+            foreach (SelectableUnit unit in squad)
+            {
+                _log.Write($"{unit.name} at {unit.transform.position}, idle {unit.Orders.IsIdle}, on the boat's way {unit.GetComponent<NavMeshAgent>().isOnOffMeshLink}");
+            }
+
+            yield return Shoot("squad");
+        }
+
+        private void StandInlandOf(CanalFerry boat)
+        {
+            Vector3 landing = boat.Landing(boat.BankOf(_soldier.Position)).ToUnity();
+            Vector3 inland = Vector3.ProjectOnPlane(landing - boat.transform.position, Vector3.up).normalized;
+            _soldier.GetComponent<NavMeshAgent>().Warp(_combat.Mutants.GroundNear(landing + (inland * StartFromBoatMetres)));
+        }
+
+        private IEnumerator ThereAndBack()
+        {
+            CanalFerry boat = _world.City.Ferry;
+            CanalBank home = boat.BankOf(_soldier.Position);
+            StandInlandOf(boat);
+            yield return Shoot("boat");
+
+            Vector3 across = boat.Landing(home == CanalBank.North ? CanalBank.South : CanalBank.North).ToUnity();
+            Walk(across);
+            float start = Time.time;
+            yield return new WaitForSeconds(RetrySeconds);
+            yield return new WaitUntil(() => IsIdle || boat.IsSailing || Time.time - start > LongestDetourSeconds);
+            _log.Step("stay on this bank without asking for the boat", !boat.IsSailing && boat.BankOf(_soldier.Position) == home, Time.time - start);
+
+            yield return RowAcross(PharmacyMilestone.CanalCrossed);
+            yield return WalkTo(PharmacyWindow());
+            yield return VisitStoreroom();
+            yield return RowAcross(PharmacyMilestone.CanalCrossedBack);
+        }
+
+        // Straight through its locked door, for the pictures of what lies in it.
+        private IEnumerator VisitStoreroom()
+        {
+            Vector3 street = Position;
+            SearchContainer medicine = Containers(_world.Pharmacy).First(item => item.Supplies.Medicine);
+            NavMeshAgent agent = _soldier.GetComponent<NavMeshAgent>();
+            agent.Warp(medicine.Approach.ToUnity());
+            yield return Shoot("storeroom");
+            yield return Do("take the medicine", 60f, () => Search(medicine), () => Reached(PharmacyMilestone.MedicineTaken));
+            yield return Shoot("medicine");
+            agent.Warp(_combat.Mutants.GroundNear(street));
+        }
+
+        private HouseWindow PharmacyWindow()
+        {
+            return _combat.Windows.Of(_world.Pharmacy.Layout).Where(window => !window.IsBarricaded).OrderBy(window => Distance(window.Spot.Centre)).First();
+        }
+
+        private IEnumerator WalkTo(HouseWindow entry)
+        {
+            Vector3 before = (entry.Spot.Centre + (entry.Spot.Across * 2f)).ToUnity();
+            yield return Do("walk to the pharmacy", 150f, () => Walk(before), () => Vector3.Distance(Position, before) <= NearMetres * 2f);
+            yield return Shoot("street");
+        }
+
         private IEnumerator DarkHouse()
         {
             yield return Shoot("start");
@@ -156,7 +307,7 @@ namespace Stilargo.Gameplay.Scenarios.Playtest
             if (shut != null)
             {
                 Walk(shut.Spot.InFrontOn(_soldier.Position, NearMetres).ToUnity());
-                yield return new WaitForSeconds(RetrySeconds);
+                yield return Pause(RetrySeconds);
                 yield return PictureLimp();
             }
 
@@ -173,7 +324,7 @@ namespace Stilargo.Gameplay.Scenarios.Playtest
                 _hasThrown = false;
                 yield return Do("sneak into the guarded room", 40f, () => Walk(inside), () => Vector3.Distance(Position, inside) <= NearMetres * 1.5f);
                 yield return Do("throw a pebble", 15f, () => ThrowAwayFrom(bandages), () => _hasThrown);
-                yield return new WaitForSeconds(LureSeconds);
+                yield return Pause(LureSeconds);
                 yield return Do("take the bandages", 25f, () => Search(bandages), () => Gear.Bandages > 0);
             }
 
@@ -218,10 +369,9 @@ namespace Stilargo.Gameplay.Scenarios.Playtest
             yield return Do("climb out of a window", 60f, () => ClimbThrough(way), () => !_world.StartHouse.Frame.Contains(Position));
             yield return Shoot("climbed");
             yield return PeekPast("corner", _combat.PeekMenu.Places.All.OfType<CornerPeek>().OrderBy(corner => Distance(corner.Centre)).First());
-            HouseWindow entry = _combat.Windows.Of(_world.Pharmacy.Layout).Where(window => !window.IsBarricaded).OrderBy(window => Distance(window.Spot.Centre)).First();
-            Vector3 before = (entry.Spot.Centre + (entry.Spot.Across * 2f)).ToUnity();
-            yield return Do("walk to the pharmacy", 150f, () => Walk(before), () => Vector3.Distance(Position, before) <= NearMetres * 2f);
-            yield return Shoot("street");
+            yield return RowAcross(PharmacyMilestone.CanalCrossed);
+            HouseWindow entry = PharmacyWindow();
+            yield return WalkTo(entry);
             yield return FindSlowParts();
             yield return Do("climb into the pharmacy", 60f, () => ClimbThrough(entry), () => _world.Pharmacy.Frame.Contains(Position));
             yield return Do("talk to the scavenger", 60f, () => Walk(_scenario.ScavengerPoint), () => _scenario.ScavengerTalk.IsOpen);
@@ -237,6 +387,7 @@ namespace Stilargo.Gameplay.Scenarios.Playtest
         private IEnumerator HomeAndHold()
         {
             Vector3 bed = _scenario.CompanionPoint;
+            yield return RowAcross(PharmacyMilestone.CanalCrossedBack);
             HouseWindow wayIn = _combat.Windows.Of(_world.StartHouse.Layout).Where(window => !window.IsBarricaded).OrderBy(window => Distance(window.Spot.Centre)).First();
             Vector3 before = (wayIn.Spot.Centre + (wayIn.Spot.Across * 2f)).ToUnity();
             yield return Do("walk home", 180f, () => Walk(before), () => Vector3.Distance(Position, before) <= NearMetres * 2f);
@@ -249,6 +400,57 @@ namespace Stilargo.Gameplay.Scenarios.Playtest
             yield return Do("hold the house", 180f, () => { }, () => _scenario.Run.IsDecided);
             _log.Write($"SIEGE lasted {Time.time - siegeStart:0} s after treating; broken windows {_combat.Windows.Of(_world.StartHouse.Layout).Count(window => window.IsBroken)}, " +
                 $"broken doors {_combat.Doors.Of(_world.StartHouse.Layout).Count(door => door.State == DoorState.Broken)}, attackers standing {_scenario.AttackersStanding}");
+        }
+
+        private IEnumerator RowAcross(PharmacyMilestone across)
+        {
+            CanalFerry boat = _world.City.Ferry;
+            Vector3 landing = boat.Landing(boat.BankOf(_soldier.Position)).ToUnity();
+            StartCoroutine(across == PharmacyMilestone.CanalCrossedBack ? TimeCrossing(boat) : PictureCrossing(boat));
+            yield return Do("row across the canal", 240f, () => Click<BoatInteraction>(_ => true, landing), () => Reached(across));
+            yield return Shoot("across");
+        }
+
+        // Saving pictures costs far more than the crossing itself, so the frame times are measured on the way without them.
+        private IEnumerator TimeCrossing(CanalFerry boat)
+        {
+            yield return new WaitUntil(() => boat.IsSailing);
+            float worst = 0f;
+            float total = 0f;
+            int frames = 0;
+            while (boat.IsSailing)
+            {
+                _combat.CameraRig.FocusOn(Position, WatchHeightMetres);
+                yield return null;
+                worst = Mathf.Max(worst, Time.unscaledDeltaTime);
+                total += Time.unscaledDeltaTime;
+                frames++;
+            }
+
+            _log.Write($"SAILED without pictures: {frames} frames, {1000f * total / frames:0.0} ms on average, {1000f * worst:0.0} ms at worst");
+        }
+
+        private IEnumerator PictureCrossing(CanalFerry boat)
+        {
+            yield return new WaitUntil(() => boat.IsSailing);
+            float start = Time.time;
+            while (boat.IsSailing)
+            {
+                _combat.CameraRig.FocusOn(Position, CloseHeightMetres);
+
+                // The health bars follow the camera a frame later.
+                yield return null;
+                yield return new WaitForEndOfFrame();
+                _log.Picture($"boat_{Time.time - start:00.0}".Replace(',', '_').Replace('.', '_'));
+                yield return new WaitForSeconds(BoatPictureSeconds);
+            }
+        }
+
+        // The game's clock stops when the run is decided, so waiting for that alone could take for ever.
+        private IEnumerator Pause(float seconds)
+        {
+            float end = Time.time + seconds;
+            yield return new WaitUntil(() => Time.time >= end || _scenario.Run.IsDecided);
         }
 
         // Tries again whenever the soldier stands idle, as a player would, until it worked or took too long.
@@ -290,7 +492,7 @@ namespace Stilargo.Gameplay.Scenarios.Playtest
             }
         }
 
-        // Away from the hunters to the farthest place on this floor, then low and quiet until they lose interest.
+        // Away from the hunters to the farthest place, on any floor, then low and quiet until they lose interest.
         private bool RunFromHunters()
         {
             if (!_soldier.IsOnFoot)
@@ -316,7 +518,10 @@ namespace Stilargo.Gameplay.Scenarios.Playtest
 
             if (!_isRunning || Time.time >= _nextFlight || IsIdle)
             {
-                Vector3 refuge = Refuges().OrderByDescending(place => hunters.Min(hunter => Vector3.Distance(hunter, place))).First();
+                Vector3 refuge = Refuges()
+                    .OrderByDescending(place => IsWayClear(place, hunters))
+                    .ThenByDescending(place => hunters.Min(hunter => Vector3.Distance(hunter, place)))
+                    .First();
                 _isRunning = true;
                 _nextFlight = Time.time + FlightSeconds;
                 _combat.StealthOrders.Choose(Posture.Standing);
@@ -327,12 +532,25 @@ namespace Stilargo.Gameplay.Scenarios.Playtest
             return true;
         }
 
+        // Without this it runs up and down past the same mutant, which then never loses it.
+        private bool IsWayClear(Vector3 place, IEnumerable<Vector3> hunters)
+        {
+            var path = new NavMeshPath();
+            if (!_soldier.GetComponent<NavMeshAgent>().CalculatePath(place, path) || path.corners.Length == 0)
+            {
+                return false;
+            }
+
+            var route = new EscapeRoute(path.corners.Select(corner => corner.ToNumerics()).ToList());
+            return route.AvoidsAll(hunters.Select(hunter => (hunter + (Vector3.down * FeetBelowMetres)).ToNumerics()), HunterClearanceMetres);
+        }
+
         private IEnumerable<Vector3> Refuges()
         {
             StartHouse house = _world.Houses.At(Position);
             if (house != null)
             {
-                return Containers(house).Select(item => item.Approach.ToUnity()).Where(place => Mathf.Abs(place.y - Position.y) < StoreyToleranceMetres);
+                return Containers(house).Select(item => item.Approach.ToUnity());
             }
 
             return Enumerable.Range(0, 8).Select(turn => Position + (Quaternion.Euler(0f, turn * 45f, 0f) * Vector3.forward * OutdoorFlightMetres));
@@ -439,6 +657,7 @@ namespace Stilargo.Gameplay.Scenarios.Playtest
 
         private bool _hasThrown;
         private bool _isSlow;
+        private bool _isReading;
         private float _nextStrike;
         private float _nextFlight;
         private bool _isRunning;

@@ -281,7 +281,7 @@ namespace Stilargo.Tests.EditMode.Injuries
         public void Invulnerable_TakesNoDamageButStillNeedsItsFirstWoundTreated()
         {
             SoldierVitals vitals = Vitals(ArmRoll);
-            vitals.MakeInvulnerable();
+            vitals.ProtectWhile(() => true);
             vitals.StartHurt(0.3f, InjurySite.Leg);
 
             vitals.TakeDamage(MaxHealth);
@@ -289,6 +289,20 @@ namespace Stilargo.Tests.EditMode.Injuries
             Assert.AreEqual(30f, vitals.Current, Tolerance);
             Assert.IsTrue(vitals.IsAlive);
             Assert.IsTrue(vitals.IsWounded);
+        }
+
+        [Test]
+        public void ProtectionThatStartsWhileDown_StopsTheBleeding()
+        {
+            bool isProtected = false;
+            SoldierVitals vitals = Vitals(ArmRoll);
+            vitals.ProtectWhile(() => isProtected);
+            vitals.TakeDamage(MaxHealth);
+
+            isProtected = true;
+            vitals.Tick(2f * _settings.BleedOutSeconds, 1f);
+
+            Assert.IsTrue(vitals.IsDown);
         }
 
         private SoldierVitals Vitals(float roll)
