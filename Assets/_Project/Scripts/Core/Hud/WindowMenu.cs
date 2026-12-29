@@ -10,7 +10,7 @@ namespace Stilargo.Core.Hud
     /// <summary>What the selected soldiers can do with a window: all of them climb through, and one boards it up from inside or peeks past.</summary>
     public sealed class WindowMenu
     {
-        private const string BoardInvitation = "Board up this window: it keeps mutants out for a while";
+        private const string BoardInvitation = "Board up this window: nobody climbs through it";
         private const string BoardObstacle = "Something is climbing in";
 
         private readonly UnitSelection _selection;

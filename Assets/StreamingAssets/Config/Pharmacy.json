@@ -79,7 +79,7 @@
     "windows": {
         "hitPoints": 25,
         "barricadeHitPoints": 700,
-        "climberShare": 0.34,
+        "climberShare": 0,
         "climbSeconds": 2,
         "climbNoiseMetres": 5,
         "boardedDetourMetres": 4,

@@ -77,7 +77,7 @@ namespace Stilargo.Core.Scenarios.Tutorial
             yield return For(PharmacyMilestone.CompanionFound, "With the knife you can take out a mutant that hasn't noticed you: left-click it and you sneak up from behind.", () => facts.HasTakenDown).ForAtMost(optionalSeconds);
             yield return For(PharmacyMilestone.CompanionFound, "Go to the room with the stairs and press Take stairs up.");
             yield return For(PharmacyMilestone.CanalCrossed, "Your companion needs medicine. First make the house safe: left-click the pile of planks and search drawers for more.", () => facts.HasPlanks || facts.HasBarricaded || facts.HasLeftHouse);
-            yield return For(PharmacyMilestone.CanalCrossed, "Right-click an outside door or a window from inside to nail planks over it. Keep one window free to climb out and back in.", () => facts.HasBarricaded || facts.HasLeftHouse);
+            yield return For(PharmacyMilestone.CanalCrossed, "Right-click an outside door from inside to nail planks over it. Mutants can't climb through windows, but you can: that is your way out and back in.", () => facts.HasBarricaded || facts.HasLeftHouse);
             yield return For(PharmacyMilestone.CanalCrossed, "Left-click a window to climb out, or leave by a door. Press V at a window to look outside first.", () => facts.HasLeftHouse)
                 .ForAtMost(optionalSeconds);
             yield return For(PharmacyMilestone.CanalCrossed, "Mutants patrol on the way: crouch behind the thickets until they turn their backs.").ForAtMost(optionalSeconds);
@@ -92,7 +92,7 @@ namespace Stilargo.Core.Scenarios.Tutorial
             yield return For(PharmacyMilestone.CanalCrossedBack, "The noise draws mutants. Left-click the boat to row back: they can't follow you over the water.");
             yield return For(PharmacyMilestone.HomeReached, "If you barricaded the door at home, climb in through a window without planks.");
             yield return For(PharmacyMilestone.CompanionTreated, "Your companion is upstairs. Left-click them to give the medicine.");
-            yield return For(PharmacyMilestone.SiegeOver, "Mutants bash doors and windows. Right-click one from inside to nail planks over it again, and keep away from what gets in.");
+            yield return For(PharmacyMilestone.SiegeOver, "Mutants bash the doors. Right-click one from inside to nail planks over it again, and keep away from what gets in.");
         }
 
         // Without a way to tell that it was learned, a lesson lasts until its goal is reached.

@@ -14,6 +14,10 @@ Scratchpad for Ci and FL: heads-ups, shared-file changes, questions and handover
 
 ---
 
+### 2026-12-29 · FL via Claude (mutants stay out of windows, branch `feature/city-redo`)
+
+- **Mutants no longer climb through windows** or bash them (FL): `climberShare` in `Pharmacy.json` is 0, was 0.34. They come through the doors only. Soldiers still climb. The tutorial and the window hint say so.
+
 ### 2026-12-28 · FL via Claude (city redo: one full block of ruins, branch `feature/city-redo`)
 
 **@Ci: `World.prefab` lists 14 ruined houses now (`Stilargo → Rebuild Street Ruins`; rebuild, don't merge YAML). FL approved the plan: `docs/city-visual-upgrade-plan.md`, section 8. Please leave the buildings, quays and church between east 112-198 and north 48-178 to this branch.**
