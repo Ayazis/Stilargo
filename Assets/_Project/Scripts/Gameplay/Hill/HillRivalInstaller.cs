@@ -15,6 +15,7 @@ using Stilargo.Core.Rival;
 using Stilargo.Core.Scenarios;
 using Stilargo.Core.Scavenging;
 using Stilargo.Core.Territory;
+using Stilargo.Gameplay.Animation;
 using Stilargo.Gameplay.Combat;
 using Stilargo.Gameplay.Composition;
 using Stilargo.Gameplay.Fortification;
@@ -343,6 +344,7 @@ namespace Stilargo.Gameplay.Hill
             occupant.Construct(new GarrisonOccupantSetup(_fortifications.Garrisons.Bonuses, autonomous.Orders, _world.RivalVisibilityGrid)
                 .WithBuildingBonus(_fortifications.Garrisons.BuildingBonus)
                 .WithSlotBonusScale(_fortifications.Garrisons.SlotBonusScale)
+                .WithRooftopBody(new RooftopBody(enemy.GetComponent<UnitAnimationView>().Body, _world.City.BrokenRoofs))
                 .WithWindows(_fortifications.Garrisons.Windows));
             occupant.RestAs(new TeamSoldier(Team.Red, enemy));
             enemy.AddBonusSource(occupant);

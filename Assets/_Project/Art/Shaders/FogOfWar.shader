@@ -18,6 +18,7 @@ Shader "Stilargo/FogOfWar"
         _EdgeSoftnessMetres("Edge Softness (m)", Float) = 1.5
         _FogMapWorldSize("Fog Map World Size (m)", Vector) = (1, 1, 0, 0)
         _OutsideColor("Outside Map Color", Color) = (0.02, 0.02, 0.025, 1)
+        _SkyColor("Sky Cover Color", Color) = (0.02, 0.02, 0.025, 1)
     }
 
     HLSLINCLUDE
@@ -40,8 +41,12 @@ Shader "Stilargo/FogOfWar"
     SAMPLER(sampler_FogMap);
     float4 _FogMapWorldSize;
     float4 _OutsideColor;
+    float4 _SkyColor;
     float _FogBlend;
     float _EdgeSoftnessMetres;
+
+    // How far above the horizon the sky comes out of the dark, as the height of the line of sight (about 3 degrees).
+    #define SKY_FADE_HEIGHT 0.05
 
     // As in SoftFogMap.cs.
     #define SOFT_TEXELS_PER_CELL 2.0
@@ -100,13 +105,15 @@ Shader "Stilargo/FogOfWar"
         // script can't pass that in, because outside rendering no camera is selected and the scale always reads 1.
         float depth = CustomPassLoadCameraDepth(uint2(varyings.positionCS.xy));
 
-        // Sky is not part of the map, so it is as dark as the land past the edge (clear while the fog is off).
+        PositionInputs posInput = GetPositionInput(varyings.positionCS.xy, _ScreenSize.zw, depth, UNITY_MATRIX_I_VP, UNITY_MATRIX_V);
+
+        // HDRP draws the sky on below the horizon too, as a pale plain; there it is land past the edge.
         if (depth == UNITY_RAW_FAR_CLIP_VALUE)
         {
-            return _OutsideColor;
+            float height = normalize(posInput.positionWS).y;
+            return lerp(_OutsideColor, _SkyColor, saturate(height / SKY_FADE_HEIGHT));
         }
 
-        PositionInputs posInput = GetPositionInput(varyings.positionCS.xy, _ScreenSize.zw, depth, UNITY_MATRIX_I_VP, UNITY_MATRIX_V);
         float3 positionWS = GetAbsolutePositionWS(posInput.positionWS);
         float2 uv = positionWS.xz / _FogMapWorldSize.xy;
         if (any(uv < 0) || any(uv > 1))
@@ -128,7 +135,11 @@ Shader "Stilargo/FogOfWar"
 
         float4 current = SAMPLE_TEXTURE2D_LOD(_FogMap, sampler_FogMap, uv, 0);
         float4 previous = SAMPLE_TEXTURE2D_LOD(_PreviousFogMap, sampler_FogMap, uv, 0);
-        return lerp(previous, current, saturate(_FogBlend));
+        float4 fog = lerp(previous, current, saturate(_FogBlend));
+
+        // The land sinks into the dark over its last stretch; cut off at the edge it would show steps.
+        float2 toEdge = min(positionWS.xz, _FogMapWorldSize.xy - positionWS.xz);
+        return lerp(_OutsideColor, fog, saturate(min(toEdge.x, toEdge.y) / max(_EdgeSoftnessMetres, 0.01)));
     }
 
     // The target covers the map corner to corner; its size comes from the cells it is made of.

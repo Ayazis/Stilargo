@@ -123,7 +123,7 @@ namespace Stilargo.Gameplay.Composition
 
         private float RoofAt(Vector3 point)
         {
-            return _world.Roofs.HighestUnder(new WorldPoint(point.x, point.z), RoofSampleMetres, float.NaN);
+            return _world.City.WholeRoofs.HighestUnder(new WorldPoint(point.x, point.z), RoofSampleMetres, float.NaN);
         }
     }
 }

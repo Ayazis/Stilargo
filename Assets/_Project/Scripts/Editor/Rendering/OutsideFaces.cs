@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using UnityEngine;
 
 namespace Stilargo.Editor.Rendering
@@ -10,50 +11,99 @@ namespace Stilargo.Editor.Rendering
     /// pictures. The triangles that are in front somewhere are the ones that show; what is left lies inside walls, under
     /// roof tiles or behind something else, or is smaller than a pixel.
     /// </summary>
-    internal static class OutsideFaces
+    internal sealed class OutsideFaces
     {
         private const int CornersPerTriangle = 3;
         private const int MostPixels = 1024;
         private const int NoTriangle = -1;
         private const float Middle = 0.5f;
+        private const float FullTurnDegrees = 360f;
 
         // As the match camera and the sun may look, from the horizon to right above, and as the canal's mirror does, from
         // a little below.
-        private static readonly Quaternion[] Views = (from pitch in new[] { -20f, 0f, 20f, 50f }
-            from turn in Enumerable.Range(0, 8)
-            select Quaternion.Euler(pitch, turn * 45f, 0f)).Append(Quaternion.Euler(90f, 0f, 0f)).ToArray();
+        public static readonly OutsideFaces OfClosedHouse = new OutsideFaces(8, -20f, 0f, 20f, 50f);
+
+        // Through a fallen roof or an empty window a room shows from some directions only, so it is looked at from more.
+        public static readonly OutsideFaces OfOpenHouse = new OutsideFaces(16, -20f, 0f, 20f, 35f, 50f, 65f);
+
+        private readonly Quaternion[] _views;
+
+        private OutsideFaces(int turns, params float[] pitches)
+        {
+            _views = (from pitch in pitches
+                from turn in Enumerable.Range(0, turns)
+                select Quaternion.Euler(pitch, turn * (FullTurnDegrees / turns), 0f)).Append(Quaternion.Euler(90f, 0f, 0f)).ToArray();
+        }
 
         /// <param name="corners">Three vertex numbers per triangle.</param>
         /// <param name="pixelMetres">How large something must be to show.</param>
         /// <returns>For each triangle whether it shows.</returns>
-        public static bool[] Find(Vector3[] vertices, int[] corners, Bounds bounds, float pixelMetres)
+        public bool[] Find(Vector3[] vertices, int[] corners, Bounds bounds, float pixelMetres)
         {
-            var isSeen = new bool[corners.Length / CornersPerTriangle];
+            int triangles = corners.Length / CornersPerTriangle;
             float reach = bounds.extents.magnitude;
             float pixelsPerMetre = Mathf.Min(1f / pixelMetres, MostPixels / (2f * reach));
-            var picture = new Picture(Mathf.Max(1, Mathf.CeilToInt(2f * reach * pixelsPerMetre)));
-            var placed = new Vector3[vertices.Length];
-            foreach (Quaternion view in Views)
+            int size = Mathf.Max(1, Mathf.CeilToInt(2f * reach * pixelsPerMetre));
+            var isSeen = new bool[triangles];
+            // Each view stands on its own: a house takes half a minute one view at a time.
+            Parallel.ForEach(
+                _views,
+                () => new Onlooker(size, vertices.Length, triangles),
+                (view, _, onlooker) =>
+                {
+                    onlooker.Look(Quaternion.Inverse(view), (vertices, corners), (bounds.center, reach, pixelsPerMetre));
+                    return onlooker;
+                },
+                onlooker =>
+                {
+                    lock (isSeen)
+                    {
+                        onlooker.AddTo(isSeen);
+                    }
+                });
+            return isSeen;
+        }
+
+        /// <summary>Looks at the model from one side after another and remembers every triangle it saw.</summary>
+        private sealed class Onlooker
+        {
+            private readonly Picture _picture;
+            private readonly Vector3[] _placed;
+            private readonly bool[] _isSeen;
+
+            public Onlooker(int pictureSize, int vertices, int triangles)
             {
-                Quaternion toPicture = Quaternion.Inverse(view);
-                Vector3 corner = (toPicture * bounds.center) - new Vector3(reach, reach, 0f);
-                for (int vertex = 0; vertex < vertices.Length; vertex++)
-                {
-                    Vector3 from = (toPicture * vertices[vertex]) - corner;
-                    placed[vertex] = new Vector3(from.x * pixelsPerMetre, from.y * pixelsPerMetre, from.z);
-                }
-
-                picture.Clear();
-                for (int triangle = 0; triangle < isSeen.Length; triangle++)
-                {
-                    int first = triangle * CornersPerTriangle;
-                    picture.Draw(triangle, placed[corners[first]], placed[corners[first + 1]], placed[corners[first + 2]]);
-                }
-
-                picture.MarkSeen(isSeen);
+                _picture = new Picture(pictureSize);
+                _placed = new Vector3[vertices];
+                _isSeen = new bool[triangles];
             }
 
-            return isSeen;
+            public void Look(Quaternion toPicture, (Vector3[] Vertices, int[] Corners) model, (Vector3 Centre, float Reach, float PixelsPerMetre) frame)
+            {
+                Vector3 corner = (toPicture * frame.Centre) - new Vector3(frame.Reach, frame.Reach, 0f);
+                for (int vertex = 0; vertex < model.Vertices.Length; vertex++)
+                {
+                    Vector3 from = (toPicture * model.Vertices[vertex]) - corner;
+                    _placed[vertex] = new Vector3(from.x * frame.PixelsPerMetre, from.y * frame.PixelsPerMetre, from.z);
+                }
+
+                _picture.Clear();
+                for (int triangle = 0; triangle < _isSeen.Length; triangle++)
+                {
+                    int first = triangle * CornersPerTriangle;
+                    _picture.Draw(triangle, _placed[model.Corners[first]], _placed[model.Corners[first + 1]], _placed[model.Corners[first + 2]]);
+                }
+
+                _picture.MarkSeen(_isSeen);
+            }
+
+            public void AddTo(bool[] isSeen)
+            {
+                for (int triangle = 0; triangle < isSeen.Length; triangle++)
+                {
+                    isSeen[triangle] |= _isSeen[triangle];
+                }
+            }
         }
 
         /// <summary>A square picture without perspective: per pixel the nearest triangle and how deep it lies.</summary>

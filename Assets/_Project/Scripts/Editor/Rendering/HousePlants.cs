@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
@@ -13,7 +14,7 @@ namespace Stilargo.Editor.Rendering
     /// </summary>
     public static class HousePlants
     {
-        private const string RowHousePrefix = "RowHouse";
+        private static readonly string[] BuildingPrefixes = { "RowHouse", "RowRuin", "CornerHouseRuin" };
         private const int FullDetailLevel = 0;
         private const MeshUpdateFlags KeepBounds = MeshUpdateFlags.DontRecalculateBounds;
 
@@ -30,7 +31,7 @@ namespace Stilargo.Editor.Rendering
         public static bool IsBuilding(string assetPath)
         {
             string modelName = Path.GetFileNameWithoutExtension(assetPath);
-            return Buildings.Contains(modelName) || modelName.StartsWith(RowHousePrefix);
+            return Buildings.Contains(modelName) || Array.Exists(BuildingPrefixes, prefix => modelName.StartsWith(prefix, StringComparison.Ordinal));
         }
 
         /// <summary>Empties the plant sub-meshes' coarser levels; returns how many sub-meshes changed.</summary>

@@ -9,8 +9,8 @@ namespace Stilargo.Gameplay.Fog
     /// <summary>
     /// Paints the visibility grid into a texture that a full-screen pass lays over the rendered frame. Unseen cells
     /// are black (nothing shows, not even the map), explored cells out of view are in shadow (the map shows dimmed,
-    /// units there are hidden by <see cref="FogHideable"/>), visible cells are clear. Everything that is not map,
-    /// the sky included, is black too. The pass softens the edges between cells and fades from the previous fog state to the newest one between refreshes.
+    /// units there are hidden by <see cref="FogHideable"/>), visible cells are clear. The land past the edge
+    /// of the map is black whether the fog is on or off: the fog is about ground that can be explored. The sky shows while it is off. The pass softens the edges between cells and fades from the previous fog state to the newest one between refreshes.
     /// </summary>
     [DefaultExecutionOrder(ExecutionOrder)]
     public sealed class FogOverlay : MonoBehaviour
@@ -24,6 +24,7 @@ namespace Stilargo.Gameplay.Fog
 
         private static readonly int FogMapWorldSizeId = Shader.PropertyToID("_FogMapWorldSize");
         private static readonly int OutsideColorId = Shader.PropertyToID("_OutsideColor");
+        private static readonly int SkyColorId = Shader.PropertyToID("_SkyColor");
         private static readonly int FogBlendId = Shader.PropertyToID("_FogBlend");
         private static readonly int EdgeSoftnessId = Shader.PropertyToID("_EdgeSoftnessMetres");
 
@@ -86,6 +87,17 @@ namespace Stilargo.Gameplay.Fog
             }
 
             _interiors.Add(new InteriorFogMap(fog, house, (_colorByState, _interiors.Count)));
+        }
+
+        /// <summary>For looking at things that lie past the edge of the map, which is black otherwise.</summary>
+        public void ShowOutside()
+        {
+            if (_material == null)
+            {
+                throw new InvalidOperationException($"{nameof(FogOverlay)} used before {nameof(Construct)}.");
+            }
+
+            _material.SetColor(OutsideColorId, _visibleColor);
         }
 
         /// <summary>Draws something on top of the fog, so the fog doesn't hide it.</summary>
@@ -183,6 +195,7 @@ namespace Stilargo.Gameplay.Fog
         {
             _material = new Material(_screenMaterial);
             _material.SetFloat(EdgeSoftnessId, edgeSoftnessMetres);
+            _material.SetColor(OutsideColorId, _outsideColor);
             _material.SetVector(FogMapWorldSizeId, new Vector4(_grid.Width * _grid.CellSize, _grid.Height * _grid.CellSize, 0f, 0f));
 
             _volume = gameObject.AddComponent<CustomPassVolume>();
@@ -223,8 +236,7 @@ namespace Stilargo.Gameplay.Fog
             double now = Time.timeAsDouble;
             _fade.Restart(now);
             _material.SetFloat(FogBlendId, _fade.FractionAt(now));
-            // Beyond the map is darkness only while the fog is on; with it off, anything placed out there must show too.
-            _material.SetColor(OutsideColorId, _grid.IsFogEnabled ? (Color)_outsideColor : _visibleColor);
+            _material.SetColor(SkyColorId, _grid.IsFogEnabled ? (Color)_outsideColor : _visibleColor);
         }
     }
 }

@@ -380,3 +380,105 @@ run, because identical runs have drifted by several milliseconds before.
 ## 7. Questions for FL
 
 None open. The last one, whether the sky and horizon should show in normal play, is answered: unexplored stays black.
+
+## 8. Revision 2026-12-28: the pilot area in six runs
+
+Approved by FL on 2026-12-28; branch `feature/city-redo`. It replaces the order and the pilot bounds of steps 4 to 7
+above; what those steps say about technique still holds. Steps 3b and 3c are done in another way (`WornGround`,
+`Meadow.json`, `Remains.json`).
+
+**Decided by FL:** the map stays (streets, canal, plots). FL likes the House 1 ruin as it is in
+`Tools/Art/build_house_1_ruin.py`: that is the style. The start house is similar, with less ruined floors; it isn't
+changed. Ruined houses are dark at dusk (no lit windows or lanterns; street lamps stay lit). Ruined houses are made to
+fit their plots, so they are smaller than the intact models. The pilot area is east 112-198, north 84-178.
+
+**The light isn't settled:** every run is judged at `blueHour` and at `ashenOvercast`.
+
+| Run | What | Level |
+|---|---|---|
+| 1 | Ruined corner house for 8 x 8 m plots, with a mirrored twin; stands at buildings 23, 25, 71 and 80 | L1 |
+| 2 | Its materials, plus a 10 m wide version with other damage for 73 and 81 | L2 |
+| 3 | Townhouses 59-61, tavern 58, row house 72, detached home 35 | L1, L2 |
+| 4 | Quays: worn, slumped and collapsed pieces without chain and pale line (step 5) | L1, L2 |
+| 5 | Church, tower standing (step 6) | L1, L2 |
+| 6 | Dutch canal houses at 23-25 (step 7) | L1, L2 |
+
+Buildings are numbered as in the photo tours. FL approves each run before the next starts.
+
+### Run 1: the ruined corner house
+
+**Size.** The plot is 8 x 8 m; the walls measure about 8.4 x 8.4 m at most, three storeys (the game counts 3 m each).
+The intact corner house is 12.4 x 10 m and stands into its neighbour, which open walls would show.
+
+**Shape.** Follow the House 1 ruin: stepped collapse, broken wall tops, clear wall damage, deep empty openings, thick
+walls, floors on joists, rooms that show. A third of the roof has fallen in at the free street corner, with bare rafters
+and broken tile edges. Wall tops differ by at least 1.5 m. No shutters, awnings, lamps, glass or house number. A fan of
+fallen brick, stone and tiles lies at the broken corner, at most 0.35 m high outside the walls and within 1.5 m of them.
+
+**Not copied from House 1:** its exact outline and chimney, the crater, plaque and balcony, its own ivy (climbers come
+from `Climbers.json`, grass from `Meadow.json`) and its clean foot.
+
+**Walls.** Rendered brick: large torn sheets of grey and faded render over about 35-55 % of the walls, with a real broken
+edge. Average wall albedo about 0.18-0.30 linear, so walls don't turn into black blocks at dusk. Moss in irregular
+patches, never in level bands.
+
+**Two models from one bake.** `CornerHouseRuinA` has its fallen corner on the left as seen from the street,
+`CornerHouseRuinB` is its mirror image and uses the same sheets.
+
+**What the game reads from a model:** the roof (turret decks, rooftop props, moss), the walls (climbers) and the chimney
+tops. At least two of the four rooftop turret spots keep solid roof under them.
+
+**Done when** the fallen corner and stepped tops read from 45 and 60 m in both lights, walls stay apart from roof and
+ground at dusk, no neighbour's wall shows inside a room, no faces go missing at 26, 45 or 60 m, and the fog tours are as
+black as before.
+
+**Outcome of run 1 (2026-12-28), not judged by FL yet.** Built as planned: `CornerHouseRuinA` and its mirror image, 74,000
+triangles each, at buildings 23, 25, 71 and 80. Pictures: `Builds/Review/pilot1`. All tests pass. Frame times at 4K High
+stayed within 0.5 ms of the baseline or below it; textures went from 2,997 to 3,077 MB. Unexplored views are as black as
+before.
+
+Weak spots, for run 2:
+
+- From high up, render and brick blend into one grey-beige: cooler, flatter render and warmer, darker brick.
+- The floors are tidier and emptier than in the House 1 ruin: fallen beams, tiles and rubble, more rot.
+- The rubble at the broken corner hardly shows.
+
+Not checked in play yet: soldiers and turrets on a ruin's roof.
+
+### The full block (2026-12-28)
+
+FL liked run 1 and asked for a full block next, with everything it needs. It takes in run 2 and the row houses of run 3.
+The block is the closed one on the south quay: east 118-142, north 48-92, 13 houses round a garden. Every house in it
+becomes a ruin; the plots stay.
+
+| Model (and mirror image) | Plot, front x depth | Storeys | Stands at | Its own damage |
+|---|---|---|---|---|
+| `CornerHouseRuinA` (`B`) | 8 x 8 m corner | 3 | A: 20, 71. B: 23 | Run 1's shape: the free corner fell, a third of the roof with it |
+| `CornerHouseRuinC` (`D`) | 8 x 8 m corner | 3 | C: 25, 80. D: 22 | Roofless shell: ragged tops all round, the attic floor open to the sky and overgrown |
+| `RowRuinMidA` (`B`) | 8 x 8 m row | 3 | A: 21. B: 28 | Front stands, ridge sags, a big hole in the roof; the back wall fell into the garden |
+| `RowRuinLowA` (`B`) | 8 x 8 m row | 2 | A: 24, 32. B: 29 | Upper front broken open in the middle, half the roof gone |
+| `RowRuinWideA` (`B`) | 10 x 8 m row | 3 | A: 27 | A wide V broken into the front from the eaves to the first floor, the roof fallen in between its gables |
+| `RowRuinWideLowA` (`B`) | 10 x 8 m row | 2 | A: 26 | The least damaged: roof standing with holes and slipped tiles, windows empty |
+| `RowRuinNarrowA` (`B`) | 6 x 8 m row | 3 | A: 30. B: 31 | Broken down at the right end; beside its mirror image that is one collapse across two houses |
+
+**Different, but one street.** Each design has its own outline, roof damage, render colour (cold grey, faded ochre, faded
+rose, chalky white, all weathered) and share of render. They share the stone, the clay tiles and the way things broke.
+
+**Better than run 1, for all of them:** brick warmer and darker against flatter, paler render, so both show from 45 m at
+the same average value; floors littered with fallen beams, tiles, plaster and rubble, with more rot; rubble at a collapse
+that shows from play height.
+
+**Outcome of the full block (2026-12-28), not judged by FL yet.** All 13 houses are ruins, as in the table. Pictures:
+`Builds/Review/block1`; tour: `RuinedBlock.json`. All 2,914 tests pass. With the whole block in view a frame takes at most
+0.5 ms longer at 4K High; textures went from 2,997 to 3,544 MB in all. Unexplored views are as black as before.
+
+Weak spots:
+
+- The render breaks up into many small patches with rounded edges, which looks like camouflage from the street; it was
+  meant to hang in a few large torn sheets.
+- Party walls that show above a lower neighbour are large plain brick faces.
+- From straight above, the attic floors of `CornerHouseRuinC` and `RowRuinWideA` look alike.
+- Rubble shows at the corners, but hardly along the row fronts.
+- Inside the block only climbers and weeds grow: no saplings in the rooms yet.
+
+Not checked in play yet: soldiers and turrets on a ruin's roof.

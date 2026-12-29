@@ -62,6 +62,15 @@ namespace Stilargo.Gameplay.City
             return this;
         }
 
+        /// <summary>Where the houses stand as ruins; nowhere until <see cref="WithRuinedHouses"/>.</summary>
+        public RuinedHousesSettings RuinedHouses { get; private set; } = RuinedHousesSettings.Off;
+
+        public CityPlan WithRuinedHouses(RuinedHousesSettings ruinedHouses)
+        {
+            RuinedHouses = ruinedHouses ?? throw new ArgumentNullException(nameof(ruinedHouses));
+            return this;
+        }
+
         public CityPlan WithStartHouse(StartHouseBlueprint startHouse)
         {
             StartHouse = startHouse ?? throw new ArgumentNullException(nameof(startHouse));

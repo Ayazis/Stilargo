@@ -79,6 +79,8 @@ MATERIALS = {
     "LeafSoil": (0.62, 1.08, 1.35),
     # The start house's rooms, props and ground.
     **INTERIOR_COLOURS,
+    # A ruin's old render (kit.ruined_render): grey lime, faded by a century, paler than the brick it covered.
+    "OldRender": (1.65, 1.66, 1.72),
 }
 INSIDE_SLOTS = ("InsideBrick", "InsidePaint0", "InsidePaint1", "InsidePaint2", "RotWood", "InsideSoil", "InsideSoot")
 MATERIAL_INDEX = {name: index for index, name in enumerate(MATERIALS)}
@@ -134,6 +136,7 @@ TEXTURES = {
     "RustedIron": ("weathered_grime", 0.6),
     "LeafSoil": ("dry_decay_leaves", 1.5),
     **INTERIOR_TEXTURES,
+    "OldRender": ("white_plaster_rough_01", 2.0),
 }
 TEXTURE_ROOT = Path("Assets/_Project/Art/Textures")
 # Large-scale dirt and run-off over every scanned set above (Tools/Art/make_wear_detail_map.py); Unity lays the same

@@ -204,7 +204,7 @@ namespace Stilargo.Gameplay.Composition
 
         private float RoofHeightAt(float x, float z)
         {
-            return _world.Roofs.HighestUnder(new WorldPoint(x, z), RoofSampleMetres, float.NaN);
+            return _world.City.WholeRoofs.HighestUnder(new WorldPoint(x, z), RoofSampleMetres, float.NaN);
         }
 
         private List<GroundPose> ChimneyTops()
@@ -265,7 +265,7 @@ namespace Stilargo.Gameplay.Composition
         {
             BuildingWearPlan plan = new BuildingWearPlanner(settings).Plan(_world.CityLayout, _world.Seed);
             var decals = new DecalPlacer(new GameObject("Building Wear").transform);
-            int placed = new BuildingWearDecals(_assets, decals, _world.Roofs).Place(plan);
+            int placed = new BuildingWearDecals(_assets, decals, _world.City.WholeRoofs).Place(plan);
             Debug.Log($"Building wear: {placed} of {plan.RoofMoss.Count} roof moss decals found a roof.");
         }
 

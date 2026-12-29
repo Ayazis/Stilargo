@@ -45,7 +45,7 @@ namespace Stilargo.Core.City
 
         private static Plot StyleOne(Plot plot, CityLayout layout, Dictionary<GridPosition, Plot> plotAt)
         {
-            Dictionary<Facing, Edge> edges = Sides.ToDictionary(side => side, side => new Edge(Outside(plot.Area, side), layout, plotAt));
+            Dictionary<Facing, Edge> edges = Sides.ToDictionary(side => side, side => new Edge(PlotEdge.Outside(plot.Area, side), layout, plotAt));
             Facing front = FrontOf(edges);
             return plot.Styled(StyleOf(edges, front), front);
         }
@@ -80,22 +80,6 @@ namespace Stilargo.Core.City
             }
 
             return edges.Values.Count(edge => edge.RoadCells > 0) >= CornerStreetSides ? HouseStyle.Corner : HouseStyle.Row;
-        }
-
-        // The row of cells just outside one side of a rectangle.
-        private static IEnumerable<GridPosition> Outside(GridRect area, Facing side)
-        {
-            switch (side)
-            {
-                case Facing.South:
-                    return Enumerable.Range(area.Min.X, area.Width).Select(x => new GridPosition(x, area.Min.Y - 1));
-                case Facing.North:
-                    return Enumerable.Range(area.Min.X, area.Width).Select(x => new GridPosition(x, area.YMax));
-                case Facing.West:
-                    return Enumerable.Range(area.Min.Y, area.Height).Select(y => new GridPosition(area.Min.X - 1, y));
-                default:
-                    return Enumerable.Range(area.Min.Y, area.Height).Select(y => new GridPosition(area.XMax, y));
-            }
         }
 
         /// <summary>What lies along one side of a building, counted in cells.</summary>

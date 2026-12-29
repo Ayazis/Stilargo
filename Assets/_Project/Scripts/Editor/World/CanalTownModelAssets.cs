@@ -396,7 +396,7 @@ namespace Stilargo.Editor.World
             }
         }
 
-        private static GameObject BakeBuilding(GameObject prefab)
+        internal static GameObject BakeBuilding(GameObject prefab)
         {
             return WallProfileBaker.BakeInto(ChimneyTopsBaker.BakeInto(RoofProfileBaker.BakeInto(prefab)));
         }

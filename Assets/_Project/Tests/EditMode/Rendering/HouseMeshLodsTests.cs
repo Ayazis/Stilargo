@@ -82,6 +82,16 @@ namespace Stilargo.Tests.EditMode.Rendering
             Assert.AreEqual(2f, LevelAt(errorShare * 2f), 0.001f, "Each level lasts until things are half the size on screen.");
         }
 
+        [Test]
+        public void Weeds_HideNothing()
+        {
+            Mesh house = House();
+            HouseMeshLods.Generate(house, new[] { "RuinBaked", WildPlants.GrassSlot });
+
+            Assert.That(TrianglesPerLevel(house, GlassPart), Is.All.EqualTo(CubeTriangles));
+            Object.DestroyImmediate(house);
+        }
+
         // Walls round a hidden cube, with a small knob on one of them and a pane that covers another wall and the knob.
         private Mesh House()
         {
@@ -115,8 +125,13 @@ namespace Stilargo.Tests.EditMode.Rendering
 
         private List<int> TrianglesPerLevel(int part)
         {
+            return TrianglesPerLevel(_house, part);
+        }
+
+        private static List<int> TrianglesPerLevel(Mesh house, int part)
+        {
             var levels = new List<MeshLodRange>();
-            _house.GetLods(levels, part);
+            house.GetLods(levels, part);
             return levels.Select(level => (int)level.indexCount / 3).ToList();
         }
     }

@@ -48,6 +48,7 @@ FALLEN_RAFTERS = 5
 FALLEN_RAFTER_LENGTH = (1.8, 3.4)
 FALLEN_RAFTER_LIFT = (0.1, 0.9)
 # The chimney: its top lost this many courses, more on one side than the other, a brick up or down here and there.
+CHIMNEY_ABOVE_RIDGE = 0.45  # how high a whole stack stood above the ridge; a building may give its own
 CHIMNEY_BRICK = 0.225
 CHIMNEY_WALL = 0.22
 CHIMNEY_LOST_COURSES = (2, 8)
@@ -104,6 +105,10 @@ CUSHION_CHANCE = 0.3
 CUSHION_WIDTH = (0.16, 0.34)
 CUSHION_ASPECT = 0.75
 CUSHION_HEIGHT = 0.07
+
+SLIPPED_TILE = (0.4, (0.19, 0.045))  # length, (width, thickness)
+SLIPPED_LIFT = 0.09
+SLIPPED_TWIST = 2.2  # how far a slipped tile may turn across the slope
 
 
 class FallenRoof:
@@ -169,10 +174,11 @@ class SurfaceKeeps:
         return run < RIDGE_RUN_ABOVE
 
 
-def build_ruined_roof(roof, timber, plan, decay, lay_ridge=build_ridge_tiles):
+def build_ruined_roof(roof, timber, plan, decay, lay_ridge=build_ridge_tiles, *, fallen=None, slipped=0):
     """The roof's tiles and deck into `roof`, its rafters and battens into `timber`; returns where weeds grow on it
-    (kit.weeds)."""
-    fallen = FallenRoof(plan)
+    (kit.weeds). fallen: what of the roof fell, where it is not the plan's one break (kit.roof_holes); slipped: loose
+    tiles slid out of their courses on each face."""
+    fallen = fallen or FallenRoof(plan)
     keeps = SurfaceKeeps(fallen)
     shape = roof_shape()
     moss = MossField(decay.moss) if decay.moss is not None else None
@@ -182,20 +188,53 @@ def build_ruined_roof(roof, timber, plan, decay, lay_ridge=build_ridge_tiles):
         spots += roof_weed_spots(face, lift, keeps, index)
         if moss is not None:
             build_moss_cushions(timber, (face, lift), keeps, (index, moss))
-        lay_ridge(roof, face.at(0, 0), face.at(face_plan.run, face_plan.run), keeps.ridge)
-        lay_ridge(roof, face.at(face_plan.length, 0), face.at(face_plan.length - face_plan.run, face_plan.run),
-                  keeps.ridge)
+        for a, b in face_edges(shape, face_plan):
+            lay_ridge(roof, face.at(*a), face.at(*b), keeps.ridge)
         build_rafters(timber, face, lift, fallen, index)
         build_battens(timber, face, lift, fallen, index)
-    layout = state.layout
-    w, d = layout.width / 2 + layout.verge, layout.depth / 2 + layout.overhang
-    half = abs(w - d)
-    ridge = Vector((0, half, 0)) if d >= w else Vector((half, 0, 0))
-    ridge_h = Vector((0, 0, eave_height() + shape.ridge_run() * math.tan(layout.roof_pitch)))
-    lay_ridge(roof, ridge_h - ridge, ridge_h + ridge, keeps.ridge)
+        build_slipped_tiles(roof, (face, lift), keeps, (index, slipped))
+    lay_ridge(roof, *ridge_line(shape), keeps.ridge)
     if moss is not None:
         moss.paint(roof)
     return spots
+
+
+def face_edges(shape, plan):
+    """The two side edges of a roof face that round tiles cover, each as two (u, p) points: its hips, or under a
+    gable roof its verges."""
+    inset = plan.run if shape.is_hipped else 0.0
+    return (((0, 0), (inset, plan.run)), ((plan.length, 0), (plan.length - inset, plan.run)))
+
+
+def ridge_line(shape):
+    """The ridge's two ends: between the hips, or under a gable roof from verge to verge."""
+    layout = state.layout
+    w, d = layout.width / 2 + layout.verge, layout.depth / 2 + layout.overhang
+    if shape.is_hipped:
+        half = abs(w - d)
+        ridge = Vector((0, half, 0)) if d >= w else Vector((half, 0, 0))
+    else:
+        ridge = Vector((w, 0, 0))
+    ridge_h = Vector((0, 0, eave_height() + shape.ridge_run() * math.tan(layout.roof_pitch)))
+    return ridge_h - ridge, ridge_h + ridge
+
+
+def build_slipped_tiles(mesh, surface, keeps, plan):
+    """Tiles that lost their hold and came to rest askew on the courses below. plan: the face's index and how many."""
+    face, lift = surface
+    index, count = plan
+    for k in range(count):
+        key = (index, k, 721)
+        u = face.length * chance(*key, 1)
+        p = face.run * chance(*key, 2) ** 1.4
+        start, width = face.span_at(p)
+        if not start <= u <= start + width or keeps.fallen.depth(face.at(u, p)) > -ROOF_WEED_BACK:
+            continue
+        centre = face.at(u, p, lift(u, p) + SLIPPED_LIFT)
+        twist = (chance(*key, 3) - 0.5) * SLIPPED_TWIST
+        along = (face.slope + (face.at(1.0, p) - face.at(0.0, p)).normalized() * twist).normalized()
+        length, section = SLIPPED_TILE
+        mesh.beam(centre - along * length / 2, centre + along * length / 2, section, "RoofTile", up=face.normal)
 
 
 class MossField:
@@ -406,12 +445,12 @@ def build_fallen_rafters(mesh, floor_at, area, rng):
         laid += 1
 
 
-def build_ruined_chimney(mesh, position, size):
+def build_ruined_chimney(mesh, position, size, above_ridge=CHIMNEY_ABOVE_RIDGE):
     """The brick stack from below the roof, open at the top around its flue, its top lost brick by brick: courses in
     running bond, lower towards the fallen roof, a few top bricks loosened and tilted, a fragment of the stone crown
     still lying on the side that lost least and loose bricks on the side that lost most. No pot and no smoke. Returns
     the tuft rooted on its top (kit.weeds)."""
-    stack = ChimneyStack(position, size)
+    stack = ChimneyStack(position, size, above_ridge)
     for k, wall in enumerate(stack.walls()):
         build_chimney_wall(mesh, stack, wall, k)
     for k, corner in enumerate(CHIMNEY_CORNERS):
@@ -430,12 +469,12 @@ class ChimneyStack:
     """A ruined chimney's stack: where it stands, its solid body's top (base) and how many courses above that are left
     at any point of its top."""
 
-    def __init__(self, position, size):
+    def __init__(self, position, size, above_ridge=CHIMNEY_ABOVE_RIDGE):
         layout = state.layout
         (self.x, self.y), (self.size_x, self.size_y) = position, size
         corners = [(self.x + sx * self.size_x / 2, self.y + sy * self.size_y / 2) for sx in (-1, 1) for sy in (-1, 1)]
         self.bottom = min(roof_height_at(cx, cy) for cx, cy in corners) - 0.3
-        full_top = layout.eaves + roof_shape().ridge_run() * math.tan(layout.roof_pitch) + 0.45
+        full_top = layout.eaves + roof_shape().ridge_run() * math.tan(layout.roof_pitch) + above_ridge
         self.courses = CHIMNEY_LOST_COURSES[1]
         self.base = full_top - self.courses * BRICK_COURSE
         self.towards = Vector((math.cos(CHIMNEY_LOSS_ANGLE), math.sin(CHIMNEY_LOSS_ANGLE), 0.0))

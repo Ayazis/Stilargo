@@ -128,10 +128,10 @@ def export(house, output, children=()):
     print(f"Exported {output} with " + ", ".join(f"{len(part.data.polygons)} faces in {part.name}" for part in parts))
 
 
-def write_chimney_tops(model):
+def write_chimney_tops(model, root=MODEL_ROOT):
     """The chimney pots' rims (Blender space) beside the model's FBX, where Unity's ChimneyTopsBaker reads them for the
     smoke."""
-    path = MODEL_ROOT / model / f"{model}.chimneys.json"
+    path = root / model / f"{model}.chimneys.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     # Flat x, y, z triples: Unity's JsonUtility cannot read nested arrays.
     path.write_text(json.dumps({"topsBlender": [value for top in state.chimney_tops for value in top]}))

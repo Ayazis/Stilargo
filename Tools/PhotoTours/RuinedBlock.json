@@ -1,0 +1,20 @@
+{
+    "warmupSeconds": 20,
+    "settleSeconds": 4,
+    "isFogLifted": true,
+    "isHudHidden": true,
+    "lightingPresetName": "blueHour",
+    "graphicsPresetName": "High",
+    "startHouseView": "ground",
+    "poses": [
+        { "name": "block_high", "focusEastMetres": 130, "focusNorthMetres": 70, "heightMetres": 55, "pitchDegrees": 60, "yawDegrees": 20 },
+        { "name": "block_from_southwest", "focusEastMetres": 127, "focusNorthMetres": 64, "heightMetres": 32, "pitchDegrees": 45, "yawDegrees": 40 },
+        { "name": "block_from_northeast", "focusEastMetres": 133, "focusNorthMetres": 78, "heightMetres": 32, "pitchDegrees": 45, "yawDegrees": 220 },
+        { "name": "west_street", "focusEastMetres": 118, "focusNorthMetres": 66, "heightMetres": 15, "pitchDegrees": 38, "yawDegrees": 55 },
+        { "name": "east_street", "focusEastMetres": 142, "focusNorthMetres": 70, "heightMetres": 15, "pitchDegrees": 38, "yawDegrees": -55 },
+        { "name": "south_street", "focusEastMetres": 130, "focusNorthMetres": 49, "heightMetres": 16, "pitchDegrees": 42, "yawDegrees": 20 },
+        { "name": "quay_side", "focusEastMetres": 130, "focusNorthMetres": 91, "heightMetres": 16, "pitchDegrees": 40, "yawDegrees": 200 },
+        { "name": "courtyard", "focusEastMetres": 130, "focusNorthMetres": 70, "heightMetres": 22, "pitchDegrees": 62, "yawDegrees": 0 },
+        { "name": "narrow_pair_near", "buildingIndex": 31, "subject": "front", "heightMetres": 9, "pitchDegrees": 42, "yawDegrees": 35 }
+    ]
+}

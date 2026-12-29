@@ -14,6 +14,19 @@ Scratchpad for Ci and FL: heads-ups, shared-file changes, questions and handover
 
 ---
 
+### 2026-12-28 · FL via Claude (city redo: one full block of ruins, branch `feature/city-redo`)
+
+**@Ci: `World.prefab` lists 14 ruined houses now (`Stilargo → Rebuild Street Ruins`; rebuild, don't merge YAML). FL approved the plan: `docs/city-visual-upgrade-plan.md`, section 8. Please leave the buildings, quays and church between east 112-198 and north 48-178 to this branch.**
+- All 13 houses of the block on the south quay (east 118-142, north 48-92) are ruins, and so are the corner houses 71 and 80. Seven designs with a mirror image each: `Tools/Art/build_ruined_street_houses.py`, layouts in `ruined_street_designs.py`. It builds into `Builds/`; `--publish` copies into the project.
+- New `RuinedHouses.json`: the areas where houses stand as ruins. A house there becomes one when a ruin fits its plot, style and storeys; houses of one size get the fitting designs in turn (`RuinDealer`). The map, storeys, claims and garrisons stay as they were.
+- New Core: `RuinKind`, `RuinDealer`, `StreetCorner`, `FreeCorner`, `RuinedHousesSettings`. `CityPlan` and `GameConfig` have `WithRuinedHouses`.
+- **Roofs:** `CitySpawner.WholeRoofs` leaves the ruins out. Use it for anything that belongs on tiles (moss, nests, climbers over the eaves). `Roofs` still has every roof, for turrets.
+- **Soldiers on a ruin's roof:** only the visible body moves to the tiles or floor there (`RooftopBody`); the unit keeps its slot's height for sight and shooting.
+- `HouseMeshLods` looks into houses with open rooms from more sides, on all cores, and weeds no longer hide what is behind them.
+- Texture memory went from 2,997 to 3,544 MB; frame times stayed within 0.5 ms.
+- **The land outside the map is always black** (FL), also with the fog of war off: the fog is only about ground that can be explored. The sky shows while the fog is off. The distant hills are switched off (`Skyline.json`): painted black they floated above the horizon. `FogOverlay.ShowOutside` lifts it for the `RemainsYard` tour, which lays its props out there.
+- **Seen once, not caused by this:** at `blueHour` one street lamp lit only wedges of the street for a whole run (`block_after1_dusk`), and was fine in the next.
+
 ### 2026-12-28 · FL via Claude (pharmacy across the canal, branch `feature/squad-controls`)
 
 - **The pharmacy now stands on the south bank** and the rowing boat is the only way there. Left-click the boat: everyone selected walks to it, it leaves when they are all there, and it stays on the other side for the way back. Mutants can't use it. Right-clicking the other bank does not cross.

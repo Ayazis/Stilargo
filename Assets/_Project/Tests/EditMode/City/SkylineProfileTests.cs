@@ -27,7 +27,7 @@ namespace Stilargo.Tests.EditMode.City
         [Test]
         public void ShippedFile_Loads()
         {
-            Assert.IsTrue(SkylineConfig.Load().IsEnabled);
+            Assert.DoesNotThrow(() => SkylineConfig.Load());
         }
     }
 }

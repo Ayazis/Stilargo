@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Stilargo.Core.Rendering;
+using Stilargo.Editor.World;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -32,9 +33,10 @@ namespace Stilargo.Editor.Rendering
         {
             int[][] full = Enumerable.Range(0, mesh.subMeshCount).Select(part => mesh.GetTriangles(part)).ToArray();
             int[] solidParts = Enumerable.Range(0, full.Length).Where(part => part >= slotNames.Count || IsSolid(slotNames[part])).ToArray();
+            OutsideFaces outside = slotNames.Any(IsRoomSheet) ? OutsideFaces.OfOpenHouse : OutsideFaces.OfClosedHouse;
             int[] solid = solidParts.SelectMany(part => full[part]).ToArray();
             Vector3[] vertices = mesh.vertices;
-            List<bool[]> shownPerLevel = SmallestShownMetres.Select(metres => OutsideFaces.Find(vertices, solid, mesh.bounds, metres)).ToList();
+            List<bool[]> shownPerLevel = SmallestShownMetres.Select(metres => outside.Find(vertices, solid, mesh.bounds, metres)).ToList();
 
             var lighter = new List<int[]>[full.Length];
             int first = 0;
@@ -51,7 +53,13 @@ namespace Stilargo.Editor.Rendering
 
         private static bool IsSolid(string slotName)
         {
-            return !Panes.Contains(slotName) && !HousePlants.IsPlant(slotName);
+            return !Panes.Contains(slotName) && !HousePlants.IsPlant(slotName) && !WildPlants.IsOvergrowth(slotName);
+        }
+
+        // Only a ruin has its rooms on a sheet of their own: they lie open.
+        private static bool IsRoomSheet(string slotName)
+        {
+            return slotName != null && slotName.EndsWith(BakedBuildingLooks.InsideSheetSuffix, StringComparison.Ordinal);
         }
 
         private static int[] Shown(int[] corners, Func<int, bool> isShown)
