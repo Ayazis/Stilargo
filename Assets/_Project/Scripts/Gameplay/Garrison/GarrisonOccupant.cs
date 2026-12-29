@@ -136,6 +136,7 @@ namespace Stilargo.Gameplay.Garrison
 
             GarrisonBuilding building = _occupiedBuilding;
             UnregisterRooftopVision();
+            _setup.RooftopBody?.StepOff();
             building.Release(this);
             _occupiedBuilding = null;
             CurrentSlot = null;
@@ -214,6 +215,18 @@ namespace Stilargo.Gameplay.Garrison
             _transform.position = StandingPivot(slot.Position.ToUnity());
             _transform.rotation = Quaternion.LookRotation(slot.Facing.ToUnity(), Vector3.up);
             RegisterRooftopVision(slot);
+            StandBodyIn(slot);
+        }
+
+        private void StandBodyIn(GarrisonSlot slot)
+        {
+            if (slot.Kind == GarrisonSlotKind.Roof)
+            {
+                _setup.RooftopBody?.StandOn(slot.Position.ToUnity());
+                return;
+            }
+
+            _setup.RooftopBody?.StepOff();
         }
 
         // Shoots only through its window's arc, and moves to a window facing the nearest enemy its side can see.

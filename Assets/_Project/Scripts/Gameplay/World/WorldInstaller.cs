@@ -125,6 +125,7 @@ namespace Stilargo.Gameplay.World
                 .WithOpenGround(config.OpenGround)
                 .WithGroundWear(config.GroundWear, _seed)
                 .WithIvy(config.Ivy)
+                .WithRuinedHouses(config.RuinedHouses)
                 .WithStartHouse(HousePlanOf(config, config.StartHouse, _seed));
             if (config.Pharmacy.IsEnabled)
             {
@@ -164,6 +165,11 @@ namespace Stilargo.Gameplay.World
             ShownFog = new ShownFog(VisibilityGrid, RivalVisibilityGrid);
             UnitFog = CreateUnitFog();
             _fogOverlay.Construct(ShownFog, vision);
+            if (config.PhotoTour.IsRemainsYardShown)
+            {
+                _fogOverlay.ShowOutside();
+            }
+
             if (StartHouse != null && !config.AiVsAi.IsEnabled)
             {
                 HangDoors(config);

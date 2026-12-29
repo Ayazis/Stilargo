@@ -1,0 +1,8 @@
+{
+    "isEnabled": true,
+    "areas": [
+        { "minEastMetres": 118, "maxEastMetres": 142, "minNorthMetres": 48, "maxNorthMetres": 92 },
+        { "minEastMetres": 112, "maxEastMetres": 120, "minNorthMetres": 168, "maxNorthMetres": 176 },
+        { "minEastMetres": 176, "maxEastMetres": 184, "minNorthMetres": 168, "maxNorthMetres": 176 }
+    ]
+}

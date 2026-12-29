@@ -23,13 +23,14 @@ from kit.build import (bake, bake_specs, bevelled_parts, export, join, remove_hi
 from kit.damage_plan import plan_damage  # noqa: E402
 from kit.fidelity import DETAILED, SLIM  # noqa: E402
 from kit.fittings import build_lettering, build_plaque  # noqa: E402
-from kit.masonry import ARCH_THICK, build_plinth  # noqa: E402
+from kit.masonry import build_plinth  # noqa: E402
 from kit.materials import RoofMoss, Weathering, make_materials  # noqa: E402
 from kit.mesh import BACK, FRONT, LEFT, RIGHT, Mesh, sides  # noqa: E402
 from kit.ruin import (FRONT_LEFT, FloorDecay, OpeningDecay, Overgrowth, RoofDecay, Ruin, ShellDecay,  # noqa: E402
                       WallDecay)
-from kit.ruined_masonry import (BROKEN, LINTEL_FAILED, SILL_MIDDLE_OUT, SILL_TOP_BELOW, SURROUND_REACH,  # noqa: E402
-                                StoneFates, build_frame_remnant, build_ruined_balcony, build_ruined_cornice,
+from kit.ruin_parts import (ERODED, FADED, GRIMED, IVIED, LICHEN, SURROUND_BELOW, behind_masonry,  # noqa: E402
+                            build_corner_moss, opening_rect, sill_spots)
+from kit.ruined_masonry import (BROKEN, LINTEL_FAILED, StoneFates, build_frame_remnant, build_ruined_balcony, build_ruined_cornice,
                                 build_ruined_opening, build_ruined_quoins, quoin_keys, ruined_openings, surround_keys)
 from kit.ruined_roof import FallenRoof, build_fallen_rafters, build_ruined_chimney, build_ruined_roof  # noqa: E402
 from kit.rubble import Mound, build_rubble_mound  # noqa: E402
@@ -77,9 +78,6 @@ FOOT_SHADE = {FRONT: 0.2, RIGHT: 0.35, BACK: 0.8, LEFT: 1.0}
 OPEN_TO_RAIN = 0.4
 BALCONY_FERN = (0.45, 0.3, 0.75)  # along from the window's middle, out from the wall (metres), scale
 FOOT_DOOR_CLEARANCE = 0.4  # nothing grows this close to the doorway, where the step and the debris ramp are
-SILL_WEED_CHANCE = 0.45  # a tuft on a window's stone sill, off its middle by up to this share of its width
-SILL_WEED_OFF_MIDDLE = 0.4
-SILL_WEED_SCALE = (0.45, 0.85)
 # Rubble: outside, each mound of the damage plan stands this share of its radius out from the wall and is this
 # share of it high; inside, what fell into the first floor's corner and the fallen roof's tiles on the top floor
 # (radii along x and y, height, metres); a ramp of soil and debris in the doorway.
@@ -97,12 +95,6 @@ FALLEN_THROUGH = (0.7, 0.85, 0.3)  # a heap below a floor hole: its radii and he
 # and to along it, out from it, lift off the ground).
 LEANING_SHUTTER = (RIGHT, 0.35, (0.55, 1.25))
 LYING_SHUTTER = (BACK, (1.2, 2.45), (0.9, 1.2), 0.06)
-# Moss in the room corners where the damp gathers: on the ground floor, and on upper floors open to the rain. Each
-# corner holds this many cushions, this wide and tall (metres), within this far of the corner along both walls.
-DAMP_CORNER_CUSHIONS = (3, 6)
-DAMP_CUSHION_WIDTH = (0.12, 0.35)
-DAMP_CUSHION_HEIGHT = (0.025, 0.06)
-DAMP_CORNER_REACH = 0.7
 # Grass tufts are offered along the soil banks' edges this far apart (metres), so the soil fades into the paving.
 BANK_EDGE_TUFT_STEP = 0.7
 # Ground ivy spills from the wall foot (kit.ivy_mass ground mode) and grows in patches over the rubble heaps outside, a
@@ -113,13 +105,6 @@ BRAMBLE_SHARE = {"rubble": 0.4, BACK: 0.25, LEFT: 0.25}
 BRAMBLE_SCALE = (0.9, 1.4)
 GROUND_WINDOW_BELOW = 1.5  # metres: a window whose sill is lower than this is on the ground floor
 LANTERN_BRACKET = (-0.4, 0.3)  # its stub: from the front door's left edge, and above its head (metres)
-# Dressed stone covers the wall face: the quoins this far from each corner; a surround from this far below its opening
-# to this far above its arch; the cornice band, from this far below it.
-QUOIN_REACH = 0.62
-SURROUND_BELOW = 0.2
-SURROUND_ABOVE = 0.1
-CORNICE_BELOW = 0.02
-
 # The roof's back and right faces lie in shade most of the day: moss gathers there (kit.materials.RoofMoss).
 ROOF_MOSS = RoofMoss(shaded_towards=(1.0, 1.0))
 
@@ -152,18 +137,6 @@ def weathering():
     """A century of weather (kit.materials.make_materials): moss, colours faded towards grey, lichen, and the walls'
     painted grime (kit.ruin_grime) and eroded joints on the brick."""
     return Weathering(moss_cover(), FADED, LICHEN, GRIMED, ERODED, IVIED, HOUSE_1_RUIN.roof.moss)
-
-
-# A century of sun and rain greyed the brick, the tiles and their fragments (saturation left, over each block's own
-# colour).
-FADED = {"Brick": 0.5, "BrickBroken": 0.45, "RoofTile": 0.68, "RoofTileChannel": 0.68, "RoofTileC": 0.68,
-         "Terracotta": 0.6, "Stone": 0.75, "StoneDark": 0.75, "StoneGrime": 0.75}
-# Lichen speckles the dressed stone, the tiles and the old brick face (share of the surface at most).
-LICHEN = {"Stone": 0.3, "StoneGrime": 0.35, "StoneDark": 0.35, "RoofTile": 0.3, "RoofTileChannel": 0.2,
-          "Brick": 0.3}
-GRIMED = ("Brick", "BrickBroken")
-ERODED = ("Brick", "BrickBroken")  # mortar washed out of the joints
-IVIED = ("Brick", "BrickBroken")  # the ivy is painted over them too (kit.ivy_paint), for the LODs that drop its cards
 
 
 def moss_cover():
@@ -221,21 +194,6 @@ def stone_fates(outlines, openings):
     lost = rng.sample(surrounds, HOUSE_1_RUIN.openings.surround_stones_lost)
     lost += rng.sample(quoins, HOUSE_1_RUIN.walls.quoins_lost)
     return StoneFates(lost)
-
-
-def opening_rect(opening):
-    return opening.left, opening.right, opening.bottom, opening.top
-
-
-def behind_masonry(side, ruined):
-    """Where dressed stone covers the wall face, so no brick missing there would show: the quoins, the surrounds and
-    the cornice band."""
-    layout, length, eaves = house_1.LAYOUT, side.length, house_1.LAYOUT.eaves
-    areas = [(-QUOIN_REACH, QUOIN_REACH, 0.0, eaves), (length - QUOIN_REACH, length + QUOIN_REACH, 0.0, eaves),
-             (0.0, length, eaves - layout.cornice - CORNICE_BELOW, eaves)]
-    areas += [(r.opening.left - SURROUND_REACH, r.opening.right + SURROUND_REACH, r.opening.bottom - SURROUND_BELOW,
-               r.opening.top + ARCH_THICK + SURROUND_ABOVE) for r in ruined if r.fate != BROKEN]
-    return tuple(areas)
 
 
 def carve_wall(grid, side, plan, ruined):
@@ -388,21 +346,6 @@ def build_damp_corners(mesh, floors, fallen_roof):
                 continue
             height = GROUND_FLOOR_HEIGHT if storey == 0 else STOREYS.floors[storey]
             build_corner_moss(mesh, (corner, height, (sx, sy)), (storey, k, 801))
-
-
-def build_corner_moss(mesh, at, key):
-    """A few cushions hugging the two walls of a room corner. at: the corner (x, y), the floor's height there, and
-    which way the walls lie from the room (signs of x and y)."""
-    (x, y), height, (sx, sy) = at
-    low, high = DAMP_CORNER_CUSHIONS
-    for n in range(low + int(chance(*key, 0) * (high - low + 1))):
-        along_x = chance(*key, n, 1) < 0.5  # which wall this cushion hugs
-        reach = DAMP_CORNER_REACH * chance(*key, n, 2) ** 1.5
-        width = DAMP_CUSHION_WIDTH[0] + (DAMP_CUSHION_WIDTH[1] - DAMP_CUSHION_WIDTH[0]) * chance(*key, n, 3)
-        tall = DAMP_CUSHION_HEIGHT[0] + (DAMP_CUSHION_HEIGHT[1] - DAMP_CUSHION_HEIGHT[0]) * chance(*key, n, 4)
-        cx = x - sx * (reach if along_x else width / 3)
-        cy = y - sy * (width / 3 if along_x else reach)
-        mesh.lump((cx, cy, height + tall * 0.3), (width, width * 0.7, tall), "MossClump")
 
 
 def build_fallen_through(mesh, floors):
@@ -610,21 +553,6 @@ def broken_walls(plan):
 def floor_sags():
     """How far each floor sags, drawn after the damage plan from the same stream."""
     return [state.ruin_rng.uniform(*HOUSE_1_RUIN.floors.sag_metres) for _ in STOREYS.floors]
-
-
-def sill_spots(side, ruined):
-    """Tufts on the stone sills of the windows still standing."""
-    spots = []
-    for r in ruined:
-        opening = r.opening
-        key = (side.index, r.index, 605)
-        if r.fate == BROKEN or opening.kind != "window" or opening.balcony or chance(*key, 1) >= SILL_WEED_CHANCE:
-            continue
-        s = opening.s + (2 * chance(*key, 2) - 1) * SILL_WEED_OFF_MIDDLE * opening.width
-        low, high = SILL_WEED_SCALE
-        root = side.point(s, opening.bottom - SILL_TOP_BELOW, SILL_MIDDLE_OUT)
-        spots.append(WeedSpot(tuple(root), GRASS, low + (high - low) * chance(*key, 3), key))
-    return spots
 
 
 def build_ruin(fidelity):

@@ -385,6 +385,106 @@ MonoBehaviour:
     - _prefab: {fileID: 9184508196476072800, guid: aad1d5f748c29a44492e2963d32ff098, type: 3}
       _frontageMetres: 10
       _storeys: 4
+  _ruinedHouseModels:
+    _entries:
+    - _prefab: {fileID: 5921879483383221749, guid: daccb833c9c0acc4199e92591df0f1c9, type: 3}
+      _style: 1
+      _frontageMetres: 8
+      _depthMetres: 8
+      _fallenCorner: 1
+      _minStoreys: 1
+      _maxStoreys: 9
+    - _prefab: {fileID: 515226787271035682, guid: ffce5e3cd0eae164e97324b312bc5fc4, type: 3}
+      _style: 1
+      _frontageMetres: 8
+      _depthMetres: 8
+      _fallenCorner: 1
+      _minStoreys: 1
+      _maxStoreys: 9
+    - _prefab: {fileID: 3034540756201177473, guid: 9de4ef2b511d2cc4b819d68a66a604b6, type: 3}
+      _style: 1
+      _frontageMetres: 8
+      _depthMetres: 8
+      _fallenCorner: 2
+      _minStoreys: 1
+      _maxStoreys: 9
+    - _prefab: {fileID: 1083035318321627230, guid: fd889ba5299d3f2438c9632e056f10c7, type: 3}
+      _style: 1
+      _frontageMetres: 8
+      _depthMetres: 8
+      _fallenCorner: 2
+      _minStoreys: 1
+      _maxStoreys: 9
+    - _prefab: {fileID: 2747319577514183509, guid: 1ecf0075b5db2944e855892f5805a9fb, type: 3}
+      _style: 0
+      _frontageMetres: 8
+      _depthMetres: 8
+      _fallenCorner: 0
+      _minStoreys: 3
+      _maxStoreys: 9
+    - _prefab: {fileID: 3105379941815156810, guid: 6a51b339a07b72f429d1777276e1a29b, type: 3}
+      _style: 0
+      _frontageMetres: 8
+      _depthMetres: 8
+      _fallenCorner: 0
+      _minStoreys: 3
+      _maxStoreys: 9
+    - _prefab: {fileID: 4225846578687753082, guid: 5b34c73681c85304b825b617e58c6d36, type: 3}
+      _style: 0
+      _frontageMetres: 8
+      _depthMetres: 8
+      _fallenCorner: 0
+      _minStoreys: 1
+      _maxStoreys: 2
+    - _prefab: {fileID: 481929006244307637, guid: daa37debbd8711c41a8c6295a3b0d976, type: 3}
+      _style: 0
+      _frontageMetres: 8
+      _depthMetres: 8
+      _fallenCorner: 0
+      _minStoreys: 1
+      _maxStoreys: 2
+    - _prefab: {fileID: 3405158149610426274, guid: 631ec6a0d2f247d4eb2e2d0c5c648e23, type: 3}
+      _style: 0
+      _frontageMetres: 10
+      _depthMetres: 8
+      _fallenCorner: 0
+      _minStoreys: 3
+      _maxStoreys: 9
+    - _prefab: {fileID: 4143289550673284696, guid: ffa463235333b7a42b8d7903bf1a1c91, type: 3}
+      _style: 0
+      _frontageMetres: 10
+      _depthMetres: 8
+      _fallenCorner: 0
+      _minStoreys: 3
+      _maxStoreys: 9
+    - _prefab: {fileID: 5861222309420131158, guid: 0e9707fe76cfbfa438576c449519a5ed, type: 3}
+      _style: 0
+      _frontageMetres: 10
+      _depthMetres: 8
+      _fallenCorner: 0
+      _minStoreys: 1
+      _maxStoreys: 2
+    - _prefab: {fileID: 5324976906552257901, guid: 11bb49ca2e5d8744e893f736da094686, type: 3}
+      _style: 0
+      _frontageMetres: 10
+      _depthMetres: 8
+      _fallenCorner: 0
+      _minStoreys: 1
+      _maxStoreys: 2
+    - _prefab: {fileID: 2474561286383879873, guid: 7b6e7e8fbdd065d4ca184eb5b18462ff, type: 3}
+      _style: 0
+      _frontageMetres: 6
+      _depthMetres: 8
+      _fallenCorner: 0
+      _minStoreys: 1
+      _maxStoreys: 9
+    - _prefab: {fileID: 7294207649511111479, guid: 5900be1439e92ca49bd281a2b72ec067, type: 3}
+      _style: 0
+      _frontageMetres: 6
+      _depthMetres: 8
+      _fallenCorner: 0
+      _minStoreys: 1
+      _maxStoreys: 9
   _canalModels:
     _quayWall: {fileID: 6771202368201156902, guid: 3f698fee630e4af45ac8b6ce17322f53, type: 3}
     _quaySteps: {fileID: 2625521193424274049, guid: 54fd5f23f497cfd468507c74a5c87ce1, type: 3}

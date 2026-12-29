@@ -30,6 +30,15 @@ namespace Stilargo.Gameplay.Garrison
         /// <summary>Window fire arcs and switching; without it a garrisoned unit shoots all round and never changes slot.</summary>
         public GarrisonCombatSettings Windows { get; private set; }
 
+        /// <summary>Keeps the soldier's feet on what is left of a ruin's roof; without it the body stays at the slot's height.</summary>
+        public RooftopBody RooftopBody { get; private set; }
+
+        public GarrisonOccupantSetup WithRooftopBody(RooftopBody body)
+        {
+            RooftopBody = body ?? throw new ArgumentNullException(nameof(body));
+            return this;
+        }
+
         public GarrisonOccupantSetup WithWindows(GarrisonCombatSettings windows)
         {
             Windows = windows ?? throw new ArgumentNullException(nameof(windows));

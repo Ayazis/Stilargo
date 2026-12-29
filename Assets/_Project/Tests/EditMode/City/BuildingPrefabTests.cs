@@ -13,7 +13,9 @@ namespace Stilargo.Tests.EditMode.City
         private static readonly string[] Buildings =
         {
             "RowHouse", "CornerHouse", "Townhouse", "DetachedHome", "Farmhouse", "Workshop", "Church", "School", "Tavern", "RowHouseNarrowA",
-            "RowHouseNarrowB", "RowHouseMidA", "RowHouseMidB", "RowHouseMidShop", "RowHouseWideA", "RowHouseWideB", "RowHouseWideShop"
+            "RowHouseNarrowB", "RowHouseMidA", "RowHouseMidB", "RowHouseMidShop", "RowHouseWideA", "RowHouseWideB", "RowHouseWideShop",
+            "CornerHouseRuinA", "CornerHouseRuinB", "CornerHouseRuinC", "CornerHouseRuinD", "RowRuinMidA", "RowRuinMidB", "RowRuinLowA", "RowRuinLowB",
+            "RowRuinWideA", "RowRuinWideB", "RowRuinWideLowA", "RowRuinWideLowB", "RowRuinNarrowA", "RowRuinNarrowB"
         };
 
         [TestCaseSource(nameof(Buildings))]

@@ -418,6 +418,15 @@ namespace Stilargo.Gameplay.Composition
             return this;
         }
 
+        /// <summary>From <c>RuinedHouses.json</c>; none until <see cref="WithRuinedHouses"/> is called.</summary>
+        public RuinedHousesSettings RuinedHouses { get; private set; } = RuinedHousesSettings.Off;
+
+        public GameConfig WithRuinedHouses(RuinedHousesSettings ruinedHouses)
+        {
+            RuinedHouses = ruinedHouses ?? throw new ArgumentNullException(nameof(ruinedHouses));
+            return this;
+        }
+
         /// <summary>From <c>Wind.json</c>; defaults until <see cref="WithWind"/> is called.</summary>
         public WindSettings Wind { get; private set; } = new WindSettings();
 

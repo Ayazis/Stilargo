@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Stilargo.Core.Cover;
 using Stilargo.Core.Fortification;
 using Stilargo.Core.Garrison;
+using Stilargo.Gameplay.Animation;
 using Stilargo.Gameplay.Combat;
 using Stilargo.Gameplay.Cover;
 using Stilargo.Gameplay.Garrison;
@@ -128,6 +129,7 @@ namespace Stilargo.Gameplay.Composition
             return new GarrisonOccupantSetup(Bonuses, unit.Orders, _world.VisibilityGrid)
                 .WithBuildingBonus(BuildingBonus)
                 .WithSlotBonusScale(SlotBonusScale)
+                .WithRooftopBody(new RooftopBody(unit.GetComponent<UnitAnimationView>().Body, _world.City.BrokenRoofs))
                 .WithWindows(Windows);
         }
 

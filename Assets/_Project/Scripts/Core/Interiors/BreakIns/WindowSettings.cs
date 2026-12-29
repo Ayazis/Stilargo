@@ -10,7 +10,7 @@ namespace Stilargo.Core.Interiors.BreakIns
     {
         public const float DefaultHitPoints = 25f;
         public const float DefaultBarricadeHitPoints = 700f;
-        public const float DefaultClimberShare = 0.34f;
+        public const float DefaultClimberShare = 0f;
         public const float DefaultClimbSeconds = 2f;
         public const float DefaultClimbNoiseMetres = 5f;
         public const float DefaultBoardedDetourMetres = 4f;
@@ -23,7 +23,7 @@ namespace Stilargo.Core.Interiors.BreakIns
         /// <summary>Damage the planks over a window absorb before the window takes any.</summary>
         public float BarricadeHitPoints { get; private set; } = DefaultBarricadeHitPoints;
 
-        /// <summary>The share of the mutants that goes for windows as well as doors, 0 to 1.</summary>
+        /// <summary>The share of the mutants that goes for windows as well as doors, 0 to 1. To the others windows are walls.</summary>
         public float ClimberShare { get; private set; } = DefaultClimberShare;
 
         /// <summary>How long climbing over the sill takes.</summary>

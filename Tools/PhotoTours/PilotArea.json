@@ -1,0 +1,21 @@
+{
+    "warmupSeconds": 20,
+    "settleSeconds": 4,
+    "isFogLifted": true,
+    "isHudHidden": true,
+    "lightingPresetName": "blueHour",
+    "graphicsPresetName": "High",
+    "startHouseView": "ground",
+    "poses": [
+        { "name": "corner_23", "buildingIndex": 23, "subject": "front", "heightMetres": 14, "pitchDegrees": 44, "yawDegrees": -45 },
+        { "name": "corner_25", "buildingIndex": 25, "subject": "front", "heightMetres": 14, "pitchDegrees": 44, "yawDegrees": 45 },
+        { "name": "corner_71", "buildingIndex": 71, "subject": "front", "heightMetres": 16, "pitchDegrees": 46, "yawDegrees": 52 },
+        { "name": "corner_80", "buildingIndex": 80, "subject": "front", "heightMetres": 14, "pitchDegrees": 44, "yawDegrees": 45 },
+        { "name": "corner_71_near", "buildingIndex": 71, "subject": "front", "heightMetres": 9, "pitchDegrees": 45, "yawDegrees": 52 },
+        { "name": "south_quay", "focusEastMetres": 130, "focusNorthMetres": 92, "heightMetres": 26, "pitchDegrees": 50, "yawDegrees": 30 },
+        { "name": "canal_play", "focusEastMetres": 150, "focusNorthMetres": 118, "heightMetres": 26, "pitchDegrees": 50, "yawDegrees": 30 },
+        { "name": "squares_overview", "focusEastMetres": 158, "focusNorthMetres": 130, "heightMetres": 45, "pitchDegrees": 60, "yawDegrees": 0 },
+        { "name": "church_square", "focusEastMetres": 166.4, "focusNorthMetres": 143.5, "heightMetres": 7.7, "pitchDegrees": 10, "yawDegrees": -34.5 },
+        { "name": "pilot_max", "focusEastMetres": 150, "focusNorthMetres": 130, "heightMetres": 60, "pitchDegrees": 60, "yawDegrees": 20 }
+    ]
+}

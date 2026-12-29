@@ -64,12 +64,13 @@ class Storeys:
         return max(k for k, floor in enumerate(self.floors) if floor <= h)
 
 
-def build_inside_face(mesh, grid, storeys, storey):
+def build_inside_face(mesh, grid, storeys, storey, thickness=None):
     """The wall's inner side on one storey (grid: its kit.broken_wall.WallGrid), open wherever the wall is broken
     through: its openings and holes. The detailed build plasters it in places; the slim one is one face per run of
-    brick, as the bake carries the plaster onto it. The wall's top is the grid's."""
+    brick, as the bake carries the plaster onto it. The wall's top is the grid's. thickness: of this wall, where it
+    is not the storey's usual one."""
     side = grid.side
-    thickness = WALL_THICKNESS[storey]
+    thickness = thickness or WALL_THICKNESS[storey]
     bottom, top = storeys.span(storey)
     inward = -side.outward
     if state.fidelity.has_plaster_damage:

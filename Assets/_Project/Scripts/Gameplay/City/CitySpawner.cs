@@ -45,6 +45,7 @@ namespace Stilargo.Gameplay.City
         [SerializeField] private float _showcaseFacingDegrees = 180f;
         [SerializeField] private LandmarkMaterials _landmarkMaterials = new LandmarkMaterials();
         [SerializeField] private BuildingModels _buildingModels = new BuildingModels();
+        [SerializeField] private RuinedHouseModels _ruinedHouseModels = new RuinedHouseModels();
         [SerializeField] private CanalModels _canalModels = new CanalModels();
         [SerializeField] private PropModels _propModels = new PropModels();
         [SerializeField] private FurnitureModels _furnitureModels = new FurnitureModels();
@@ -60,6 +61,7 @@ namespace Stilargo.Gameplay.City
         private CanalBuilder _canal;
         private WaterBodies _water;
         private RoofHeights _roofs;
+        private IReadOnlyDictionary<Plot, GameObject> _ruins = new Dictionary<Plot, GameObject>();
         private readonly List<Renderer> _flatGround = new List<Renderer>();
         private BuildingTinter _tinter;
         private HouseIvy _ivy;
@@ -72,6 +74,12 @@ namespace Stilargo.Gameplay.City
 
         /// <summary>The building models' roofs, for turret decks; null until <see cref="Construct"/> has run.</summary>
         public RoofHeights Roofs => _roofs;
+
+        /// <summary>The roofs without those of the ruins, for what belongs on tiles: moss, nests, climbers.</summary>
+        public RoofHeights WholeRoofs { get; private set; }
+
+        /// <summary>What is left of the ruins' roofs, down to the floors under their holes.</summary>
+        public RoofHeights BrokenRoofs { get; private set; }
 
         /// <summary>The placed buildings' chimney pots; empty until <see cref="Construct"/> has run.</summary>
         public ChimneyIndex Chimneys { get; } = new ChimneyIndex();
@@ -275,11 +283,14 @@ namespace Stilargo.Gameplay.City
             RequireAssets();
             CacheComponents();
             CityLayout layout = plan.Layout;
+            _ruins = _ruinedHouseModels.DealTo(layout, plan.RuinedHouses);
             _water = new WaterBodies(water, _landmarkMaterials.Water);
             _trees = new TreePlanter(_propModels, plan.Vegetation);
             _dressings = CreateDressings(_water, plan);
             _props = new PropFactory(transform);
             _roofs = new RoofHeights();
+            WholeRoofs = new RoofHeights();
+            BrokenRoofs = new RoofHeights();
             _canal = new CanalBuilder(plan.Town.Canal, _canalModels, _water, layout.CellSize);
 
             SpawnGround(layout);
@@ -351,6 +362,11 @@ namespace Stilargo.Gameplay.City
                 || _propModels == null || !_propModels.IsComplete)
             {
                 throw new InvalidOperationException($"{nameof(CitySpawner)} is missing building, canal or prop models. Run Stilargo → Build Canal Town Prefabs, then Stilargo → Build World Prefab.");
+            }
+
+            if (_ruinedHouseModels == null || !_ruinedHouseModels.IsComplete)
+            {
+                throw new InvalidOperationException($"{nameof(CitySpawner)} is missing ruined houses. Run Stilargo → Rebuild Street Ruins.");
             }
 
             if (_landmarkMaterials == null || !_landmarkMaterials.IsComplete)
@@ -591,11 +607,14 @@ namespace Stilargo.Gameplay.City
             building.GetComponent<Renderer>().enabled = false;
             _props.Obstacle(frame.GroundCentre, new Vector3(frame.Width, height, frame.Depth));
             int seed = BuildingVariationSettings.SeedFor(frame.Plot.Area.Min);
-            GameObject model = Instantiate(_buildingModels.For(frame, seed), frame.GroundCentre, FacingRotation.Of(frame.Plot.Front), transform);
+            bool isRuin = _ruins.TryGetValue(frame.Plot, out GameObject ruin);
+            GameObject model = Instantiate(isRuin ? ruin : _buildingModels.For(frame, seed), frame.GroundCentre, FacingRotation.Of(frame.Plot.Front), transform);
             PropFactory.IgnoredByNavigation(model);
             _buildingModelsByPlot[frame.Plot.Area.Min] = model;
             _tinter.Tint(model, seed);
-            _roofs.Add(RoofOf(model).PlacedAt(frame.GroundCentre, frame.Plot.Front));
+            IRoofSurface roof = RoofOf(model).PlacedAt(frame.GroundCentre, frame.Plot.Front);
+            _roofs.Add(roof);
+            (isRuin ? BrokenRoofs : WholeRoofs).Add(roof);
             ChimneyTops chimneys = model.GetComponent<ChimneyTops>();
             if (chimneys != null)
             {

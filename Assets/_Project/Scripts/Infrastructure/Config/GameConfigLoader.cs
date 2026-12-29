@@ -54,6 +54,7 @@ namespace Stilargo.Infrastructure.Config
                 .WithSurfaceWear(SurfaceWearConfig.Load())
                 .WithLighting(LightingConfig.Load())
                 .WithBuildingVariation(BuildingVariationConfig.Load())
+                .WithRuinedHouses(RuinedHousesConfig.Load())
                 .WithWind(WindConfig.Load())
                 .WithIvy(IvyConfig.Load())
                 .WithStreetDetail(StreetDetailConfig.Load())
